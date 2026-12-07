@@ -45,7 +45,7 @@ Organise gatherings, coordinate commitments and settle shared costs with less ch
 
 Organising a gathering should not mean repeatedly chasing RSVPs, repeating details, coordinating contributions across chats and remembering who still owes money. wya brings that work into one event, from the first invitation through the final repayment.
 
-The first audience is people organising informal gatherings for existing friends. The first release will be **free and mobile-browser-first**, with verified guests, OCR receipt splitting and external PayID transfers. It will not require guests to download an app or set a password.
+The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided.
 
 **Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and OpenAI receipt scanning. The agreed beta described here is not all implemented or deployed. The current development setup uses a shared database; production isolation and release checks remain required.
 
@@ -116,7 +116,7 @@ This diagram describes the agreed target, not the current deployment. The existi
 
 ```mermaid
 flowchart TD
-    Browser["Mobile browser: organiser and guests"] --> Identity["Verified identity and event permissions"]
+    Browser["iOS app or mobile browser: organiser and guests"] --> Identity["Verified identity and event permissions"]
     Identity --> Core["Supabase: events, participants and obligations"]
     Browser --> OCR["OCR extraction: provider to select"]
     OCR --> Review["Payer reviews items and totals"]
@@ -167,7 +167,7 @@ Cancellation, correction and deletion must retain consistent shared financial hi
 | Marketing site | Next.js on Vercel, in [`website/`](website/) |
 | Tests | Python scripts that sign in as seed accounts and check access rules against the live database |
 
-The shared client targets web, iOS and Android. The first beta release gate is the mobile browser, including real iPhone Safari and Android Chrome. Earlier native checks do not replace current browser acceptance.
+The shared client targets web, iOS and Android. The first beta release gate is the iOS app on a real iPhone, plus the browser invite journey while it is supported. Earlier native checks do not replace current acceptance.
 
 ## Getting started
 
@@ -363,7 +363,7 @@ flowchart TD
 | Production foundations | Separate production/test data, fresh migrations, auth/email configuration, permissions, safe retries, monitoring, privacy/support and consistent deletion |
 | Guest and financial flows | Verified email access and recovery, account linking, external PayID confirmation, cancellation/refund records and no simulated settlement |
 | OCR and reminders | Measured OCR choice, payer review, manual fallback, correct item totals, mixed guest claims, delivery retries and payment-aware email reminders |
-| Release checks | Real mobile Safari/Android Chrome, organiser plus verified guest plus account holder, denial-path tests, money/history consistency, deploy/rollback verification |
+| Release checks | iOS app on a real iPhone, App Store submission requirements, mobile Safari/Android Chrome for invite links, organiser plus verified guest plus account holder, denial-path tests, money/history consistency, deploy/rollback verification |
 | Free beta | A few real organisers use wya for actual gatherings; measure response completion, manual chasing, confirmed repayments and repeat use |
 | Evidence-led expansion | Improve coordination; explore newcomer-friendly small gatherings and repeat social circles; later organisations and larger groups |
 
@@ -377,7 +377,7 @@ The release gate is kept in one place, the [free beta epic (#105)](https://githu
 
 The social ambition is to help people new to a place join small gatherings and build repeat social circles. Public discovery is a later option requiring host supply, trust, privacy and moderation design; it is neither permanently forbidden nor part of this beta.
 
-College committees, organisations and larger social groups come later. AI assistants, venue/showtime lookups, native push/widgets, live location, calendar integration, native-store expansion and payment processing wait for user demand. Monetisation is not a launch dependency.
+College committees, organisations and larger social groups come later. AI assistants, venue/showtime lookups, native push/widgets, live location, calendar integration and payment processing wait for user demand. Monetisation is not a launch dependency.
 
 ## Contributing
 
