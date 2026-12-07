@@ -33,13 +33,17 @@ def run(h):
     h.rsvp(event, h.GUEST, "yes")
     h.rsvp(event, h.JOINER, "yes")
 
-    # Since the wallet (9.11) the payer doesn't need a PayID: shares are paid back into their wallet
+    # Asking to be paid needs a PayID (#47)
     _, rows = h.get("payment_methods", joiner, "select=value")
     if not rows:
         status, body = h.rpc("create_split", split_args(event, "Snacks", 300), joiner)
-        h.check("a payer without a PayID can split (paid back to their wallet)", status == 200, (status, body))
-        if status == 200:
-            h.rpc("cancel_split", {"p_split_id": body}, joiner)
+        h.check("a payer without a PayID can't split", status >= 400 and h.mentions(body, "payid_required"), (status, body))
+        status, bill = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Snacks"}, joiner)
+        h.check("...but can draft a bill", status == 200, (status, bill))
+        h.rpc("save_receipt_draft", {"p_receipt_id": bill, "p_total_cents": 300,
+                                     "p_items": [{"name": "Chips", "quantity": 1, "amount_cents": 300, "kind": "item"}]}, joiner)
+        status, body = h.rpc("send_receipt", {"p_receipt_id": bill}, joiner)
+        h.check("...and can't send it", status >= 400 and h.mentions(body, "payid_required"), (status, body))
 
     # Even split: Hannah, Gary (payer), Jo -> 3 ways --------------------------------
     status, split = h.rpc("create_split", split_args(event, "Dinner", 10000), guest)

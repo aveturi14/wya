@@ -53,6 +53,9 @@ export type Obligation = {
 };
 
 export const isOpen = (o: Pick<Obligation, 'status'>) => OPEN_STATUSES.includes(o.status);
+// Marked paid, and the person owed hasn't said it arrived
+export const isAwaiting = (o: Pick<Obligation, 'status' | 'confirmed_at' | 'paid_via'>) =>
+  o.status === 'paid' && !o.confirmed_at && o.paid_via !== 'wallet';
 
 // "$5" or "$5.50"
 export function formatMoney(cents: number) {

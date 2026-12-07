@@ -5,7 +5,7 @@ import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import { Fonts, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { formatMoney, isOpen, Obligation } from '@/lib/pledges';
+import { formatMoney, isAwaiting, isOpen, Obligation } from '@/lib/pledges';
 import { useDues } from '@/lib/dues';
 import { friendlyError } from '@/lib/errors';
 import { billMoney } from '@/lib/receipts';
@@ -122,18 +122,19 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
       {splits.map((s) => {
         const mine = obligations.find((o) => o.kind === 'split' && o.split_id === s.id && o.role === 'guest');
         const owedToMe = obligations.filter((o) => o.kind === 'split' && o.split_id === s.id && o.role === 'host' && isOpen(o));
+        const toConfirm = obligations.filter((o) => o.split_id === s.id && o.role === 'host' && isAwaiting(o)).length;
         return (
           <Card key={s.id} style={styles.split}>
             <Text style={theme.type.caption}>Split evenly{s.status === 'cancelled' ? ' · cancelled' : ''}</Text>
             <Text style={theme.type.cardTitle}>{s.description} · {billMoney(s.total_cents)}</Text>
             {s.payer_id === myId ? (
               <Text style={theme.type.bodySecondary}>
-                {owedToMe.length === 0 ? 'Everyone has settled up.' : `${owedToMe.length} still to pay you ${formatMoney(owedToMe.reduce((t, o) => t + o.amount_cents, 0))}`}
+                {owedToMe.length === 0 ? (toConfirm ? `${toConfirm} to confirm: check your bank.` : 'Everyone has settled up.') : `${owedToMe.length} still to pay you ${formatMoney(owedToMe.reduce((t, o) => t + o.amount_cents, 0))}`}
               </Text>
             ) : mine && isOpen(mine) && s.status !== 'cancelled' ? (
               <Button title={`Pay ${mine.other_name?.split(' ')[0] ?? 'them'} ${formatMoney(mine.amount_cents)}`} icon="cash-outline" onPress={() => router.push(`/pay/${mine.id}`)} />
             ) : mine ? (
-              <Text style={theme.type.bodySecondary}>{mine.status === 'paid' ? 'You marked your share paid' : 'Nothing to pay'}</Text>
+              <Text style={theme.type.bodySecondary}>{isAwaiting(mine) ? 'Awaiting confirmation' : mine.status === 'paid' ? 'Your share is confirmed' : 'Nothing to pay'}</Text>
             ) : null}
           </Card>
         );

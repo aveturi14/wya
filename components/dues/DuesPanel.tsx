@@ -97,10 +97,12 @@ function DueRow({ due, scoped, onPay }: { due: Due; scoped?: boolean; onPay: (d:
   const owe = due.direction === 'owe';
   const where = due.merchant ?? due.venue_name;
 
-  const headline = owe
+  const headline = due.state === 'awaiting'
+    ? owe ? `You told ${who} you paid` : `${who} says they paid`
+    : owe
     ? due.state === 'pending' ? `You'll owe ${who}` : `You owe ${who}`
     : due.state === 'pending' ? `${who} will owe you` : `${who} owes you`;
-  const settledText = due.state === 'paid' ? (owe ? `You marked ${who} paid` : `${who} marked it paid`) : owe ? `${who} let you off` : `You let ${who} off`;
+  const settledText = due.state === 'paid' ? (owe ? `${who} got your payment` : `You got ${who}'s payment`) : owe ? `${who} let you off` : `You let ${who} off`;
   const context = [due.description, where && where !== due.description ? where : null, scoped ? null : due.event_title, format(new Date(due.event_date), 'EEE d MMM')]
     .filter(Boolean).join(' · ');
 
@@ -111,7 +113,8 @@ function DueRow({ due, scoped, onPay }: { due: Due; scoped?: boolean; onPay: (d:
     }
     if (due.state === 'disputed') return { label: owe ? "Didn't arrive" : 'Disputed', color: theme.colors.danger };
     if (due.state === 'excuse_pending') return { label: 'Excuse sent', color: theme.colors.warning };
-    if (due.state === 'paid') return { label: 'Marked paid', color: theme.colors.success };
+    if (due.state === 'awaiting') return { label: 'Awaiting confirmation', color: theme.colors.warning };
+    if (due.state === 'paid') return { label: 'Confirmed', color: theme.colors.success };
     if (due.state === 'waived') return { label: 'Let off', color: theme.colors.textMuted };
     return { label: 'To pay', color: theme.colors.secondary };
   })();

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """create_event, update_event and create_bill are all or nothing (#44).
 
-    python3 -I supabase/tests/phase8/test_atomic_create.py     (wya-dev only; needs WYA_TEST_PASSWORD)
+    python3 -I supabase/tests/atomic_create.py     (wya-dev only; needs WYA_TEST_PASSWORD)
 """
 import os, pathlib, sys, uuid
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "phase8"))
 import _harness as H  # noqa: E402
 
 h = H.Harness()

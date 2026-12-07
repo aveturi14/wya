@@ -23,6 +23,7 @@ import {
   billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, saveDraft, scanReceipt, ScanResult,
 } from '@/lib/receipts';
 import { friendlyError } from '@/lib/errors';
+import { offerPayidSetup } from '@/lib/payidPrompt';
 import { supabase } from '@/lib/supabase';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -169,7 +170,8 @@ export default function ReceiptScreen() {
       setDraft(null);
       await load();
     } catch (e: any) {
-      showAlert(e?.hint === 'payid_required' ? 'Add your PayID first' : "Couldn't send it", e?.message ?? 'Try again');
+      if (e?.hint === 'payid_required') offerPayidSetup(e.message);
+      else showAlert("Couldn't send it", e?.message ?? 'Try again');
     } finally {
       setBusy(null);
     }
@@ -244,6 +246,7 @@ export default function ReceiptScreen() {
     setBusy(fn);
     const { error } = await supabase.rpc(fn, { p_receipt_id: id });
     setBusy(null);
+    if (error?.hint === 'payid_required') { offerPayidSetup(error.message); return false; }
     if (error) { showAlert(title, error.message); return false; }
     haptics.success();
     load();

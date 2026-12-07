@@ -46,6 +46,7 @@ import { CollectionStatus, isLive } from '@/lib/collections';
 import { canMarkAttendance, formatMoney, isOpen, isOpenDebtError, isPastCutoff, isPledgeDebt, isPledgeEvent } from '@/lib/pledges';
 import { freshChannel } from '@/lib/realtime';
 import { uploadReceiptPhoto } from '@/lib/receipts';
+import { offerPayidSetup } from '@/lib/payidPrompt';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage, Event, Profile, Rsvp, RsvpStatus } from '@/lib/types';
 import { uploadFile } from '@/lib/upload';
@@ -328,7 +329,7 @@ export default function EventScreen() {
           p_event_id: id, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_description: parsed.description,
         });
         setSendingCommand(false);
-        if (failed) { showAlert(failed.hint === 'payid_required' ? 'Add your PayID first' : "Couldn't start the bill", failed.message); return; }
+        if (failed) { showAlert("Couldn't start the bill", failed.message); return; }
         setNewMessage('');
         router.push(`/receipt/${rid}`);
         return;
@@ -340,7 +341,8 @@ export default function EventScreen() {
         const { error } = await supabase.rpc('create_split', { p_event_id: id, p_description: cmd.description, p_total_cents: cmd.totalCents });
         setSendingCommand(false);
         if (error) {
-          showAlert(error.hint === 'payid_required' ? 'Add your PayID first' : 'Could not split the bill', error.message);
+          if (error.hint === 'payid_required') offerPayidSetup(error.message);
+          else showAlert('Could not split the bill', error.message);
           return;
         }
         haptics.success();
@@ -410,7 +412,7 @@ export default function EventScreen() {
     setStartingReceipt(false);
     if (error) {
       if (path) supabase.storage.from('receipts').remove([path]);
-      showAlert(error.hint === 'payid_required' ? 'Add your PayID first' : "Couldn't start the bill", error.message);
+      showAlert("Couldn't start the bill", error.message);
       return;
     }
     router.push(`/receipt/${data}`);
