@@ -22,7 +22,7 @@ import { freshChannel } from '@/lib/realtime';
 import {
   billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, saveDraft, scanReceipt, ScanResult,
 } from '@/lib/receipts';
-import { friendlyError } from '@/lib/errors';
+import { errorHint, friendlyError } from '@/lib/errors';
 import { offerPayidSetup } from '@/lib/payidPrompt';
 import { supabase } from '@/lib/supabase';
 import * as Crypto from 'expo-crypto';
@@ -169,9 +169,9 @@ export default function ReceiptScreen() {
       haptics.success();
       setDraft(null);
       await load();
-    } catch (e: any) {
-      if (e?.hint === 'payid_required') offerPayidSetup(e.message);
-      else showAlert("Couldn't send it", e?.message ?? 'Try again');
+    } catch (e) {
+      if (errorHint(e) === 'payid_required') offerPayidSetup(friendlyError(e));
+      else showAlert("Couldn't send it", friendlyError(e, 'Try again'));
     } finally {
       setBusy(null);
     }

@@ -1,3 +1,4 @@
+import { friendlyError } from '@/lib/errors';
 import DeleteAccount from '@/components/DeleteAccount';
 import GetPaidCard from '@/components/pledges/GetPaidCard';
 import { useMyPayid } from '@/components/pledges/GetPaidCard';
@@ -66,8 +67,8 @@ export default function AccountScreen() {
       const { error } = await supabase.from('profiles').update({ avatar_url: `${publicUrl}?v=${Date.now()}` }).eq('id', user!.id);
       if (error) throw error;
       await refreshProfile();
-    } catch (e: any) {
-      showAlert('Could not update photo', e?.message ?? 'Please try again.');
+    } catch (e) {
+      showAlert('Could not update photo', friendlyError(e, 'Please try again.'));
     }
   };
 

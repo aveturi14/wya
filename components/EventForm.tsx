@@ -1,3 +1,4 @@
+import { friendlyError } from '@/lib/errors';
 import InviteSettings, { DEFAULT_INVITE_LIMITS, expiresAtFor, InviteLimits } from '@/components/InviteSettings';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -153,9 +154,9 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       for (const [i, photo] of venuePhotos.entries()) {
         venueUrls.push(photo.asset ? await uploadImage('event-images', `venues/${user!.id}/${Date.now()}-${i}`, photo.asset) : photo.url);
       }
-    } catch (e: any) {
+    } catch (e) {
       setSaving(false);
-      showAlert('Photo upload failed', e?.message ?? 'Please try again.');
+      showAlert('Photo upload failed', friendlyError(e, 'Please try again.'));
       return;
     }
     const kept = new Set([coverUrl, ...venueUrls]);
@@ -185,8 +186,8 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
         slots: isOpen && !initial ? times.map((t) => new Date(t).toISOString()) : null,
       });
       haptics.success();
-    } catch (e: any) {
-      showAlert('Error', e?.message ?? 'Please try again.');
+    } catch (e) {
+      showAlert('Error', friendlyError(e, 'Please try again.'));
     } finally {
       setSaving(false);
     }
