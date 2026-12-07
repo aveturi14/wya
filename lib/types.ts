@@ -1,3 +1,6 @@
+// Every profiles column you may select. Phone isn't one: yours comes from get_my_phone()
+export const PROFILE_COLUMNS = 'id, full_name, avatar_url, created_at';
+
 export interface Profile {
   id: string;
   full_name: string | null;

@@ -1,3 +1,4 @@
+import { PROFILE_COLUMNS } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { Profile } from '@/lib/types';
 import { Session, User } from '@supabase/supabase-js';
@@ -28,7 +29,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // The profile is created by a database trigger in the same step as the account, so it exists by now
   const fetchProfile = async (userId: string) => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    const [{ data: row }, { data: phone }] = await Promise.all([
+      supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle(),
+      supabase.rpc('get_my_phone'),
+    ]);
+    const data = row && { ...row, phone };
     setProfile(data);
   };
 
