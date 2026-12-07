@@ -131,7 +131,7 @@ export default function EventScreen() {
       const [withAddress] = await withAddresses([data as Omit<Event, 'address'>]);
       setEvent(withAddress);
       supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', data.host_id).maybeSingle().then(({ data: hostData }) => {
-        if (hostData) setHost(hostData);
+        if (hostData) setHost(hostData && { ...hostData, phone: null });
       });
     }
     setInviteCode(code ?? null);
