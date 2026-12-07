@@ -77,6 +77,16 @@ def run(h):
         # I've paid and disputes reuse the pledge flow
         status, body = h.rpc("claim_paid", {"p_obligation_id": jo_debt["id"]}, joiner)
         h.check("Jo taps I've paid", status in (200, 204), (status, body))
+        claim = f"id=eq.{jo_debt['id']}&select=status,confirmed_at"
+        _, d = h.get("obligations", joiner, claim)
+        h.check("…it waits for Gary to confirm", d and d[0]["status"] == "paid" and d[0]["confirmed_at"] is None, d)
+        for label, token in [("Jo can't confirm their own payment", joiner), ("the host, who isn't owed, can't confirm it", host),
+                             ("a stranger can't confirm it", stranger)]:
+            status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, token)
+            h.check(label, h.refused(status, body), (status, body))
+        status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
+        _, d = h.get("obligations", joiner, claim)
+        h.check("Gary confirms it arrived", status in (200, 204) and d and d[0]["confirmed_at"], (status, body, d))
         status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, host)
         h.check("only the person owed can dispute it", h.refused(status, body), (status, body))
         status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, guest)
@@ -84,6 +94,10 @@ def run(h):
         _, rows = h.rpc("get_split", {"p_split_id": split}, joiner)
         jo_row = next((r for r in rows if r["user_id"] == jo), {}) if isinstance(rows, list) else {}
         h.check("the split shows Jo as disputed", jo_row.get("status") == "disputed", rows)
+        _, d = h.get("obligations", joiner, claim)
+        h.check("…and the confirmation is cleared", d and d[0]["confirmed_at"] is None, d)
+        status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
+        h.check("a disputed payment can't be confirmed", h.refused(status, body) and h.mentions(body, "not_claimed"), (status, body))
 
     # Custom shares and limits ----------------------------------------------------
     status, body = h.rpc("create_split", split_args(event, "Taxi", 3000, shares={hannah: 1000, jo: 1000}), guest)
