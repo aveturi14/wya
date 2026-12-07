@@ -1,0 +1,51 @@
+# Access matrix (#102 part A)
+
+_2026-12-07. These are the **intended** rules for the free beta, agreed so far. This is not a
+statement of what is enforced; part B verifies that. A "verified guest" gets the same rules as an account holder,
+whatever the sign-in method._
+
+## Roles
+
+| Role | Meaning |
+|---|---|
+| Anonymous | Not signed in, has an invite or collection link |
+| Pending | Asked to join, waiting for the host or organiser |
+| Member | Invited, going or maybe |
+| Declined | Said "Can't go" |
+| Withdrawn | Took back a request, or left |
+| Removed | Removed by the host |
+| Host | Created the event, or organises the collection |
+| Recipient | Owed money on a particular debt (may not be the host) |
+
+## Events
+
+| What | Anonymous | Pending | Member | Declined | Withdrawn | Removed | Host |
+|---|---|---|---|---|---|---|---|
+| Invite preview (title, date, counts) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Event details | No | No | Yes | Yes | No | No | Yes |
+| Address | No | No | Yes | No | No | No | Yes |
+| Who's going (names, photos) | No | No | Yes | Yes | No | No | Yes |
+| RSVP notes, attendance, reliability | No | No | Own only | Own only | No | No | Yes |
+| Phone numbers from profiles | No | No | No | No | No | No | No |
+| Chat: read and write | No | No | Going or maybe | No | No | No | Yes |
+| Photos | No | No | Yes | No | No | No | Yes |
+| Invite link | No | No | If the host allows | No | No | No | Yes |
+| Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
+
+## Money
+
+Debt records outlive membership: leaving or being removed never hides what someone owes or is owed.
+
+| What | Debtor | Recipient | Other members | Host who isn't the recipient | Anyone else |
+|---|---|---|---|---|---|
+| See the debt | Yes | Yes | Only their share's status on a bill they're on | Same as members | No |
+| Recipient's PayID | Only while they owe | Own | No | No | No |
+| Report "I've paid" | Yes | No | No | No | No |
+| Confirm or "Not received" | No | Yes | No | No | No |
+| Let someone off | No | Yes | No | No | No |
+| Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
+
+## Never exposed
+
+- Another person's email address.
+- PayIDs, addresses, receipt contents or payment references in logs or analytics.
