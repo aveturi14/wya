@@ -42,16 +42,13 @@ export default function EditEventScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(`/event/${id}`));
 
   const save = async (values: EventFormValues, removedPhotoUrls: string[], { releasePledges, inviteLink }: { releasePledges: boolean; inviteLink: InviteLinkValues }) => {
-    const { error } = await supabase.from('events').update(values).eq('id', id);
-    if (error) throw error;
-    const { error: linkError } = await supabase.rpc('set_invite_limits', {
-      p_event_id: id, p_expires_at: inviteLink.expiresAt, p_max_uses: inviteLink.maxUses, p_requires_approval: inviteLink.requiresApproval,
+    const { error } = await supabase.rpc('update_event', {
+      p_event_id: id,
+      p_event: values,
+      p_link: { expires_at: inviteLink.expiresAt, max_uses: inviteLink.maxUses, requires_approval: inviteLink.requiresApproval },
+      p_release_pledges: releasePledges,
     });
-    if (linkError) throw linkError;
-    if (releasePledges) {
-      const { error: releaseError } = await supabase.rpc('release_pledges', { p_event_id: id });
-      if (releaseError) throw releaseError;
-    }
+    if (error) throw error;
     await deleteEventPhotos(removedPhotoUrls);
     goBack();
   };
