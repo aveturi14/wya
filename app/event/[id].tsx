@@ -324,13 +324,10 @@ export default function EventScreen() {
           return;
         }
         setSendingCommand(true);
-        const { data: rid, error } = await supabase.rpc('create_receipt', { p_event_id: id, p_image_path: null, p_description: parsed.description });
-        const saved = error ? null : await supabase.rpc('save_receipt_draft', {
-          p_receipt_id: rid, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_printed_subtotal_cents: null,
-          p_source: 'manual', p_description: parsed.description,
+        const { data: rid, error: failed } = await supabase.rpc('create_bill', {
+          p_event_id: id, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_description: parsed.description,
         });
         setSendingCommand(false);
-        const failed = error ?? saved?.error;
         if (failed) { showAlert(failed.hint === 'payid_required' ? 'Add your PayID first' : "Couldn't start the bill", failed.message); return; }
         setNewMessage('');
         router.push(`/receipt/${rid}`);

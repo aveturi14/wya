@@ -1,38 +1,33 @@
 import CollectForm from '@/components/collect/CollectForm';
 import EventForm, { EventFormValues, InviteLinkValues } from '@/components/EventForm';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
-import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { supabase } from '@/lib/supabase';
+import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 export default function CreateScreen() {
-  const { user } = useAuth();
   const router = useRouter();
   usePageTitle('Plan something');
   // Changing the key remounts the form, so it starts fresh after each event
   const [formKey, setFormKey] = useState(0);
+  const [eventId, setEventId] = useState(() => Crypto.randomUUID());
   // Collect money without an event (stage 1.1b)
   const [collecting, setCollecting] = useState(false);
 
   const create = async (values: EventFormValues, _removed: string[], { inviteLink, slots }: { inviteLink: InviteLinkValues; slots: string[] | null }) => {
-    const { data, error } = await supabase.from('events').insert({ ...values, host_id: user!.id }).select('id').single(); // `*` would include the (unreadable) address
+    // One transaction; the same id on a retry means there's never a second event (#44)
+    const limited = inviteLink.expiresAt || inviteLink.maxUses != null || inviteLink.requiresApproval;
+    const { error } = await supabase.rpc('create_event', {
+      p_event: { ...values, id: eventId },
+      p_link: limited ? { expires_at: inviteLink.expiresAt, max_uses: inviteLink.maxUses, requires_approval: inviteLink.requiresApproval } : null,
+      p_slots: slots?.map((starts_at) => ({ starts_at })) ?? null,
+    });
     if (error) throw error;
-    // The invite link is created with the event; only touch it if the host changed something
-    if (inviteLink.expiresAt || inviteLink.maxUses != null || inviteLink.requiresApproval) {
-      const { error: linkError } = await supabase.rpc('set_invite_limits', {
-        p_event_id: data.id, p_expires_at: inviteLink.expiresAt, p_max_uses: inviteLink.maxUses, p_requires_approval: inviteLink.requiresApproval,
-      });
-      if (linkError) throw linkError;
-    }
-    // "Find a time" (8.7): the candidate times go on once the event exists
-    if (slots) {
-      const { error: slotsError } = await supabase.rpc('add_slots', { p_event_id: data.id, p_slots: slots.map((starts_at) => ({ starts_at })) });
-      if (slotsError) throw slotsError;
-    }
+    setEventId(Crypto.randomUUID());
     setFormKey((k) => k + 1);
-    router.push(`/event/${data.id}`);
+    router.push(`/event/${eventId}`);
   };
 
   return (
