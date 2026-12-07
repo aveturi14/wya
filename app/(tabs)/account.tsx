@@ -1,4 +1,5 @@
 import AssistantSwitches from '@/components/AssistantSwitches';
+import DeleteAccount from '@/components/DeleteAccount';
 import GetPaidCard from '@/components/pledges/GetPaidCard';
 import { useMyPayid } from '@/components/pledges/GetPaidCard';
 import { OwesFlag, useReliability } from '@/components/pledges/Reliability';
@@ -130,6 +131,7 @@ export default function AccountScreen() {
           if (await confirmAction('Sign out', 'Are you sure you want to sign out?', 'Sign out', true)) signOut();
         }}
       />
+      <DeleteAccount />
 
       <Sheet
         visible={editing}
