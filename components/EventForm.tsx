@@ -129,8 +129,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   const [slotPicker, setSlotPicker] = useState<{ index: number; mode: 'date' | 'time' } | null>(null);
   const isOpen = timeMode === 'open';
 
-  // R13: hosts who've used pledges before start with one, at their last amount (flakes pay into
-  // the host's wya wallet, so no PayID is needed any more)
+  // R13: hosts who've used pledges before start with one, at their last amount
   useEffect(() => {
     if (initial || !user) return;
     supabase.from('events').select('deposit_cents').eq('host_id', user.id).eq('deposit_mode', 'pledge')

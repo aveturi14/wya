@@ -22,7 +22,7 @@ export default function SplitPeople({ rows, myId, onDispute }: {
   const c = theme.colors;
   const chip = (r: SplitPerson) => {
     if (r.is_payer) return { label: 'Paid the bill', dot: c.primary };
-    if (r.status === 'paid') return { label: r.paid_via === 'wallet' ? 'Paid · wallet' : 'Paid', dot: c.success };
+    if (r.status === 'paid') return { label: 'Marked paid', dot: c.success };
     if (r.status === 'disputed') return { label: 'Not received', dot: c.danger };
     if (r.status === 'waived') return { label: 'Let off', dot: c.textMuted };
     return { label: 'Owes', dot: c.secondary };

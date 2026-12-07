@@ -89,7 +89,7 @@ export default function SplitCard({ message, myId, version }: { message: ChatMes
         {!cancelled && mine?.obligation_id && (mine.status === 'owed' || mine.status === 'disputed') && (
           <Button
             title={`Pay ${payer?.name?.split(' ')[0] ?? 'them'} ${formatMoney(mine.share_cents)}`}
-            icon="wallet-outline"
+            icon="cash-outline"
             onPress={() => router.push(`/pay/${mine.obligation_id}`)}
           />
         )}

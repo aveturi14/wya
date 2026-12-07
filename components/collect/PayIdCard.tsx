@@ -18,16 +18,16 @@ import { Text, View } from 'react-native';
 type Instructions = { host_name: string | null; provider: ProviderId | null; payid: string | null; reference: string };
 
 /**
- * "Pay Hannah $60" for a collection share (stage 1.1): PayID only, straight to the
- * organiser, then "I've paid". Never the wallet (C-5). The PayID comes from
- * get_payment_instructions, which only answers the payer, and only while they owe.
+ * "Pay Hannah $60": PayID, straight to the person owed, then "I've paid". It counts once they
+ * confirm. The PayID comes from get_payment_instructions, which only answers the payer, and
+ * only while they owe.
  */
 export default function PayIdCard({ obligation, onChange }: { obligation: Obligation; onChange: () => void }) {
   const { theme } = useTheme();
   const styles = useStyles();
   const [info, setInfo] = useState<Instructions | null>(null);
   const [busy, setBusy] = useState(false);
-  const who = obligation.other_name?.split(' ')[0] ?? 'the organiser';
+  const who = obligation.other_name?.split(' ')[0] ?? (obligation.kind === 'collect' ? 'the organiser' : 'them');
   const amount = formatMoney(obligation.amount_cents);
 
   useEffect(() => {
@@ -53,8 +53,10 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
         <Text style={[theme.type.caption, { textAlign: 'center' }]}>
           {obligation.status === 'disputed'
             ? `${who} hasn't received your payment for ${obligation.description ?? obligation.event_title}. Check the transfer went through.`
+            : obligation.kind === 'pledge'
+            ? `Your pledge for ${obligation.event_title}, paid straight to ${who}.`
             // A standalone collection's (hidden) event has the collection's own title: don't say it twice
-            : `Your share of ${obligation.description ?? 'the collection'}${obligation.description && obligation.description !== obligation.event_title ? ` for ${obligation.event_title}` : ''}, paid straight to ${who}.`}
+            : `Your share of ${obligation.description ?? (obligation.kind === 'split' ? 'a bill' : 'the collection')}${obligation.description && obligation.description !== obligation.event_title ? ` for ${obligation.event_title}` : ''}, paid straight to ${who}.`}
         </Text>
       </View>
 

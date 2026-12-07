@@ -1,5 +1,4 @@
 import SplitPeople from '@/components/chat/SplitPeople';
-import PaySheet, { payTargetFromReceipt } from '@/components/wallet/PaySheet';
 import { WithTopBar } from '@/components/nav/AppTabBar';
 import { ClaimedBar, ClaimList, PeopleStatus, ShareCard } from '@/components/receipts/ClaimView';
 import DraftEditor, { Draft, draftCheck, draftFrom } from '@/components/receipts/DraftEditor';
@@ -44,7 +43,6 @@ export default function ReceiptScreen() {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
-  const [paying, setPaying] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanProblem, setScanProblem] = useState<Exclude<ScanResult, { ok: true }> | null>(null);
@@ -330,7 +328,7 @@ export default function ReceiptScreen() {
           <Card style={{ gap: Space.sm }}>
             <SplitPeople rows={receipt.split} myId={user?.id} />
             {myDebt && (myDebt.status === 'owed' || myDebt.status === 'disputed') && (
-              <Button title={`Pay ${firstName(receipt.payer_name)} ${billMoney(myDebt.share_cents)}`} icon="wallet-outline" onPress={() => setPaying(true)} />
+              <Button title={`Pay ${firstName(receipt.payer_name)} ${billMoney(myDebt.share_cents)}`} icon="cash-outline" onPress={() => router.push(`/pay/${myDebt.obligation_id}`)} />
             )}
           </Card>
         )}
@@ -389,7 +387,7 @@ export default function ReceiptScreen() {
             <Button title="Cancel the bill" variant="ghost" onPress={cancel} style={{ alignSelf: 'flex-start' }} />
           </View>
         )}
-        <Text style={theme.type.caption}>Once it's locked, everyone pays {receipt.is_payer ? 'you' : firstName(receipt.payer_name)} their exact share from their wya wallet, with one tap. Test balance for now: no real money moves.</Text>
+        <Text style={theme.type.caption}>Once it's locked, everyone pays {receipt.is_payer ? 'you' : firstName(receipt.payer_name)} their exact share by PayID, straight from their bank.</Text>
       </>
     );
   }
@@ -399,7 +397,6 @@ export default function ReceiptScreen() {
       <View style={{ alignSelf: 'flex-start' }}><IconButton icon="chevron-back" label="Back" onPress={goBack} /></View>
       {body}
       <ImageLightbox images={photo ? [photo] : []} startIndex={viewer} onClose={() => setViewer(null)} />
-      <PaySheet target={paying && receipt ? payTargetFromReceipt(receipt, user?.id) : null} onClose={() => setPaying(false)} onPaid={() => load()} />
     </TabScreen>
   );
   return <WithTopBar>{page}</WithTopBar>;

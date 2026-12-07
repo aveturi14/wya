@@ -31,7 +31,7 @@ export default function DuesScreen() {
       {dues == null
         ? <View style={{ paddingVertical: Space.xxl, alignItems: 'center' }}><ActivityIndicator color={theme.colors.textSecondary} /></View>
         : <DuesPanel dues={dues} onPaid={reload} />}
-      <Text style={theme.type.caption}>Everything is paid from your wya wallet with one tap (test balance for now).</Text>
+      <Text style={theme.type.caption}>Pay by PayID from your bank. It counts once the person you paid confirms it.</Text>
     </TabScreen>
   );
   return <WithTopBar>{page}</WithTopBar>;

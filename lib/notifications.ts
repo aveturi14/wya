@@ -68,6 +68,9 @@ export type Notification = {
 export const notificationHref = (n: Notification) =>
   n.data.collection_id && (n.type.startsWith('collect_') || n.data.kind === 'collect')
     ? (`/collect/${n.data.collection_id}` as const)
+    // The person owed confirms reported payments on Your dues
+    : n.type === 'payment_claimed'
+    ? ('/dues' as const)
     : n.type === 'split_owed' && n.data.obligation_id
     ? (`/pay/${n.data.obligation_id}` as const)
     : n.data.receipt_id && (n.type === 'receipt_to_claim' || n.type === 'receipt_ready' || n.type === 'receipt_reopened')
