@@ -14,3 +14,10 @@ dist/
 # Native projects are generated from app.json (npx expo prebuild); never edit or commit them
 /ios
 /android
+
+# Local AI tool files
+.agents/
+.claude/skills/
+.claude/worktrees/
+.playwright-mcp/
+supabase/.temp/
