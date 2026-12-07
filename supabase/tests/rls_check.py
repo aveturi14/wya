@@ -670,6 +670,23 @@ if ea and eb and ec:
 print("Chat images")
 
 
+def upload_bytes(bucket, path, token, data, content_type):
+    req = urllib.request.Request(f"{URL}/storage/v1/object/{bucket}/{path}", data=data, method="POST",
+                                 headers={"apikey": KEY, "Authorization": f"Bearer {token}", "Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+# The public buckets take small images only (#87)
+for bucket, folder in (("avatars", GUEST_ID), ("event-images", f"covers/{GUEST_ID}")):
+    path = f"{folder}/limit-{uuid.uuid4()}"
+    check(f"{bucket} refuses a 6 MB image", upload_bytes(bucket, path + ".jpg", guest, b"\xff\xd8" + b"0" * 6_000_000, "image/jpeg") >= 400)
+    check(f"{bucket} refuses a web page", upload_bytes(bucket, path + ".html", guest, b"<h1>x</h1>", "text/html") >= 400)
+
+
 def upload_chat(path, token):
     req = urllib.request.Request(f"{URL}/storage/v1/object/event-images/{path}", data=JPEG, method="POST",
                                  headers={"apikey": KEY, "Authorization": f"Bearer {token}", "Content-Type": "image/jpeg"})

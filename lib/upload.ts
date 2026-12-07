@@ -1,27 +1,7 @@
+import { shrink } from '@/lib/album';
 import { readFileBytes } from '@/lib/readFile';
 import { supabase } from '@/lib/supabase';
 import { ImagePickerAsset } from 'expo-image-picker';
-
-const EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/heic': 'heic',
-  'image/heif': 'heif',
-};
-
-const TYPES_BY_EXTENSION: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(EXTENSIONS).map(([type, ext]) => [ext, type])),
-  jpeg: 'image/jpeg',
-};
-
-// Use the type the picker reports, not the URI: on web the URI is a blob: URL with no extension
-function imageType(asset: ImagePickerAsset) {
-  const nameExt = asset.fileName?.split('.').pop()?.toLowerCase() ?? '';
-  const mimeType = asset.mimeType && EXTENSIONS[asset.mimeType] ? asset.mimeType : TYPES_BY_EXTENSION[nameExt] ?? 'image/jpeg';
-  return { mimeType, ext: EXTENSIONS[mimeType] };
-}
 
 export type Bucket = 'avatars' | 'event-images' | 'album' | 'receipts';
 
@@ -55,6 +35,7 @@ export async function uploadImageToPath(
   asset: ImagePickerAsset,
   { fixedName = false } = {},
 ): Promise<string> {
-  const { mimeType, ext } = imageType(asset);
-  return uploadFile(bucket, fixedName ? path : `${path}.${ext}`, asset.uri, mimeType, { upsert: fixedName });
+  // Re-encoded as a smaller JPEG: the buckets refuse big files and other types (#87)
+  const photo = await shrink(asset.uri, 2000, 0.8);
+  return uploadFile(bucket, fixedName ? path : `${path}.jpg`, photo.uri, 'image/jpeg', { upsert: fixedName });
 }
