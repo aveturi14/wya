@@ -36,6 +36,9 @@ export default function InviteScreen() {
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState('');
+  // The network failed: not the same as a bad link, so offer another go
+  const [offline, setOffline] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Asked to join a link that needs the host's approval
   const [waiting, setWaiting] = useState(false);
   usePageTitle(preview ? `You're invited to ${preview.title}` : "You're invited");
@@ -43,18 +46,23 @@ export default function InviteScreen() {
   // Works logged out: only shows what the invite screen needs, never the address
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.rpc('get_invite_preview', { p_code: code });
+      const { data, error } = await supabase.rpc('get_invite_preview', { p_code: code });
+      setOffline(!!error);
       setPreview(data?.[0] ?? null);
       setLoading(false);
     };
     load();
-  }, [code]);
+  }, [code, attempt]);
 
   // Once logged in, joining the event is what makes it visible to this user
   useEffect(() => {
     if (loading || authLoading || !preview || !session) return;
     const accept = async () => {
       const { data: eventId, error } = await supabase.rpc('accept_invite', { p_code: code });
+      // 42501: removed, or the host said no to their request. Don't say which.
+      if (error?.code === '42501') { setError("You can't join this event. Ask the host if you think that's a mistake."); return; }
+      // A PostgREST error without a code never reached the database
+      if (error && !error.code) { setOffline(true); return; }
       if (error || !eventId) { setError(error?.message ?? 'This invite link is no longer valid.'); return; }
       // Until the host lets them in, someone asking to join can't open the event
       const { data: mine } = await supabase.from('rsvps').select('status').eq('event_id', eventId).eq('user_id', session.user.id).maybeSingle();
@@ -62,16 +70,24 @@ export default function InviteScreen() {
       router.replace(`/event/${eventId}`);
     };
     accept();
-  }, [loading, authLoading, preview, session, code, router]);
+  }, [loading, authLoading, preview, session, code, router, attempt]);
 
   const goHome = () => router.replace(session ? '/(tabs)/home' : '/(auth)/welcome');
 
-  if (loading || authLoading || (preview && session && !error && !waiting)) {
+  if (loading || authLoading || (preview && session && !error && !waiting && !offline)) {
     return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
   }
 
   const hostFirst = preview?.host_name?.split(' ')[0] ?? 'the host';
   const hostSticker = (preview?.stickers ?? []).map((s, i): PosterSticker => ({ label: s, tone: i === 0 ? 'lime' : 'pink' }));
+
+  if (offline) return (
+    <Screen style={[styles.center, { gap: Space.lg }]}>
+      <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">Couldn't open the invite</Text>
+      <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>Check your connection and try again.</Text>
+      <Button title="Try again" size="lg" onPress={() => { setOffline(false); setLoading(true); setAttempt((n) => n + 1); }} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+    </Screen>
+  );
 
   // Wrong link, deleted event, or a link that stopped working: say which, and what to do
   if (!preview || error || preview.link_status !== 'open') {
@@ -97,6 +113,10 @@ export default function InviteScreen() {
           <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>{reason.body}</Text>
         </View>
         <Button title="Go home" variant="soft" size="lg" onPress={goHome} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+        {/* People already on the event can still get in through a link that stopped working */}
+        {!session && preview && (
+          <Button title="I'm already on it: sign in" variant="ghost" onPress={() => router.push({ pathname: '/(auth)/login', params: { returnTo: `/invite/${code}` } })} />
+        )}
       </Screen>
     );
   }

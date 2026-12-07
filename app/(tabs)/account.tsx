@@ -1,4 +1,3 @@
-import AssistantSwitches from '@/components/AssistantSwitches';
 import DeleteAccount from '@/components/DeleteAccount';
 import GetPaidCard from '@/components/pledges/GetPaidCard';
 import { useMyPayid } from '@/components/pledges/GetPaidCard';
@@ -38,7 +37,7 @@ export default function AccountScreen() {
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [saving, setSaving] = useState(false);
   const reliability = useReliability(user?.id);
-  const [sheet, setSheet] = useState<'payid' | 'assistant' | null>(null);
+  const [sheet, setSheet] = useState<'payid' | null>(null);
   const [hosted, setHosted] = useState<number | null>(null);
   const { payid, reload: reloadPayid } = useMyPayid();
   const provider = getProvider();
@@ -115,7 +114,6 @@ export default function AccountScreen() {
         <DuesRow />
         <ListRow icon="cash-outline" title="Get paid" subtitle={payidLine} chevron onPress={() => setSheet('payid')} />
         <ListRow icon="person-outline" title="Profile" subtitle="Name, email, phone" chevron onPress={openProfile} />
-        <ListRow icon="flash-outline" title="wya assistant" subtitle="What it can suggest for you" chevron onPress={() => setSheet('assistant')} />
       </ListGroup>
 
       <Card style={{ gap: Space.sm }}>
@@ -154,9 +152,6 @@ export default function AccountScreen() {
       </Sheet>
       <Sheet visible={sheet === 'payid'} onClose={() => { setSheet(null); reloadPayid(); }} title={<Text style={theme.type.title}>Get <Text style={styles.serif}>paid</Text></Text>}>
         <GetPaidCard />
-      </Sheet>
-      <Sheet visible={sheet === 'assistant'} onClose={() => setSheet(null)} title={<Text style={theme.type.title}>wya <Text style={styles.serif}>assistant</Text></Text>}>
-        <AssistantSwitches heading={false} />
       </Sheet>
     </TabScreen>
   );

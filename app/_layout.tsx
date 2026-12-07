@@ -5,7 +5,7 @@ import { UnreadProvider } from '@/hooks/useUnread';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist';
 import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
-import { Stack, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -21,7 +21,8 @@ function RootLayoutNav() {
   const { session, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const params = useGlobalSearchParams<{ returnTo?: string; id?: string }>();
+  const params = useGlobalSearchParams<{ returnTo?: string }>();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (loading) return;
@@ -30,10 +31,9 @@ function RootLayoutNav() {
     const inInviteGroup = segments[0] === 'invite' || (segments[0] as string) === 'c';
     // The password reset page signs you in itself, from its link
     const inReset = (segments[0] as string) === 'reset-password';
-    if (!session && (segments[0] === 'pay' || segments[0] === 'collect')) {
-      // Pay links (8.3) and collections (stage 1.1) come back here after signing in
-      const id = Array.isArray(params.id) ? params.id[0] : params.id;
-      router.replace({ pathname: '/(auth)/login', params: { returnTo: `/${segments[0]}/${id ?? ''}` } });
+    if (!session && ['pay', 'collect', 'event', 'receipt', 'dues', 'activity'].includes(segments[0] as string)) {
+      // A link to a page (pay, event, bill…) comes back to it after signing in
+      router.replace({ pathname: '/(auth)/login', params: { returnTo: pathname } });
     } else if (!session && !inAuthGroup && !inInviteGroup && !inReset) {
       router.replace('/(auth)/welcome');
     } else if (session && inAuthGroup) {

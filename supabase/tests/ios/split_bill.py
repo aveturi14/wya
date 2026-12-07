@@ -20,7 +20,7 @@ def idb(*args):
 
 
 def screen():
-    return [(x.get("type"), x.get("AXLabel") or x.get("AXValue") or "", x["frame"]) for x in json.loads(idb("describe-all"))]
+    return [(x.get("type"), " ".join(filter(None, (x.get("AXLabel"), x.get("AXValue")))), x["frame"]) for x in json.loads(idb("describe-all"))]
 
 
 def find(text, below=0, kind=None):

@@ -33,6 +33,8 @@ export default function TextField({ label, required, optional, hint, secure, mul
       <View style={[styles.box, multiline && styles.multi, focused && styles.focused]}>
         <TextInput
           placeholderTextColor={theme.colors.textMuted}
+          // The visible label isn't tied to the input, so screen readers need it here
+          accessibilityLabel={label}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : 'center'}
           secureTextEntry={secure && !shown}
