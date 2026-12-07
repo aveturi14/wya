@@ -1,3 +1,4 @@
+import { PROFILE_COLUMNS } from '@/lib/types';
 import AlbumTab from '@/components/album/AlbumTab';
 import CollectCard from '@/components/collect/CollectCard';
 import CollectForm from '@/components/collect/CollectForm';
@@ -129,7 +130,7 @@ export default function EventScreen() {
       // Fetched after the RSVP lookups above, so a status change is reflected straight away
       const [withAddress] = await withAddresses([data as Omit<Event, 'address'>]);
       setEvent(withAddress);
-      supabase.from('profiles').select('*').eq('id', data.host_id).maybeSingle().then(({ data: hostData }) => {
+      supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', data.host_id).maybeSingle().then(({ data: hostData }) => {
         if (hostData) setHost(hostData);
       });
     }
@@ -150,7 +151,7 @@ export default function EventScreen() {
   const fetchMessages = useCallback(async () => {
     const { data } = await supabase
       .from('chat_messages')
-      .select('*, profile:profiles(*)')
+      .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('event_id', id)
       .order('created_at', { ascending: true });
     if (data) setMessages(data);
@@ -160,7 +161,7 @@ export default function EventScreen() {
   const appendMessage = useCallback(async (messageId: string) => {
     const { data } = await supabase
       .from('chat_messages')
-      .select('*, profile:profiles(*)')
+      .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('id', messageId)
       .single();
     if (data) setMessages((prev) => [...prev, data]);
