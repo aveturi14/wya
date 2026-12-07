@@ -420,7 +420,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
 
       {show('count') && (
         <>
-          {!creating && <Text style={theme.type.label}>Pledge</Text>}
           <Text style={theme.type.label}>Who can get in</Text>
           <InviteSettings value={invite} onChange={setInvite} uses={inviteUses} />
         </>

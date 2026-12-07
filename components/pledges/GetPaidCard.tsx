@@ -90,7 +90,7 @@ export default function GetPaidCard() {
         <Ionicons name="lock-closed-outline" size={15} color={theme.colors.textSecondary} style={{ marginTop: 2 }} />
         <Text style={[theme.type.caption, { flex: 1 }]}>
           <Text style={{ color: theme.colors.text, fontFamily: theme.type.sectionHeading.fontFamily }}>Private. </Text>
-          Guests see it only while they owe you, and never in chat or the assistant.
+          Guests see it only while they owe you, and never in chat.
         </Text>
       </View>
     </Card>
