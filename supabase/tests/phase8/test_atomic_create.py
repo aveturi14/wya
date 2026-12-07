@@ -63,6 +63,21 @@ try:
     check("creates the bill", status == 200 and len(drafts()) == 1, (status, first))
     status, again = h.rpc("create_bill", good, host)
     check("a retry reuses the draft", again == first and len(drafts()) == 1, (status, again, drafts()))
+
+    # Every field the event form sends (components/EventForm.tsx), through both functions
+    full = {"title": H.TEMP_PREFIX + "full form", "description": None, "date": h.iso(48), "end_date": h.iso(50), "kind": "fixed",
+            "venue_name": "v", "address": H.TEMP_ADDRESS, "dress_code": None, "notes": "n", "cover_image": None,
+            "venue_images": ["https://example.com/a.jpg"], "contact_numbers": ["0400 000 000"], "allow_guest_invites": False,
+            "max_guests": 8, "theme": "ocean", "poster_line": "p", "stickers": ["BYO"], "deposit_mode": "none",
+            "deposit_cents": 500, "cutoff_hours": 24}
+    fid = str(uuid.uuid4())
+    status, body = h.rpc("create_event", {"p_event": {**full, "id": fid}}, host)
+    check("the whole form creates", status == 200, (status, body))
+    h.temp_events.append((fid, H.HOST))
+    status, body = h.rpc("update_event", {"p_event_id": fid, "p_event": {**full, "stickers": []}, "p_link": link}, host)
+    _, got = h.get("events", host, f"id=eq.{fid}&select=stickers,venue_images,max_guests,theme")
+    check("...and saves", status in (200, 204) and got[0] == {"stickers": [], "venue_images": full["venue_images"],
+                                                         "max_guests": 8, "theme": "ocean"}, (status, body, got))
 finally:
     h.cleanup()
 sys.exit(1 if failed else 0)
