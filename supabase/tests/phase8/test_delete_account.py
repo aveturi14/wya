@@ -13,9 +13,10 @@ assert "gvfcjxldokhodgnmmqar" in URL, "only runs against wya-dev"
 failed = []
 
 
-def call(path, body=None, token=None, method=None):
+def call(path, body=None, token=None, method=None, prefer=None):
     req = urllib.request.Request(URL + path, None if body is None else json.dumps(body).encode(),
-                                 {"apikey": KEY, "Authorization": f"Bearer {token or KEY}", "Content-Type": "application/json"},
+                                 {"apikey": KEY, "Authorization": f"Bearer {token or KEY}", "Content-Type": "application/json",
+                                  **({"Prefer": prefer} if prefer else {})},
                                  method=method)
     try:
         with urllib.request.urlopen(req) as r:
@@ -29,26 +30,73 @@ def check(name, ok, detail=""):
     ok or failed.append(name)
 
 
-email, password = f"delete-{secrets.token_hex(4)}@wya.test", secrets.token_urlsafe(18)
-status, body = call("/auth/v1/signup", {"email": email, "password": password, "data": {"full_name": "Temp Person"}})
-assert status == 200, (status, body)
-token, uid = body["access_token"], body["user"]["id"]
+def signup(name):
+    email, password = f"delete-{secrets.token_hex(4)}@wya.test", secrets.token_urlsafe(18)
+    status, body = call("/auth/v1/signup", {"email": email, "password": password, "data": {"full_name": name}})
+    assert status == 200, (status, body)
+    return email, password, body["access_token"], body["user"]["id"]
 
-status, body = call("/rest/v1/rpc/delete_my_account", {})
+
+def rpc(fn, args, token):
+    return call(f"/rest/v1/rpc/{fn}", args, token)
+
+
+def delete_me(token):
+    return call("/functions/v1/delete-account", {}, token)
+
+
+email, password, token, uid = signup("Temp Person")
+_, _, friend, friend_id = signup("Temp Friend")
+
+status, body = rpc("delete_my_account", {}, None)
 check("logged-out visitors can't call it", status in (401, 403, 404), (status, body))
-status, body = call("/rest/v1/events", {"title": "temp", "date": "2099-01-01T00:00:00Z", "host_id": uid}, token)
-if status in (200, 201, 204):
-    status, body = call("/rest/v1/rpc/delete_my_account", {}, token)
-    check("refused while hosting an upcoming event", status == 400 and "has_upcoming_events" in str(body), (status, body))
-    call(f"/rest/v1/events?host_id=eq.{uid}", token=token, method="DELETE")
-else:
-    check("could create a temp event", False, (status, body))
+status, body = delete_me(None)
+check("...nor the function", status == 401, (status, body))
 
-status, body = call("/rest/v1/rpc/delete_my_account", {}, token)
-check("deletes the account", status in (200, 204), (status, body))
+# The friend hosts; Temp Person joins and the friend splits a bill with them
+status, event = call("/rest/v1/events?select=id", {"title": "delete test", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": friend_id},
+                     friend, prefer="return=representation")
+assert status == 201, (status, event)
+event = event[0]["id"]
+_, code = rpc("get_invite_code", {"p_event_id": event}, friend)
+status, body = rpc("accept_invite", {"p_code": code}, token)
+assert status == 200, (status, body, code)
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{uid}", {"status": "yes"}, token, method="PATCH")
+status, split = rpc("create_split", {"p_event_id": event, "p_description": "Lunch", "p_total_cents": 2000,
+                                     "p_shares": {friend_id: 1000, uid: 1000}}, friend)
+assert status == 200, (status, split)
+_, debts = call(f"/rest/v1/obligations?split_id=eq.{split}&select=id", token=token)
+debt = {"p_obligation_id": debts[0]["id"]}
+
+status, body = delete_me(token)
+check("refused while they owe money", status == 400 and "has_debts" in str(body), (status, body))
+rpc("claim_paid", debt, token)
+status, body = delete_me(token)
+check("...still refused while the payment is unconfirmed", status == 400 and "has_debts" in str(body), (status, body))
+rpc("confirm_received", debt, friend)
+
+status, mine = rpc("export_my_data", {}, token)
+check("export has their email, RSVP and debt", status == 200 and mine["email"] == email and len(mine["rsvps"]) == 1
+      and len(mine["debts"]) == 1, (status, mine))
+
+status, body = call("/rest/v1/events", {"title": "temp", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": uid}, token)
+assert status == 201, (status, body)
+status, body = delete_me(token)
+check("refused while hosting an upcoming event", status == 400 and "has_upcoming_events" in str(body), (status, body))
+call(f"/rest/v1/events?host_id=eq.{uid}", token=token, method="DELETE")
+
+status, body = delete_me(token)
+check("deletes the account", status == 200, (status, body))
 status, rows = call(f"/rest/v1/profiles?id=eq.{uid}&select=full_name,avatar_url,phone", token=token)
 check("the profile reads Deleted user", rows == [{"full_name": "Deleted user", "avatar_url": None, "phone": None}], (status, rows))
 status, body = call("/auth/v1/token?grant_type=password", {"email": email, "password": password})
 check("the old sign-in no longer works", status == 400, (status, body))
+status, rows = call(f"/rest/v1/obligations?split_id=eq.{split}&select=status,amount_cents,confirmed_at", token=friend)
+check("the friend still has the payment history", status == 200 and len(rows) == 1 and rows[0]["status"] == "paid"
+      and rows[0]["amount_cents"] == 1000 and rows[0]["confirmed_at"], (status, rows))
+
+# Clean up: remove the temp event and the friend
+call(f"/rest/v1/events?id=eq.{event}", token=friend, method="DELETE")
+delete_me(friend)
 
 sys.exit(1 if failed else 0)

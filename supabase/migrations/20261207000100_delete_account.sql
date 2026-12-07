@@ -22,6 +22,15 @@ begin
     raise exception 'Send the refunds you owe first' using errcode = 'P0001', hint = 'refunds_due';
   end if;
 
+  -- Money they owe has to be settled first. A reported payment isn't settled until it's confirmed
+  -- (a wallet payment needs no confirmation).
+  if exists (select 1 from public.obligations where guest_id = v_uid
+             and (status in ('owed', 'disputed', 'excuse_pending')
+                  or (status = 'paid' and confirmed_at is null and paid_via is distinct from 'wallet' and refunded_at is null))) then
+    raise exception 'Settle what you owe first. A payment counts once the other person confirms it'
+      using errcode = 'P0001', hint = 'has_debts';
+  end if;
+
   -- Nobody can pay or confirm to a deleted person
   update public.obligations set status = 'waived', resolved_at = now()
   where host_id = v_uid and kind <> 'collect' and status in ('owed', 'disputed', 'excuse_pending');
@@ -53,3 +62,29 @@ $$;
 
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- A copy of what wya holds about the caller (the other half of #55)
+create or replace function public.export_my_data()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '28000'; end if;
+  return jsonb_build_object(
+    'exported_at', now(),
+    'email', (select email from auth.users where id = v_uid),
+    'profile', (select to_jsonb(p) from public.profiles p where p.id = v_uid),
+    'payment_methods', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.payment_methods x where x.user_id = v_uid),
+    'events_hosted', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.events x where x.host_id = v_uid),
+    'rsvps', (select coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('event_title', e.title, 'event_date', e.date)), '[]')
+              from public.rsvps r join public.events e on e.id = r.event_id where r.user_id = v_uid),
+    'chat_messages', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.chat_messages x where x.user_id = v_uid),
+    'photos', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.photos x where x.user_id = v_uid),
+    'receipt_claims', (select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object('item', i.name)), '[]')
+                       from public.receipt_claims c join public.receipt_items i on i.id = c.item_id where c.user_id = v_uid),
+    'debts', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.obligations x where v_uid in (x.guest_id, x.host_id))
+  );
+end;
+$$;
+
+revoke execute on function public.export_my_data() from public, anon;
+grant execute on function public.export_my_data() to authenticated;
