@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """delete_my_account (#55, #41), on throwaway accounts. Never run it with a seed account.
 
-    python3 -I supabase/tests/phase8/test_delete_account.py     (wya-dev only; reads .env)
+    python3 -I supabase/tests/delete_account.py     (wya-dev only; reads .env)
 """
 import json, pathlib, secrets, sys, urllib.error, urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 env = dict(l.split("=", 1) for l in (ROOT / ".env").read_text().splitlines() if "=" in l and not l.startswith("#"))
 URL = env["EXPO_PUBLIC_SUPABASE_URL"].strip('"')
 KEY = env["EXPO_PUBLIC_SUPABASE_ANON_KEY"].strip('"')
@@ -62,6 +62,7 @@ _, code = rpc("get_invite_code", {"p_event_id": event}, friend)
 status, body = rpc("accept_invite", {"p_code": code}, token)
 assert status == 200, (status, body, code)
 call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{uid}", {"status": "yes"}, token, method="PATCH")
+rpc("set_payid", {"p_value": f"{friend_id[:8]}@wya.test"}, friend)  # asking to be paid needs one (#47)
 status, split = rpc("create_split", {"p_event_id": event, "p_description": "Lunch", "p_total_cents": 2000,
                                      "p_shares": {friend_id: 1000, uid: 1000}}, friend)
 assert status == 200, (status, split)

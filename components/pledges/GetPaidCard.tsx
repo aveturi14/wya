@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
-/** Your PayID, used by guests who owe you after flaking on a pledge. */
+/** Your PayID: where people who owe you send the money. */
 export function useMyPayid() {
   const { user } = useAuth();
   const [value, setValue] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export default function GetPaidCard() {
   };
 
   const remove = async () => {
-    if (!(await confirmAction('Remove PayID', 'Pledges on your events will need a PayID again before guests can owe you.', 'Remove', true))) return;
+    if (!(await confirmAction('Remove PayID', "You'll need to add one again before you can send a bill or collect money.", 'Remove', true))) return;
     const { error } = await supabase.rpc('remove_payid');
     if (error) { showAlert('Could not remove', error.message); return; }
     reload();
@@ -57,7 +57,7 @@ export default function GetPaidCard() {
   return (
     <Card style={{ gap: Space.md }}>
       <Text style={theme.type.bodySecondary}>
-        If someone flakes on your event, or owes you for a split, they pay you here, directly.
+        People who owe you for a bill or a collection pay you here, straight from their bank.
       </Text>
       {editing || !payid ? (
         <>

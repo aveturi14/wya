@@ -15,7 +15,7 @@ export type Due = {
   kind: 'bill' | 'split' | 'pledge';
   // owe: you pay them · owed: they pay you
   direction: 'owe' | 'owed';
-  state: 'pending' | 'owed' | 'excuse_pending' | 'disputed' | 'paid' | 'waived';
+  state: 'pending' | 'owed' | 'excuse_pending' | 'disputed' | 'awaiting' | 'paid' | 'waived';
   amount_cents: number;
   other_id: string;
   other_name: string | null;
@@ -60,8 +60,15 @@ export function sumDues(dues: Due[]) {
 export function useDues(eventId?: string, version = 0) {
   const [dues, setDues] = useState<Due[] | null>(null);
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_my_dues', eventId ? { p_event_id: eventId } : {});
-    if (!error) setDues((data ?? []) as Due[]);
+    const [{ data, error }, unconfirmed] = await Promise.all([
+      supabase.rpc('get_my_dues', eventId ? { p_event_id: eventId } : {}),
+      // get_my_dues says 'paid' as soon as it's reported; these haven't been confirmed
+      supabase.from('obligations').select('id').eq('status', 'paid').is('confirmed_at', null).or('paid_via.is.null,paid_via.neq.wallet'),
+    ]);
+    const waiting = new Set((unconfirmed.data ?? []).map((o) => o.id));
+    if (!error && !unconfirmed.error) {
+      setDues(((data ?? []) as Due[]).map((d) => (d.obligation_id && waiting.has(d.obligation_id) ? { ...d, state: 'awaiting' } : d)));
+    }
     else setDues((d) => d ?? []);
   }, [eventId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));

@@ -16,7 +16,7 @@ import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { sumDues, useDues } from '@/lib/dues';
 import { billMoney } from '@/lib/receipts';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, ThemePreference, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
@@ -42,6 +42,14 @@ export default function AccountScreen() {
   const [hosted, setHosted] = useState<number | null>(null);
   const { payid, reload: reloadPayid } = useMyPayid();
   const provider = getProvider();
+  const router = useRouter();
+  // "Add PayID" prompts land here with ?payid=1
+  const { payid: openPayid } = useLocalSearchParams<{ payid?: string }>();
+  useEffect(() => {
+    if (!openPayid) return;
+    setSheet('payid');
+    router.setParams({ payid: undefined });
+  }, [openPayid, router]);
   const payidLine = payid ? `${provider.label} · ${provider.format(payid)}` : 'Add one so people who owe you know where to pay';
 
   // How many events you've hosted (8.5's host record, for yourself)
@@ -105,6 +113,7 @@ export default function AccountScreen() {
 
       <ListGroup>
         <DuesRow />
+        <ListRow icon="cash-outline" title="Get paid" subtitle={payidLine} chevron onPress={() => setSheet('payid')} />
         <ListRow icon="person-outline" title="Profile" subtitle="Name, email, phone" chevron onPress={openProfile} />
         <ListRow icon="flash-outline" title="wya assistant" subtitle="What it can suggest for you" chevron onPress={() => setSheet('assistant')} />
       </ListGroup>

@@ -75,6 +75,10 @@ def run(h):
     h.join(code, h.GUEST, h.JOINER)
     h.rsvp(event, h.GUEST, "yes")
     h.rsvp(event, h.JOINER, "yes")
+    # Gary pays the bill, so he needs a PayID (#47); only for this run
+    if not h.get("payment_methods", guest, "select=value")[1]:
+        h.rpc("set_payid", {"p_value": "gary.wallet@wya.test"}, guest)
+        h.on_cleanup(lambda: h.rpc("remove_payid", {}, guest))
     status, split = h.rpc("create_split", {"p_event_id": event, "p_description": "Pizza", "p_total_cents": 9000,
                                            "p_shares": {hannah: 3000, gary: 3000, jo: 3000}}, guest)
     if not h.check("Gary splits $90 three ways", status == 200, (status, split)):
