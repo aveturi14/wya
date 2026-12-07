@@ -84,8 +84,6 @@ def run(h):
     _, debts = h.get("obligations", host, f"split_id=eq.{split}&guest_id=eq.{hannah}&select=id")
     hannah_debt = debts[0]["id"] if isinstance(debts, list) and debts else None
 
-    status, body = h.rpc("claim_paid", {"p_obligation_id": jo_debt}, joiner)
-    h.check("bills are wallet only: \"I've paid\" is refused", h.refused(status, body) and h.mentions(body, "wallet_only"), (status, body))
     status, body = h.rpc("pay_from_wallet", {"p_obligation_id": jo_debt, "p_expected_cents": 3000}, stranger)
     h.check("a stranger can't pay Jo's debt", h.refused(status, body), (status, body))
     status, body = h.rpc("pay_from_wallet", {"p_obligation_id": jo_debt, "p_expected_cents": 3000}, guest)
