@@ -63,7 +63,7 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 | Coordination | Event details, polls/chat, plans and shared photos | Keep working features; prioritise potluck/action-list improvements from feedback |
 | Guest access | Public previews; participation requires an account | Verified email link/code, no password or app, stable identity and later account linking |
 | Upfront contributions | PayID transfer claims with organiser confirmation | Keep; only recipient-confirmed funds count towards a booking commitment |
-| Bill splitting | Equal/itemised splits; repayment UI depends on test wallet | External PayID instructions, payment reports and recipient confirmation, including standalone bills |
+| Bill splitting | Equal/itemised splits; paid by PayID, confirmed by the recipient | External PayID instructions, payment reports and recipient confirmation, including standalone bills |
 | Receipt extraction | OpenAI-backed scanning with manual entry | OCR, editable draft, mandatory payer review and manual fallback |
 | Reminders | Activity feed and scheduled in-app nudges | Email delivery for deadlines, event changes and unpaid shares, with retry/preferences |
 | Wallet and pledges | Simulated balance/card flows and no-show obligations | Disable production wallet settlement and arbitrary no-show fines |
@@ -93,7 +93,6 @@ These screenshots show the existing development build. Wallet imagery is histori
     <td align="center"><img src="docs/images/phone-welcome.png" alt="The welcome screen with stacked event posters" width="200"><br><sub>Welcome</sub></td>
     <td align="center"><img src="docs/images/phone-create.png" alt="The create event screen with a live poster preview and theme picker" width="200"><br><sub>Create an event</sub></td>
     <td align="center"><img src="docs/images/phone-event.png" alt="An event page with guest counts and the Details, Chat, Bills and Photos tabs" width="200"><br><sub>The event page</sub></td>
-    <td align="center"><img src="docs/images/phone-wallet.png" alt="The wallet with a test balance, saved cards and recent activity" width="200"><br><sub>The wallet (test balance)</sub></td>
   </tr>
 </table>
 
@@ -102,7 +101,6 @@ These screenshots show the existing development build. Wallet imagery is histori
 <table>
   <tr>
     <td align="center"><img src="docs/images/web-create.png" alt="The create event page on desktop, with a live poster preview" width="400"><br><sub>Create an event</sub></td>
-    <td align="center"><img src="docs/images/web-wallet.png" alt="The wallet page on desktop" width="400"><br><sub>The wallet (test balance)</sub></td>
   </tr>
 </table>
 
@@ -152,7 +150,7 @@ Cancellation, correction and deletion must retain consistent shared financial hi
 - PayID collections: `lib/collections.ts`, `components/collect/PayIdCard.tsx`.
 - Receipt drafts, claims and amounts: `lib/receipts.ts`, `components/receipts/`.
 - Legacy OpenAI extraction: `supabase/functions/scan-receipt/` and `_shared/llm.ts`; replace for beta.
-- Development wallet: `lib/wallet.ts`; production must reject simulated settlement as well as top-ups.
+- Wallet: removed from the app; its database functions refuse to move money unless test mode is on.
 - Rules and data permissions: `supabase/migrations/`; use new migrations, never rewrite applied history.
 
 ## Tech stack
@@ -266,8 +264,7 @@ app/                    Screens, using Expo Router file-based routes
   invite/[code].tsx     Public invite preview, then sign up and join
   pay/[id].tsx          Pay a debt
   receipt/[id].tsx      Itemised bill: scan, tick, confirm
-  wallet.tsx            Wallet balance, cards, cash out (development only)
-components/             UI kit (ui/), plus album, chat, event, pledges, receipts, wallet
+components/             UI kit (ui/), plus album, chat, dues, event, pledges, receipts
 hooks/                  useAuth, useTheme, useLayout, useAlbum, useObligations, ...
 lib/                    Supabase client, types, payments, slash commands, upload helpers
 constants/              Theme palettes and event themes

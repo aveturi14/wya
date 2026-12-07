@@ -15,7 +15,7 @@ import { Text, View } from 'react-native';
 
 export type PledgeValues = { mode: DepositMode; cents: number; cutoffHours: number };
 
-/** The event form's Pledge section. Flakes pay the host from their wya wallet (9.13). */
+/** The event form's Pledge section. Flakes pay the host by PayID. */
 export default function PledgeSettings({ value, onChange, hasPayid, pledgedCount = 0, release, onReleaseChange, wasPledge, startsAt }: {
   value: PledgeValues;
   onChange: (v: PledgeValues) => void;
@@ -55,7 +55,7 @@ export default function PledgeSettings({ value, onChange, hasPayid, pledgedCount
           <Text style={theme.type.value}>Ask for a pledge</Text>
           <Text style={theme.type.caption}>
             {on
-              ? `Guests who say I'm in pledge ${formatMoney(value.cents)} if they don't show. They pay you from their wya wallet.`
+              ? `Guests who say I'm in pledge ${formatMoney(value.cents)} if they don't show. They pay you by PayID.`
               : 'Ask guests to pledge a small amount they pay you only if they flake.'}
           </Text>
         </View>

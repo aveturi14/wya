@@ -1,5 +1,4 @@
 import { ReceiptSummary } from '@/components/chat/ReceiptCard';
-import PaySheet, { payTargetFromObligation } from '@/components/wallet/PaySheet';
 import DuesPanel from '@/components/dues/DuesPanel';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
@@ -43,7 +42,6 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
   const [splits, setSplits] = useState<SplitRow[]>([]);
   const [loadError, setLoadError] = useState<unknown>(null);
   const { dues, reload: reloadDues } = useDues(eventId, version);
-  const [payingSplit, setPayingSplit] = useState<Obligation | null>(null);
 
   const load = useCallback(async () => {
     const [{ data: b, error: billsError }, { data: s, error: splitsError }] = await Promise.all([
@@ -133,15 +131,14 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
                 {owedToMe.length === 0 ? 'Everyone has settled up.' : `${owedToMe.length} still to pay you ${formatMoney(owedToMe.reduce((t, o) => t + o.amount_cents, 0))}`}
               </Text>
             ) : mine && isOpen(mine) && s.status !== 'cancelled' ? (
-              <Button title={`Pay ${mine.other_name?.split(' ')[0] ?? 'them'} ${formatMoney(mine.amount_cents)}`} icon="wallet-outline" onPress={() => setPayingSplit(mine)} />
+              <Button title={`Pay ${mine.other_name?.split(' ')[0] ?? 'them'} ${formatMoney(mine.amount_cents)}`} icon="cash-outline" onPress={() => router.push(`/pay/${mine.id}`)} />
             ) : mine ? (
-              <Text style={theme.type.bodySecondary}>{mine.status === 'paid' ? `You paid your share${mine.paid_via === 'wallet' ? ' from your wallet' : ''}` : 'Nothing to pay'}</Text>
+              <Text style={theme.type.bodySecondary}>{mine.status === 'paid' ? 'You marked your share paid' : 'Nothing to pay'}</Text>
             ) : null}
           </Card>
         );
       })}
 
-      <PaySheet target={payingSplit ? payTargetFromObligation(payingSplit) : null} onClose={() => setPayingSplit(null)} onPaid={() => { reloadDues(); load(); onPaid?.(); }} />
     </View>
   );
 }

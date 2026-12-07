@@ -1,5 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar';
-import PaySheet, { payTargetFromDue } from '@/components/wallet/PaySheet';
+import ConfirmPayments from '@/components/dues/ConfirmPayments';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import PressableScale from '@/components/ui/PressableScale';
@@ -23,9 +23,8 @@ export default function DuesPanel({ dues, scoped, onPaid }: { dues: Due[]; scope
   const { theme } = useTheme();
   const styles = useStyles();
   const [showSettled, setShowSettled] = useState(false);
-  // One pay sheet for the whole panel (not one per row)
-  const [paying, setPaying] = useState<Due | null>(null);
-  const pay = (d: Due) => setPaying(d);
+  const router = useRouter();
+  const pay = (d: Due) => router.push(`/pay/${d.obligation_id}`);
   const totals = sumDues(dues);
 
   const owe = dues.filter((d) => d.direction === 'owe' && !isSettledDue(d));
@@ -45,6 +44,8 @@ export default function DuesPanel({ dues, scoped, onPaid }: { dues: Due[]; scope
 
   return (
     <View style={styles.wrap}>
+      <ConfirmPayments eventId={scoped ? dues[0].event_id : undefined} onChange={onPaid} />
+
       <View style={styles.totals}>
         <Total label="You owe" cents={totals.owe} pending={totals.pendingOwe} tone="owe" />
         <Total label="Owed to you" cents={totals.owed} pending={totals.pendingOwed} tone="owed" />
@@ -71,7 +72,6 @@ export default function DuesPanel({ dues, scoped, onPaid }: { dues: Due[]; scope
           {showSettled && settled.map((d) => <DueRow key={d.key} due={d} scoped={scoped} onPay={pay} />)}
         </View>
       )}
-      <PaySheet target={paying ? payTargetFromDue(paying) : null} onClose={() => setPaying(null)} onPaid={() => onPaid?.()} />
     </View>
   );
 }
@@ -100,8 +100,7 @@ function DueRow({ due, scoped, onPay }: { due: Due; scoped?: boolean; onPay: (d:
   const headline = owe
     ? due.state === 'pending' ? `You'll owe ${who}` : `You owe ${who}`
     : due.state === 'pending' ? `${who} will owe you` : `${who} owes you`;
-  const viaWallet = due.paid_via === 'wallet' ? ' · from wallet' : '';
-  const settledText = due.state === 'paid' ? (owe ? `You paid ${who}${viaWallet}` : `${who} paid you${viaWallet}`) : owe ? `${who} let you off` : `You let ${who} off`;
+  const settledText = due.state === 'paid' ? (owe ? `You marked ${who} paid` : `${who} marked it paid`) : owe ? `${who} let you off` : `You let ${who} off`;
   const context = [due.description, where && where !== due.description ? where : null, scoped ? null : due.event_title, format(new Date(due.event_date), 'EEE d MMM')]
     .filter(Boolean).join(' · ');
 
@@ -112,16 +111,15 @@ function DueRow({ due, scoped, onPay }: { due: Due; scoped?: boolean; onPay: (d:
     }
     if (due.state === 'disputed') return { label: owe ? "Didn't arrive" : 'Disputed', color: theme.colors.danger };
     if (due.state === 'excuse_pending') return { label: 'Excuse sent', color: theme.colors.warning };
-    if (due.state === 'paid') return { label: 'Paid', color: theme.colors.success };
+    if (due.state === 'paid') return { label: 'Marked paid', color: theme.colors.success };
     if (due.state === 'waived') return { label: 'Let off', color: theme.colors.textMuted };
     return { label: 'To pay', color: theme.colors.secondary };
   })();
 
   // One clear next step
-  let action: { title: string; onPress: () => void; icon?: 'wallet-outline' | 'checkbox-outline' | 'receipt-outline' | 'open-outline' } | null = null;
+  let action: { title: string; onPress: () => void; icon?: 'cash-outline' | 'checkbox-outline' | 'receipt-outline' | 'open-outline' } | null = null;
   if (owe && (due.state === 'owed' || due.state === 'disputed') && due.obligation_id) {
-    // Everything is paid from the wallet, right here
-    action = { title: `Pay ${who} ${billMoney(due.amount_cents)}`, icon: 'wallet-outline', onPress: () => onPay(due) };
+    action = { title: `Pay ${who} ${billMoney(due.amount_cents)}`, icon: 'cash-outline', onPress: () => onPay(due) };
   } else if (owe && due.state === 'pending' && due.receipt_id) {
     action = { title: !due.claimed ? 'Pick what you had' : due.confirmed ? 'See the bill' : `Confirm ${billMoney(due.amount_cents)}`, icon: 'checkbox-outline', onPress: () => router.push(`/receipt/${due.receipt_id}`) };
   }
