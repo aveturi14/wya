@@ -1,16 +1,16 @@
 # Phase 8: Smart coordination, and how it fits the free beta
 
 _Updated 2026-11-25. Items 8.0–8.9 and 8.18 are built and applied to wya-dev. They are the coordination core of the
-free web beta. Items 8.10–8.17 (assistant, lookups, push, widgets, live location, calendar) are optional follow-ups for
+free beta. Items 8.10–8.17 (assistant, lookups, push, widgets, live location, calendar) are optional follow-ups for
 after the beta. Decision rows in §6 stay `open` until the founders agree, except `OCR-1` and `PAY-1`._
 
-## Phase 8 and the free web beta
+## Phase 8 and the free beta
 
-The first release is a **free, mobile-browser-first beta**: verified email guests, OCR receipt splitting where the payer
+The first release is a **free beta, released as an iOS app on the App Store** (updated 2026-12-07): verified email guests, OCR receipt splitting where the payer
 reviews every line, and PayID settlement that the recipient confirms. The work is tracked in epic
 [#105](https://github.com/aveturi14/wya/issues/105) (sub-issues #96–#104). The acceptance criteria live in those
 issues; the diagrams live in the README ([architecture](../README.md#target-beta-architecture),
-[roadmap](../README.md#roadmap)).
+[roadmap](../README.md#roadmap)). Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided. Issue text that says "web beta" predates this.
 
 wya never holds or moves money and never verifies a bank transfer automatically. Permissions and amounts are checked in
 the database, not the app.
@@ -19,7 +19,7 @@ the database, not the app.
 
 | Item | In the beta? | State, and what the beta changes |
 |---|---|---|
-| 8.0–8.9: chat kinds, invite hardening, slash commands and polls, splits, check-in, host record, nudges, open events, home agent v1, plans | **Yes, the coordination core** | Built and applied (`phase8/run.py` 185/185). They must pass real mobile-browser checks (#99) |
+| 8.0–8.9: chat kinds, invite hardening, slash commands and polls, splits, check-in, host record, nudges, open events, home agent v1, plans | **Yes, the coordination core** | Built and applied (`phase8/run.py` 185/185). They must pass real checks in the iOS app and the mobile browser (#99) |
 | 8.3 bill splits and the pay page | **Yes** | Built. Today the pay page also offers the dev wallet. In the beta the debtor reports a PayID payment, and the share stays *awaiting confirmation* until the recipient confirms or rejects it (#40, decision `PAY-1`) |
 | 8.18 receipt splits | **Yes** | Built, but the scan calls OpenAI. The beta replaces the scan with OCR; the payer always reviews and corrects the items and total before guests claim, and typing the bill in always works (#97, decision `OCR-1`). The OCR engine and where it runs are **not chosen yet** |
 | Wallet, test cards, top-ups, cash-outs, new no-show pledge fines | **No, off in production** | Wallet test mode is off by default (#38, migration `20261125000000_wallet_test_mode_off.sql`); no new fines or pledge-based RSVP blocks (#98). The wallet was a hackathon build and may return as its own project |
@@ -36,7 +36,6 @@ the database, not the app.
 4. **Phase 8 tiers B–E:** the assistant, venue lookups, push, widgets, live location and calendar. Revisit once people
    use the beta; each has its own secrets and accounts (§3).
 5. **Payments:** a wallet or payment processing only with a licensed partner and an explicit product decision.
-6. **Native stores:** after the web beta shows demand.
 
 ---
 

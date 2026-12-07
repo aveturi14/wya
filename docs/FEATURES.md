@@ -1,6 +1,6 @@
 # wya — Features
 
-> **Historical (as of 2026-11-25).** The current product scope is the free web beta, epic [#105](https://github.com/aveturi14/wya/issues/105); see the [README](../README.md) and [PHASE8.md](PHASE8.md). Where this file disagrees, those win. Kept for history and decisions.
+> **Historical (as of 2026-11-25).** The current product scope is the free beta (iOS app on the App Store), epic [#105](https://github.com/aveturi14/wya/issues/105); see the [README](../README.md) and [PHASE8.md](PHASE8.md). Where this file disagrees, those win. Kept for history and decisions.
 
 The historical catalogue of what wya did, was building and had planned (current scope: see the banner above), so both of us (and our Claudes) work from the same page. **`docs/PLAN.md`** has the build history and test results for each phase; this file is about the product.
 
@@ -331,3 +331,4 @@ With PayID, guests pay hosts directly from their own banking apps. The money nev
 | 2026-10-17 | **wya Split (8.18):** itemised receipt splits built (scan with OpenAI, everyone ticks what they had, confirm, lock into split debts paid by PayID). The in-app wallet from the brief is planned separately |
 | 2026-10-19 | **Wallet (test balance)** built: bills are paid from the wya wallet (wallet only for bills; pledges keep PayID too). Top-ups by card or Apple Pay are a proof of concept adding test money. Anyone on an event can add a bill; the album opens when the event is made (was: at the start) |
 | 2026-11-25 | **Free web beta direction (epic #105):** guests verify by email; OCR receipt reading replaces OpenAI scanning, and the payer always reviews; PayID payments need the recipient to confirm; the wallet and new no-show pledge fines are off in production; public discovery is a possible later step, not ruled out |
+| 2026-12-07 | **The beta is released as an app on the App Store**, not web only (agreed earlier by both founders; recorded here on this date). Replaces the web-only release target of 2026-11-25; the rest of that scope stands |
