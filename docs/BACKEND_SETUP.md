@@ -26,7 +26,7 @@ Either way, **get the repo**: it's the source of truth, and REBUILD.md says "whe
 | Private helpers | `private` schema | Not exposed by the API (it's not in the exposed schemas list, which is the default) |
 | Seed data (dev only) | `supabase/seed.sql`, `supabase/seed_stress.sql` | Hannah (host), Gary (going), Sam (stranger), Jo (joiner), the "Seed Dinner Party" (invite code `seedinvite`), and 30 stress accounts. The shared password is not in the repo: ask a maintainer, set it as `WYA_TEST_PASSWORD` in `.env`, and pass it to the seeds with `psql -v test_password="$WYA_TEST_PASSWORD"`. **Never run these on production** |
 | Edge Function helpers | `supabase/functions/_shared/` | CORS, the `not_configured` 503 response, a caller-session client. No functions to deploy yet (8.10+) |
-| Tests | `supabase/tests/` | `rls_check.py` (190 access checks), `phase8/run.py` (185 checks for 8.0–8.9), `stress_pledges.py` (30 guests at once) |
+| Tests | `supabase/tests/` | `rls_check.py` (access checks), `phase8/run.py` (Phase 8 checks, one file per item), `stress_pledges.py` (30 guests at once) |
 
 **No repo yet?** Ask for `wya-backend-kit.zip`. It holds `supabase/` (migrations, seeds, tests, function helpers), this file, `REBUILD.md`, `PHASE8.md`, `CLAUDE.md` and `.env.example`, which is enough for Option B. Rebuild it from the repo root with:
 
@@ -96,7 +96,7 @@ select tablename from pg_publication_tables where pubname = 'supabase_realtime';
 - The test scripts **refuse to run on anything but wya-dev**. For your own dev project, change `DEV_PROJECT_REF` in `supabase/tests/rls_check.py`, `supabase/tests/stress_pledges.py` and `supabase/tests/phase8/_harness.py`. Never point them at production: they sign in as the seed accounts and write test data.
 - Then run:
   ```bash
-  python3 -I supabase/tests/rls_check.py      # expect 190/190
+  python3 -I supabase/tests/rls_check.py      # expect every check to pass
   python3 -I supabase/tests/phase8/run.py     # expect 8.0–8.9 to pass; 8.10+ PENDING / BLOCKED
   ```
 

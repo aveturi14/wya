@@ -6,7 +6,7 @@ You're picking up wya mid-flight. This file is the handoff: what the app is, how
 
 **Current scope (2026-11-25): the free web beta, epic [#105](https://github.com/aveturi14/wya/issues/105).** Verified email guests, OCR receipt splitting (payer reviews) and PayID with recipient confirmation, in the mobile browser. Read the README and `docs/PHASE8.md` first; where this file disagrees, they win. The wallet, no-show pledge fines, the OpenAI receipt scan and Phase 8 tiers B–E (8.10–8.17) are **not launch work**: do not build them or extend them. "wya never touches the money" stays true for the beta.
 
-**Active work: the free web beta, epic [#105](https://github.com/aveturi14/wya/issues/105) (sub-issues #96–#104; GitHub is the live copy).** Phase 8 tier A (8.0–8.9) is built and kept: applied to wya-dev, `phase8/run.py` 185/185 (it was built on branches `phase8a-core` and `phase8a-tier-a`; the names are history). 8.10–8.17 aren't built and are optional follow-ups after the beta. `docs/PHASE8.md` has the Status table and the §6 defaults if you do pick one up.
+**Active work: the free web beta, epic [#105](https://github.com/aveturi14/wya/issues/105) (sub-issues #96–#104; GitHub is the live copy).** Phase 8 tier A (8.0–8.9) is built and kept: applied to wya-dev, checked by `phase8/run.py` (it was built on branches `phase8a-core` and `phase8a-tier-a`; the names are history). 8.10–8.17 aren't built and are optional follow-ups after the beta. `docs/PHASE8.md` has the Status table and the §6 defaults if you do pick one up.
 
 **Phase 5 (native iOS + Android) is still open for Android: read `docs/PHASE5.md`.** It lists what changed, what's been tested, and the exact next steps.
 
@@ -14,17 +14,11 @@ Two more docs to read before planning anything big:
 - **`docs/FEATURES.md`**: the product catalogue (live / in progress / planned / decided against), the payments reasoning, the business model, and a decision log.
 - **`docs/PLAN.md`**: build history, technical plans and test results per phase.
 
-_Last updated: 2026-11-25 (scope change to the free beta); earlier notes below are dated. 2026-10-21 on `claude/stage1-1-collect-7bbcd4`: **Stage 1.1, collect before you book** (split-app spin-off): an organiser collects a fixed amount each by PayID before booking; wya records consent, claims, confirmations, expiry and refunds, and moves no money. Collect debts are PayID only (never the wallet), never block RSVPs, never touch reliability. Migration `20261021000000_collections.sql` (applied to wya-dev). Tests: `run.py --only S1.1` (93/93). Plan and results: `docs/split-app/STAGE_1_1_PLAN.md`, `STAGE_1_1_RESULTS.md` (how to read `get_collect_stats()`). **Then 1.1b, collection links**: every collection has a link (`/c/<code>`, opens signed out); "I'm in" from the link is a request the organiser approves (no debt, no PayID before that); collections can stand alone (hidden event, `events.kind = 'collection'`, kept out of every event list); $200 per person; Report; funnel stats. Migration `20261022000000_collection_links.sql` (applied). Tests `--only S1.1b` (53/53). Plan: `docs/split-app/STAGE_1_1_LINKS.md` (also the email-code sign-in plan for later).
-Earlier, 2026-10-19 on `feat/split-changes`: **wallet (test balance)**, bills for anyone on the event, album open from creation, photo viewer (keys, drag, sharper), full-window glow and fluid desktop widths, and wya's own error dialog on web. Migrations `20261019000000_bills_everyone_album_anytime.sql` and `20261019000100_wallet.sql` (apply both). Details: `docs/PHASE9.md` notes, 2026-10-19. **The "wya never touches the money" rule was going to change** (9.15: bills paid from the wallet). **Superseded 2026-11-25: the wallet is off in production and the rule stays (see the scope paragraph above).**
-Earlier, 2026-10-17: **Glow redesign rolled back** on branch `revert-to-phase7-ui`: the Phase 7 look is back and every Phase 8 feature is kept, restyled to the Phase 7 kit. What changed and what could come back: `docs/PHASE8_CHANGES.md`.
-**Done:** the plan (`docs/PHASE8.md`), its tests (`supabase/tests/phase8/`), the rebuild spec (`docs/REBUILD.md`), and item 8.0 written (typed chat messages, rate limits, Edge Function scaffold).
-**Applied:** `20261017000000_phase8_foundations.sql` on wya-dev; 8.0 checks 13/13; `rls_check.py` still 190/190.
-**Applied:** `…000100_invite_hardening.sql` (8.1, 27/27) and `…000200_polls.sql` (8.2, 19/19).
-`rls_check.py` still 190/190 with 8.1 + 8.2 applied.
-**Applied (branch `phase8a-tier-a`):** 8.3 splits + pay page, 8.4 check-in, 8.5 host record, 8.6 nudges, 8.7 open events, 8.8 invite-your-people / circles / switches, 8.9 plans; `phase8/run.py` 185/185; `rls_check.py` still 190/190. Web checked: `/plan`, `/split` + cancel, Find a time → lock in.
-**8.18 receipt splits (applied 2026-10-17; `…000000_bills_tab.sql` and `…000100_dues.sql` due):** (wya Split brief: scan → tick what you had → confirm → lock into split debts). Migration `20261017001000_receipts.sql` (checked on a throwaway Postgres), Edge Function `scan-receipt` + `_shared/llm.ts` (needs `OPENAI_API_KEY`), `app/receipt/[id].tsx`, `ReceiptCard`. The in-app wallet is a separate, later plan. See `docs/PHASE8.md` §4 8.18.
-**Due:** browser checks for the pay page, `/here`, `/remind` and the host record (need Gary's account); the manual rows; then tiers B–E (keys and accounts first, see `docs/PHASE8.md` §3; 8.16–8.17 need none).
-Phase 7 (phone UI) is merged (PR 15); see `docs/PHASE7.md`._
+_Last updated: 2026-12-07. Dated build notes are no longer kept here: see git history and the docs below._
+
+- **Collections** (collect before you book, and collection links): `docs/split-app/STAGE_1_1_PLAN.md`, `STAGE_1_1_RESULTS.md`, `STAGE_1_1_LINKS.md`. Collect debts are PayID only (never the wallet), never block RSVPs and never touch reliability.
+- **Receipt splits and Phase 8:** `docs/PHASE8.md`. **Wallet notes:** `docs/PHASE9.md`.
+- **Glow redesign rollback:** `docs/PHASE8_CHANGES.md`. **Phone UI:** `docs/PHASE7.md`.
 
 ---
 
@@ -56,7 +50,7 @@ npm run db:status                 # which migrations wya-dev has / is missing (n
 npm run db:migrate                # apply the missing ones (scripts/db-migrate.sh; records them in private.wya_migrations)
 npm run web                       # dev server (Expo web)
 npm run typecheck                 # tsc --noEmit — keep it at zero errors
-python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev (190 checks)
+python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
 python3 -I supabase/tests/stress_pledges.py  # one event, 30 guests acting at once: pledges + album (needs supabase/seed_stress.sql)
 python3 -I supabase/tests/phase8/run.py      # Phase 8 checks, one file per item (--only 8.3, --offline, --strict); lists open decisions
 npm run deploy:web                # export → inject link-preview tags → eas deploy --prod
@@ -104,7 +98,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - The bar is absolutely positioned (the navigator reserves no space for it); its height and offset live in `hooks/useTabBarSpace.ts`.
 5. **Cross-platform helpers:** `lib/alert.ts` (`showAlert`, `confirmAction`; `Alert.alert` does nothing on web), `lib/upload.ts` (reads bytes with `expo-file-system` on native and `fetch` on web; the type comes from the picked asset), `lib/haptics.ts` (no-op on web), `hooks/usePageTitle.ts` (browser tab titles).
 6. **Voice:** sentence case, plain and friendly copy ("Plans that actually happen.", "Are you coming?", "I'm in"). Comments explain *why*, briefly.
-7. **Git:** Abhiram's preference was that **Claude does not run `git add` / `commit` / `push` or open PRs**. Claude prepares the changes, suggests commit groups and writes the PR description, and the human runs them. **Ask your human whether they want the same.** Work happens on feature branches from `main`; one PR per phase.
+7. **Git:** when asked, Claude may branch, commit, push and open a PR (Abhiram, 2026-11-25). **Claude never merges and never pushes to `main`;** the human merges. Branch names, commit style and PR rules are in `CONTRIBUTING.md`.
 8. **Before saying something works:** typecheck, run `rls_check.py` if the database changed, and look at it in the browser at phone and desktop widths, in light **and** dark. For anything touching native APIs, layout or text, also check the iOS simulator (iPhone 18 Pro, iOS 27).
 9. **Native config lives in `app.json`** (plugins, permissions, icons, splash). `ios/` and `android/` are generated (`npx expo prebuild --clean`) and git-ignored. Brand images come from `scripts/make-brand-images.py`, so don't hand-edit PNGs.
 10. **Text styles:** use `theme.type.*` for text. It carries the iOS text-clipping workaround (`TEXT_FIX`, React Native #58970).
@@ -191,7 +185,7 @@ website/                   separate Next.js marketing site (waitlist, Vercel ana
 | 7 Phone UI | Overlay tab bar, TabScreen (notch + bar spacing), Photos tab (`get_my_albums`), Activity behind a bell, Hosting/Invited toggle, Needs-you cards, test Activity clean-up | ✅ merged (PR 15); real iPhone + Android passes left (`docs/PHASE7.md`) |
 | Glow redesign | Design-board look app-wide (theme + kit), Home dashboard, desktop rail | ↩️ rolled back on `revert-to-phase7-ui` (Phase 7 look, Phase 8 features kept); see `docs/PHASE8_CHANGES.md` |
 | **Free web beta (epic #105)** | Verified guests, OCR receipts with payer review, PayID with recipient confirmation, email reminders, release gate | **📋 planned; tracked on GitHub (#96-#104); wallet and no-show fines off in production** |
-| **8 Smart coordination** | Open events + availability, slash commands, polls, bill splitting, check-in, nudges, plans, `@wya` assistant, "Ask wya" agent, push, widgets, live location | **🚧 on `phase8a-core`: 8.0 applied (13/13); 8.1 (27/27) + 8.2 (19/19) applied; 8.3–8.9 applied on `phase8a-tier-a` (185/185 across 8.0–8.9; `rls_check.py` 190/190); 8.10–8.17 not started; 33 decisions open (`docs/PHASE8.md`)** |
+| **8 Smart coordination** | Open events + availability, slash commands, polls, bill splitting, check-in, nudges, plans, `@wya` assistant, "Ask wya" agent, push, widgets, live location | **🚧 on `phase8a-core`: 8.0 applied (13/13); 8.1 (27/27) + 8.2 (19/19) applied; 8.3–8.9 applied on `phase8a-tier-a`; 8.10–8.17 not started; 33 decisions open (`docs/PHASE8.md`)** |
 
 ## Phase 3, pledges: how it works (built 2026-10-11; plan and results in `docs/PLAN.md`, the why in `docs/FEATURES.md`)
 
