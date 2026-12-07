@@ -24,7 +24,6 @@ export default function EditEventScreen() {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
-  const [pledgedCount, setPledgedCount] = useState(0);
   // The host can read their own invite row (event_invites policy)
   const [invite, setInvite] = useState<{ expires_at: string | null; max_uses: number | null; uses: number; requires_approval: boolean } | null>(null);
   const [inviteLoaded, setInviteLoaded] = useState(false);
@@ -38,9 +37,6 @@ export default function EditEventScreen() {
     });
     supabase.from('event_invites').select('expires_at, max_uses, uses, requires_approval').eq('event_id', id).maybeSingle()
       .then(({ data }) => { setInvite(data); setInviteLoaded(true); });
-    supabase.rpc('get_guest_list', { p_event_id: id }).then(({ data }) => {
-      setPledgedCount((data ?? []).filter((g: { pledge_cents: number | null }) => g.pledge_cents != null).length);
-    });
   }, [id]);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(`/event/${id}`));
@@ -104,7 +100,6 @@ export default function EditEventScreen() {
       subheading={event.title}
       submitLabel="Save changes"
       initial={event}
-      pledgedCount={pledgedCount}
       initialInvite={initialInvite}
       inviteUses={invite?.uses}
       onBack={goBack}
