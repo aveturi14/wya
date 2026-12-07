@@ -15,6 +15,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { canUseDemoReceipt, DEMO_RECEIPT } from '@/lib/demoReceipt';
+import { parseReceiptRows } from '@/lib/receiptRows';
+import ReceiptOcr from '@/modules/receipt-ocr';
 import { haptics } from '@/lib/haptics';
 import { freshChannel } from '@/lib/realtime';
 import {
@@ -97,6 +99,31 @@ export default function ReceiptScreen() {
   const runScan = useCallback(async () => {
     setScanning(true);
     setScanProblem(null);
+    // On iPhone the photo is read on the phone; elsewhere (and without a build that has it) on the server
+    if (ReceiptOcr) {
+      try {
+        const path = (await getReceipt(id))?.image_path;
+        const url = path ? await receiptPhotoUrl(path) : null;
+        if (!url) throw new Error('no photo');
+        const read = parseReceiptRows(await ReceiptOcr.readRows(url));
+        if (read.lines.length === 0) {
+          setScanProblem({ ok: false, code: 'no_items', message: "Couldn't find any prices. Try a flatter, closer photo, or type the lines in." });
+        } else {
+          haptics.success();
+          setSource('model');
+          setDraft((d) => ({
+            description: d?.description ?? '',
+            lines: read.lines.map((l) => ({ ...l, key: Crypto.randomUUID() })),
+            subtotal: read.subtotalCents == null ? '' : (read.subtotalCents / 100).toFixed(2),
+            total: read.totalCents == null ? '' : (read.totalCents / 100).toFixed(2),
+          }));
+        }
+      } catch {
+        setScanProblem({ ok: false, code: 'failed', message: "Couldn't read it this time." });
+      }
+      setScanning(false);
+      return;
+    }
     const result = await scanReceipt(id);
     setScanning(false);
     if (!result.ok) { setScanProblem(result); return; }
