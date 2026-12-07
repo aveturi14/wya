@@ -35,8 +35,15 @@ node_ok && ok "Node $(node -v)" || warn "Node $(node -v) is older than Expo want
 
 # Stop a running app server first: reinstalling packages under it would crash it halfway
 if [[ "$FLAGS" != *" --no-start "* ]]; then
-  old="$(lsof -ti tcp:8081 2>/dev/null || true)"
-  if [ -n "$old" ]; then kill $old 2>/dev/null; sleep 1; ok "Stopped the old app server (it restarts at the end)"; fi
+  # LISTEN only: without it lsof also lists clients, such as a browser tab on the app
+  for pid in $(lsof -ti tcp:8081 -sTCP:LISTEN 2>/dev/null); do
+    cmd="$(ps -o command= -p "$pid")"
+    if printf '%s' "$cmd" | grep -qE 'expo (start|run:)'; then
+      kill "$pid" 2>/dev/null; sleep 1; ok "Stopped the old app server (it restarts at the end)"
+    else
+      warn "Port 8081 is used by another program (PID $pid: $cmd). Stop it, then run this again."; exit 1
+    fi
+  done
 fi
 
 say "2. Packages"
