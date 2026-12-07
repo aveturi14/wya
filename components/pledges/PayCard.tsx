@@ -48,7 +48,6 @@ export default function PayCard({ obligation, onChange }: { obligation: Obligati
       {!obligation.excuse && (
         <Button title="I have an excuse" variant="line" onPress={() => setExcusing(true)} />
       )}
-      <Text style={[theme.type.caption, { textAlign: 'center' }]}>Until it's settled you can't RSVP to {hostName}'s events.</Text>
       {obligation.excuse_declined && <Text style={theme.type.caption}>{hostName} declined your excuse.</Text>}
 
       {/* A sheet, so you never leave the debt you're answering */}

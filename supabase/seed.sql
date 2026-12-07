@@ -61,3 +61,5 @@ where not exists (select 1 from public.chat_messages where event_id = '33333333-
 
 -- wya-dev only: the migrations leave wallet test mode off.
 update private.wallet_config set test_mode = true where id;
+-- Legacy no-show pledges are off by default (#98); on here so their tests still run
+update private.pledge_config set enabled = true where id;

@@ -1,6 +1,4 @@
 import InviteSettings, { DEFAULT_INVITE_LIMITS, expiresAtFor, InviteLimits } from '@/components/InviteSettings';
-import { useMyPayid } from '@/components/pledges/GetPaidCard';
-import PledgeSettings, { PledgeValues } from '@/components/pledges/PledgeSettings';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
@@ -22,7 +20,6 @@ import { Event } from '@/lib/types';
 import { uploadImage } from '@/lib/upload';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Image, Platform, ScrollView, Text, View } from 'react-native';
 
@@ -55,14 +52,12 @@ type Props = {
   initial?: Event;
   onBack?: () => void;
   // Receives the saved values and photos that were removed (to clean up from storage after saving)
-  // releasePledges: the host turned pledges off and chose to release everyone (R4a)
+  // releasePledges: saving an old pledge event releases everyone, since fines are off (#98)
   // slots: candidate times for a "Find a time" event (8.7), added after it's created
   onSubmit: (values: EventFormValues, removedPhotoUrls: string[], options: { releasePledges: boolean; inviteLink: InviteLinkValues; slots: string[] | null }) => Promise<void>;
   footer?: ReactNode;
   // Under the subheading on the first step of a new event (the + tab's "Just collecting money?")
   aside?: ReactNode;
-  // Editing: how many guests have already pledged
-  pledgedCount?: number;
   // Editing: the saved invite-link settings, and how many have joined through the link
   initialInvite?: InviteLimits;
   inviteUses?: number;
@@ -81,7 +76,7 @@ function toDatetimeLocal(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onSubmit, footer, aside, pledgedCount, initialInvite, inviteUses }: Props) {
+export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onSubmit, footer, aside, initialInvite, inviteUses }: Props) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const styles = useStyles();
@@ -111,15 +106,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     maxGuests: initial?.max_guests ?? null,
     allowGuestInvites: initial?.allow_guest_invites ?? true,
   });
-  const { payid, loaded: payidLoaded, reload: reloadPayid } = useMyPayid();
-  // Re-check PayID when the user navigates back from Account after adding one
-  useFocusEffect(useCallback(() => { reloadPayid(); }, [reloadPayid]));
-  const [pledge, setPledge] = useState<PledgeValues>({
-    mode: initial?.deposit_mode ?? 'none',
-    cents: initial?.deposit_cents ?? 500,
-    cutoffHours: initial?.cutoff_hours ?? 24,
-  });
-  const [releasePledges, setReleasePledges] = useState(false);
   // "Find a time" (8.7): only when creating; an open event's times live on its page
   const [timeMode, setTimeMode] = useState<'fixed' | 'open'>(initial?.kind === 'open' ? 'open' : 'fixed');
   const [slots, setSlots] = useState<Date[]>(() => {
@@ -129,13 +115,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   const [slotPicker, setSlotPicker] = useState<{ index: number; mode: 'date' | 'time' } | null>(null);
   const isOpen = timeMode === 'open';
 
-  // R13: hosts who've used pledges before start with one, at their last amount
-  useEffect(() => {
-    if (initial || !user) return;
-    supabase.from('events').select('deposit_cents').eq('host_id', user.id).eq('deposit_mode', 'pledge')
-      .order('created_at', { ascending: false }).limit(1).maybeSingle()
-      .then(({ data }) => { if (data) setPledge((p) => ({ ...p, mode: 'pledge', cents: data.deposit_cents ?? p.cents })); });
-  }, [initial, user]);
   // New events start on a random theme so they don't all look alike
   const [eventThemeName, setEventThemeName] = useState<EventThemeName>(
     (initial?.theme as EventThemeName) ?? EVENT_THEME_NAMES[Math.floor(Math.random() * EVENT_THEME_NAMES.length)],
@@ -196,12 +175,12 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
         theme: eventThemeName,
         poster_line: posterLine.trim() || null,
         stickers,
-        // Nobody pledges to a time that doesn't exist yet (OPEN-3)
-        deposit_mode: isOpen ? 'none' : pledge.mode,
-        deposit_cents: pledge.cents,
-        cutoff_hours: pledge.cutoffHours,
+        // No no-show fines in the beta (#98)
+        deposit_mode: 'none',
+        deposit_cents: initial?.deposit_cents ?? 500,
+        cutoff_hours: initial?.cutoff_hours ?? 24,
       }, removed, {
-        releasePledges: initial?.deposit_mode === 'pledge' && pledge.mode === 'none' && releasePledges,
+        releasePledges: initial?.deposit_mode === 'pledge',
         inviteLink: { expiresAt: expiresAtFor(invite, date), maxUses: invite.maxUses, requiresApproval: invite.requiresApproval },
         slots: isOpen && !initial ? times.map((t) => new Date(t).toISOString()) : null,
       });
@@ -442,20 +421,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       {show('count') && (
         <>
           {!creating && <Text style={theme.type.label}>Pledge</Text>}
-          {isOpen ? (
-            <Text style={theme.type.bodySecondary}>Pledges come once the time is locked in: nobody pledges to a time that doesn't exist yet.</Text>
-          ) : (
-            <PledgeSettings
-              value={pledge}
-              onChange={setPledge}
-              hasPayid
-              wasPledge={initial?.deposit_mode === 'pledge'}
-              pledgedCount={pledgedCount}
-              release={releasePledges}
-              onReleaseChange={setReleasePledges}
-              startsAt={date}
-            />
-          )}
           <Text style={theme.type.label}>Who can get in</Text>
           <InviteSettings value={invite} onChange={setInvite} uses={inviteUses} />
         </>
