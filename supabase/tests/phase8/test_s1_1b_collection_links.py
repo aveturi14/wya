@@ -1,6 +1,6 @@
 """Stage 1.1b Collection links: a link per collection, "I'm in" as a request the organiser approves, standalone collections.
 
-Plan: docs/split-app/STAGE_1_1_LINKS.md (section 8). Run on its own:
+Plan: docs/archive/split-app/STAGE_1_1_LINKS.md (section 8). Run on its own:
     python3 -I supabase/tests/phase8/run.py --only S1.1b
 """
 
@@ -8,8 +8,8 @@ ID = "S1.1b"
 TITLE = "Collection links and standalone collections"
 MIGRATION = "collection_links"
 FUNCTION = None
-DECISIONS = []  # L-1 … L-8 live in docs/split-app/STAGE_1_1_LINKS.md §9 (defaults used)
-MANUAL = "docs/split-app/STAGE_1_1_RESULTS.md (browser: standalone link, Sam asks, Hannah approves)"
+DECISIONS = []  # L-1 … L-8 live in docs/archive/split-app/STAGE_1_1_LINKS.md §9 (defaults used)
+MANUAL = "docs/archive/split-app/STAGE_1_1_RESULTS.md (browser: standalone link, Sam asks, Hannah approves)"
 
 # The hidden event takes the collection's title; this prefix lets clear_test_notifications tidy its Activity rows
 PREFIX = "RLS temp event: "

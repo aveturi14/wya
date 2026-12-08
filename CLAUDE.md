@@ -48,18 +48,11 @@ npx expo start --dev-client          # dev server only, for an already-installed
 ```
 CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`brew install watchman`), or Metro can silently stop noticing file changes.
 
-`rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev`. It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
-
-The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts clear their own Activity items with `clear_test_notifications`.
-
 ---
 
 ## Conventions to keep
 
-1. **Database changes = a new file in `supabase/migrations/`** (timestamp prefix, e.g. `20261011000000_name.sql`).
-   - **Write migrations to be safe to re-run:** `if not exists`, `drop … if exists` before `create`, `on conflict do nothing`, `create or replace`.
-   - Apply to `wya-dev` with the Supabase MCP `apply_migration` (its recorded versions don't match the file names, so `supabase db push` would try to re-run old files). Then add checks to `supabase/tests/rls_check.py` and run it.
-   - **`lib/database.sql` is outdated**, kept for reference only. The migrations are the source of truth.
+1. **Database changes are new migration files, with checks in `rls_check.py`.** How to write, apply and test them: `supabase/CLAUDE.md`. `lib/database.sql` is outdated; the migrations are the source of truth.
 2. **Security model (don't loosen without a reason):**
    - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Signed-out visitors have no table rights at all, only `get_invite_preview` (never the address) and `get_collection_preview`. `rls_check.py` fails if a new table or function breaks this.
    - Declined guests are excluded from the address, photos and invite sharing. `profiles.phone` isn't selectable: select `PROFILE_COLUMNS`; your own number comes from `get_my_phone()`.
@@ -148,16 +141,13 @@ website/                   separate Next.js marketing site (waitlist, Vercel ana
 
 ---
 
+## Secrets
+
+Server secrets go in **Supabase Edge Function secrets** or EAS credentials, **never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. Details: `supabase/CLAUDE.md`.
+
 ## Legacy: pledges and the wallet
 
 Switched off for the beta; do not build on them. The database enforces the switch. `obligations` is still the shared table for money owed, and payment references are `WYA-` + 6 hex characters. Run `stress_pledges.py` and `rls_check.py` one at a time.
-
-## Database tests and secrets
-
-- Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
-- `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
-- The contracts in `docs/PHASE8.md` are what the tests check: change both together.
-- Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.
 
 ## Notes
 
@@ -168,16 +158,13 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Gotchas we hit (so you don't repeat them)
 
-- Supabase auth triggers run with the auth service's `search_path`. **Always schema-qualify** (`public.profiles`) and set `search_path = ''` on `security definer` functions.
-- In PL/pgSQL, `text[] || 'literal'` is a *malformed array literal*. Use `array_append`.
-- Changing a function's `returns table (...)` columns needs `drop function` first (`create or replace` fails).
+Database and Storage gotchas are in `supabase/CLAUDE.md`.
+
 - PostgREST can only embed (`select('*, profile:profiles(*)')`) along a **foreign key to that table**. `chat_messages.user_id` and `rsvps.user_id` have extra FKs to `profiles` for this.
 - The `single` web build ignores `app/+html.tsx`. Head tags are injected by `scripts/inject-web-meta.mjs` instead.
 - On web, image-picker URIs are `blob:` URLs. Never take the file extension from the URI; `lib/upload.ts` uses the asset's `mimeType`.
 - On web, a Reanimated `entering` animation goes invisible if the animated view's style changes mid-animation. Put layout styles (like a computed width) on a plain wrapper `View`.
 - `.single()` returns a 406 error when there's no row. Use `.maybeSingle()` for "might not exist" reads.
-- **Storage only deletes files you can also see** (the select policy applies to deletes). That's why the album's select policy always lets uploaders see their own files. Deleting rows from `storage.objects` in SQL is blocked (it would orphan the real files).
-- Storage policies see every bucket's rows, so never cast a path segment straight to `uuid` in a policy. Use `private.album_event(name)`, which returns null instead of erroring.
 - Realtime `DELETE` events can't be filtered by column, and only carry the primary key. `useAlbum` drops deleted photos by id.
 - **Realtime channel names must be unique per subscription:** `supabase.channel(name)` hands back a still-registered channel with that name, and `removeChannel()` finishes later, so a quick re-subscribe threw "cannot add `postgres_changes` callbacks … after `subscribe()`". Always use `freshChannel()` from `lib/realtime.ts`.
 - There's no SVG or text-masking library in the app. npm installs may be blocked in sandboxed sessions, so don't plan on adding one casually.

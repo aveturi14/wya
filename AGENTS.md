@@ -18,7 +18,7 @@ wya never holds or moves money. There are no real users yet. The live list of wo
 - no-show fines and pledge blocks (switched off in the database)
 - the OpenAI receipt scan (being replaced, #139)
 - the assistant, lookups, push, widgets and live location (Phase 8.10 to 8.17)
-- the separate bill-splitting brand and group card in `docs/split-app/` (parked 2026-12-08)
+- the separate bill-splitting brand and group card in `docs/archive/split-app/` (parked 2026-12-08)
 
 Old code for some of these is still in the repo. That is not a reason to build on it.
 
@@ -48,4 +48,4 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before 
 
 ## Where to look
 
-`README.md` (overview and setup), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. Older plans and handoffs are only in git history; migrations and comments may still name them.
+`docs/README.md` (index of every doc), `README.md` (overview and setup), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. `supabase/` and `website/` each have a `CLAUDE.md` with their own rules. Older plans and handoffs are only in git history; migrations and comments may still name them.

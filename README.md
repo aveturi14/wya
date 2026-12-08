@@ -282,7 +282,7 @@ supabase/
   seed.sql              Development seed data (never for production)
 scripts/                dev.sh, db-migrate.sh, link-preview and brand-image tools
 website/                Separate Next.js marketing site
-docs/                   Delivery spec, access matrix, split-app notes
+docs/                   Index, delivery spec, access matrix; archive/ for parked notes
 ```
 
 ## The database
@@ -330,12 +330,13 @@ The following describes the current design and intended controls, not a security
 
 | Document | What's in it |
 |---|---|
+| [docs/README.md](docs/README.md) | Index of every doc, and when to read it |
 | [AGENTS.md](AGENTS.md) | Start here: scope, what not to build, how we work |
 | [docs/PHASE8.md](docs/PHASE8.md) | Delivery spec, contracts and decisions |
 | [docs/ACCESS_MATRIX.md](docs/ACCESS_MATRIX.md) | Who can see and do what |
-| [docs/split-app/](docs/split-app/) | Collections notes, and the parked bill-splitting brand |
+| [docs/archive/](docs/archive/) | Parked and historical notes: the bill-splitting brand, the collections build plans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How work gets into `main` |
-| [CLAUDE.md](CLAUDE.md) | Technical notes about the code |
+| [CLAUDE.md](CLAUDE.md) | Technical notes about the code; [supabase/](supabase/CLAUDE.md) and [website/](website/CLAUDE.md) have their own |
 
 Older plans and handoffs were removed on 2026-12-08; they are in git history.
 

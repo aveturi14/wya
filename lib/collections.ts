@@ -11,13 +11,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Share } from 'react-native';
 
 /**
- * Collect before you book (stage 1.1; docs/split-app/STAGE_1_1_PLAN.md).
+ * Collect before you book (stage 1.1; docs/archive/split-app/STAGE_1_1_PLAN.md).
  * An organiser asks the event's people for a fixed amount each; each person
  * taps "I'm in" (their consent and their debt), pays the organiser by PayID and
  * says so; the organiser confirms it arrived. Funded = enough CONFIRMED shares.
  * Every rule lives in the database (…_collections.sql); these are thin wrappers.
  *
- * Links (stage 1.1b; docs/split-app/STAGE_1_1_LINKS.md): every collection has a
+ * Links (stage 1.1b; docs/archive/split-app/STAGE_1_1_LINKS.md): every collection has a
  * link (/c/<code>). "I'm in" from the link is a request the organiser approves;
  * nothing is owed and no PayID is shown before that. Collections can also stand
  * alone (a hidden event holds them). $200 a person at most.

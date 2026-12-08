@@ -1,12 +1,12 @@
 # Stage 1.1: Collect before you book (build plan)
 
-> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
 
 _Written 2026-10-21. Handoff for a coding agent. Read all of it before you write any code._
 
 ## 0. Read this first
 
-**Where this fits.** The founders are building a group-payments product (`docs/split-app/PRODUCT_BRIEF.md` has the background; the Stage 1 order below **replaces** the stage order in that brief and in `strategy_report.tex`). Stage 1 ends with a virtual card that a group pays any business with. It's built in four steps:
+**Where this fits.** The founders are building a group-payments product (`docs/archive/split-app/PRODUCT_BRIEF.md` has the background; the Stage 1 order below **replaces** the stage order in that brief and in `strategy_report.tex`). Stage 1 ends with a virtual card that a group pays any business with. It's built in four steps:
 
 | Step | Money goes | Status |
 |---|---|---|
@@ -200,7 +200,7 @@ Exclude `@wya.test` accounts. Document how to run it in the plan doc's results s
 6. Entry points: the event page, Needs you, Activity.
 7. Reminders and expiry checked end to end in the browser.
 8. Typecheck, browser at both widths and both themes, iOS if possible.
-9. Write `docs/split-app/STAGE_1_1_RESULTS.md`: what was built, what was tested (with output), anything not checked, and how to read the stats. Update `CLAUDE.md`'s "Last updated" note and code map with the new files. Suggest commit groups and a PR description to the human.
+9. Write `docs/archive/split-app/STAGE_1_1_RESULTS.md`: what was built, what was tested (with output), anything not checked, and how to read the stats. Update `CLAUDE.md`'s "Last updated" note and code map with the new files. Suggest commit groups and a PR description to the human.
 
 ## 9. Decisions (defaults to use; flag any you change)
 
