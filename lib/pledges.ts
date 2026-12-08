@@ -1,5 +1,5 @@
-import { Theme } from '@/constants/theme';
-import { Event } from '@/lib/types';
+import type { Theme } from '@/constants/theme';
+import type { Event } from '@/lib/types';
 import { format, isSameDay } from 'date-fns';
 
 // Option A ("pay up front") will add 'upfront'; everything below keys off the mode
