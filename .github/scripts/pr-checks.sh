@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Checks a PR's title, linked issue and size (CONTRIBUTING.md, Pull requests).
+# Reads TITLE, BODY, AUTHOR, ADDITIONS and DELETIONS from the environment so
+# untrusted PR text is never pasted into the script. Run locally the same way.
+set -u
+fail=0
+
+if [[ "$TITLE" =~ ^Revert\  ]]; then
+  :
+elif ! [[ "$TITLE" =~ ^(feat|fix|refactor|docs|test|chore|ci)(\([a-z0-9-]+\))?!?:\ [^[:space:]] ]]; then
+  echo "::error::PR title must be a Conventional Commit, e.g. 'fix(rsvp): stop duplicate rows'. Got: $TITLE"
+  fail=1
+elif (( ${#TITLE} > 72 )); then
+  echo "::error::PR title is ${#TITLE} characters; keep it to 72 or fewer (it becomes the squash commit message)."
+  fail=1
+fi
+
+# Bots open dependency PRs without an issue.
+if [[ "$AUTHOR" != *"[bot]" ]] && ! grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#[0-9]+' <<<"$BODY"; then
+  echo "::error::Link the issue: put 'Closes #<number>' in the PR description (one issue per PR)."
+  fail=1
+fi
+
+changed=$(( ADDITIONS + DELETIONS ))
+# shortcut: lockfiles count towards the size; only a warning, so split by hand if it's code.
+if (( changed > 400 )); then
+  echo "::warning::$changed changed lines. The guide asks for under about 400 where possible; consider splitting."
+fi
+
+exit $fail

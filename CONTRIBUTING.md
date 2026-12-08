@@ -65,8 +65,26 @@ Run the stress and RLS scripts one at a time, because they share a test account.
 - Write copy in plain, friendly sentence case.
 - Never put secrets in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored. See `AGENTS.md` for how we work and `CLAUDE.md` for code conventions.
 
-## Review
+## Code review
 
-- Reviewers check the diff against the issue, the template sections and the conventions above.
-- Authors respond to every comment, by changing the code or explaining why not.
-- CI should be green before merge. Do not merge your own PR without a review unless the maintainers have agreed to it for that change.
+Every change reaches `main` through a reviewed PR. This follows the [Microsoft Code-With Engineering Playbook](https://microsoft.github.io/code-with-engineering-playbook/code-reviews/). CI does what a machine can check: typecheck, lint, tests, build, CodeQL, and `PR checks` (title, `Closes #N`, size). People review what CI can't: whether the change does what the issue asks, whether it's correct and safe, and whether it's easy to change later.
+
+**Who reviews.** `CODEOWNERS` requests the other founders automatically. The reviewer is a person other than the author. When Claude wrote the change, the reviewer is someone other than the person who ran that Claude session, and Claude never approves or merges.
+
+**Turnaround.** Give a first review within one working day. If you can't, say so on the PR so someone else takes it. Don't let a PR go stale: rebase or close it.
+
+**Authors**
+- Open the PR when it's ready to merge; use a draft for early feedback.
+- Self-review the diff first, and fill in every template section.
+- Keep one goal per PR. Put the tests in the same PR as the code.
+- Answer every comment: change the code, or reply with the reason you won't. An in-scope request isn't deferred with "later". Out-of-scope ideas become a new issue.
+- Resolve a thread once it's addressed. If a thread goes back and forth more than twice, talk it through, then write the outcome in the PR.
+
+**Reviewers**
+- Read the issue and the PR description first, then every changed line. Check out the branch if you need the context.
+- Check, in order: it does what the issue asks; database rules are in migrations and covered by `rls_check.py`; nothing leaks an address, PayID, email or secret; errors are handled; edge cases are tested; screenshots match for UI changes; docs are updated.
+- Leave style to the linters.
+- Comment kindly and specifically: ask questions, explain why, suggest a change rather than order it, and say whether it's a must-fix or a preference. Prefix small things with `Nit:`. Use GitHub's suggestion feature for concrete edits.
+- Approve when what's left is nits. Request changes only for a real problem.
+
+**Merging.** Squash merge once CI is green, conversations are resolved and a reviewer has approved. Until branch protection enforces this (#35, #37), it's on the author to wait.
