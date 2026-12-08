@@ -1,5 +1,6 @@
 """8.18 Itemised receipt splits: scan, claim what you had, confirm, lock into split debts."""
 
+import pathlib
 import json
 import urllib.error
 import urllib.request
@@ -222,12 +223,16 @@ def run(h):
         h.rpc("cancel_receipt", {"p_receipt_id": rid4}, guest)
 
     # Scanning (needs OPENAI_API_KEY and the function deployed) --------------------------
-    status, rid3 = h.rpc("create_receipt", {"p_event_id": event, "p_image_path": f"{event}/{gary}/test.jpg"}, guest)
+    # A real picture: the provider rejects fake bytes, which looks like a broken scanner (#93)
+    photo = pathlib.Path(__file__).with_name("not_a_receipt.jpg").read_bytes()
+    upload(h, f"{event}/{gary}/scan.jpg", guest, photo)
+    h.on_cleanup(lambda: h.request("DELETE", f"/storage/v1/object/receipts/{event}/{gary}/scan.jpg", guest))
+    status, rid3 = h.rpc("create_receipt", {"p_event_id": event, "p_image_path": f"{event}/{gary}/scan.jpg"}, guest)
     status, body = h.fn_raw("scan-receipt", {"receipt_id": rid3}, joiner)
     if status == 404 and not (isinstance(body, dict) and body.get("error")):
         h.record("blocked", "scan-receipt", "not deployed (npx supabase functions deploy scan-receipt)")
         return
     h.check("only the payer can scan", status in (401, 403, 503), (status, body))
     status, body = h.fn("scan-receipt", {"receipt_id": rid3}, guest)  # raises Blocked without a key
-    # The test photo isn't a real receipt, so a clean "couldn't read it" is the right answer too
+    # The picture isn't a receipt, so a clean "couldn't read it" is the right answer too
     h.check("the scan answers with lines or a clear error", status in (200, 422), (status, json.dumps(body)[:300]))
