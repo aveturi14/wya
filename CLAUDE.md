@@ -50,7 +50,6 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 `rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev`. It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
 
----
 The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts clear their own Activity items with `clear_test_notifications`.
 
 ---
@@ -73,15 +72,13 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
    - `chat_messages` has a `kind` (Phase 8.0). Clients insert **only** `text` / `image`, and only the columns `event_id, user_id, content, image_path, kind` (column grant: no `data`, no `created_at`). Cards (`poll`, `split`, `plan`) are posted by security-definer functions through `private.post_message`; wya's replies (`bot`) only through `post_bot_message`, which only the service role can call.
    - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
 3. **Design system, never raw hex values in screens:**
-   - `constants/theme.ts` defines two palettes with the **same role names**:
-     - **Light = "Soft pop":** cream `#FFF6EC`, violet primary, tangerine secondary, sunshine highlight, **2px ink outlines + hard offset shadows**.
-     - **Dark = "After dark":** `#0B0B0F`, electric lime `#D4FF3F` primary, hot pink secondary, hairlines.
+   - `constants/theme.ts` ("Poster, in the spotlight"): the app is quiet and neutral (near-black or near-white pages, solid cards, a text-coloured pill for the main action, sticker pink as the accent). Colour comes from each event's poster and its glow. Light and dark share every role name, shape, size and font.
    - Fonts: **Geist** (display and body), **Geist Mono** (dates, money, references), **Instrument Serif** italic (accent lines) via `@expo-google-fonts`; **Archivo Expanded** (poster titles) is bundled in `assets/fonts`. The website and `make-brand-images.py` still use Bricolage Grotesque.
    - Styles: `const useStyles = makeStyles((t) => ({ … }))` from `hooks/useTheme.tsx`, then `const styles = useStyles()` in the component. Use `theme.type.*`, `Space`, `Radius`, `Fonts`.
-   - Use the kit in `components/ui/`: `Button`, `Card`, `Sticker`, `Avatar`/`AvatarStack`, `TextField`, `Segmented`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `CountToggle` (row of chips with counts), `EmptyState`, `EventCover` (photo, or generated art in the event theme), `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
-   - **Home** (`app/(tabs)/home.tsx`): "Hey Hannah / Upcoming" header (the title toggles Past), Activity bell, Next up, Needs you, the Invited/Hosting toggle and the event list. Open events (8.7) show "Time TBD"; split debts (8.3) open the pay page.
-   - **Event themes** (`constants/eventThemes.ts`: lime, bubblegum, violet, tangerine, ocean, sunset) color an event's cover, stickers and invite. The names must match the `events.theme` check constraint.
-4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: sidebar navigation (`components/nav/AppTabBar.tsx`, also `StandaloneSidebar` on event pages), the home grid + side panel, and the two-column event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Photos · You).
+   - Use the kit in `components/ui/`: `Button`, `Card`, `Chip`, `Sticker`, `Poster`, `Avatar`, `TextField`, `Switch`, `Segmented`, `Sheet`, `ListRow`, `ListSection`, `Money`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `EmptyState`, `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
+   - **Home** (`app/(tabs)/home.tsx`): greeting and "Your week" header, Activity bell, the next-up poster, Needs you, filter chips and the event list. Open events (8.7) show "Time TBD"; split debts (8.3) open the pay page.
+   - **Event themes** (`constants/eventThemes.ts`: sunset, violet, ocean, lime, peach, tomato, midnight) colour an event's poster, glow and RSVP and pay buttons. The names must match the `events.theme` check constraint.
+4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: a floating top bar (`components/nav/AppTabBar.tsx`; wrap pages outside the tabs in `WithTopBar`), Home with a side column, and the wide event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Photos · You).
    - **Tab pages use `components/ui/TabScreen.tsx`** (not `Screen` + `ScrollView`): on phones it keeps the header clear of the notch with a status-bar strip sized by `useTopInset()` (Dynamic Island tucks 6pt in, notch uses the inset, home-button phones add 8pt; use it for any full-screen page) and pads the end with `useTabBarSpace()` so the last item clears the floating bar. Never hard-code bottom padding for the bar. Pages pushed on top (Activity, edit) pass `withTabBar={false}`. On desktop it adds nothing.
    - The bar is absolutely positioned (the navigator reserves no space for it); its height and offset live in `hooks/useTabBarSpace.ts`.
 5. **Cross-platform helpers:** `lib/alert.ts` (`showAlert`, `confirmAction`; `Alert.alert` does nothing on web), `lib/upload.ts` (reads bytes with `expo-file-system` on native and `fetch` on web; the type comes from the picked asset), `lib/haptics.ts` (no-op on web), `hooks/usePageTitle.ts` (browser tab titles).
@@ -95,14 +92,15 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
 
 ```
 app/_layout.tsx            ThemeProvider → AuthProvider → UnreadProvider; auth redirects (returnTo support); root Stack
-app/(auth)/                welcome, login, register (AuthShell)
+app/(auth)/                welcome, login, register, forgot (AuthShell); app/reset-password.tsx
 app/(tabs)/                home · chats · create · photos · account   (+ custom tab bar in _layout)
 app/(tabs)/photos.tsx      Photos tab: every album you can see (get_my_albums), mosaics, tap → event's Photos tab
 app/activity.tsx           Activity, pushed from the bell on Events (no tab bar; Today / Earlier; Mark all read)
 app/event/[id].tsx         event page: hero, RSVP card (confetti on "I'm in"), details, guest list, chat (?tab=chat)
 app/event/edit/[id].tsx    edit + delete (shares components/EventForm.tsx with create)
 app/invite/[code].tsx      public invite preview → sign up / sign in → accept_invite → event
-components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, InviteSettings, nav/AppTabBar (phone bar + desktop sidebar), ui/*
+components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, InviteSettings, DeleteAccount, event/* (hero, chat, RSVP bar, host tools), dues/ConfirmPayments, nav/AppTabBar (phone bar + desktop top bar), ui/*
+lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
 components/chat/          PollCard, SplitCard (8.3), PlanCard (8.9), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat
 app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Bills tab (components/receipts/BillsTab), not the chat
 app/dues.tsx               Your dues (8.18): who you owe / who owes you and why, every event (get_my_dues → components/dues/DuesPanel; also on top of Bills)
@@ -159,13 +157,13 @@ Switched off for the beta; do not build on them. The database enforces the switc
 - Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
 - `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
 - The contracts in `docs/PHASE8.md` are what the tests check: change both together.
-- Secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `.env`, `EXPO_PUBLIC_*`, `app.json`, migrations or tests. A function with a missing secret answers 503 `not_configured`.
+- Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.
 
 ## Notes
 
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
-- `website/` copies the app's palettes and fonts (`website/src/app/globals.css`, `website/src/lib/fx.ts`). It has its own `package.json` and no Supabase access.
+- `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
 - Known harmless web console warnings: `shadow*` and `pointerEvents` deprecation, from navigation libraries.
 
 ## Gotchas we hit (so you don't repeat them)

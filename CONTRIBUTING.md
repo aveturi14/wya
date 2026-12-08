@@ -63,7 +63,7 @@ Run the stress and RLS scripts one at a time, because they share a test account.
 - Use `lib/alert.ts` (`showAlert`, `confirmAction`), not `Alert.alert`, which does nothing on web.
 - Use `theme.type.*` for text styles.
 - Write copy in plain, friendly sentence case.
-- Never put secrets in `.env`, `EXPO_PUBLIC_*`, `app.json`, migrations or tests. See `AGENTS.md` for how we work and `CLAUDE.md` for code conventions.
+- Never put secrets in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored. See `AGENTS.md` for how we work and `CLAUDE.md` for code conventions.
 
 ## Review
 

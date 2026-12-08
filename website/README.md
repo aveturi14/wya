@@ -2,7 +2,9 @@
 
 The marketing site for wya. It explains the idea (RSVPs backed by a small deposit), walks through how it works, and collects sign-ups for the waitlist.
 
-It is **completely separate from the app**: its own `package.json`, no imports from the app, no Supabase client, no keys. It only borrows the app's look: the Soft pop / After dark palettes, Bricolage Grotesque + DM Sans, and the event themes. Those are copied into `src/app/globals.css` and `src/lib/fx.ts`. If the app's `constants/theme.ts` or `constants/eventThemes.ts` change, update them here too.
+> **Out of date (2026-12-08).** The free beta creates no deposits or no-show fines. What the site should say is not decided ([#142](https://github.com/aveturi14/wya/issues/142)).
+
+It is **completely separate from the app**: its own `package.json`, no imports from the app, no Supabase client, no keys. Its look (the Soft pop / After dark palettes, Bricolage Grotesque + DM Sans, and the event themes in `src/app/globals.css` and `src/lib/fx.ts`) was copied from an earlier design of the app and no longer matches it.
 
 ## Stack
 

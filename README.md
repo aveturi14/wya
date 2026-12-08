@@ -59,7 +59,7 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 
 | Area | Current implementation | Agreed beta target |
 |---|---|---|
-| Events | Create/edit, fixed dates or date voting, private invitations, RSVP, approval and capacity controls | Keep and verify complete mobile-browser journeys |
+| Events | Create/edit, fixed dates or date voting, private invitations, RSVP, approval and capacity controls | Keep, and verify the whole journey on iPhone |
 | Coordination | Event details, polls/chat, plans and shared photos | Keep working features; prioritise potluck/action-list improvements from feedback |
 | Guest access | Public previews; participation requires an account | Verified email link/code, no password or app, stable identity and later account linking |
 | Upfront contributions | PayID transfer claims with organiser confirmation | Keep; only recipient-confirmed funds count towards a booking commitment |
@@ -71,7 +71,7 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 ### The first-beta experience
 
 1. An organiser creates an event and shares an invitation through their usual chat.
-2. Guests verify their email and respond in their mobile browser. No response stays distinct from an explicit decline, but is excluded from confirmed headcount after the deadline.
+2. Guests verify their email and respond, in the app or (while it stays supported) their mobile browser. No response stays distinct from an explicit decline, but is excluded from confirmed headcount after the deadline.
 3. Where a booking costs money, guests see the amount and cancellation terms before committing. The recipient confirms external PayID receipts before the organiser treats places as funded.
 4. After a meal, the payer uploads a receipt. OCR extracts text; deterministic parsing and total checks produce an editable draft. The payer reviews it before guests claim items and confirm shares. Manual entry is always available.
 5. Each debtor pays outside wya and reports the transfer. The share stays **awaiting confirmation** until its recipient confirms receipt. Payment reminders pause while pending, resume after rejection and stop after confirmation.
@@ -142,14 +142,15 @@ stateDiagram-v2
 
 The recipient is the person owed money, who may differ from the event host. Reporting payment never counts as confirmed funding. Reminders to the debtor pause while awaiting confirmation; the recipient receives a task to check their bank.
 
-Cancellation, correction and deletion must retain consistent shared financial history. This lifecycle is a target contract; the existing obligation schema and test-wallet call sites require migration.
+Cancellation, correction and deletion must retain consistent shared financial history. Reporting and confirming a payment are built; the refund steps for cancellations are not (#98).
 
 ### Current implementation references
 
 - Public invitation previews and authenticated participation: `app/invite/[code].tsx`, `app/c/[code].tsx`.
 - PayID collections: `lib/collections.ts`, `components/collect/PayIdCard.tsx`.
 - Receipt drafts, claims and amounts: `lib/receipts.ts`, `components/receipts/`.
-- Legacy OpenAI extraction: `supabase/functions/scan-receipt/` and `_shared/llm.ts`; replace for beta.
+- Receipt reading on iPhone: `modules/receipt-ocr/` and `lib/receiptRows.ts`.
+- OpenAI extraction for web and Android: `supabase/functions/scan-receipt/` and `_shared/llm.ts`, until #139 is decided.
 - Wallet: removed from the app; its database functions refuse to move money unless test mode is on.
 - Rules and data permissions: `supabase/migrations/`; use new migrations, never rewrite applied history.
 
@@ -171,7 +172,7 @@ The shared client targets web, iOS and Android. The first beta release gate is t
 
 ### Prerequisites
 
-- Node.js 20.19.4 or newer (Expo SDK 57 requires it). Node 22 works well.
+- Node.js 22.18 or newer. Expo SDK 57 accepts 20.19.4, but `npm test` runs TypeScript directly and needs 22.18.
 - npm
 - Python 3, to run the database tests
 - For phones, Xcode 26.4 or newer (iOS) or Android Studio with SDK 36 (Android)
@@ -205,6 +206,7 @@ Prefer to skip the extras? `npm run web` starts only the Expo web server.
 | `npm run web` | Expo web dev server only |
 | `npm run ios` / `npm run android` | Build and run on a simulator or device |
 | `npm run typecheck` | TypeScript check. Keep it at zero errors |
+| `npm run lint` / `npm test` | Lint, and the tests for parsers and money helpers |
 | `npm run db:status` | Show which migrations `wya-dev` has and which are missing |
 | `npm run db:migrate` | Apply the missing migrations |
 | `npm run deploy:web` | Export the web app and deploy it to production hosting |
@@ -266,14 +268,17 @@ app/                    Screens, using Expo Router file-based routes
   invite/[code].tsx     Public invite preview, then sign up and join
   pay/[id].tsx          Pay a debt
   receipt/[id].tsx      Itemised bill: scan, tick, confirm
-components/             UI kit (ui/), plus album, chat, dues, event, pledges, receipts
+  collect/, c/          A collection, and its shareable link
+  dues.tsx, activity.tsx  Who owes what, and notifications
+components/             UI kit (ui/), plus album, chat, collect, dues, event, nav, pledges, receipts
+modules/receipt-ocr/    Receipt reading on iPhone
 hooks/                  useAuth, useTheme, useLayout, useAlbum, useObligations, ...
 lib/                    Supabase client, types, payments, slash commands, upload helpers
 constants/              Theme palettes and event themes
 supabase/
   migrations/           The schema. This is the source of truth for the backend
   functions/            delete-account, scan-receipt and shared helpers
-  tests/                Python access-control and feature tests
+  tests/                Python access-control and feature tests; Node unit tests
   seed.sql              Development seed data (never for production)
 scripts/                dev.sh, db-migrate.sh, link-preview and brand-image tools
 website/                Separate Next.js marketing site
@@ -305,7 +310,7 @@ erDiagram
     obligations ||--o| wallet_txns : "paid by"
 ```
 
-Scheduled jobs run through `pg_cron`: `wya-pledge-deadlines` and `wya-nudges` every 15 minutes, and `wya-rate-limit-cleanup` daily.
+Scheduled jobs run through `pg_cron`: `wya-collection-deadlines`, `wya-nudges` and `wya-pledge-deadlines` every 15 minutes, and `wya-rate-limit-cleanup` daily.
 
 ## Security model
 
@@ -313,12 +318,12 @@ The following describes the current design and intended controls, not a security
 
 - **Events are private.** Only the host and people with an RSVP row can see an event. A person who has only asked to join is not a guest yet.
 - **Logged-out visitors see almost nothing.** They have no table access, only the invite and collection previews, and never the address.
-- **The address is hidden by default.** `events.address` is not selectable. Guests who declined cannot see it, or the photos. Nobody can see another person's phone number. See [docs/ACCESS_MATRIX.md](docs/ACCESS_MATRIX.md). Reads go through functions such as `get_event_addresses`.
+- **The address is hidden by default.** `events.address` is not selectable; reads go through functions such as `get_event_addresses`. Guests who declined cannot see it, or the photos. Nobody can see another person's phone number. See [docs/ACCESS_MATRIX.md](docs/ACCESS_MATRIX.md).
 - **Column hiding goes through functions.** Row-level security cannot hide columns, so functions do it. The host sees guest notes. Guests do not.
 - **Guests can edit only their own RSVP.** They can change the status and the note, nothing else.
 - **Money tables have no direct client writes.** The current development wallet has ledger functions; beta disables those payment paths. External payment claims and recipient confirmation must be enforced in backend functions, not just UI labels.
 - **Chat clients can insert only text and images.** Cards (polls, splits, plans) and wya's own replies come from functions with restricted access.
-- **Secrets never live in the app.** Keys for OpenAI and similar services go in Supabase Edge Function secrets. Nothing secret goes in `.env`, `EXPO_PUBLIC_*` variables, `app.json`, migrations or tests.
+- **Secrets never live in the app.** Keys for OpenAI and similar services go in Supabase Edge Function secrets. Nothing secret goes in `EXPO_PUBLIC_*` variables, `app.json`, migrations, tests or git. `.env` is local and git-ignored.
 - **Rate limits** protect the writes that are easy to abuse, such as splits, receipt scans and wallet top-ups.
 
 ## Documentation
@@ -398,7 +403,7 @@ Conventions in the code:
 
 ## Security reports
 
-Please don't put credentials, personal data or vulnerability details in a public issue or pull request. Follow the private reporting instructions in [SECURITY.md](SECURITY.md); verify that the route is available before launch.
+Please don't put credentials, personal data or vulnerability details in a public issue or pull request. Follow the private reporting instructions in [SECURITY.md](SECURITY.md); private reporting still has to be switched on ([#35](https://github.com/aveturi14/wya/issues/35)).
 
 wya is pre-launch and carries no support or response-time commitment.
 
