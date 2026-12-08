@@ -1,5 +1,7 @@
 # Phase 7: Phone UI polish (handoff)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Last updated: 2026-10-13. Read `CLAUDE.md` and `docs/PHASE6.md` first._
 
 **Branch:** `phase7-ui` (from `main` after PR 14). Designs: the approved mockups (Events light/dark, scrolled,

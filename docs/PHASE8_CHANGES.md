@@ -1,5 +1,7 @@
 # Phase 7 → Phase 8: what changed, and what we kept
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-17 on branch `revert-to-phase7-ui`._
 
 Between the Phase 7 merge (`845d2c4`, PR 15) and `main` at `49b32d2` (PRs 16 and 17), two things landed together in the same commits:

@@ -1,5 +1,7 @@
 # [Name]: product brief
 
+> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../AGENTS.md).
+
 _Working name: **[Name]** (not chosen yet). Written 2026-10-18. Status: idea stage, nothing signed, no users._
 
 **For an AI agent reading this:** this is the full context for a new product that the founders are planning. It's a standalone brand, spun out of a feature in their RSVP app **wya**. Everything below is the founders' current thinking, plus the evidence they have so far. Treat numbers marked _illustrative_ as made-up examples, not data. The "Decisions" and "Open questions" sections at the end say what is settled and what isn't. Don't treat open items as decided.

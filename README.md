@@ -47,7 +47,7 @@ Organising a gathering should not mean repeatedly chasing RSVPs, repeating detai
 
 The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided.
 
-**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and OpenAI receipt scanning. The agreed beta described here is not all implemented or deployed. The current development setup uses a shared database; production isolation and release checks remain required.
+**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. The current development setup uses a shared database; production isolation and release checks remain required.
 
 The active delivery specification is [Phase 8](docs/PHASE8.md). The work is tracked in the [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105); [docs/FREE_BETA_BACKLOG.md](docs/FREE_BETA_BACKLOG.md) is the history of the issue drafts. GitHub is the live copy.
 
@@ -64,7 +64,7 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 | Guest access | Public previews; participation requires an account | Verified email link/code, no password or app, stable identity and later account linking |
 | Upfront contributions | PayID transfer claims with organiser confirmation | Keep; only recipient-confirmed funds count towards a booking commitment |
 | Bill splitting | Equal/itemised splits; paid by PayID, confirmed by the recipient | External PayID instructions, payment reports and recipient confirmation, including standalone bills |
-| Receipt extraction | OpenAI-backed scanning with manual entry | OCR, editable draft, mandatory payer review and manual fallback |
+| Receipt extraction | iPhone: read on the phone. Web and Android: OpenAI-backed. Manual entry everywhere | OCR, editable draft, mandatory payer review and manual fallback |
 | Reminders | Activity feed and scheduled in-app nudges | Email delivery for deadlines, event changes and unpaid shares, with retry/preferences |
 | Wallet and pledges | Simulated balance/card flows and no-show obligations | Disable production wallet settlement and arbitrary no-show fines |
 
@@ -80,7 +80,7 @@ Account holders and verified guests use the same financial records. Upgrading an
 
 **Payments are external.** wya will not hold funds, charge cards, verify bank transfers automatically or execute refunds. Cancellation concerns actual previously agreed costs, with explicit refund records; it does not generate arbitrary fines. Date changes require reconfirmation.
 
-OCR engine and processing location are **not selected yet**. Compare accuracy, mobile performance, privacy, licensing and operating cost before implementation. Free for users does not mean email, storage or OCR costs nothing.
+iPhone uses Apple Vision on the phone; web and Android are **not decided** ([#139](https://github.com/aveturi14/wya/issues/139)). Compare accuracy, mobile performance, privacy, licensing and operating cost before implementation. Free for users does not mean email, storage or OCR costs nothing.
 
 ## Screenshots
 
@@ -160,7 +160,7 @@ Cancellation, correction and deletion must retain consistent shared financial hi
 | App | [Expo](https://expo.dev) SDK 57, React Native 0.86, React 19, TypeScript, [Expo Router](https://docs.expo.dev/router/introduction/) |
 | Backend | [Supabase](https://supabase.com): Postgres with row-level security, Auth, Storage, Realtime, `pg_cron` |
 | Server code | Postgres functions and triggers, plus one Deno Edge Function (`scan-receipt`) |
-| Receipt extraction | Current: OpenAI Edge Function. Beta target: OCR provider/location to be selected, with mandatory payer review |
+| Receipt extraction | iPhone: Apple Vision on the phone. Web and Android: OpenAI Edge Function until #139 is decided. The payer always reviews |
 | Web hosting | EAS Hosting at [wya.expo.app](https://wya.expo.app) (single-page web export) |
 | Marketing site | Next.js on Vercel, in [`website/`](website/) |
 | Tests | Python scripts that sign in as seed accounts and check access rules against the live database |
@@ -332,7 +332,7 @@ The following describes the current design and intended controls, not a security
 | [docs/PHASE9.md](docs/PHASE9.md) | Redesign, wallet and bills |
 | [docs/PHASE5.md](docs/PHASE5.md) | Native iOS and Android notes and next steps |
 | [docs/split-app/](docs/split-app/) | Product briefs and plans for collecting and splitting money |
-| [CLAUDE.md](CLAUDE.md) | Handoff notes for AI coding assistants working in this repo |
+| [CLAUDE.md](CLAUDE.md) | Technical notes for Claude. Every agent starts at [AGENTS.md](AGENTS.md) |
 
 ## Roadmap
 

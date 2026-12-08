@@ -1,5 +1,7 @@
 # wya: rebuild specification
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-17; updated 2026-10-17 for Phase 8.0–8.2 and the Glow redesign. The source for a design doc to
 rebuild wya from scratch with the same functionality._
 

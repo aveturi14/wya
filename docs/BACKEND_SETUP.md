@@ -1,5 +1,7 @@
 # wya backend: everything you need to stand it up
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-17. For anyone who has `docs/REBUILD.md` but not the repo or the Supabase project._
 
 `REBUILD.md` describes the backend; it doesn't contain it. **The backend is the SQL in `supabase/migrations/`** (23 files, ~4,000 lines). There's no server code to run: Postgres functions, triggers, row-level security, Storage policies and pg_cron jobs are the backend. Phase 8 adds Edge Functions later, but none are deployed yet.

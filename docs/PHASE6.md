@@ -1,5 +1,7 @@
 # Phase 6: Polish and access rules (handoff)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Last updated: 2026-10-12. Read `CLAUDE.md` and `docs/PHASE5.md` first for full context._
 
 **Branch:** the first Phase 6 pass merged with `phase5` (PR 13); fixes and the items below are on `phase6-fixes`.

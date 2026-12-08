@@ -1,5 +1,7 @@
 # Free beta: GitHub backlog drafts
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 Status: **published 2026-11-25** as epic #105 with sub-issues #96–#104. **GitHub is the live copy; edit there first** and treat this file as history. Rewritten on GitHub on 2026-11-25 (original audit fixes kept): #38, #40, #47, #54, #55, #26 and #58. Only #86 is still pending (below).
 
 ## Parent epic

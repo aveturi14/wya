@@ -1,5 +1,7 @@
 # Stage 1.1: Collect before you book (build plan)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-21. Handoff for a coding agent. Read all of it before you write any code._
 
 ## 0. Read this first

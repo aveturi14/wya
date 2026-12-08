@@ -1,5 +1,7 @@
 # Phase 5: wya on iPhone and Android (handoff)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-12 by Abhiram's Claude session, for whoever picks this up next (human or agent). Read this first, then `CLAUDE.md`._
 
 **Where it stands:**
