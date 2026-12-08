@@ -9,12 +9,12 @@ Product scope and working rules are in `AGENTS.md`, imported above. This file is
 - **Expo SDK 57** (React Native 0.86, React 19, Expo Router, TypeScript). **Read the versioned docs at https://docs.expo.dev/versions/v57.0.0/ before using any Expo API** (see `AGENTS.md`). Things have changed from older SDKs.
 - **Supabase**: Postgres with row-level security, Auth (email + password), Storage, Realtime.
 - **Web** is a first-class target: hosted at **https://wya.expo.app** (EAS Hosting, `web.output: "single"`). Most guests first meet wya through an invite link on the web.
-- iOS has passed the simulator (iPhone 18 Pro, iOS 27) and a real iPhone. Android hasn't been run.
+- **Release:** iOS on the App Store plus the browser for guests; Android later (#141). iOS has passed the simulator (iPhone 18 Pro, iOS 27) and a real iPhone. Android hasn't been run.
 - **Receipt reading on iPhone** is a local module, `modules/receipt-ocr` (Apple Vision), parsed by `lib/receiptRows.ts`. Web and Android still call `scan-receipt`.
 
 ## Environments
 
-- **One Supabase project: `wya-dev`** (ref `gvfcjxldokhodgnmmqar`, us-east-1). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. The live site uses this project too.
+- **One Supabase project: `wya-dev`** (ref `gvfcjxldokhodgnmmqar`, us-east-1). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. The live site uses this project too. It moves into a shared wya organisation and becomes **staging**, next to a new production project (#54). Auth email will go out through the shared wya Gmail address (custom SMTP) until #154.
 - **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
 - **Production** gets created at launch in a Supabase organization **both** collaborators belong to, by applying `supabase/migrations/` in order. Then turn on Authentication → Leaked password protection.
 - `wya-dev` Auth settings: email confirmation **off**; Site URL `https://wya.expo.app`, redirect `https://wya.expo.app/**`.

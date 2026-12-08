@@ -45,7 +45,7 @@ Organise gatherings, coordinate commitments and settle shared costs with less ch
 
 Organising a gathering should not mean repeatedly chasing RSVPs, repeating details, coordinating contributions across chats and remembering who still owes money. wya brings that work into one event, from the first invitation through the final repayment.
 
-The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided.
+The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Guests can also take part from a phone's browser without installing. Android comes later, depending on how the iOS release is used (#141).
 
 **Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. The current development setup uses a shared database; production isolation and release checks remain required.
 
@@ -80,7 +80,7 @@ Account holders and verified guests use the same financial records. Upgrading an
 
 **Payments are external.** wya will not hold funds, charge cards, verify bank transfers automatically or execute refunds. Cancellation concerns actual previously agreed costs, with explicit refund records; it does not generate arbitrary fines. Date changes require reconfirmation.
 
-iPhone uses Apple Vision on the phone; web and Android are **not decided** ([#139](https://github.com/aveturi14/wya/issues/139)). Compare accuracy, mobile performance, privacy, licensing and operating cost before implementation. Free for users does not mean email, storage or OCR costs nothing.
+iPhone uses Apple Vision on the phone; web is **not decided** ([#139](https://github.com/aveturi14/wya/issues/139)), and Android waits until Android is picked up. Compare accuracy, mobile performance, privacy, licensing and operating cost before implementation. Free for users does not mean email, storage or OCR costs nothing.
 
 ## Screenshots
 
@@ -116,7 +116,7 @@ This diagram describes the agreed target, not the current deployment. The existi
 flowchart TD
     Browser["iOS app or mobile browser: organiser and guests"] --> Identity["Verified identity and event permissions"]
     Identity --> Core["Supabase: events, participants and obligations"]
-    Browser --> OCR["Receipt reading: on the iPhone; web and Android undecided"]
+    Browser --> OCR["Receipt reading: on the iPhone; web undecided"]
     OCR --> Review["Payer reviews items and totals"]
     Review --> Core
     Core --> Email["Email reminders and delivery tracking"]
@@ -126,7 +126,7 @@ flowchart TD
     Confirm --> Core
 ```
 
-The choice for web and Android is tracked in [#139](https://github.com/aveturi14/wya/issues/139). Receipt data must not silently fall back to ChatGPT/OpenAI. The email service is also new work. PayID transfers occur in the user's bank app, outside this architecture.
+The choice for web is tracked in [#139](https://github.com/aveturi14/wya/issues/139). Receipt data must not silently fall back to ChatGPT/OpenAI. The email service is also new work. PayID transfers occur in the user's bank app, outside this architecture.
 
 ### Payment lifecycle
 

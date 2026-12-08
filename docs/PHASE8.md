@@ -10,7 +10,7 @@ The first release is a **free beta, released as an iOS app on the App Store** (u
 reviews every line, and PayID settlement that the recipient confirms. The work is tracked in epic
 [#105](https://github.com/aveturi14/wya/issues/105) (sub-issues #96–#104). The acceptance criteria live in those
 issues; the diagrams live in the README ([architecture](../README.md#target-beta-architecture),
-[roadmap](../README.md#roadmap)). Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided. Issue text that says "web beta" predates this.
+[roadmap](../README.md#roadmap)). Guests can also take part from a browser without installing; Android is not a focus for now (#141, decided 2026-12-08). Issue text that says "web beta" predates this.
 
 wya never holds or moves money and never verifies a bank transfer automatically. Permissions and amounts are checked in
 the database, not the app.

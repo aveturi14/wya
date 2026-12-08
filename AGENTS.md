@@ -10,6 +10,8 @@ A **free beta, released as an iOS app on the App Store**, for people organising 
 - collecting money before a booking, and splitting bills afterwards
 - PayID transfers outside wya; only the person being paid confirms them
 
+**Platforms (decided 2026-12-08, #141):** the iOS app on the App Store, plus the browser: guests who open an invite link can take part without installing. Android isn't a focus for now; don't build Android-only work until it's picked up, based on download numbers.
+
 wya never holds or moves money. There are no real users yet. The live list of work is [epic #105](https://github.com/aveturi14/wya/issues/105). If a document disagrees with it, the epic wins.
 
 ## Do not build or extend
@@ -24,7 +26,7 @@ Old code for some of these is still in the repo. That is not a reason to build o
 
 ## Not decided: do not guess
 
-Open decisions are the [issues labelled `discuss`](https://github.com/aveturi14/wya/issues?q=is%3Aopen+label%3Adiscuss). Ask before building anything that depends on one. Until Android and browser guests are decided (#141), keep the browser invite journey working.
+Open decisions are the [issues labelled `discuss`](https://github.com/aveturi14/wya/issues?q=is%3Aopen+label%3Adiscuss). Ask before building anything that depends on one.
 
 ## Access rules (`docs/ACCESS_MATRIX.md`)
 
