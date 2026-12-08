@@ -1,7 +1,7 @@
 import { Platform, TextStyle } from 'react-native';
 
 /**
- * wya design system: "Poster, in the spotlight" (Phase 9, docs/PHASE9.md).
+ * wya design system: "Poster, in the spotlight" (Phase 9).
  *
  * The app itself is quiet and neutral: near-black or near-white pages, solid cards,
  * grey text, one text-coloured pill for the main action. Colour comes from each

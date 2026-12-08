@@ -76,7 +76,6 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
    - `constants/theme.ts` defines two palettes with the **same role names**:
      - **Light = "Soft pop":** cream `#FFF6EC`, violet primary, tangerine secondary, sunshine highlight, **2px ink outlines + hard offset shadows**.
      - **Dark = "After dark":** `#0B0B0F`, electric lime `#D4FF3F` primary, hot pink secondary, hairlines.
-     - The "Glow" redesign (frosted cards, gradients, dashboard Home) was **rolled back on 2026-10-17**; Phase 8 features were restyled to this kit. What it was and what could come back: `docs/PHASE8_CHANGES.md`.
    - Fonts: **Geist** (display and body), **Geist Mono** (dates, money, references), **Instrument Serif** italic (accent lines) via `@expo-google-fonts`; **Archivo Expanded** (poster titles) is bundled in `assets/fonts`. The website and `make-brand-images.py` still use Bricolage Grotesque.
    - Styles: `const useStyles = makeStyles((t) => ({ … }))` from `hooks/useTheme.tsx`, then `const styles = useStyles()` in the component. Use `theme.type.*`, `Space`, `Radius`, `Fonts`.
    - Use the kit in `components/ui/`: `Button`, `Card`, `Sticker`, `Avatar`/`AvatarStack`, `TextField`, `Segmented`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `CountToggle` (row of chips with counts), `EmptyState`, `EventCover` (photo, or generated art in the event theme), `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
@@ -153,7 +152,7 @@ website/                   separate Next.js marketing site (waitlist, Vercel ana
 
 ## Legacy: pledges and the wallet
 
-Switched off for the beta; do not build on them. The database enforces the switch. History: `docs/PLAN.md` (pledges) and `docs/PHASE9.md` (wallet). `obligations` is still the shared table for money owed, and payment references are `WYA-` + 6 hex characters. Run `stress_pledges.py` and `rls_check.py` one at a time.
+Switched off for the beta; do not build on them. The database enforces the switch. `obligations` is still the shared table for money owed, and payment references are `WYA-` + 6 hex characters. Run `stress_pledges.py` and `rls_check.py` one at a time.
 
 ## Database tests and secrets
 

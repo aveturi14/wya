@@ -48,4 +48,4 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before 
 
 ## Where to look
 
-`README.md` (overview and setup), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. Other files in `docs/` are history unless listed here.
+`README.md` (overview and setup), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. Older plans and handoffs are only in git history; migrations and comments may still name them.
