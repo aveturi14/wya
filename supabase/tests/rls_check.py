@@ -129,6 +129,15 @@ for helper in ["is_event_host", "is_event_guest", "can_chat"]:
     check(f"can't call helper {helper} over the API", denied(status), (status, body))
 status, body = request("POST", "/storage/v1/object/list/avatars", body={"prefix": ""})
 check("can't list avatar files", denied(status) or body == [], (status, body))
+# No rights at all, not just no rows (#88); get_access_gaps also catches new tables left open
+status, body = get("events", query="select=id")
+check("is refused by the table itself", status in (401, 403), (status, body))
+status, body = rpc("get_collection_preview", {"p_code": "not-a-code"})
+check("collection preview still answers", status == 200, (status, body))
+status, body = rpc("get_access_gaps", {})
+check("can't ask what's exposed", denied(status), (status, body))
+status, gaps = rpc("get_access_gaps", {}, login("stranger@wya.test"))
+check("every table has row-level security and nothing else is open signed out", status == 200 and gaps == [], (status, gaps))
 
 # ---------------------------------------------------------------------------
 print("Stranger (logged in, never invited)")
