@@ -59,6 +59,10 @@ files=()
 while IFS= read -r f; do files+=("$f"); done < <(ls supabase/migrations | grep -E '^[0-9]+_.*\.sql$' | sort)
 
 if [ -z "$applied" ] && [ "$MODE" != "--fresh" ] && [ "$MODE" != "--status" ]; then
+  # Recording files as applied on a database without the schema would skip them all for good (#42)
+  if [ "$(run_psql -At -c "select to_regclass('public.events') is not null")" != "t" ]; then
+    echo "Refusing: this database has no wya tables. For a brand-new database run:  bash scripts/db-migrate.sh --fresh"; exit 1
+  fi
   echo "First run on this database. Files up to and including $BASELINE will be recorded as already applied"
   echo "(they were pasted into the SQL Editor before this script existed). Files after it will run."
   read -r -p "Continue? [y/N] " ok
