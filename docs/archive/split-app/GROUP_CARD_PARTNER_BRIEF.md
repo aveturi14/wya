@@ -1,6 +1,6 @@
 # Provider qualification brief: Australian group-funded event card
 
-> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../AGENTS.md).
+> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../../AGENTS.md).
 
 Prepared 19 October 2026. Draft for founder review; not sent to any provider.
 

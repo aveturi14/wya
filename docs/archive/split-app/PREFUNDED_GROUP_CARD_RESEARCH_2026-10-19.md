@@ -1,6 +1,6 @@
 # WhereYouAt: prefunded group pots and spending cards
 
-> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../AGENTS.md).
+> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../../AGENTS.md).
 
 Research date: 19 October 2026. Market: Australia. Currency: AUD.
 

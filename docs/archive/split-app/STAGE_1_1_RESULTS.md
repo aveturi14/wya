@@ -1,6 +1,6 @@
 # Stage 1.1: Collect before you book (results)
 
-> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
 
 _Built 2026-10-21 on branch `claude/stage1-1-collect-7bbcd4`, to the plan in `STAGE_1_1_PLAN.md`._
 
@@ -130,7 +130,7 @@ Or with the service-role key: `POST /rest/v1/rpc/get_collect_stats`. It's refuse
 2. `Collections: database tests`: `supabase/tests/phase8/test_s1_1_collections.py`, `supabase/tests/phase8/run.py`
 3. `Collections: collect page, form, card and PayID-only pay page`: `lib/collections.ts`, `app/collect/[id].tsx`, `components/collect/*`, `app/pay/[id].tsx`, `app/_layout.tsx`, `lib/pledges.ts`, `lib/types.ts`
 4. `Collections: event page, chat, Needs you and Activity`: `app/event/[id].tsx`, `components/event/EventChat.tsx`, `components/NeedsYou.tsx`, `app/(tabs)/home.tsx`, `lib/notifications.ts`
-5. `Docs: stage 1.1 plan and results`: `docs/split-app/*`, `CLAUDE.md`
+5. `Docs: stage 1.1 plan and results`: `docs/archive/split-app/*`, `CLAUDE.md`
 
 ### PR description
 > **Stage 1.1: Collect before you book**
@@ -141,7 +141,7 @@ Or with the service-role key: `POST /rest/v1/rpc/get_collect_stats`. It's refuse
 >
 > - Migration `20261021000000_collections.sql`: the table, the `collect` kind on obligations, 12 RPCs, a 15-minute cron job, reminders, the chat card, 11 notification types, and `get_collect_stats()` (service role only). Applied to wya-dev.
 > - App: `/collect/[id]`, the Collect money sheet, the collect card (event page and chat), a PayID-only branch on `/pay/[id]`, Needs you and Activity.
-> - Tests: `run.py --only S1.1` passes 93/93; typecheck is clean. `rls_check.py` has 3 failures and the full `run.py` has 7, all from before this branch (details in `docs/split-app/STAGE_1_1_RESULTS.md`).
+> - Tests: `run.py --only S1.1` passes 93/93; typecheck is clean. `rls_check.py` has 3 failures and the full `run.py` has 7, all from before this branch (details in `docs/archive/split-app/STAGE_1_1_RESULTS.md`).
 > - Checked in the browser with the seed accounts (create → join → pay → confirm → funded → booked; expiry → refund) at phone width in light and dark, and at desktop width.
 >
 > 🤖 Generated with [Claude Code](https://claude.com/claude-code)
@@ -241,4 +241,4 @@ python3 -I supabase/tests/rls_check.py                  → the same 3 failures 
 - `app/c/[code].tsx`, `app/collect/[id].tsx`, `app/(tabs)/create.tsx`, `app/(tabs)/home.tsx`, `app/_layout.tsx`, `app/pay/[id].tsx`;
 - `components/collect/*`, `components/EventForm.tsx`;
 - `lib/collections.ts`, `lib/notifications.ts`, `lib/types.ts`;
-- `docs/split-app/STAGE_1_1_LINKS.md`, `docs/split-app/STAGE_1_1_RESULTS.md`, `CLAUDE.md`.
+- `docs/archive/split-app/STAGE_1_1_LINKS.md`, `docs/archive/split-app/STAGE_1_1_RESULTS.md`, `CLAUDE.md`.

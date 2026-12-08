@@ -1,6 +1,6 @@
 # [Name]: product brief
 
-> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../AGENTS.md).
+> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../../AGENTS.md).
 
 _Working name: **[Name]** (not chosen yet). Written 2026-10-18. Status: idea stage, nothing signed, no users._
 

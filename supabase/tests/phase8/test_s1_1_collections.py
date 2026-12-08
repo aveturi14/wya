@@ -1,6 +1,6 @@
 """Stage 1.1 Collect before you book: consent per person, PayID only, confirmed-only funding, expiry and refunds.
 
-Plan: docs/split-app/STAGE_1_1_PLAN.md (section 7). Run on its own:
+Plan: docs/archive/split-app/STAGE_1_1_PLAN.md (section 7). Run on its own:
     python3 -I supabase/tests/phase8/run.py --only S1.1
 """
 
@@ -11,8 +11,8 @@ ID = "S1.1"
 TITLE = "Collect before you book (collections)"
 MIGRATION = "collections"
 FUNCTION = None
-DECISIONS = []  # C-1 … C-9 live in docs/split-app/STAGE_1_1_PLAN.md §9 (defaults used)
-MANUAL = "docs/split-app/STAGE_1_1_RESULTS.md (browser: Hannah collects, Gary joins and pays, expiry)"
+DECISIONS = []  # C-1 … C-9 live in docs/archive/split-app/STAGE_1_1_PLAN.md §9 (defaults used)
+MANUAL = "docs/archive/split-app/STAGE_1_1_RESULTS.md (browser: Hannah collects, Gary joins and pays, expiry)"
 
 
 def run(h):

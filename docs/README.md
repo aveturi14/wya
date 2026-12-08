@@ -1,0 +1,30 @@
+# wya docs: where to look
+
+One line per doc: what it is and when to read it. GitHub issues are the live copy of what's planned; epic [#105](https://github.com/aveturi14/wya/issues/105) has the order to work in.
+
+## Start here
+
+| Doc | Read it when |
+|---|---|
+| [README.md](../README.md) | You're new: what wya is, setup, how the pieces fit |
+| [AGENTS.md](../AGENTS.md) | Before planning anything: scope, what not to build, how we work |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Before opening a PR: branches, commits, PRs, code review |
+| [SECURITY.md](../SECURITY.md) | You found a security problem |
+
+## Working on the code
+
+| Doc | Read it when |
+|---|---|
+| [CLAUDE.md](../CLAUDE.md) | Writing app code: stack, commands, security model, design system, code map, gotchas |
+| [supabase/CLAUDE.md](../supabase/CLAUDE.md) | Writing a migration, an Edge Function or a database test |
+| [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
+| [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
+| [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
+
+## Archive (don't plan from these)
+
+| Doc | What it is |
+|---|---|
+| [archive/split-app/](archive/split-app/) | The parked bill-splitting brand and group card research, and the historical build plans and results for collections (stage 1.1, 1.1b). Code comments and two migrations still cite the old `docs/split-app/` path; the file names are unchanged |
+
+Older phase plans and handoffs (Phases 3–9) were removed on 2026-12-08 and live in git history.
