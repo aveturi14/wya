@@ -256,7 +256,7 @@ Things to know about the database tests:
 - They restore or delete anything they change.
 - Run `rls_check.py` after every database change.
 
-Every pull request runs `Typecheck`, `Lint` and `Test` in GitHub Actions (`.github/workflows/ci.yml`). CI does not run the database tests yet ([#29](https://github.com/aveturi14/wya/issues/29)).
+Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI does not run the database tests yet ([#29](https://github.com/aveturi14/wya/issues/29)).
 
 ## Project layout
 

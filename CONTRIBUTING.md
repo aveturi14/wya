@@ -48,7 +48,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): 
 
 ```bash
 npm run typecheck                          # keep at zero errors
-npm run lint                               # ESLint via expo lint (warnings are the baseline, errors fail CI)
+npm run lint                               # ESLint (warnings are the baseline, errors fail CI)
 npm test                                   # parsers, receipt rows, money helpers
 python3 -I supabase/tests/rls_check.py     # access control, after any database change
 python3 -I supabase/tests/phase8/run.py    # Phase 8 checks (--only <item>)
