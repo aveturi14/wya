@@ -1,3 +1,4 @@
+import { friendlyError } from '@/lib/errors';
 import { PROFILE_COLUMNS } from '@/lib/types';
 import AlbumTab from '@/components/album/AlbumTab';
 import CollectCard from '@/components/collect/CollectCard';
@@ -383,8 +384,8 @@ export default function EventScreen() {
         await supabase.storage.from('event-images').remove([path]);
         throw error;
       }
-    } catch (e: any) {
-      showAlert('Could not send image', e?.message ?? 'Upload failed');
+    } catch (e) {
+      showAlert('Could not send image', friendlyError(e, 'Upload failed'));
     } finally {
       setSendingImage(false);
     }
@@ -401,9 +402,9 @@ export default function EventScreen() {
       setStartingReceipt(true);
       try {
         path = await uploadReceiptPhoto(id, user.id, result.assets[0]);
-      } catch (e: any) {
+      } catch (e) {
         setStartingReceipt(false);
-        showAlert("Couldn't upload the photo", e?.message ?? 'Try again');
+        showAlert("Couldn't upload the photo", friendlyError(e, 'Try again'));
         return;
       }
     }
@@ -460,9 +461,9 @@ export default function EventScreen() {
       } else {
         await Share.share({ message: shareMessage });
       }
-    } catch (e: any) {
-      if (e?.name !== 'AbortError') {
-        showAlert('Share failed', e?.message ?? 'Could not open share sheet');
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') {
+        showAlert('Share failed', friendlyError(e, 'Could not open share sheet'));
       }
     }
   };
