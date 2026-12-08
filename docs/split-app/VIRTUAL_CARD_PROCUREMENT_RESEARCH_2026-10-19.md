@@ -1,5 +1,7 @@
 # How wya can procure and issue an organiser spending card
 
+> **Parked (2026-12-08).** The separate bill-splitting brand and group card are on hold. Do not plan or build from this file. Current scope: [AGENTS.md](../../AGENTS.md).
+
 Research date: 19 October 2026. Australia; AUD consumer group activities. This supplements the broader group-pot report and focuses on issuing. It records public evidence and a proposed implementation, not an approved programme or a tested integration. No provider was contacted and no card was issued.
 
 ## 1. What we are procuring

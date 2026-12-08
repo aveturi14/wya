@@ -1,5 +1,7 @@
 # Stage 1.1b: Collection links (build plan)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Written 2026-10-21. Builds on stage 1.1 (`STAGE_1_1_PLAN.md`, `STAGE_1_1_RESULTS.md`) on the `collect-money` branch. **Approved and built 2026-10-21**; results in `STAGE_1_1_RESULTS.md` (Stage 1.1b section)._
 
 ## 1. What we're adding

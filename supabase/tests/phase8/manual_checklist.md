@@ -10,7 +10,6 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 | # | Check | ✓ |
 |---|---|---|
 | 0.1 | Existing chats look unchanged (text and image messages) | |
-| 0.2 | A `poll` message shows "Update wya to see this message" until 8.2 ships (insert one in the SQL editor: `kind 'poll'`, `data '{"question":"x"}'`) | |
 | 0.4 | A `bot` reply (`select public.post_bot_message('<event id>', 'Hi from wya', '{"asked_by_name":"Gary Guest"}')` in the SQL editor) shows the logo, "wya · asked by Gary", and counts as unread in Chats | |
 | 0.5 | Sending a text message and a photo still works; the Chats tab previews "📷 Photo" | |
 | 0.3 | Chats tab previews: 📊 Poll, 💸 Split, 🗓 Plan, "wya: …" | |
@@ -34,11 +33,11 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 ## 8.3 Bill splitting
 | # | Check | ✓ |
 |---|---|---|
-| 3.1 | `/split 120 dinner` makes a card: payer, total, each share, Paid / Owes / Disputed | |
+| 3.1 | `/split 120 dinner` makes a card: payer, total, each share, Marked paid / Owes / Not received | |
 | 3.2 | Without a PayID, `/split` explains how to add one (You → Get paid) | |
 | 3.3 | "Pay Gary $40" opens the pay page; Copy all puts PayID, amount and reference on the clipboard in that order | |
 | 3.4 | `wya.expo.app/pay/<id>` logged out → sign in → back to the pay page | |
-| 3.5 | **Real iPhone and Android:** each bank shortcut that ships opens that bank's app (SPLIT-4). Remove any that don't | |
+| 3.5 | After "I've paid", the share waits for the payer: "Not received" puts it back to owing, confirming settles it | |
 | 3.6 | An unpaid split doesn't show the "can't RSVP" block on the payer's events | |
 
 ## 8.4 "I'm here"
@@ -59,12 +58,12 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 |---|---|---|
 | 6.1 | Reminder wording in Activity, and tapping it opens the RSVP card | |
 | 6.2 | Excuse prompt arrives 24 h after a late cancellation without an excuse (make the debt, wait or adjust `created_at` with the MCP) | |
-| 6.3 | `/remind` twice in a row: the second says "Already reminded today" | |
+| 6.3 | `/remind` twice in a row: the second says "Already reminded" | |
 
 ## 8.7 Open events
 | # | Check | ✓ |
 |---|---|---|
-| 7.1 | Create: "Fixed time / Find a time"; Find a time hides the pledge switch | |
+| 7.1 | Create: "Fixed time / Find a time"; no pledge option in either | |
 | 7.2 | Home card and event page say "Time TBD"; sorting still sensible | |
 | 7.3 | Grid of times with ✓ / ? / ✕ per person; best time highlighted; works at 375 wide | |
 | 7.4 | Lock it in → everyone sees "It's on: Sat 7 PM. Are you in?" and the RSVP card | |
@@ -72,13 +71,9 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 ## 8.8 Home agent v1
 | # | Check | ✓ |
 |---|---|---|
-| 8.1 | "Invite last Friday's crew" card: recipients listed, removable, Approve / Cancel | |
+| 8.1 | "Invite your people": past people and circles can be picked; nothing happens until you tap Invite | |
 | 8.2 | **WhatsApp (real phone):** share opens WhatsApp with the text and link filled in; you pick the group | |
-| 8.3 | **SMS (real phone):** composer opens with recipients and text; nothing is sent until you tap send | |
-| 8.4 | Contacts permission is asked only when you first pick from contacts; denying it leaves everything else working | |
-| 8.5 | You → Assistant: three switches, all off for a new account | |
-| 8.6 | Assistant activity lists every proposal and its outcome | |
-| 8.7 | At most one suggestion card a week; "Don't suggest this again" sticks | |
+| 8.3 | **SMS (real phone):** composer opens with the text; nothing is sent until you tap send | |
 
 ## 8.9 Flexible plans
 | # | Check | ✓ |
@@ -150,25 +145,21 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 ## 8.18 Receipt splits
 | # | Check | ✓ |
 |---|---|---|
-| 18.1 | "Paid the bill?" shows on Details only for people going, once the event has started; `/split` on its own does the same | |
+| 18.1 | The Bills tab shows for people on the event, before and after it starts; "Add a bill" works; `/split` on its own opens it | |
 | 18.2 | A real receipt photo becomes lines in a few seconds; unsure lines are highlighted; the banner says whether it adds up | |
-| 18.3 | "Send to the N who came" stays off until the lines match the subtotal and total | |
-| 18.4 | **Two devices:** Gary ticks, Hannah sees the avatars and the claimed bar move live; the chat card updates | |
+| 18.3 | "Send to the N others who came" stays off until the lines match the subtotal and total | |
+| 18.4 | **Two devices:** Gary ticks, Hannah sees the avatars and the claimed bar move live; the Bills tab updates | |
 | 18.5 | Confirm, then the payer edits a price: only the person whose share changed loses "Confirmed" | |
-| 18.6 | Lock → "You owe Gary $39.60" in Activity → pay page → "I've paid" → the card shows Paid | |
+| 18.6 | Lock → "You owe Gary $39.60" in Activity → pay page → "I've paid" → waiting until Gary confirms, then settled | |
 | 18.7 | Reopen works while nobody has paid, and is gone once someone has | |
-| 18.8 | Without `OPENAI_API_KEY`: "Scanning isn't set up yet" with Type the lines in | |
+| 18.8 | **Web:** without `OPENAI_API_KEY`, "Scanning isn't set up yet" with Type the lines in. **iPhone:** scanning works without it | |
 | 18.9 | **iOS (after `npx expo prebuild --clean`):** "Scan receipt" asks for camera permission and opens the camera | |
 
-## 9.11 Wallet (test balance)
+## Bills, photos and desktop
+The wallet screens were removed from the app, so there is nothing of it to check by hand.
+
 | # | Check | ✓ |
 |---|---|---|
-| 11.1 | You → Wallet shows the balance with "test balance"; Add Apple Pay and Add a card work (4242 4242 4242 4242); a bad number, past expiry or short CVC is explained | |
-| 11.2 | Top up $50 with Apple Pay shows the mock confirm step; with a card it tops up straight away; limits are explained | |
-| 11.3 | A locked bill: Pay opens the sheet with the payee, the exact amount, your items and your balance after | |
-| 11.4 | Short balance: "Top up first" is step 1, then Pay; nothing pays without the tap | |
-| 11.5 | After paying: Paid ✓; the payer's card shows "Paid · wallet" live and has no "Didn't get it"; Activity says "paid you … from their wallet" | |
-| 11.6 | A second tap (or two tabs) doesn't pay twice | |
 | 11.7 | Bills tab on a new future event: "Add a bill" is first and works; Photos: "Add photos" works before the start | |
 | 11.8 | Photo viewer on a laptop: ←/→, Esc, mouse drag, arrows; sharp full-screen on a retina display | |
 | 11.9 | Desktop 1440 and 1920: the glow fills the window and stays put on scroll; no grey box under the poster | |

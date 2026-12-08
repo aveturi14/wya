@@ -1,6 +1,6 @@
 # Phase 8: Smart coordination, and how it fits the free beta
 
-_Updated 2026-11-25. Items 8.0–8.9 and 8.18 are built and applied to wya-dev. They are the coordination core of the
+_Updated 2026-12-08. Items 8.0–8.9 and 8.18 are built and applied to wya-dev. They are the coordination core of the
 free beta. Items 8.10–8.17 (assistant, lookups, push, widgets, live location, calendar) are optional follow-ups for
 after the beta. Decision rows in §6 stay `open` until the founders agree, except `OCR-1` and `PAY-1`._
 
@@ -19,9 +19,9 @@ the database, not the app.
 
 | Item | In the beta? | State, and what the beta changes |
 |---|---|---|
-| 8.0–8.9: chat kinds, invite hardening, slash commands and polls, splits, check-in, host record, nudges, open events, home agent v1, plans | **Yes, the coordination core** | Built and applied (`phase8/run.py` 185/185). They must pass real checks in the iOS app and the mobile browser (#99) |
-| 8.3 bill splits and the pay page | **Yes** | Built. Today the pay page also offers the dev wallet. In the beta the debtor reports a PayID payment, and the share stays *awaiting confirmation* until the recipient confirms or rejects it (#40, decision `PAY-1`) |
-| 8.18 receipt splits | **Yes** | Built, but the scan calls OpenAI. The beta replaces the scan with OCR; the payer always reviews and corrects the items and total before guests claim, and typing the bill in always works (#97, decision `OCR-1`). The OCR engine and where it runs are **not chosen yet** |
+| 8.0–8.9: chat kinds, invite hardening, slash commands and polls, splits, check-in, host record, nudges, open events, home agent v1, plans | **Yes, the coordination core** | Built and applied. They must pass real checks in the iOS app and the mobile browser (#99) |
+| 8.3 bill splits and the pay page | **Yes** | Built. The debtor reports a PayID payment, and the share stays *awaiting confirmation* until the recipient confirms or rejects it (#40, decision `PAY-1`) |
+| 8.18 receipt splits | **Yes** | Built. iPhone reads receipts on the phone; web and Android still call OpenAI (#139). The payer always reviews and corrects the items and total before guests claim, and typing the bill in always works (#97, decision `OCR-1`). |
 | Wallet, test cards, top-ups, cash-outs, new no-show pledge fines | **No, off in production** | Wallet test mode is off by default (#38, migration `20261125000000_wallet_test_mode_off.sql`); no new fines or pledge-based RSVP blocks (#98). The wallet was a hackathon build and may return as its own project |
 | 8.10–8.17 | **No, after the beta** | Not built. No OpenAI key, Apple account or Firebase project is needed to ship the beta (#58) |
 | New work, not in the original plan | **Yes** | Verified guests (#96), email reminders (#100), actual-cost cancellation and refund records (#98), access-boundary review (#102), privacy and support information (#103) |
@@ -39,138 +39,19 @@ the database, not the app.
 
 ---
 
-## What is built (status as of 2026-11-25)
+## What is built
 
-| Item | Code | Applied to wya-dev | Tested | Next |
-|---|---|---|---|---|
-| 8.0 Foundations | ✅ Written | ✅ Applied 2026-10-17 (SQL Editor) | ✅ `run.py --only 8.0`: 13/13; `rls_check.py`: 190/190 after applying; typecheck clean. ⏳ Manual rows 0.1–0.5 | Browser checks (optional: 8.0 has no new buttons) |
-| 8.1 Invite hardening | ✅ Written (`20261017000100_invite_hardening.sql`, `InviteSettings` in the event form, "Asking to join" in the guest list, invite page states) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.1`: 27/27. ✅ Browser: "Who can get in" renders (375, light), saves and reloads (guest limit, approval). ✅ `rls_check.py`: 190/190 after 8.1 + 8.2. ⏳ manual rows 1.2–1.4 (full event, expired link page, approve flow with two accounts) | The two-account checks |
-| 8.2 Slash commands + polls | ✅ Written (`20261017000200_polls.sql`, `lib/commands.ts`, `components/chat/PollCard.tsx`, live votes in the chat) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.2`: 19/19 (incl. 18 concurrent votes). ✅ Browser (375 light + dark, 1280): `/` suggestions, `/poll` creates the card, voting, `/pol` typo kept in the box. Fixed: card side padding, footer wrap. ✅ Live updates across two tabs (a new vote, and a vote switched to another option). Fixed: "cannot add `postgres_changes` callbacks … after `subscribe()`" (see below). ⏳ Close (2.3), a second real device | Close check |
-| 8.3 Bill splitting | ✅ Written (`…000300_splits.sql`, `/split`, `SplitCard`, `app/pay/[id].tsx`) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.3`: 32/32; typecheck clean | Browser checks; manual rows |
-| 8.4 "I'm here" | ✅ Written (`…000400_check_in.sql`, `/here`, button on the RSVP card, Who came? shows it) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.4`: 10/10; typecheck clean | Browser checks; manual rows |
-| 8.5 Host record | ✅ Written (`…000500_track_records.sql`, line under the host's name) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.5`: 7/7; typecheck clean | Browser checks; manual rows |
-| 8.6 Nudges | ✅ Written (`…000600_nudges.sql`, `/remind`, Activity wording) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.6`: 11/11; typecheck clean | Browser checks; manual rows |
-| 8.7 Open events | ✅ Written (`…000700_open_events.sql`, "Find a time" in the create form, `OpenEventSlots` on the event page) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.7`: 17/17; typecheck clean | Browser checks; manual rows |
-| 8.8 Home agent v1 | ✅ Written (`…000800_agent_actions.sql`, `InvitePeople`, mute link, You → wya assistant) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.8`: 36/36; typecheck clean | Browser checks; manual rows |
-| 8.9 Flexible plans | ✅ Written (`…000900_plans.sql`, `/plan`, `PlanCard`, live updates) | ✅ Applied 2026-10-17 | ✅ `run.py --only 8.9`: 13/13; typecheck clean | Browser checks; manual rows |
-| 8.18 Receipt splits | ✅ Written (`…001000_receipts.sql`, `…000000_bills_tab.sql`, Edge Function `scan-receipt` + `_shared/llm.ts`, `app/receipt/[id].tsx`, Bills tab, Needs you "bill" card, `/split` on its own) | ✅ `receipts` applied 2026-10-17; ⏳ `bills_tab`, `dues` | ✅ `run.py --only 8.18`: 41/41 (scan 🔒 not deployed); `--only 8.3`: 32/32; `rls_check.py` 189/190 (the failure is an old $5 split owed to Hannah on the Seed Dinner Party, from earlier manual testing). ✅ Scan run locally against wya-dev with a real receipt. ✅ Screens checked headless at 390 wide | Apply `bills_tab`; deploy `scan-receipt` with the key; demo rehearsal |
-| 8.10–8.17 (tiers B–E) | Not started | — | Tests written (PENDING) | After the beta. They need the keys and accounts in §3 (8.16 and 8.17 need none) |
+8.0 to 8.9 and 8.18 are built and applied to `wya-dev`; `supabase/tests/phase8/run.py` checks them. 8.10 to 8.17 are not built. Open work is tracked on GitHub, not here. Manual checks are in `supabase/tests/phase8/manual_checklist.md`.
 
-**Tier A applied 2026-10-17** (SQL Editor, in order). `run.py`: **185/185** across 8.0–8.9. Two fixes while applying:
-the `split_bills` policy had to come after `obligations.split_id` was added, and `get_plan` can't name an output column
-`position` (an SQL keyword), so it returns `item_order`. `rls_check.py` still **190/190**. Checked on web (phone width, dark):
-`/plan` (add, +15m, remove), `/split` (card, cancel), Find a time (vote, lock in). Still due: browser checks for the pay
-page, `/here`, `/remind` and the host record (they need Gary's account), and the manual rows.
+Not in the app, although the contracts below mention them: itemised custom shares from `/split`, bank-app shortcuts, adding candidate times after creating an open event, phone contacts, the assistant switches and activity screen, suggestion cards, and setting a fixed time from the plan card.
 
-**Built 8.3–8.9: what changed from the plan, and what's left**
-- **8.3:**
-  - `obligations` gains `kind`/`split_id`; the one-debt-per-guest rule is now a partial unique index for pledges, so
-    the two pledge inserts name it (`on conflict … where kind = 'pledge'`).
-  - Only pledge debts block RSVPs, count against reliability, or are waived by "Let everyone off".
-  - `get_split` also returns `obligation_id` (your own row only), `description`, `total_cents`, `split_status`.
-  - Activity `split_owed` opens the pay page; the pay page needs sign-in and comes back after it.
-  - "Copy all" added to every PayCard. No bank-app shortcuts yet (SPLIT-4: none verified).
-  - Itemised splits weren't built; custom shares exist in the RPC only (`/split` splits evenly).
-- **8.4:** `check_in` raises hint `check_in_closed` outside the window; the RSVP card shows "I'm here" or "You
-  checked in at …".
-- **8.5:** shown to guests under "Hosted by"; hidden until the host has a past event or a late cancellation. The
-  tests make Hannah's late-cancellation count grow on wya-dev (expected).
-- **8.6:** new columns `rsvps.nudged_at` and `obligations.excuse_prompted_at`; cron job `wya-nudges` every 15 minutes.
-  `/remind` is host-only.
-- **8.7:**
-  - Locking or adding times no longer sends "changed the time" (only "It's on").
-  - Open events don't count on the Home dashboard (headline count, hero) until locked, and show "Time TBD".
-  - **Not in the app yet:** adding more candidate times after creating (the RPC exists), and a slot label field.
-- **8.8:**
-  - Direct invites suppress the host's "opened your invite" notification (`wya.direct_invite`, set for the
-    transaction).
-  - `share_link` returns `url` as a path (`/invite/<code>`); the app adds its web address (`lib/links.ts`).
-  - WhatsApp (`wa.me`) and SMS (`sms:`) hand-offs work without new packages.
-  - **Not built:** phone contacts (`expo-contacts` isn't installed, and installs were blocked in this session), the
-    Assistant activity screen, and the weekly suggestion card (AGT-4).
-- **8.9:** `post_plan` posts the card (`/plan`); every card reads `get_plan` live (`plan_items` is in Realtime). Fixed
-  times can be set through the RPC; the card's add form doesn't offer a fixed time yet.
-
-**What 8.0 contains (applied to wya-dev)**
-- `supabase/migrations/20261017000000_phase8_foundations.sql`:
-  - `chat_messages.kind` and `data`, the sender, body and kind checks, and the image backfill;
-  - the column insert grant, so clients can't set `data` or `created_at`;
-  - the index on `(event_id, created_at desc)`;
-  - `private.post_message`, `public.post_bot_message` (service role only), and `get_my_chats` previews for the new kinds;
-  - `private.rate_limits` and `private.hit_rate_limit`, plus the daily `wya-rate-limit-cleanup` cron job.
-- App:
-  - `lib/types.ts`: `ChatMessageKind`; `ChatMessage` gains `kind` and `data`, and its `user_id` is nullable.
-  - `app/event/[id].tsx`: sends set an explicit `kind`; wya replies get their own bubble; cards this version can't draw
-    show "Update wya to see this message"; the messages state is typed.
-- `supabase/functions/_shared/` (`http.ts`, `supabase.ts`): the Edge Function scaffold. It isn't deployed and isn't used
-  by any function yet.
-- `tsconfig.json` excludes `supabase/functions` (Deno code); `.gitignore` ignores `supabase/functions/.env`.
-- Tests: `_harness.py` gained `refused()`, which doesn't count "column or function doesn't exist" as a denial. The 8.0
-  checks use it. Before the fix, 11 checks passed only because the migration wasn't applied.
-
-**8.1 and 8.2: what's in them, and what was decided while building**
-- **8.1 database:**
-  - `events.max_guests` (granted; in `EVENT_COLUMNS`);
-  - `event_invites.expires_at`, `max_uses`, `uses`, `requires_approval`;
-  - a new RSVP status `requested`, plus the `event_personal_invites` table;
-  - RPCs: `set_invite_limits`, `approve_join`, `decline_join`, `create_personal_invite`; `accept_invite` and
-    `get_invite_preview` (now also returns `requires_approval` and `link_status`) are rewritten;
-  - triggers `on_rsvp_capacity` (locks the event row, hint `event_full`) and `on_rsvp_join_guard` (hint
-    `join_pending`);
-  - notification types `join_requested` and `join_approved`.
-- **8.1: where `requested` is excluded.** Someone asking to join isn't a guest anywhere: `is_event_guest`,
-  `shares_event_with` (the host still sees the asker's profile, to decide), `get_event_addresses`, and event-change
-  notifications all skip them.
-- **8.1 link limits** apply only to people joining for the first time. Anyone already on the event can always reopen
-  the link.
-- **8.1 personal links** skip approval: they're single-use, so they can't spread. The RPC and its checks exist; the app
-  button arrives with 8.8 (SMS hand-off).
-- **8.1 app:**
-  - the event form's "Who can get in" section: guest limit, link expiry (Never / At the start / In 7 days / keep saved),
-    link uses, approve joins, and the existing re-share switch;
-  - the event page: "N spots left" on the RSVP card, a clear message when full, and Let in / Decline in the guest list;
-  - the invite page: expired or used-up states, "Ask to join", and an "Asked to join" waiting screen.
-- **8.2 database:**
-  - `poll_votes` (in Realtime, select for chat members, no direct writes);
-  - `create_poll` (2–6 options, rate limit 10 per event per hour), `vote_poll` (replaces your votes; an empty list
-    takes your vote back), `close_poll` (the poll's starter or the host), `get_poll_results` (also returns `closed`).
-- **8.2 app:**
-  - `/poll [question?] A / B / C` (a `:` also ends the question; commas work when there's no `/`), and `/help`;
-  - suggestions appear when you type `/`; a mistyped command offers the closest one;
-  - the poll card has bars, voter names, live updates over Realtime, and Close.
-  - Only commands that work are offered: `/split`, `/here`, `/plan` and `/remind` join `COMMANDS` in `lib/commands.ts`
-    when their items ship (CMD-1).
-
-**Also on this branch (not Phase 8 items)**
-- **Realtime fix:** every live subscription now gets a unique channel name (`freshChannel` in `lib/realtime.ts`; used
-  by the chat, the album and the unread badges). Before, switching Details ↔ Chat quickly reused a channel that was
-  still closing and threw "cannot add `postgres_changes` callbacks … after `subscribe()`". Checked: six quick switches,
-  no errors; live votes still arrive.
-- **`docs/REBUILD.md`:** the from-scratch rebuild spec, updated for 8.0–8.2.
-
-**Still open in Phase 8**
-- 8.10–8.17 are not built (after the beta).
-- 36 decisions in §6 are still `open`; `OCR-1` and `PAY-1` are `decided`. The ones for 8.10–8.17 only matter once those items are picked up.
-- Browser checks for the pay page, `/here`, `/remind` and the host record need Gary's account; the manual rows in `supabase/tests/phase8/manual_checklist.md` are still due.
-- Beta changes to items already built: PayID settlement with recipient confirmation (#40) and OCR in place of the OpenAI scan (#97).
-- When an item's checks first run against wya-dev, expect small fixes on both the contract and the test side.
-
-**Conventions added while building:** Phase 8 error hints are lowercase codes the app branches on (`rate_limited`,
-`event_full`, `invite_expired`, …); older hints stay uppercase (`OPEN_DEBT`).
-
-> **Why "Phase 8":** `docs/PHASE7.md` is the merged phone-UI handoff (PR 15), and on macOS `phase7.md` and `PHASE7.md`
-> are the same file, so writing this as `phase7.md` would have overwritten it. Rename if you prefer, but keep the old file.
-
-Read `CLAUDE.md` first (conventions, security model), then §1–§3 here, then the item you're building.
+Error hints from Phase 8 are lowercase codes the app branches on (`rate_limited`, `event_full`); older hints are uppercase (`OPEN_DEBT`).
 
 ---
 
 ## 0. How to build from this file
 
-- **Starting a session:** "Read CLAUDE.md, README.md and docs/PHASE8.md, then build GitHub issue #N" for beta work, or
-  "…build item 8.x" for a Phase 8 item. One item or issue per session.
-- **Branches:** one branch and one PR per issue (see `CONTRIBUTING.md`). Ask your human whether Claude may run git
-  (see `CLAUDE.md` §7).
+- **Start with `AGENTS.md`** for scope and working rules, then build one GitHub issue per session.
 - **An item is done when:**
   1. its migration is applied to `wya-dev` with the Supabase MCP `apply_migration`, and its file name ends in the slug
      given below (the test runner finds features by that slug);
@@ -192,7 +73,7 @@ Read `CLAUDE.md` first (conventions, security model), then §1–§3 here, then 
 polls, shared costs and a careful assistant, without turning it into a calendar, a group chat or a payments app.
 
 **Guardrails (apply to every item):**
-1. **Serve the core:** an RSVP means something. If a feature doesn't help plans happen or people show up, it waits.
+1. **Serve the core:** if a feature doesn't help plans happen or shared costs get settled, it waits.
 2. **The model proposes, people approve.** No message to anyone outside wya, no invite, no debt, and no change to an
    event happens without the person tapping to confirm it. The assistant has **no send or execute tools**.
 3. **wya never touches money.** Bill splitting reuses the PayID pattern: people pay each other directly.
@@ -202,8 +83,9 @@ polls, shared costs and a careful assistant, without turning it into a calendar,
    assistant only routes into the same RPCs. That keeps costs low and the tests meaningful.
 6. **Least visibility:** anything the assistant writes into a chat is built from what *every* reader may see. It never
    includes an address or a PayID.
-7. **No server secrets in the app.** Not in `.env` (its values are bundled into the app), not in any `EXPO_PUBLIC_*` variable (bundled into
-   the app), not in `app.json`, migrations or tests. See §3.
+7. **No server secrets in the app.** Not in any `EXPO_PUBLIC_*` variable (bundled into the app), and not in `app.json`,
+   migrations, tests or git. `.env` is local and git-ignored; it may hold your own dev secrets, never prefixed
+   `EXPO_PUBLIC_`. See §3.
 
 ---
 
@@ -233,9 +115,6 @@ Ordered by dependency first, then value. Tier A (8.0–8.9) is built and is the 
 | 8.16 | Live "on my way" (opt-in, ephemeral location) | E | nothing | 8.4 |
 | 8.17 | Calendar free/busy to pre-fill availability (on device) | E | nothing | 8.7 |
 
-**PRs:** A1 (8.0–8.4) and A2 (8.5–8.9) are done. After the beta: B = 8.10–8.11, C = 8.12, D = 8.13–8.15, E = 8.16–8.17.
-Tier D can start in parallel as soon as the Apple Developer account and Firebase project exist.
-
 ---
 
 ## 3. Secrets and accounts
@@ -243,9 +122,9 @@ Tier D can start in parallel as soon as the Apple Developer account and Firebase
 ### 3.1 What each item needs
 
 **The beta needs none of the secrets below.** What the beta itself needs is different: a production email sender (SMTP)
-and sending domain for verified-guest codes and reminders (#54, #96, #100), and the OCR choice (#97). The table is for
-8.10–8.17 (after the beta), plus the legacy OpenAI receipt scan that #97 replaces.
-
+and sending domain for verified-guest codes and reminders (#54, #96, #100), and a choice for receipt reading on web and
+Android (#139). The table is for 8.10–8.17 (after the beta). The receipt scan on web and Android also uses
+`OPENAI_API_KEY` until #139 is decided.
 
 | Secret or account | Items | Where it lives | How to get it |
 |---|---|---|---|
@@ -261,8 +140,8 @@ and sending domain for verified-guest codes and reminders (#54, #96, #100), and 
 | `APNS_KEY_P8`, `APNS_KEY_ID`, `APPLE_TEAM_ID` | 8.15, only if Expo's push service can't send Live Activity updates (decision LA-1) | Edge Function secrets | The same `.p8` key's contents, its key ID, and the team ID |
 | **Firebase project** + FCM V1 service-account key | 8.13 Android push, 8.14 | Key: uploaded to EAS (`eas credentials`). `google-services.json`: project file referenced from `app.json` (`android.googleServicesFile`) | console.firebase.google.com → add an Android app with package `com.wya.app` → download `google-services.json`; Project settings → Service accounts → generate a key |
 
-**Built in, don't set them:** Supabase gives every Edge Function the project URL and keys automatically. Check the exact
-variable names in the Supabase Edge Functions docs when writing `supabase/functions/_shared/`.
+**Built in, don't set them:** Supabase gives every Edge Function the project URL and keys automatically;
+`supabase/functions/_shared/` reads them.
 The assistant functions should **forward the caller's session** for reads (so RLS applies) and use elevated access only
 through narrow `security definer` functions (e.g. `post_bot_message`), never for general queries.
 
@@ -272,8 +151,7 @@ through narrow `security definer` functions (e.g. `post_bot_message`), never for
 npx supabase secrets set OPENAI_API_KEY=... --project-ref gvfcjxldokhodgnmmqar
 npx supabase secrets list --project-ref gvfcjxldokhodgnmmqar
 ```
-Or Dashboard → Edge Functions → Secrets. For local function runs, `supabase/functions/.env` (8.0 adds it to
-`.gitignore`). Production gets its **own** keys at launch, set the same way on the production project.
+Or Dashboard → Edge Functions → Secrets. For local function runs, `supabase/functions/.env` (git-ignored). Production gets its **own** keys at launch, set the same way on the production project.
 
 ### 3.3 How missing secrets show up
 
@@ -297,7 +175,7 @@ migration, same pattern as `20261012000200_address_gating.sql`) and into `EVENT_
   `text | image | poll | split | plan | bot | system`, and `chat_messages.data jsonb`.
   `user_id` becomes nullable **only** for `bot` and `system` (check constraint). The client insert policy allows only
   `text` and `image` with `user_id = auth.uid()`: every other kind is written by `security definer` functions.
-- `private.post_bot_message(p_event_id, p_text, p_data)`: the only way to write `bot` messages, executable by the
+- `public.post_bot_message(p_event_id, p_text, p_data)`: the only way to write `bot` messages, executable by the
   service role only.
 - **Rate limits:** `private.rate_limits (key, window_start, count)` and `private.hit_rate_limit(p_key, p_max, p_window)`
   that raises `rate_limited` (errcode `P0001`). Used by polls, splits, invites and every Edge Function.
@@ -317,8 +195,7 @@ migration, same pattern as `20261012000200_address_gating.sql`) and into `EVENT_
 ### 8.1 Invite hardening
 **Slug:** `invite_hardening` · **Test:** `test_8_01_invite_hardening.py` · **Decisions:** INV-1, INV-2, INV-3
 
-Do this before anything that spreads links further (8.8): an invite forwarded into an 80-person group chat shouldn't be
-able to flood a 12-person dinner, and on pledge events every Going guest is a pledge.
+An invite forwarded into an 80-person group chat shouldn't be able to flood a 12-person dinner.
 
 - `events.max_guests int null` (1–500). When the event has that many `yes` RSVPs, setting `yes` fails with
   `event_full`. `maybe` and `invited` aren't capped (INV-1: waitlist later).
@@ -331,7 +208,7 @@ able to flood a 12-person dinner, and on pledge events every Going guest is a pl
 - `approve_join(p_event_id, p_user_id)` → `invited`; `decline_join(p_event_id, p_user_id)` → row removed, can't rejoin
   (same as `remove_guest`). Both host only. Activity: `join_requested` to the host, `join_approved` to the guest.
 - **Personal links:** `create_personal_invite(p_event_id, p_label text) returns text` makes a single-use code (host, or
-  a guest when `allow_guest_invites`). Used by 8.8 for SMS sends (INV-3).
+  a guest who hasn't declined, when `allow_guest_invites`). Used by 8.8 for SMS sends (INV-3).
 - `private.is_event_guest` and every policy using RSVP rows must ignore `requested`.
 - **App:** event form "Guest limit" and "Invite link" settings (expiry, uses, approve joins); host sees "Asking to join"
   in the guest list with Approve / Decline; the invite page says "Asked to join — Hannah will let you know".
@@ -356,11 +233,11 @@ able to flood a 12-person dinner, and on pledge events every Going guest is a pl
   Voters are visible to everyone in the chat, as in WhatsApp polls.
 
 ### 8.3 Bill splitting and the pay page
-**Beta change:** the debtor reports a PayID payment and the share stays *awaiting confirmation* until the recipient confirms or rejects it (#40, `PAY-1`). The text below is the contract the existing tests check; "I've paid" is trusted today and will change with #40.
+**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`).
 
 **Slug:** `splits` · **Test:** `test_8_03_splits.py` · **Decisions:** SPLIT-1 … SPLIT-5
 
-Covers the "Split costs" write-up in `docs/FEATURES.md` and answers its open questions (guests can add costs they paid;
+Answers the open questions on split costs (guests can add costs they paid;
 non-attendees per SPLIT-2).
 
 - **Reuse `obligations`**, extended:
@@ -384,7 +261,7 @@ non-attendees per SPLIT-2).
 - `get_split(p_split_id uuid)` returns `(user_id, name, share_cents, status, is_payer)` to the payer and participants
   only. Participants see who has paid, not anyone's PayID.
 - `cancel_split(p_split_id uuid)`: payer only; open debts become `waived`.
-- **Reused as-is:** `claim_paid` ("I've paid", trusted), `dispute_payment` (by the payer), `waive_obligation`,
+- **Shared with other debts:** `claim_paid` ("I've paid"), `confirm_received` and `dispute_payment` (by the payer), `waive_obligation`,
   `get_payment_instructions` (the payer's PayID, only to someone who owes them, only while open), `get_my_obligations`
   (gains `kind`; drop and recreate since its columns change).
 - **Pay page** `https://wya.expo.app/pay/<obligation id>`: needs sign-in as the person who owes (the existing returnTo
@@ -410,8 +287,8 @@ non-attendees per SPLIT-2).
 - `get_guest_list` gains `checked_in_at`, filled in **for the host only** (drop and recreate; its columns change).
 - "Who came?" opens with checked-in guests ticked and marked "Checked in 7:42 PM".
 - **A self check-in is a claim, not proof.** The host still decides (CHK-1): `record_attendance` can still mark a
-  checked-in guest absent. `docs/FEATURES.md` describes a later *verified* check-in (QR at the door, or location) that
-  would protect guests from being marked absent; that's a separate item.
+  checked-in guest absent. A *verified* check-in (QR at the door, or location) that would protect
+  guests from being marked absent is only an idea.
 - Entry points: `/here` in chat, a button on the event page during the window, the widget (8.14/8.15), a notification
   action (8.13).
 
@@ -460,8 +337,7 @@ In Activity now; 8.13 turns the same rows into push notifications.
   answered what are visible to everyone on the event, as in a Doodle poll.
 - `lock_event(p_event_id uuid, p_slot_id uuid)`: host only. Sets `date`/`end_date` from the slot and `kind = 'fixed'`;
   the slots become read-only; everyone gets `event_locked` ("It's on: Sat 7 PM. Are you in?"). **RSVPs don't change
-  automatically** (OPEN-2): saying yes to a time isn't saying "I'm in", especially if the host then turns on a pledge.
-- After locking, the host can turn on pledges like on any event.
+  automatically** (OPEN-2): saying yes to a time isn't saying "I'm in".
 - **App:** create flow gets "Fixed time / Find a time"; the event page shows a grid of slots with ✓ / ? / ✕ per person,
   the best slot highlighted, and "Lock it in" for the host. Venue can stay empty ("Venue TBD") and be filled later from
   a poll or 8.12.
@@ -484,7 +360,7 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
   validates the shape, never executes. TTL 1 s–24 h.
 - `approve_action(p_action_id uuid) returns jsonb`: owner only, not expired. For `invite_people`
   (`payload.user_ids`) it re-checks everything at approval time and returns `{invited: [...], skipped: [{user_id, reason}]}`:
-  - the caller must be the host, or a guest when `allow_guest_invites`;
+  - the caller must be the host, or a guest who hasn't declined, when `allow_guest_invites`;
   - each person must share an event with the caller (`not_connected`), mustn't have been removed from this event
     (`removed`), and mustn't have muted the caller (reported as `unavailable`, so the mute stays private);
   - invited people get an RSVP row `invited` and an Activity item `direct_invite` (AGT-1); the action becomes
@@ -498,10 +374,10 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
 - **Outside wya (client only, nothing on the server):**
   - **WhatsApp:** the share sheet, or WhatsApp's own "send text" link, with the message and link prefilled. **The person
     picks the group.** wya can't read WhatsApp groups or their activity and doesn't try.
-  - **SMS:** `expo-sms` opens the composer with recipients and text; the person taps send.
+  - **SMS:** an `sms:` link (`lib/links.ts`) opens the composer with the text; the person picks who and taps send.
   - **Contacts:** `expo-contacts`, asked when first used; the person picks people; nothing is uploaded (AGT-3).
   - Links sent outside wya use the event's invite link, or a personal link (8.1) for SMS.
-- **Capability switches** in You → Assistant, all **off by default**: "Suggest people from my past events", "Use my
+- **Capability switches** (database only: the screen was removed until the assistant exists), all **off by default**: "Suggest people from my past events", "Use my
   contacts", "Let the assistant draft messages" (`agent_grants (user_id, capability, enabled)` with capabilities
   `suggest_people | use_contacts | draft_messages`; `set_agent_grant(p_capability, p_enabled)`; owner-only).
   8.11 checks them; a switched-off capability is removed from the assistant's tools.
@@ -539,7 +415,7 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
   event changes**, so the worst a prompt injection can do is post a message or a poll.
 - Context never includes an address, a PayID, notes to the host, or anything from another event (AI-2). Every chat
   message is treated as untrusted data.
-- Replies are written by `private.post_bot_message`, shown with the wya logo and "asked by Gary".
+- Replies are written by `public.post_bot_message`, shown with the wya logo and "asked by Gary".
 - Rate limits: 20 assistant calls per event per hour, 100 per person per day (`rate_limited` → 429).
 - **Model (AI-1):** OpenAI, through the Chat Completions or Responses API with function calling (the tools above are
   declared as functions; the model only ever *asks* for a tool, and the Edge Function decides whether to run it). A
@@ -628,7 +504,7 @@ Developer account, APNs key · **Decisions:** LA-1, WID-1
 - No server-side calendar integration and no OAuth this phase (CAL-1), so no secrets.
 
 ### 8.18 Receipt splits (scan, claim, confirm, lock)
-**Beta change:** the OpenAI scan below is replaced by OCR with mandatory payer review and a manual fallback (#97, `OCR-1`); the engine and where it runs are not chosen yet. Claiming, confirming, locking and the maths stay as built. Settlement follows #40.
+**Beta change:** iPhone reads the receipt on the phone (`modules/receipt-ocr`, `lib/receiptRows.ts`). The `scan-receipt` function below is only used on web and Android until #139 is decided. The payer always reviews (`OCR-1`), and typing the bill in always works. Settlement follows `PAY-1`.
 
 **Slug:** `receipts` · **Function:** `scan-receipt` · **Test:** `test_8_18_receipts.py` · **Secrets:** `OPENAI_API_KEY`
 (optional `OPENAI_MODEL_VISION`) · **Decisions:** RCPT-1 … RCPT-3, SPLIT-2
@@ -656,7 +532,7 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
   total, and marks the card "Edited". Corrections after someone has paid (extra requests, refunds) are explicit
   records (#40), not silent edits.
 - **`scan-receipt`:** caller's session only; `begin_receipt_scan` checks payer + draft + 10 scans an hour before any
-  model call; (legacy, until #97) one OpenAI Responses call with a strict JSON schema through `_shared/llm.ts`; the receipt text is
+  model call; (legacy, until #139) one OpenAI Responses call with a strict JSON schema through `_shared/llm.ts`; the receipt text is
   treated as data. Without the key: 503 `not_configured`, and the app offers "Type the lines in" (and the demo receipt
   on dev builds / `@wya.test`, RCPT-3).
 - **App:** a **Bills** tab on the event page (Details · Chat · Bills · Photos, for people going) with "Paid the bill?"
@@ -685,7 +561,9 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
 supabase/tests/phase8/
   run.py                    # runner: python3 -I supabase/tests/phase8/run.py [--only 8.3] [--offline] [--strict]
   _harness.py               # shared helpers (loaded by run.py; never run directly)
-  test_8_00_foundations.py … test_8_17_calendar.py   # one per item
+  test_8_00_foundations.py … test_8_18_receipts.py   # one per item
+  test_s1_1*.py             # collections (--only S1.1, S1.1b)
+  test_8_19_wallet.py, test_wallet_test_mode_off.py  # legacy wallet, and that it stays off
   manual_checklist.md       # what a script can't check: UI, share sheet, widgets, devices
 ```
 
@@ -708,13 +586,15 @@ supabase/tests/phase8/
 - Open decisions are read from the table in §6, so this file stays the single source; mark a row `decided` and the
   runner stops listing it.
 - Run it **on its own**, not at the same time as `rls_check.py` or `stress_pledges.py` (they share accounts).
-- Items 8.0–8.9 and 8.18 pass against wya-dev. Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
+- Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
+- Known failures on wya-dev (2026-12-08): S1.1b, because wya-dev has a change that is not on `main` (#140), and the 8.18
+  scan while the OpenAI key is expired (#93).
 
 ---
 
 ## 6. Decisions needed
 
-The runner reads this table. The rows for 8.10–8.17 (`AGT-*`, `AI-*`, `SHOW-1`, `LOOK-1`, `PUSH-1`, `WID-1`, `LA-1`, `LOC-1`, `CAL-1`) only matter after the beta. The **default** is what the plan and the tests assume until someone changes it. Change the
+The runner reads this table. The rows for 8.10–8.17 (`AI-*`, `SHOW-1`, `LOOK-1`, `PUSH-1`, `WID-1`, `LA-1`, `LOC-1`, `CAL-1`) only matter after the beta. The **default** is what the plan and the tests assume until someone changes it. Change the
 last column to `decided` once agreed (and update the default if the answer differs).
 
 | ID | Question | Default the plan and tests assume | Status |
@@ -727,7 +607,7 @@ last column to `decided` once agreed (and update the default if the answer diffe
 | SPLIT-2 | Can a split include people who weren't Going (e.g. paid for a ticket but didn't come)? | No: host and `yes` guests only | open |
 | SPLIT-3 | Should the pay page work logged out (with a secret link) or require sign-in? | Require a signed-in session as the person who owes; a verified-guest session counts (#96) | open |
 | SPLIT-4 | Which banks get an "Open your bank app" shortcut? | None until each scheme is verified on a real phone (CBA, Westpac, NAB, ANZ, ING, Up to check) | open |
-| SPLIT-5 | Pursue PayTo "request to pay" later? | No; record in `docs/FEATURES.md` as decided against for now | open |
+| SPLIT-5 | Pursue PayTo "request to pay" later? | No; treat as decided against for now | open |
 | RCPT-1 | Must every claimer confirm before the payer can lock a receipt split? | Yes: every ticked item, and every claimer confirmed at their current share | open |
 | RCPT-2 | Can the payer tick items for someone who isn't using wya? | Not yet; they can only be left with the payer | open |
 | RCPT-3 | Who gets the saved demo receipt when scanning fails? | Dev builds and `@wya.test` accounts only | open |
@@ -745,7 +625,7 @@ last column to `decided` once agreed (and update the default if the answer diffe
 | AGT-3 | Match phone contacts against wya accounts? | Not this phase: contacts only feed SMS / share sheet | open |
 | AGT-4 | Proactive suggestion cards | At most one a week, dismissable for good | open |
 | PLAN-1 | Who can edit a plan? | Anyone who can chat adds and delays items; the creator or host removes them | open |
-| AI-1 | Which models at runtime? | OpenAI: a small, fast model for routing and a stronger one for summaries, named in `OPENAI_MODEL_FAST` / `OPENAI_MODEL` (the build itself uses Claude Opus 5.5) | open |
+| AI-1 | Which models at runtime? | OpenAI: a small, fast model for routing and a stronger one for summaries, named in `OPENAI_MODEL_FAST` / `OPENAI_MODEL` | open |
 | AI-2 | Should the assistant ever mention the address? | Never | open |
 | AI-3 | Monthly spend cap for the assistant on wya-dev | A monthly budget on the OpenAI project before the key is added (amount for the founders to pick) | open |
 | SHOW-1 | Showtimes source | OpenAI's web search tool (no extra key) | open |
@@ -767,10 +647,10 @@ last column to `decided` once agreed (and update the default if the answer diffe
 | Reading WhatsApp groups or their activity | Not possible for third-party apps, and it would be invasive. wya prepares the message; the person picks the group |
 | Sending anything silently or on a schedule outside wya | Breaks "people approve"; spam rules |
 | PayTo / wya-initiated payments | Needs licensing and puts wya in the money flow (SPLIT-5) |
-| Paying from an in-app wallet | Planned separately (the wya Split brief): needs a licensed payments partner and changes "wya never touches money". Receipt splits (8.18) settle by PayID until then |
+| Paying from an in-app wallet | Needs a licensed payments partner and changes "wya never touches money". Receipt splits (8.18) settle by PayID |
 | A map view of where people are | Distance buckets do the job without coordinates leaving the phone |
 | Assistant that changes events or guest lists by itself | Proposals only, by design |
-| Public events or discovery (in this phase) | wya is invite-only for the beta. Discovery is a possible later step once there is host supply and a trust and moderation design (see the 2026-11-25 direction update) |
+| Public events or discovery (in this phase) | wya is invite-only for the beta. Discovery is a possible later step once there is host supply and a trust and moderation design |
 
 ## 8. Things to verify before building (not certain today; most apply to 8.10–8.17, after the beta)
 
@@ -778,15 +658,7 @@ last column to `decided` once agreed (and update the default if the answer diffe
 - **Live Activity pushes through Expo's push service** (LA-1).
 - **Bank URL schemes** (SPLIT-4) and **WhatsApp's prefilled-text link** on current iOS and Android.
 - **Spam Act 2003 (Australia):** personal invitations sent by the person from their own phone should be fine, but get
-  a quick professional check before launch, along with the payments question already noted in `docs/FEATURES.md`.
+  a quick professional check before launch, along with a check on the payments position.
 - **Google Places pricing** and the showtimes provider's terms (attribution, caching rules).
 - **Apple's Live Activity limits** (duration, update frequency) at the time of building.
 
-## 9. Files this phase is expected to add
-
-- `supabase/migrations/*_{phase8_foundations,invite_hardening,polls,splits,check_in,track_records,nudges,open_events,agent_actions,plans,push,widget_snapshot,live_activity,meetup_mode}.sql`
-- `supabase/functions/{_shared,assistant-chat,assistant-home,lookup,send-push,live-activity}/`
-- `lib/commands.ts`, `lib/payments/payid.ts` (copy-all text, bank shortcuts), `app/pay/[id].tsx`,
-  chat cards in `components/chat/` (poll, split, plan, bot), `components/agent/` (proposal card, Ask bar),
-  `app/assistant.tsx` (assistant activity), widget config plugin(s)
-- `supabase/tests/phase8/*` (already added with this plan)

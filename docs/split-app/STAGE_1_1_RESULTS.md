@@ -1,5 +1,7 @@
 # Stage 1.1: Collect before you book (results)
 
+> **Historical (as of 2026-12-08).** Not the current plan. For what we are building now, see [AGENTS.md](../../AGENTS.md) and epic [#105](https://github.com/aveturi14/wya/issues/105).
+
 _Built 2026-10-21 on branch `claude/stage1-1-collect-7bbcd4`, to the plan in `STAGE_1_1_PLAN.md`._
 
 ## What was built

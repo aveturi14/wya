@@ -14,6 +14,8 @@ Report it privately through GitHub:
 
 (Repository → Security tab → Report a vulnerability.) The report is visible only to you and the maintainers.
 
+**Not switched on yet (checked 2026-12-08):** a repository admin has to enable private reporting ([#35](https://github.com/aveturi14/wya/issues/35)). Until the link works, contact a maintainer privately and say only that you have a security report.
+
 There is no security email address. Please do not guess one or send reports to personal addresses.
 
 Do not open a public issue, pull request, discussion or comment for a vulnerability.
@@ -40,7 +42,7 @@ In scope:
 
 - The wya app code in this repository (web, iOS and Android).
 - Supabase row-level security policies, `security definer` functions, Auth settings, Storage rules and scheduled jobs defined in `supabase/migrations/`.
-- The `scan-receipt` Edge Function in `supabase/functions/`.
+- The Edge Functions in `supabase/functions/` (`delete-account`, `scan-receipt`).
 
 Out of scope:
 

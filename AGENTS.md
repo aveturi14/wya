@@ -1,3 +1,51 @@
-# Expo HAS CHANGED
+# wya: read this first
+
+## What we are building
+
+A **free beta, released as an iOS app on the App Store**, for people organising gatherings with friends:
+
+- invites, RSVPs, date voting, chat, polls and photos
+- guests verified by email, without a password (**not built yet**, #96)
+- receipt splitting: the phone reads the receipt, the payer checks every line
+- collecting money before a booking, and splitting bills afterwards
+- PayID transfers outside wya; only the person being paid confirms them
+
+wya never holds or moves money. There are no real users yet. The live list of work is [epic #105](https://github.com/aveturi14/wya/issues/105). If a document disagrees with it, the epic wins.
+
+## Do not build or extend
+
+- the in-app wallet, cards and top-ups (an old hackathon demo)
+- no-show fines and pledge blocks (switched off in the database)
+- the OpenAI receipt scan (being replaced, #139)
+- the assistant, lookups, push, widgets and live location (Phase 8.10 to 8.17)
+- the separate bill-splitting brand and group card in `docs/split-app/` (parked 2026-12-08)
+
+Old code for some of these is still in the repo. That is not a reason to build on it.
+
+## Not decided: do not guess
+
+Open decisions are the [issues labelled `discuss`](https://github.com/aveturi14/wya/issues?q=is%3Aopen+label%3Adiscuss). Ask before building anything that depends on one. Until Android and browser guests are decided (#141), keep the browser invite journey working.
+
+## Access rules (`docs/ACCESS_MATRIX.md`)
+
+- Someone who declined cannot see the address or photos, or share invites. They can see who's going.
+- Nobody can see another person's phone number.
+- Signed-out visitors get only the invite and collection previews.
+
+## How we work
+
+- Every change starts from an issue: a branch, a pull request using the template, squash merge (`CONTRIBUTING.md`).
+- **Agents never merge and never push to `main`.**
+- The repo is public: no secrets, personal data or receipt photos. Report security problems privately (`SECURITY.md`).
+- `wya-dev` is one shared database that the live site also uses. **Ask before applying a migration or deploying.**
+- A database change is a new, re-runnable file in `supabase/migrations/`, with a check.
+- Before saying something works: `npm run typecheck`, `npm run lint`, `npm test`, and `rls_check.py` if the database changed. Read the output, not only the exit code. Run database test scripts one at a time.
+- Write plainly: sentence case, no jargon.
+
+## Expo has changed
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
+
+## Where to look
+
+`README.md` (overview and setup), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. Older plans and handoffs are only in git history; migrations and comments may still name them.

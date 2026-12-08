@@ -7,7 +7,7 @@ TITLE = "Wallet: test top-ups and paying debts from it"
 MIGRATION = "wallet"  # also …_wallet_cashout.sql
 FUNCTION = None
 DECISIONS = []
-MANUAL = "manual_checklist.md §9.11 (add card, Apple Pay mock, top up, pay a bill share, payer sees Paid · wallet)"
+MANUAL = ""  # the wallet screens were removed from the app
 
 
 def run(h):

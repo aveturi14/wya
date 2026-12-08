@@ -45,7 +45,7 @@ flowchart LR
 
 ## Checklist
 
-- [ ] `npm run typecheck` and lint pass
+- [ ] `npm run typecheck`, `npm run lint` and `npm test` pass
 - [ ] Database changed: new migration, safe to re-run, and `python3 -I supabase/tests/rls_check.py` passes
 - [ ] One issue per PR, under about 400 changed lines where possible
 - [ ] No secrets, passwords or personal data

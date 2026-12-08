@@ -1,43 +1,21 @@
 @AGENTS.md
 
-# wya — context for Claude
+# wya: technical notes for Claude
 
-You're picking up wya mid-flight. This file is the handoff: what the app is, how it's built, the rules we work by, where things stand, and what's next.
-
-**Current scope (updated 2026-12-07): the free beta, released as an iOS app on the App Store, epic [#105](https://github.com/aveturi14/wya/issues/105).** Verified email guests, OCR receipt splitting (payer reviews) and PayID with recipient confirmation. Whether Android ships with it, and whether guests can still take part from a browser without installing, are not decided; keep the browser invite journey working until they are. The epic and its sub-issues still say "web beta"; for the release target, this paragraph wins. Read the README and `docs/PHASE8.md` first; where this file disagrees, they win. The wallet, no-show pledge fines, the OpenAI receipt scan and Phase 8 tiers B–E (8.10–8.17) are **not launch work**: do not build them or extend them. "wya never touches the money" stays true for the beta.
-
-**Active work: the free beta, epic [#105](https://github.com/aveturi14/wya/issues/105) (sub-issues #96–#104; GitHub is the live copy).** Phase 8 tier A (8.0–8.9) is built and kept: applied to wya-dev, checked by `phase8/run.py` (it was built on branches `phase8a-core` and `phase8a-tier-a`; the names are history). 8.10–8.17 aren't built and are optional follow-ups after the beta. `docs/PHASE8.md` has the Status table and the §6 defaults if you do pick one up.
-
-**Phase 5 (native iOS + Android) is still open for Android: read `docs/PHASE5.md`.** It lists what changed, what's been tested, and the exact next steps.
-
-Two more docs to read before planning anything big:
-- **`docs/FEATURES.md`**: the product catalogue (live / in progress / planned / decided against), the payments reasoning, the business model, and a decision log.
-- **`docs/PLAN.md`**: build history, technical plans and test results per phase.
-
-_Last updated: 2026-12-07. Dated build notes are no longer kept here: see git history and the docs below._
-
-- **Collections** (collect before you book, and collection links): `docs/split-app/STAGE_1_1_PLAN.md`, `STAGE_1_1_RESULTS.md`, `STAGE_1_1_LINKS.md`. Collect debts are PayID only (never the wallet), never block RSVPs and never touch reliability.
-- **Receipt splits and Phase 8:** `docs/PHASE8.md`. **Wallet notes:** `docs/PHASE9.md`.
-- **Glow redesign rollback:** `docs/PHASE8_CHANGES.md`. **Phone UI:** `docs/PHASE7.md`.
-
----
-
-## What wya is
-
-An RSVP app built so **an RSVP means something**. Hosts over-prepare for guests who flake at the last minute (invite 30, cook for 30, 10 show up). The core idea, built in Phase 3: saying "I'm in" is a **pledge** ("if I don't show, I'll pay the host $5"). Show up and nothing happens. Flake without an excuse the host accepts, and you pay the host **directly with PayID**. **wya never touches the money**, which keeps friction (and payments licensing) out of it. Australia first. Everything else (invites, guest list, chat, the event page as "the one place for the event") supports that commitment. For the free beta (epic #105) no new no-show fines are created and pledge-based RSVP blocks are off; the pledge is legacy code.
-
-The app has **no real users yet**. It's in development, so breaking schema changes are fine as long as the app and the migration ship together.
+Product scope and working rules are in `AGENTS.md`, imported above. This file is how the code is put together and what has bitten us.
 
 ## Stack
 
 - **Expo SDK 57** (React Native 0.86, React 19, Expo Router, TypeScript). **Read the versioned docs at https://docs.expo.dev/versions/v57.0.0/ before using any Expo API** (see `AGENTS.md`). Things have changed from older SDKs.
 - **Supabase**: Postgres with row-level security, Auth (email + password), Storage, Realtime.
 - **Web** is a first-class target: hosted at **https://wya.expo.app** (EAS Hosting, `web.output: "single"`). Most guests first meet wya through an invite link on the web.
-- iOS has passed the simulator (iPhone 18 Pro, iOS 27) and a real iPhone (Phase 5). Android hasn't been run yet.
+- iOS has passed the simulator (iPhone 18 Pro, iOS 27) and a real iPhone. Android hasn't been run.
+- **Receipt reading on iPhone** is a local module, `modules/receipt-ocr` (Apple Vision), parsed by `lib/receiptRows.ts`. Web and Android still call `scan-receipt`.
 
 ## Environments
 
-- **One Supabase project: `wya-dev`** (ref `gvfcjxldokhodgnmmqar`, us-east-1). `.env` points at it. It's **git-ignored since 2026-10-17**: copy `.env.example` and fill in the anon key (publishable values only). The original production project (`nackffabsuzameyrpuks`) may have been deleted; nothing depends on it.
+- **One Supabase project: `wya-dev`** (ref `gvfcjxldokhodgnmmqar`, us-east-1). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. The live site uses this project too.
+- **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
 - **Production** gets created at launch in a Supabase organization **both** collaborators belong to, by applying `supabase/migrations/` in order. Then turn on Authentication → Leaked password protection.
 - `wya-dev` Auth settings: email confirmation **off**; Site URL `https://wya.expo.app`, redirect `https://wya.expo.app/**`.
 - `.env` also has `EXPO_PUBLIC_WEB_URL=https://wya.expo.app`, which is used to build invite links.
@@ -50,6 +28,12 @@ npm run db:status                 # which migrations wya-dev has / is missing (n
 npm run db:migrate                # apply the missing ones (scripts/db-migrate.sh; records them in private.wya_migrations)
 npm run web                       # dev server (Expo web)
 npm run typecheck                 # tsc --noEmit — keep it at zero errors
+npm run lint                      # no errors (older warnings remain)
+npm test                          # parsers, receipt rows, money helpers
+python3 -I supabase/tests/delete_account.py   # account deletion
+python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
+bash supabase/tests/db_migrate_guard.sh       # migration script on an empty local Postgres
+python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
 python3 -I supabase/tests/stress_pledges.py  # one event, 30 guests acting at once: pledges + album (needs supabase/seed_stress.sql)
 python3 -I supabase/tests/phase8/run.py      # Phase 8 checks, one file per item (--only 8.3, --offline, --strict); lists open decisions
@@ -66,42 +50,41 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 `rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev`. It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
 
+The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts clear their own Activity items with `clear_test_notifications`.
+
 ---
 
-## How we work (conventions to keep)
+## Conventions to keep
 
 1. **Database changes = a new file in `supabase/migrations/`** (timestamp prefix, e.g. `20261011000000_name.sql`).
    - **Write migrations to be safe to re-run:** `if not exists`, `drop … if exists` before `create`, `on conflict do nothing`, `create or replace`.
    - Apply to `wya-dev` with the Supabase MCP `apply_migration` (its recorded versions don't match the file names, so `supabase db push` would try to re-run old files). Then add checks to `supabase/tests/rls_check.py` and run it.
    - **`lib/database.sql` is outdated**, kept for reference only. The migrations are the source of truth.
 2. **Security model (don't loosen without a reason):**
-   - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Logged-out visitors get only `get_invite_preview` (never the address).
+   - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Signed-out visitors have no table rights at all, only `get_invite_preview` (never the address) and `get_collection_preview`. `rls_check.py` fails if a new table or function breaks this.
+   - Declined guests are excluded from the address, photos and invite sharing. `profiles.phone` isn't selectable: select `PROFILE_COLUMNS`; your own number comes from `get_my_phone()`.
+   - Supabase advisor warnings about `security definer` functions callable by signed-in users are expected: each checks the caller itself.
    - Policies that need to refer to other tables go through `private.*` helper functions (`is_event_host`, `is_event_guest`, `can_chat`, `shares_event_with`). They're `security definer` with `search_path = ''`, which avoids RLS loops between `events` and `rsvps`. The `private` schema isn't exposed by the API.
-   - Anything that has to hide *columns* per viewer goes through a function, because RLS can't do that: `get_guest_list` (notes only for the host), `get_invite_code` (host always; guests only if `allow_guest_invites`), `get_my_chats`, `get_event_addresses` (address: host, non-pledge guests, yes/maybe on pledge events).
+   - Anything that has to hide *columns* per viewer goes through a function, because RLS can't do that: `get_guest_list` (notes only for the host), `get_invite_code` (host always; guests only if `allow_guest_invites`), `get_my_chats`, `get_event_addresses` (never declined guests).
    - **`events.address` isn't selectable** (column grants). `select('*')` on events fails: select `EVENT_COLUMNS` and merge addresses with `withAddresses()` (`lib/events.ts`). A new `events` column needs adding to the grant (new migration) and to `EVENT_COLUMNS`.
    - Guests may update **only** `rsvps.status` and `additional_details` (column-level grant). `notifications` rows are written only by triggers; users can only update `read_at`.
    - RSVP status `requested` (Phase 8.1) means "asked to join, waiting for the host": **not a guest** (`is_event_guest`, `shares_event_with`, `get_event_addresses` and event-change notifications all exclude it). Anything new that treats "has an RSVP row" as access must exclude it too.
    - `chat_messages` has a `kind` (Phase 8.0). Clients insert **only** `text` / `image`, and only the columns `event_id, user_id, content, image_path, kind` (column grant: no `data`, no `created_at`). Cards (`poll`, `split`, `plan`) are posted by security-definer functions through `private.post_message`; wya's replies (`bot`) only through `post_bot_message`, which only the service role can call.
-   - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder.
+   - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
 3. **Design system, never raw hex values in screens:**
-   - `constants/theme.ts` defines two palettes with the **same role names**:
-     - **Light = "Soft pop":** cream `#FFF6EC`, violet primary, tangerine secondary, sunshine highlight, **2px ink outlines + hard offset shadows**.
-     - **Dark = "After dark":** `#0B0B0F`, electric lime `#D4FF3F` primary, hot pink secondary, hairlines.
-     - The "Glow" redesign (frosted cards, gradients, dashboard Home) was **rolled back on 2026-10-17**; Phase 8 features were restyled to this kit. What it was and what could come back: `docs/PHASE8_CHANGES.md`.
+   - `constants/theme.ts` ("Poster, in the spotlight"): the app is quiet and neutral (near-black or near-white pages, solid cards, a text-coloured pill for the main action, sticker pink as the accent). Colour comes from each event's poster and its glow. Light and dark share every role name, shape, size and font.
    - Fonts: **Geist** (display and body), **Geist Mono** (dates, money, references), **Instrument Serif** italic (accent lines) via `@expo-google-fonts`; **Archivo Expanded** (poster titles) is bundled in `assets/fonts`. The website and `make-brand-images.py` still use Bricolage Grotesque.
    - Styles: `const useStyles = makeStyles((t) => ({ … }))` from `hooks/useTheme.tsx`, then `const styles = useStyles()` in the component. Use `theme.type.*`, `Space`, `Radius`, `Fonts`.
-   - Use the kit in `components/ui/`: `Button`, `Card`, `Sticker`, `Avatar`/`AvatarStack`, `TextField`, `Segmented`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `CountToggle` (row of chips with counts), `EmptyState`, `EventCover` (photo, or generated art in the event theme), `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
-   - **Home** (`app/(tabs)/home.tsx`): "Hey Hannah / Upcoming" header (the title toggles Past), Activity bell, Next up, Needs you, the Invited/Hosting toggle and the event list. Open events (8.7) show "Time TBD"; split debts (8.3) open the pay page.
-   - **Event themes** (`constants/eventThemes.ts`: lime, bubblegum, violet, tangerine, ocean, sunset) color an event's cover, stickers and invite. The names must match the `events.theme` check constraint.
-4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: sidebar navigation (`components/nav/AppTabBar.tsx`, also `StandaloneSidebar` on event pages), the home grid + side panel, and the two-column event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Photos · You).
+   - Use the kit in `components/ui/`: `Button`, `Card`, `Chip`, `Sticker`, `Poster`, `Avatar`, `TextField`, `Switch`, `Segmented`, `Sheet`, `ListRow`, `ListSection`, `Money`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `EmptyState`, `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
+   - **Home** (`app/(tabs)/home.tsx`): greeting and "Your week" header, Activity bell, the next-up poster, Needs you, filter chips and the event list. Open events (8.7) show "Time TBD"; split debts (8.3) open the pay page.
+   - **Event themes** (`constants/eventThemes.ts`: sunset, violet, ocean, lime, peach, tomato, midnight) colour an event's poster, glow and RSVP and pay buttons. The names must match the `events.theme` check constraint.
+4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: a floating top bar (`components/nav/AppTabBar.tsx`; wrap pages outside the tabs in `WithTopBar`), Home with a side column, and the wide event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Photos · You).
    - **Tab pages use `components/ui/TabScreen.tsx`** (not `Screen` + `ScrollView`): on phones it keeps the header clear of the notch with a status-bar strip sized by `useTopInset()` (Dynamic Island tucks 6pt in, notch uses the inset, home-button phones add 8pt; use it for any full-screen page) and pads the end with `useTabBarSpace()` so the last item clears the floating bar. Never hard-code bottom padding for the bar. Pages pushed on top (Activity, edit) pass `withTabBar={false}`. On desktop it adds nothing.
    - The bar is absolutely positioned (the navigator reserves no space for it); its height and offset live in `hooks/useTabBarSpace.ts`.
 5. **Cross-platform helpers:** `lib/alert.ts` (`showAlert`, `confirmAction`; `Alert.alert` does nothing on web), `lib/upload.ts` (reads bytes with `expo-file-system` on native and `fetch` on web; the type comes from the picked asset), `lib/haptics.ts` (no-op on web), `hooks/usePageTitle.ts` (browser tab titles).
 6. **Voice:** sentence case, plain and friendly copy ("Plans that actually happen.", "Are you coming?", "I'm in"). Comments explain *why*, briefly.
-7. **Git:** when asked, Claude may branch, commit, push and open a PR (Abhiram, 2026-11-25). **Claude never merges and never pushes to `main`;** the human merges. Branch names, commit style and PR rules are in `CONTRIBUTING.md`.
-8. **Before saying something works:** typecheck, run `rls_check.py` if the database changed, and look at it in the browser at phone and desktop widths, in light **and** dark. For anything touching native APIs, layout or text, also check the iOS simulator (iPhone 18 Pro, iOS 27).
-9. **Native config lives in `app.json`** (plugins, permissions, icons, splash). `ios/` and `android/` are generated (`npx expo prebuild --clean`) and git-ignored. Brand images come from `scripts/make-brand-images.py`, so don't hand-edit PNGs.
-10. **Text styles:** use `theme.type.*` for text. It carries the iOS text-clipping workaround (`TEXT_FIX`, React Native #58970).
+7. **Native config lives in `app.json`** (plugins, permissions, icons, splash). `ios/` and `android/` are generated (`npx expo prebuild --clean`) and git-ignored. Brand images come from `scripts/make-brand-images.py`, so don't hand-edit PNGs.
+8. **Text styles:** use `theme.type.*` for text. It carries the iOS text-clipping workaround (`TEXT_FIX`, React Native #58970).
 
 ---
 
@@ -109,21 +92,22 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 ```
 app/_layout.tsx            ThemeProvider → AuthProvider → UnreadProvider; auth redirects (returnTo support); root Stack
-app/(auth)/                welcome, login, register (AuthShell)
+app/(auth)/                welcome, login, register, forgot (AuthShell); app/reset-password.tsx
 app/(tabs)/                home · chats · create · photos · account   (+ custom tab bar in _layout)
 app/(tabs)/photos.tsx      Photos tab: every album you can see (get_my_albums), mosaics, tap → event's Photos tab
 app/activity.tsx           Activity, pushed from the bell on Events (no tab bar; Today / Earlier; Mark all read)
 app/event/[id].tsx         event page: hero, RSVP card (confetti on "I'm in"), details, guest list, chat (?tab=chat)
 app/event/edit/[id].tsx    edit + delete (shares components/EventForm.tsx with create)
 app/invite/[code].tsx      public invite preview → sign up / sign in → accept_invite → event
-components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou (owe / excuse / Who came? / invite cards), InviteSettings (the form's "Who can get in"), nav/AppTabBar (phone bar + desktop sidebar), ui/*
+components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, InviteSettings, DeleteAccount, event/* (hero, chat, RSVP bar, host tools), dues/ConfirmPayments, nav/AppTabBar (phone bar + desktop top bar), ui/*
+lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
 components/chat/          PollCard, SplitCard (8.3), PlanCard (8.9), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat
 app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Bills tab (components/receipts/BillsTab), not the chat
 app/dues.tsx               Your dues (8.18): who you owe / who owes you and why, every event (get_my_dues → components/dues/DuesPanel; also on top of Bills)
 lib/billText.ts            typed bills: /bill command + the editor's paste box share this parser
 components/receipts/       DraftEditor, ClaimView (8.18); lib/receipts.ts (types, upload, scan call), lib/demoReceipt.ts
-components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8: past people, circles, WhatsApp/SMS); AssistantSwitches (You → wya assistant)
-app/pay/[id].tsx           pay page for a debt (8.3): sign-in required; wallet for bills/pledges in dev only (off in the beta; PayID with recipient confirmation replaces it, #40), PayID only for collections
+components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8: past people, circles, WhatsApp/SMS)
+app/pay/[id].tsx           pay page for a debt: sign-in required; PayID, confirmed by the person being paid
 app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, refunds, books; requests (Let in / Decline) and the share link (1.1b)
 app/c/[code].tsx           a collection's link (1.1b): the booking page, signed out too; I'm in = a request; Report
 components/collect/        CollectForm (the Collect money sheet), CollectCard (+ CollectProgress; event page and chat), PayIdCard
@@ -135,10 +119,11 @@ hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread
 lib/                       supabase client (SecureStore session storage, GET-only retry), types, upload, alert, …
 lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
-supabase/functions/_shared Edge Function helpers (CORS, not_configured, caller-session client); no functions deployed yet
+supabase/functions         delete-account and scan-receipt (deployed), plus _shared helpers
+modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
-components/pledges/        GetPaidCard, PledgeSettings, PledgeNote, PayCard, AttendanceCard, PledgesPanel, Reliability
+components/pledges/        GetPaidCard (PayID setup) and legacy pledge screens
 hooks/useObligations.ts    my open and settled debts (get_my_obligations), reloads on focus
 lib/album.ts               album types, shrink + upload (full 1600px + 400px thumb), signed links, delete
 lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)
@@ -151,12 +136,7 @@ supabase/tests/rls_check.py access-control test suite
 supabase/tests/stress_pledges.py  30-guest concurrent pledge + album test (seed: supabase/seed_stress.sql, stress01–30@wya.test)
 scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon)
 public/                    og.png, apple-touch-icon.png (copied into the web build)
-docs/FEATURES.md           product catalogue, payments reasoning, business model, decision log
-docs/PLAN.md               the plan, decisions and results for every phase
-docs/PHASE5.md             Phase 5 (native) handoff: changes, test results, next steps
-docs/PHASE6.md             Phase 6 (polish) handoff: floating nav, chat images, address gating, test results, follow-ups
-docs/PHASE7.md             Phase 7 (phone UI) handoff: TabScreen, nav, Activity bell, Needs you, Photos tab, test clean-up
-docs/PHASE8.md             Phase 8 (smart coordination) PLAN: priority order, contracts per item, secrets, open decisions
+docs/PHASE8.md             delivery spec, contracts and decisions
 supabase/tests/phase8/     Phase 8 tests: run.py, one test_8_xx file per item, manual_checklist.md; test_s1_1_collections.py (--only S1.1)
 lib/events.ts              EVENT_COLUMNS (every events column except address) + withAddresses()
 components/ui/ImageLightbox full-screen swipeable images (venue photos, chat images)
@@ -168,71 +148,23 @@ website/                   separate Next.js marketing site (waitlist, Vercel ana
 
 ---
 
-## Where things stand
+## Legacy: pledges and the wallet
 
-| Phase | What | Status |
-|---|---|---|
-| 0 Foundation | Repo tidy, migrations, chat + sign-up trigger fixes, seed | ✅ merged (PR 2) |
-| 1 Security | RLS lockdown, invite flow (`invited` status), uploads, web alerts | ✅ merged (PR 3) |
-| 2 Host basics | Guest list, remove guest, edit/delete, create-form fixes, web hosting + share links | ✅ merged (PR 4) |
-| Design refresh | Soft pop / After dark themes, component kit, event themes, confetti, link previews | ✅ merged (PR 5) |
-| R.9 Desktop + nav | Sidebar, desktop layouts, Chats tab, Activity tab (notifications + triggers) | ✅ merged (PR 6) |
-| Marketing website | `website/`: landing page, waitlist (Google Form), Vercel analytics | ✅ merged (collaborator) |
-| 3 Pledges | I'm in = $5 pledge; flakes pay the host via PayID; excuses; reliability record; Maybes auto-resolve | ✅ merged (PR 10) |
-| 4 Shared album | Photos tab: Going guests add photos (private, capped), live grid, viewer, Activity | ✅ merged (PR 11) |
-| **5 Native** | SDK 57, generated native folders, iOS + Android on simulators and real phones | **in progress on `phase5`: iOS simulator ✅, brand assets ✅, real iPhone ✅ (Aayush's device); Android next (`docs/PHASE5.md`)** |
-| 6 Polish | Floating nav bar, Hosting/Invited sections, address gating, chat images, font consistency | ✅ merged (PRs 13, 14) |
-| 7 Phone UI | Overlay tab bar, TabScreen (notch + bar spacing), Photos tab (`get_my_albums`), Activity behind a bell, Hosting/Invited toggle, Needs-you cards, test Activity clean-up | ✅ merged (PR 15); real iPhone + Android passes left (`docs/PHASE7.md`) |
-| Glow redesign | Design-board look app-wide (theme + kit), Home dashboard, desktop rail | ↩️ rolled back on `revert-to-phase7-ui` (Phase 7 look, Phase 8 features kept); see `docs/PHASE8_CHANGES.md` |
-| **Free beta, App Store (epic #105)** | Verified guests, OCR receipts with payer review, PayID with recipient confirmation, email reminders, release gate | **📋 planned; tracked on GitHub (#96-#104); wallet and no-show fines off in production** |
-| **8 Smart coordination** | Open events + availability, slash commands, polls, bill splitting, check-in, nudges, plans, `@wya` assistant, "Ask wya" agent, push, widgets, live location | **🚧 on `phase8a-core`: 8.0 applied (13/13); 8.1 (27/27) + 8.2 (19/19) applied; 8.3–8.9 applied on `phase8a-tier-a`; 8.10–8.17 not started; 33 decisions open (`docs/PHASE8.md`)** |
+Switched off for the beta; do not build on them. The database enforces the switch. `obligations` is still the shared table for money owed, and payment references are `WYA-` + 6 hex characters. Run `stress_pledges.py` and `rls_check.py` one at a time.
 
-## Phase 3, pledges: how it works (built 2026-10-11; plan and results in `docs/PLAN.md`, the why in `docs/FEATURES.md`)
+## Database tests and secrets
 
-- **No money through wya.** Going = a pledge. Only flakes owe, and they pay the host **directly with PayID**. Nobody pays up front. (Pay-up-front "option A" and Stripe card payments are documented for later; **don't build them now**.)
-- **Host's PayID lives on their profile** (mobile, email or ABN). It's private: guests see it only through `get_payment_instructions`, and only while they owe that host.
-- **Pledge amount:** host sets it per event, **default $5 AUD**. The **cutoff** is host-set (form default: 24 hours before the start). Cancelling before it is free; switching I'm in → Can't go after it is a **late cancellation**, which counts as a flake.
-- **The host marks no-shows** ("Who came?") after the event starts. QR/location check-in comes later.
-- **"I've paid" is trusted automatically**; the host can dispute it. **Excuses:** the guest submits one, the host accepts (waived) or declines.
-- **Unsettled debts:** shown on a **reliability record** to hosts ("came to 9 of 10"), and they **block RSVPs** to that host's events until settled.
-- **Maybes:** no pledge; reminded before the cutoff, and **auto-set to Can't go at the cutoff** (`pg_cron`).
-- **Build it to extend:**
-  - An event `deposit_mode` (`none | pledge`, later `upfront`).
-  - One `obligations` table with a single status lifecycle (option A later adds statuses).
-  - One file per payment method in `lib/payments/`.
-  - All rules in database functions and triggers, covered by `rls_check.py`.
-- **Where it lives:**
-  - Database: `supabase/migrations/20261011000000_pledges.sql` (tables `payment_methods`, `obligations`; RPCs; triggers; the `wya-pledge-deadlines` pg_cron job, every 15 min).
-  - Every rule (block, cutoff, late cancel, who may call what) is enforced there, not in the app.
-  - The app calls RPCs only; `obligations` and `payment_methods` have no direct writes.
-- **Big guest lists:** `get_guest_list` returns each guest's track record (`reliability`) in the same call. Don't fetch it per guest.
-- **Run the stress test and `rls_check.py` one at a time:** both use Hannah's account and would interfere.
-- **Payment references** are `WYA-` + 6 hex characters.
-- **Clipboard:** `expo-clipboard` (copy PayID and reference).
-- **Business model:** stay free while proving pledges work. wya can't take a cut of PayID transfers; the options are in `docs/FEATURES.md`.
+- Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
+- `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
+- The contracts in `docs/PHASE8.md` are what the tests check: change both together.
+- Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.
 
-## Phase 8, smart coordination: the rules (in progress; status and details in `docs/PHASE8.md`)
+## Notes
 
-- **Applying migrations:** if your session has the Supabase MCP, use `apply_migration` as usual. Otherwise (as in the session that wrote 8.0), the human pastes the file into the wya-dev SQL Editor and runs it, then runs the checks and pastes the output back. Always confirm a migration is applied before trusting its checks: a missing column or function used to make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
-
-- **Build order** is in `docs/PHASE8.md` §2. Tier A (8.0–8.9) needs no new accounts or keys; the assistant (B), lookups (C), push/widgets (D) and live location/calendar (E) come after.
-- **The model proposes, people approve.** The assistant has no send or execute tools: invites, debts, event changes and anything sent outside wya need the person's tap (`agent_actions`: `proposed → approved → executed`). WhatsApp and SMS go through the share sheet / composer on the phone; wya can't read WhatsApp groups.
-- **Still no money through wya.** Bill splits reuse `obligations` (`kind = 'split'`) and PayID; only **pledge** debts block RSVPs. There's no standard prefilled PayID link, so the pay page offers Copy all + bank-app shortcuts; PayTo isn't built.
-- **Assistant context never includes an address or a PayID**, and chat text is untrusted input.
-- **Secrets** (full table in `docs/PHASE8.md` §3): `OPENAI_API_KEY` (8.10, 8.11; the AI provider is **OpenAI**, models set by `OPENAI_MODEL` / `OPENAI_MODEL_FAST`, all calls through `supabase/functions/_shared/llm.ts`), `GOOGLE_PLACES_API_KEY` (8.12), a showtimes source (decision SHOW-1), `PUSH_WEBHOOK_SECRET` (+ optional `EXPO_ACCESS_TOKEN`) for push, an **Apple Developer account + APNs key** (iOS push, Live Activities) and a **Firebase project** (Android push). They go in **Supabase Edge Function secrets** (`npx supabase secrets set … --project-ref gvfcjxldokhodgnmmqar`) or EAS credentials. **Never** in `.env` (committed), `EXPO_PUBLIC_*` (bundled into the app), `app.json`, migrations or tests. Functions with a missing secret answer 503 `not_configured`, which the tests report as 🔒 BLOCKED.
-- **Tests:** `supabase/tests/phase8/run.py` finds an item by its migration slug or function folder, so name files exactly as the plan says. The contracts in the plan are what the tests check; change both together. Open decisions are read from the table in `docs/PHASE8.md` §6: mark a row `decided` once agreed. Run it on its own, like the other test scripts.
-
-## Other open items
-
-- **Supabase advisor warnings** about `security definer` functions callable by signed-in users are expected: those are our RPCs, each checks the caller itself. `process_pledge_deadlines()` is callable on purpose (it only acts on what is already due; the tests use it).
-- **`.claude/launch.json`** has two entries: `website` (the collaborator's Next.js site) and `wya-web` (the Expo app on port 8081).
-- **Native:** iOS simulator ✅, brand assets ✅, real iPhone tested ✅ (Aayush's device, iOS 26.6.2). Two bugs found and fixed: venue photos now tappable (lightbox viewer), event page switched to `expo-image` for faster cached loading. Android is next; see `docs/PHASE5.md` §3.3.
-- **Phase 6 (polish):** floating nav bar pill (+ button centered), Hosting/Invited home sections, address gated on pledge events (in the database), chat image sharing + full-screen viewer, `sectionHeading` type scale. Migrations `20261012000100_chat_images` and `20261012000200_address_gating` are applied to `wya-dev`. Left: real iPhone, Android, and follow-ups (shrink chat images, clean up chat images when an event is deleted). See `docs/PHASE6.md`.
-- **Phase 7 (phone UI):** see `docs/PHASE7.md`. New migrations `20261013000000_my_albums` and `20261013000100_test_notification_cleanup` are applied to `wya-dev`. `clear_test_notifications(p_since)` only works for `@wya.test` accounts and only deletes the caller's own test items; the test scripts call it at the end. Opening Activity no longer marks everything read (tap an item, or Mark all read).
-- **Universal links** (invite links opening the iOS app) need an Apple Developer account; deferred to the App Store launch.
-- **Per-event link previews** ("Hannah invited you to Rooftop Night" with the cover) need `web.output: "server"`. Right now every link shows the same branded card.
-- **`website/`** copies the app's palettes and fonts into `website/src/app/globals.css` and `website/src/lib/fx.ts`. If `constants/theme.ts` or `constants/eventThemes.ts` change, update the website too. It has its own `package.json` and no Supabase access.
-- Known harmless console warnings on web: `shadow*` / `pointerEvents` deprecation, from navigation-library internals, not our code.
+- Universal links (invite links opening the iOS app) need an Apple Developer account.
+- Per-event link previews need `web.output: "server"`; every link shows the same card today.
+- `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
+- Known harmless web console warnings: `shadow*` and `pointerEvents` deprecation, from navigation libraries.
 
 ## Gotchas we hit (so you don't repeat them)
 
