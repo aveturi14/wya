@@ -1,0 +1,4 @@
+# Every PR asks the other founders for a review (GitHub never requests the author).
+# The reviewer must be a person other than the author, and other than whoever
+# drove the Claude session that wrote the change (CONTRIBUTING.md, Code review).
+* @aveturi14 @AbhiramYanamandra @Schet-Varma

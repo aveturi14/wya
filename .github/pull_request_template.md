@@ -6,7 +6,7 @@
 
 Closes #
 
-<!-- One issue per PR. Say why the change is needed if the issue doesn't. -->
+<!-- One issue per PR (`PR checks` fails without "Closes #N"). Say why the change is needed if the issue doesn't. -->
 
 ## What changed
 
@@ -49,3 +49,5 @@ flowchart LR
 - [ ] Database changed: new migration, safe to re-run, and `python3 -I supabase/tests/rls_check.py` passes
 - [ ] One issue per PR, under about 400 changed lines where possible
 - [ ] No secrets, passwords or personal data
+- [ ] I reviewed my own diff first
+- [ ] The reviewer is a person other than me (and other than whoever ran the Claude session that wrote this). See "Code review" in `CONTRIBUTING.md`
