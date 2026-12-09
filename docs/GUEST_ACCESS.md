@@ -21,5 +21,10 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 - Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
 
 ## Not built yet (tracked on #96)
-- A guest who becomes a payment recipient adding a PayID without a full profile.
 - Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
+
+## Decisions for the founders
+1. **Can someone who only used a code host events?** Today yes: a code account is a full account. #96 says organising needs a full account. Options: (a) allow it, since it's the same account; (b) ask for a password, or a name and phone, before the first "Create event". Leaning (a) for the beta.
+2. **Same person, two email addresses.** They end up with two accounts, each with its own events and bills. Options: (a) accept it for the beta and merge by hand if someone asks; (b) a "change email" button in Account (verified by a code); (c) automatic merging, which we should not build. Leaning (a), then (b).
+3. **Password plus code on one address.** It's one account, so nothing is duplicated. To check before launch: on production (Confirm email on), someone signs up for an address with a password but never confirms it, then the real owner signs in with a code. The pre-set password must not still work. If it does, clear the password when an unconfirmed account is first confirmed by a code.
+4. **A guest who gets paid.** Nothing extra is needed: a code account has the Account tab, and "Add your PayID first" already opens it. We only need a test.
