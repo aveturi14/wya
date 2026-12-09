@@ -251,12 +251,13 @@ python3 -I supabase/tests/stress_pledges.py          # 30 guests acting at once
 
 Things to know about the database tests:
 
-- They sign in as the seed accounts and run against the live `wya-dev` project. They refuse to run against any other URL.
+- By hand they run against the shared `wya-dev` project, signing in as the seed accounts. They accept only `wya-dev` or a local stack.
+- To run `rls_check.py` and the Phase 8 checks on a throwaway local Supabase instead, start Docker, install `psql` and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), then run `bash scripts/test-db.sh`. It wipes the local database each time.
 - Run them one at a time. They share Hannah's account and would interfere with each other.
 - They restore or delete anything they change.
 - Run `rls_check.py` after every database change.
 
-Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI does not run the database tests yet ([#29](https://github.com/aveturi14/wya/issues/29)).
+Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI also runs `scripts/test-db.sh` (the `Database tests` job). It isn't a required check yet ([#29](https://github.com/aveturi14/wya/issues/29)).
 
 ## Project layout
 
