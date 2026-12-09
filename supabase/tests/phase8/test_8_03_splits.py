@@ -103,6 +103,20 @@ def run(h):
         status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
         h.check("a disputed payment can't be confirmed", h.refused(status, body) and h.mentions(body, "not_claimed"), (status, body))
 
+        # Payment history (#40): every report, confirmation and "not received" is kept
+        hist = f"obligation_id=eq.{jo_debt['id']}&select=event,actor_id&order=created_at"
+        _, ev = h.get("obligation_events", joiner, hist)
+        h.check("the history keeps report, confirm and dispute in order",
+                isinstance(ev, list) and [e["event"] for e in ev] == ["reported", "confirmed", "disputed"], ev)
+        h.check("…each with who did it",
+                isinstance(ev, list) and [e["actor_id"] for e in ev] == [jo, gary, gary], ev)
+        _, ev = h.get("obligation_events", guest, hist)
+        h.check("the person owed sees the history too", isinstance(ev, list) and len(ev) == 3, ev)
+        _, ev = h.get("obligation_events", stranger, hist)
+        h.check("a stranger sees none of it", ev == [], ev)
+        status, body = h.insert("obligation_events", {"obligation_id": jo_debt["id"], "event": "confirmed", "amount_cents": 1}, joiner)
+        h.check("nobody can write to the history directly", h.refused(status, body), (status, body))
+
     # Custom shares and limits ----------------------------------------------------
     status, body = h.rpc("create_split", split_args(event, "Taxi", 3000, shares={hannah: 1000, jo: 1000}), guest)
     h.check("custom shares that don't add up are refused (shares_mismatch)",
