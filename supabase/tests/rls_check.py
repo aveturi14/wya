@@ -787,6 +787,12 @@ status, body = rpc("remove_payid", {}, stranger)
 check("with nothing owed, a PayID can be removed", status in (200, 204), (status, body))
 
 # ---------------------------------------------------------------------------
+print("Collections: people join by approval (#140)")
+status, body = rpc("approve_all_requests", {"p_collection_id": "00000000-0000-0000-0000-000000000000"}, host)
+check("there is no 'Let everyone in' function", isinstance(body, dict) and body.get("code") == "PGRST202", (status, body))
+status, body = rpc("get_collection_preview", {"p_code": "no-such-code"})
+check("a signed-out visitor still gets the collection preview call (nothing for a missing code)", status == 200 and body is None, (status, body))
+
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")
 
