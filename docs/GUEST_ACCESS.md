@@ -27,6 +27,6 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 1. **Hosting needs a phone number.** A code-only account sees "Add your phone to host" on the Create tab before its first event or collection (`components/PhoneGate.tsx`). shortcut: the database doesn't refuse `create_event` without a phone, only the app asks.
 2. **Same person, two addresses: Account → Profile → Change email** (`components/ChangeEmail.tsx`). Codes go to the new address and, with "Secure email change" on, to the old one too. The account (events, bills) stays. Needs the "Change email address" template to show `{{ .Token }}` on both projects.
 
-## Still to check
-3. **Password plus code on one address.** It's one account, so nothing is duplicated. Before launch, on production (Confirm email on): someone signs up for an address with a password but never confirms it, then the real owner signs in with a code. The pre-set password must not still work. If it does, clear the password when a code first confirms an unconfirmed account.
+## Checked
+3. **Password plus code on one address: checked on production (2026-12-09).** Someone signed up with a password and never confirmed; when the real owner then signed in with a code, that password stopped working. Supabase handles it.
 4. **A guest who gets paid.** Nothing extra is needed: a code account has the Account tab, and "Add your PayID first" already opens it. We only need a test.
