@@ -23,8 +23,10 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 ## Not built yet (tracked on #96)
 - Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
 
-## Decisions for the founders
-1. **Can someone who only used a code host events?** Today yes: a code account is a full account. #96 says organising needs a full account. Options: (a) allow it, since it's the same account; (b) ask for a password, or a name and phone, before the first "Create event". Leaning (a) for the beta.
-2. **Same person, two email addresses.** They end up with two accounts, each with its own events and bills. Options: (a) accept it for the beta and merge by hand if someone asks; (b) a "change email" button in Account (verified by a code); (c) automatic merging, which we should not build. Leaning (a), then (b).
-3. **Password plus code on one address.** It's one account, so nothing is duplicated. To check before launch: on production (Confirm email on), someone signs up for an address with a password but never confirms it, then the real owner signs in with a code. The pre-set password must not still work. If it does, clear the password when an unconfirmed account is first confirmed by a code.
+## Decided (2026-12-09)
+1. **Hosting needs a phone number.** A code-only account sees "Add your phone to host" on the Create tab before its first event or collection (`components/PhoneGate.tsx`). shortcut: the database doesn't refuse `create_event` without a phone, only the app asks.
+2. **Same person, two addresses: Account → Profile → Change email** (`components/ChangeEmail.tsx`). Codes go to the new address and, with "Secure email change" on, to the old one too. The account (events, bills) stays. Needs the "Change email address" template to show `{{ .Token }}` on both projects.
+
+## Still to check
+3. **Password plus code on one address.** It's one account, so nothing is duplicated. Before launch, on production (Confirm email on): someone signs up for an address with a password but never confirms it, then the real owner signs in with a code. The pre-set password must not still work. If it does, clear the password when a code first confirms an unconfirmed account.
 4. **A guest who gets paid.** Nothing extra is needed: a code account has the Account tab, and "Add your PayID first" already opens it. We only need a test.
