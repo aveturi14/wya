@@ -1,7 +1,7 @@
 """Shared helpers for the Phase 8 checks (docs/PHASE8.md §5).
 
 Loaded by run.py; not meant to be run directly. Same rules as rls_check.py: only
-wya-dev, seed accounts, temporary events titled "RLS temp event: …", and
+wya-dev or a local stack, seed accounts, temporary events titled "RLS temp event: …", and
 everything created is deleted at the end.
 """
 
@@ -12,6 +12,7 @@ import pathlib
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -82,13 +83,14 @@ class Harness:
                 if "=" in line and not line.startswith("#"):
                     k, v = line.split("=", 1)
                     env[k.strip()] = v.strip()
-            self.url, self.key = env["EXPO_PUBLIC_SUPABASE_URL"], env["EXPO_PUBLIC_SUPABASE_ANON_KEY"]
+            self.url = os.environ.get("WYA_SUPABASE_URL") or env["EXPO_PUBLIC_SUPABASE_URL"]
+            self.key = os.environ.get("WYA_SUPABASE_ANON_KEY") or env["EXPO_PUBLIC_SUPABASE_ANON_KEY"]
             self.password = os.environ.get("WYA_TEST_PASSWORD") or sys.exit("Set WYA_TEST_PASSWORD (the shared @wya.test password, see .env.example) and re-run.")
         except (OSError, KeyError, AttributeError) as e:
             self.live_reason = f"can't read the project settings ({type(e).__name__}: {e})"
             return
-        if DEV_PROJECT_REF not in self.url:
-            raise SystemExit(f"Refusing to run: {self.url} is not the wya-dev project")
+        if urllib.parse.urlparse(self.url).hostname not in (f"{DEV_PROJECT_REF}.supabase.co", "127.0.0.1", "localhost"):
+            raise SystemExit(f"Refusing to run: {self.url} is not wya-dev or a local stack")
 
     @property
     def live(self):

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Database tests on a throwaway local Supabase: fresh stack, every migration, the seed, then
+# rls_check.py and the Phase 8 checks. Never touches wya-dev. Needs Docker, psql and the Supabase CLI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[ -f .env ] || cp .env.example .env  # db-migrate.sh and the tests expect the file to exist
+
+supabase stop --no-backup  # wipes the local test database, so every run starts empty
+supabase start -x studio,imgproxy,mailpit,logflare,vector,postgres-meta,supavisor
+trap 'supabase stop --no-backup' EXIT
+
+status_env="$(supabase status -o env)"
+eval "$status_env"
+export SUPABASE_DB_URL="$DB_URL" WYA_SUPABASE_URL="$API_URL" WYA_SUPABASE_ANON_KEY="$ANON_KEY"
+export WYA_TEST_PASSWORD="${WYA_TEST_PASSWORD:-local-$RANDOM$RANDOM}"
+
+bash scripts/db-migrate.sh --fresh
+psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -v test_password="$WYA_TEST_PASSWORD" -f supabase/seed.sql
+
+if [ "$(psql "$DB_URL" -X -At -c 'select test_mode from private.wallet_config')" != "t" ]; then
+  echo "Wallet test mode is off, so the wallet and collection tests can't run. Check the end of supabase/seed.sql."
+  exit 1
+fi
+
+# One at a time (they share accounts), and run both even if the first fails
+failed=0
+python3 -I supabase/tests/rls_check.py || failed=1
+python3 -I supabase/tests/phase8/run.py || failed=1
+exit "$failed"

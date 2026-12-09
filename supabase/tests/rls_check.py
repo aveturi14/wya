@@ -7,8 +7,9 @@ it changes is restored.
     python3 -I supabase/tests/rls_check.py
 
 Reads the project URL and publishable key from .env.local if present, else
-.env. Refuses to run against anything but wya-dev: it signs in as the seed
-accounts and edits seed data.
+.env (WYA_SUPABASE_URL / WYA_SUPABASE_ANON_KEY override). Refuses to run against
+anything but wya-dev or a local stack: it signs in as the seed accounts and
+edits seed data.
 """
 
 import concurrent.futures
@@ -19,6 +20,7 @@ import re
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -42,12 +44,13 @@ def load_env():
         if "=" in line and not line.startswith("#"):
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip()
-    return env["EXPO_PUBLIC_SUPABASE_URL"], env["EXPO_PUBLIC_SUPABASE_ANON_KEY"]
+    return (os.environ.get("WYA_SUPABASE_URL") or env["EXPO_PUBLIC_SUPABASE_URL"],
+            os.environ.get("WYA_SUPABASE_ANON_KEY") or env["EXPO_PUBLIC_SUPABASE_ANON_KEY"])
 
 
 URL, KEY = load_env()
-if DEV_PROJECT_REF not in URL:
-    sys.exit(f"Refusing to run: {URL} is not the wya-dev project")
+if urllib.parse.urlparse(URL).hostname not in (f"{DEV_PROJECT_REF}.supabase.co", "127.0.0.1", "localhost"):
+    sys.exit(f"Refusing to run: {URL} is not wya-dev or a local stack")
 PASSWORD = os.environ.get("WYA_TEST_PASSWORD") or sys.exit("Set WYA_TEST_PASSWORD (the shared @wya.test password, see .env.example) and re-run.")
 
 

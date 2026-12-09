@@ -1,0 +1,12 @@
+# Local Supabase for the database tests only (scripts/test-db.sh). The hosted projects don't read this.
+project_id = "wya"
+
+[db]
+major_version = 17
+
+# scripts/db-migrate.sh applies these, and seed.sql needs a psql variable the CLI can't pass.
+[db.migrations]
+enabled = false
+
+[db.seed]
+enabled = false
