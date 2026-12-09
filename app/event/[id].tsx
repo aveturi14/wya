@@ -7,6 +7,7 @@ import EventChat from '@/components/event/EventChat';
 import EventHero, { EventPoster, EventTitle, QuietCounts } from '@/components/event/EventHero';
 import HostTools from '@/components/event/HostTools';
 import RsvpBar from '@/components/event/RsvpBar';
+import SplitWhoSheet from '@/components/event/SplitWhoSheet';
 import GuestList, { Guest } from '@/components/GuestList';
 import InvitePeople from '@/components/InvitePeople';
 import OpenEventSlots from '@/components/OpenEventSlots';
@@ -89,6 +90,8 @@ export default function EventScreen() {
   const [newMessage, setNewMessage] = useState('');
   const [sendingImage, setSendingImage] = useState(false);
   const [sendingCommand, setSendingCommand] = useState(false);
+  // "/split 120 Dinner" waiting for the payer to pick who's in
+  const [splitDraft, setSplitDraft] = useState<{ description: string; totalCents: number } | null>(null);
   // Bumped per poll when a vote arrives over Realtime, so that poll reloads its results
   const [pollVersions, setPollVersions] = useState<Record<string, number>>({});
   // Bumped each time the page regains focus (e.g. back from the pay page), so split cards reload
@@ -338,16 +341,8 @@ export default function EventScreen() {
       case 'split': {
         // "/split" on its own: split the bill item by item (8.18)
         if (cmd.scan) { setNewMessage(''); setTab('bills'); return; }
-        setSendingCommand(true);
-        const { error } = await supabase.rpc('create_split', { p_event_id: id, p_description: cmd.description, p_total_cents: cmd.totalCents });
-        setSendingCommand(false);
-        if (error) {
-          if (error.hint === 'payid_required') offerPayidSetup(error.message);
-          else showAlert('Could not split the bill', error.message);
-          return;
-        }
-        haptics.success();
-        setNewMessage('');
+        // Pick who shared it first, so someone who had none of it isn't asked to pay
+        setSplitDraft({ description: cmd.description, totalCents: cmd.totalCents });
         return;
       }
       case 'poll': {
@@ -524,6 +519,27 @@ export default function EventScreen() {
   const hostFirst = host?.full_name?.split(' ')[0] ?? 'the host';
   const going = guests.filter((g) => g.status === 'yes').map((g) => ({ id: g.user_id, name: g.full_name, avatarUrl: g.avatar_url }));
   const maybeCount = guests.filter((g) => g.status === 'maybe').length;
+  // Who can be in a split: the host and Going guests (a no-show is dropped when the host can see it; the database checks the rest)
+  const splitPeople = [
+    { id: event.host_id, name: host?.full_name ?? null, avatarUrl: host?.avatar_url },
+    ...guests.filter((g) => g.status === 'yes' && g.attended !== false).map((g) => ({ id: g.user_id, name: g.full_name, avatarUrl: g.avatar_url })),
+  ];
+  const sendSplit = async (participants: string[] | null) => {
+    if (!splitDraft) return;
+    setSendingCommand(true);
+    const { error } = await supabase.rpc('create_split', {
+      p_event_id: id, p_description: splitDraft.description, p_total_cents: splitDraft.totalCents, p_participants: participants,
+    });
+    setSendingCommand(false);
+    if (error) {
+      if (error.hint === 'payid_required') offerPayidSetup(error.message);
+      else showAlert('Could not split the bill', error.message);
+      return;
+    }
+    haptics.success();
+    setSplitDraft(null);
+    setNewMessage('');
+  };
   // Guest limit (8.1): guests see Going rows in the guest list, so this count is right for them too
   const spotsLeft = event.max_guests != null ? Math.max(0, event.max_guests - going.length) : null;
 
@@ -761,6 +777,18 @@ export default function EventScreen() {
           visible={collecting}
           onClose={() => setCollecting(false)}
           onCreated={(cid) => { setCollecting(false); fetchCollection(); router.push(`/collect/${cid}`); }}
+        />
+      )}
+      {isGoing && user && (
+        <SplitWhoSheet
+          visible={!!splitDraft}
+          onClose={() => setSplitDraft(null)}
+          description={splitDraft?.description ?? ''}
+          totalCents={splitDraft?.totalCents ?? 0}
+          people={splitPeople}
+          payerId={user.id}
+          busy={sendingCommand}
+          onConfirm={sendSplit}
         />
       )}
       {markable && (
