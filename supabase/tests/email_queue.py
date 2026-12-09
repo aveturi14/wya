@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""The email queue (#187, part of #100): one email per reminder, pause, resume, stop, opt-out.
+
+Local stack only (scripts/test-db.sh runs it): it needs the service key to call claim_emails, and that key
+must never be pointed at wya-dev. Nothing is sent; claim_emails is what the sender will call.
+
+    WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… WYA_SUPABASE_SERVICE_KEY=… python3 -I supabase/tests/email_queue.py
+"""
+import json, os, secrets, sys, urllib.error, urllib.request
+
+URL = os.environ.get("WYA_SUPABASE_URL", "")
+KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
+SERVICE = os.environ.get("WYA_SUPABASE_SERVICE_KEY", "")
+if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY and SERVICE):
+    sys.exit("Local stack only: set WYA_SUPABASE_URL (localhost), WYA_SUPABASE_ANON_KEY and WYA_SUPABASE_SERVICE_KEY. Use scripts/test-db.sh.")
+failed = []
+
+
+def call(path, body=None, token=None, method=None, key=KEY, prefer=None):
+    req = urllib.request.Request(URL + path, None if body is None else json.dumps(body).encode(),
+                                 {"apikey": key, "Authorization": f"Bearer {token or key}", "Content-Type": "application/json",
+                                  **({"Prefer": prefer} if prefer else {})}, method=method)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read() or "null")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
+    ok or failed.append(name)
+
+
+def rpc(fn, args, token=None, key=KEY):
+    return call(f"/rest/v1/rpc/{fn}", args, token, key=key)
+
+
+def signup(name, tag):
+    email = f"emailq-{name}-{tag}@wya.test"
+    status, body = call("/auth/v1/signup", {"email": email, "password": secrets.token_urlsafe(18), "data": {"full_name": name.title()}})
+    assert status == 200, (status, body)
+    return email, body["access_token"], body["user"]["id"]
+
+
+tag = secrets.token_hex(4)
+title = f"emailq-{tag}"
+payer_email, payer, payer_id = signup("payer", tag)
+jo_email, jo, jo_id = signup("jo", tag)
+
+status, event = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "secret street 1", "host_id": payer_id},
+                     payer, prefer="return=representation")
+assert status == 201, (status, event)
+event = event[0]["id"]
+_, code = rpc("get_invite_code", {"p_event_id": event}, payer)
+status, body = rpc("accept_invite", {"p_code": code}, jo)
+assert status == 200, (status, body)
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")
+rpc("set_payid", {"p_value": f"{tag}@wya.test"}, payer)
+
+
+def claim():
+    """What the sender does, and only for this test's event."""
+    status, rows = rpc("claim_emails", {"p_limit": 50}, key=SERVICE)
+    assert status == 200, (status, rows)
+    return [r for r in rows if r["event_title"] == title]
+
+
+def split(label):
+    status, sid = rpc("create_split", {"p_event_id": event, "p_description": label, "p_total_cents": 2000,
+                                       "p_shares": {payer_id: 1000, jo_id: 1000}}, payer)
+    assert status == 200, (status, sid)
+    _, debts = call(f"/rest/v1/obligations?split_id=eq.{sid}&guest_id=eq.{jo_id}&select=id", token=jo)
+    return sid, {"p_obligation_id": debts[0]["id"]}
+
+
+def kinds(rows, who):
+    return sorted(r["type"] for r in rows if r["to_email"] == who)
+
+
+# Who can ask for the queue ---------------------------------------------------------------------
+status, body = rpc("claim_emails", {"p_limit": 5}, jo)
+check("a signed-in person can't claim emails", status in (401, 403, 404), (status, body))
+status, body = rpc("claim_emails", {"p_limit": 5})
+check("a signed-out visitor can't either", status in (401, 403, 404), (status, body))
+status, body = rpc("mark_email", {"p_id": "00000000-0000-0000-0000-000000000000"}, jo)
+check("nor mark one as sent", status in (401, 403, 404), (status, body))
+
+# A reminder is claimed once ---------------------------------------------------------------------
+sid, debt = split("Dinner")
+first = claim()
+check("Jo gets one 'you owe' email", kinds(first, jo_email) == ["split_owed"], first)
+check("it carries only the address, type, event title and the other person's name",
+      all(set(r) == {"outbox_id", "to_email", "type", "event_title", "actor_name"} for r in first)
+      and "secret street" not in json.dumps(first), first)
+check("running the job again sends nothing more", claim() == [], "second run returned rows")
+
+# A report pauses the debtor and gives the recipient a task ----------------------------------------
+rpc("claim_paid", debt, jo)
+rows = claim()
+check("Jo's report gives the payer one task to confirm", kinds(rows, payer_email) == ["payment_claimed"], rows)
+check("...and Jo gets no reminder while it waits", kinds(rows, jo_email) == [], rows)
+check("...and a second run is empty", claim() == [], "second run returned rows")
+
+# Not received resumes it ---------------------------------------------------------------------------
+rpc("dispute_payment", debt, payer)
+rows = claim()
+check("'not received' tells Jo it is outstanding again", kinds(rows, jo_email) == ["payment_disputed"], rows)
+
+# Confirmed stops it --------------------------------------------------------------------------------
+rpc("claim_paid", debt, jo)
+rpc("confirm_received", debt, payer)
+check("a report that was confirmed before the email went out sends nothing", claim() == [], "rows after confirm")
+
+# Cancelled stops it --------------------------------------------------------------------------------
+sid2, _ = split("Taxi")
+status, body = rpc("cancel_split", {"p_split_id": sid2}, payer)
+assert status in (200, 204), (status, body)
+check("a bill that was cancelled before the email went out sends nothing", claim() == [], "rows after cancel")
+
+# Opt-out ----------------------------------------------------------------------------------------------
+check("emails are on by default", rpc("get_email_reminders", {}, jo)[1] is True)
+rpc("set_email_reminders", {"p_on": False}, jo)
+check("Jo can turn them off", rpc("get_email_reminders", {}, jo)[1] is False)
+split("Drinks")
+check("nothing is queued for someone who opted out", claim() == [], "rows after opt-out")
+rpc("set_email_reminders", {"p_on": True}, jo)
+
+sys.exit(1 if failed else 0)
