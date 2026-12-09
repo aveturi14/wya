@@ -16,6 +16,7 @@ status_env="$(supabase status -o env)"
 eval "$status_env"
 export SUPABASE_DB_URL="$DB_URL" WYA_SUPABASE_URL="$API_URL" WYA_SUPABASE_ANON_KEY="$ANON_KEY"
 export WYA_TEST_PASSWORD="${WYA_TEST_PASSWORD:-local-$RANDOM$RANDOM}"
+export WYA_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"  # local stack only: code_only_account.py mints sign-in codes with it
 
 bash scripts/db-migrate.sh --fresh
 # Before the seed, which turns wallet test mode on
@@ -32,4 +33,5 @@ fi
 failed=0
 python3 -I supabase/tests/rls_check.py || failed=1
 python3 -I supabase/tests/phase8/run.py || failed=1
+python3 -I supabase/tests/code_only_account.py || failed=1
 exit "$failed"
