@@ -121,6 +121,26 @@ def run(h):
     status, body = h.rpc("create_split", split_args(event, "Crashing", 1000), stranger)
     h.check("strangers can't split a bill on the event", h.refused(status, body), (status, body))
 
+    # Leaving someone out (#40): an equal split between chosen people, on its own event ---------
+    e3, c3 = h.make_event("split subset", 72)
+    if h.check("a fresh event for the subset split", e3, h.last_error):
+        h.join(c3, h.GUEST, h.JOINER)
+        h.rsvp(e3, h.GUEST, "yes")
+        h.rsvp(e3, h.JOINER, "yes")
+        status, sid = h.rpc("create_split", split_args(e3, "Beers", 2000, participants=[jo]), guest)
+        h.check("Gary splits $20 of beers with Jo only", status == 200 and isinstance(sid, str), (status, sid))
+        _, debts = h.get("obligations", guest, f"split_id=eq.{sid}&select=guest_id,amount_cents")
+        owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
+        h.check("Jo owes $10; Hannah, who wasn't in it, owes nothing", owed == {jo: 1000}, debts)
+        # Custom amounts: a $0 share means no debt, and a negative one is refused
+        status, sid = h.rpc("create_split", split_args(e3, "Wine", 2000, shares={gary: 1000, jo: 1000, hannah: 0}), guest)
+        h.check("custom shares with a $0 share for Hannah work", status == 200 and isinstance(sid, str), (status, sid))
+        _, debts = h.get("obligations", guest, f"split_id=eq.{sid}&select=guest_id,amount_cents")
+        owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
+        h.check("only Jo owes $10; Hannah's $0 share makes no debt", owed == {jo: 1000}, debts)
+        status, body = h.rpc("create_split", split_args(e3, "Refund", 2000, shares={gary: 2500, jo: -500}), guest)
+        h.check("a negative share is refused even when the total adds up", h.refused(status, body), (status, body))
+
     # A split debt doesn't block RSVPs to the payer's events -------------------------
     g_event, g_code = h.make_event("split block", 72, host=h.GUEST)
     if h.check("Gary can host an event", g_event, h.last_error):
