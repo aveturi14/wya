@@ -21,8 +21,10 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 - **Change email needs only one code.** Tested twice on wya-dev with Secure email change on: the first correct code (new address, then old address) finished the change, and the other code was refused. So someone on a stolen, signed-in phone could move the account to an inbox they control. Closing it means doing the change in an Edge Function that checks both inboxes. Not built; the same phone could already see the person's events and confirm payments.
 - Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
 
-## Not built yet (tracked on #96)
-- Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
+## Not done yet (tracked on #96)
+- The two-device test: `docs/TWO_DEVICE_TEST.md`. It covers expiry, session recovery and forwarded links, which nothing else tests.
+- Linking and upgrading need no work: a code account is a normal account, so there is nothing to merge. Deletion and export for guests are done and tested (#172, #174, #176, `code_only_account.py`).
+- Decisions to write down on #96: whether the one-code change-email gap above is acceptable for the beta, and whether the database should refuse `create_event` without a phone.
 
 ## Decided (2026-12-09)
 1. **Hosting needs a phone number.** A code-only account sees "Add your phone to host" on the Create tab before its first event or collection (`components/PhoneGate.tsx`). shortcut: the database doesn't refuse `create_event` without a phone, only the app asks.
