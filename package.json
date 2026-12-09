@@ -58,7 +58,7 @@
     "db:status": "bash scripts/db-migrate.sh --status",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "deploy:web": "expo export --platform web && node scripts/inject-web-meta.mjs && npx eas-cli deploy --prod",
+    "deploy:web": "bash scripts/deploy-web.sh",
     "lint": "eslint .",
     "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs"
   },

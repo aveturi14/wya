@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+bash supabase/tests/db_seed_guard.sh  # the seed guard needs no database, so check it first
+
 [ -f .env ] || cp .env.example .env  # db-migrate.sh and the tests expect the file to exist
 
 supabase stop --no-backup  # wipes the local test database, so every run starts empty
@@ -18,7 +20,7 @@ export WYA_TEST_PASSWORD="${WYA_TEST_PASSWORD:-local-$RANDOM$RANDOM}"
 bash scripts/db-migrate.sh --fresh
 # Before the seed, which turns wallet test mode on
 psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/wallet_off.sql
-psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -v test_password="$WYA_TEST_PASSWORD" -f supabase/seed.sql
+bash scripts/db-seed.sh
 
 if [ "$(psql "$DB_URL" -X -At -c 'select test_mode from private.wallet_config')" != "t" ]; then
   echo "Wallet test mode is off, so the wallet and collection tests can't run. Check the end of supabase/seed.sql."
