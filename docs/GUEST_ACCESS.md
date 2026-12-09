@@ -5,15 +5,18 @@
 Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, PayID privacy) already hangs off `auth.uid()`. A separate "participant" record would need all of those rewritten and kept in step.
 
 ## What's built (slice 1)
-- `components/EmailCodeSignIn.tsx`: name + email, then the code (`signInWithOtp` / `verifyOtp`, 60 s resend).
+- `components/EmailCodeSignIn.tsx`: name + email, then the code (`send-code` / `verifyOtp`, 60 s resend).
+- `supabase/functions/send-code` + `take_code_slot` (migration `20261209000100`): 5 codes per inbox per hour (a `+tag` or capitals count as the same inbox) and 500 a day for the whole site, checked before Auth sends the email. Tests: `supabase/tests/code_limits.sql`.
 - The invite page (`app/invite/[code].tsx`) uses it. A session appearing runs `accept_invite`, so a new guest and an existing account holder both land back on the event.
 
 ## Needs setting up in Supabase (both projects)
 - Authentication → Email templates: **Magic link** and **Confirm signup** must show `{{ .Token }}` (the code), not only the link. Leave the link out: a forwarded link shouldn't sign anyone in.
 - Production: keep "Confirm email" on, so nobody can pre-register someone else's address with a password.
 
+## Known gap
+- Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
+
 ## Not built yet (tracked on #96)
-- Per-address (5/hour) and global (500/day) limits. Supabase only gives one code per address per 60 s and a global hourly email cap, so the per-address limit needs a small Edge Function in front.
 - Fresh code before confirming or rejecting a payment.
 - A guest who becomes a payment recipient adding a PayID without a full profile.
 - Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.

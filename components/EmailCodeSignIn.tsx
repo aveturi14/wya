@@ -34,10 +34,17 @@ export default function EmailCodeSignIn({ cta = 'Email me a code' }: { cta?: str
     const address = email.trim().toLowerCase();
     if (!name.trim() || !address.includes('@')) { setError('Fill in your name and email'); return; }
     setLoading(true); setError('');
-    // The name only matters for a new account; the database makes the profile from it
-    const { error } = await supabase.auth.signInWithOtp({ email: address, options: { shouldCreateUser: true, data: { full_name: name.trim() } } });
+    // send-code checks the limits, then asks Auth for the code. The name only matters for a new
+    // account: the database makes the profile from it.
+    const { error } = await supabase.functions.invoke('send-code', { body: { email: address, name: name.trim() } });
+    if (error) {
+      // FunctionsHttpError carries the response, with a message written for people
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      setLoading(false);
+      setError(body?.message ?? friendlyError(error));
+      return;
+    }
     setLoading(false);
-    if (error) { setError(error.status === 429 ? 'Too many codes asked for. Wait a minute and try again.' : friendlyError(error)); return; }
     setEmail(address); setCode(''); setStep('code'); setWait(RESEND_SECONDS);
   };
 

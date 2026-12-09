@@ -27,6 +27,11 @@ export async function callerId(client: SupabaseClient): Promise<string | null> {
   return data.user?.id ?? null;
 }
 
+/** A logged-out client (anon key only), for calling Auth on someone's behalf. */
+export function anonClient(): SupabaseClient {
+  return createClient(url(), anonKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 /** Service-role client: only for calling the narrow functions granted to service_role. */
 export function serviceClient(): SupabaseClient {
   return createClient(url(), serviceKey(), { auth: { persistSession: false, autoRefreshToken: false } });
