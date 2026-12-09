@@ -1,7 +1,7 @@
 -- Dev-only seed data for wya-dev. NEVER run against production.
 -- Run with the shared test password from your git-ignored .env (never commit it):
 --   set -a; . ./.env; set +a
---   psql "$SUPABASE_DB_URL" -v test_password="$WYA_TEST_PASSWORD" -f supabase/seed.sql
+--   bash scripts/db-seed.sh        (refuses anything but wya-dev or a local database)
 -- Test accounts (all share that password):
 --   host@wya.test   — hosts "Seed Dinner Party"
 --   guest@wya.test  — has RSVP'd yes

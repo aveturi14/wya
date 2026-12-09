@@ -2,8 +2,8 @@
 
 Static check (reads the migration text; no network). Also runnable alone:
     python3 -I supabase/tests/phase8/test_wallet_test_mode_off.py
-Live behaviour (test_topup / pay_from_wallet refuse with test_mode false) is NOT run here, because
-flipping the setting on the shared wya-dev is unsafe: run it on a fresh throwaway Postgres.
+Live behaviour is in supabase/tests/wallet_off.sql, which scripts/test-db.sh runs on a throwaway
+database: flipping the setting on the shared wya-dev is unsafe.
 """
 
 import pathlib
@@ -14,7 +14,7 @@ TITLE = "Wallet test mode is off by default"
 MIGRATION = "wallet_test_mode_off"
 FUNCTION = None
 DECISIONS = []
-MANUAL = "fresh throwaway Postgres: apply migrations only, then test_topup and pay_from_wallet must be refused (hint topup_unavailable / wallet_off)"
+MANUAL = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -33,7 +33,6 @@ def static_checks():
 def run(h):
     for name, ok in static_checks():
         h.record("pass" if ok else "fail", name)
-    h.record("skipped", "live refusal checks", "run on a fresh throwaway Postgres, not wya-dev")
 
 
 if __name__ == "__main__":
