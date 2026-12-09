@@ -17,6 +17,6 @@ esac
 
 rm -rf dist
 # Expo inlines the EXPO_PUBLIC_* values at export time, so export with the environment loaded
-npx eas-cli env:exec --environment "$env" --non-interactive \
+npx eas-cli env:exec "$env" --non-interactive \
   "npx expo export --platform web && node scripts/inject-web-meta.mjs"
 npx eas-cli deploy "${target[@]}" --environment "$env" --non-interactive
