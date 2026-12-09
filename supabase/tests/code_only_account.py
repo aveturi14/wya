@@ -84,7 +84,8 @@ check("their export has the email, the event and the payment", status == 200 and
 
 status, body = rpc("delete_my_account", {}, token)
 check("refused while hosting an upcoming event", status == 400 and "has_upcoming_events" in str(body), (status, body))
-call(f"/rest/v1/events?id=eq.{event}", token=token, method="DELETE")
+# The event ends (not deleted: that would take the bill with it, and the friend's payment history)
+call(f"/rest/v1/events?id=eq.{event}", {"date": "2000-01-01T00:00:00Z"}, token, method="PATCH")
 status, body = rpc("delete_my_account", {}, token)
 check("deletes the account", status in (200, 204), (status, body))
 
