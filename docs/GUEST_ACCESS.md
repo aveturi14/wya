@@ -7,6 +7,7 @@ Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, 
 ## What's built (slice 1)
 - `components/EmailCodeSignIn.tsx`: name + email, then the code (`send-code` / `verifyOtp`, 60 s resend).
 - `supabase/functions/send-code` + `take_code_slot` (migration `20261209000100`): 5 codes per inbox per hour (a `+tag` or capitals count as the same inbox) and 500 a day for the whole site, checked before Auth sends the email. Tests: `supabase/tests/code_limits.sql`.
+- The collection link page (`app/c/[code].tsx`) uses it too; the "I'm in" tap goes through once the code is entered.
 - The invite page (`app/invite/[code].tsx`) uses it. A session appearing runs `accept_invite`, so a new guest and an existing account holder both land back on the event.
 
 ## Needs setting up in Supabase (both projects)
@@ -22,4 +23,3 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 ## Not built yet (tracked on #96)
 - A guest who becomes a payment recipient adding a PayID without a full profile.
 - Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
-- The collection link page (`app/c/[code].tsx`) still uses the password sign-up.
