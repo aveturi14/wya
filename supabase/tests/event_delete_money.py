@@ -68,7 +68,8 @@ def split(event):
 
 
 def delete(event):
-    return call(f"/rest/v1/events?id=eq.{event}", token=host, method="DELETE", prefer="return=representation")
+    # No return=representation: events has no table-wide select (the address column is hidden)
+    return call(f"/rest/v1/events?id=eq.{event}", token=host, method="DELETE")
 
 
 def exists(event):
