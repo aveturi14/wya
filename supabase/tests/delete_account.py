@@ -98,6 +98,9 @@ check("the old sign-in no longer works", status == 400, (status, body))
 status, rows = call(f"/rest/v1/obligations?split_id=eq.{split}&select=status,amount_cents,confirmed_at", token=friend)
 check("the friend still has the payment history", status == 200 and len(rows) == 1 and rows[0]["status"] == "paid"
       and rows[0]["amount_cents"] == 1000 and rows[0]["confirmed_at"], (status, rows))
+status, rows = call(f"/rest/v1/obligation_events?obligation_id=eq.{debt['p_obligation_id']}&select=event&order=created_at", token=friend)
+check("...and its history (reported, confirmed) outlives the deleted account", status == 200
+      and [r["event"] for r in rows] == ["reported", "confirmed"], (status, rows))
 
 # Clean up: remove the temp event and the friend
 call(f"/rest/v1/events?id=eq.{event}", token=friend, method="DELETE")
