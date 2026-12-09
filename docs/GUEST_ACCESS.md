@@ -17,7 +17,8 @@ Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, 
 ## Money actions
 Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, `dispute_payment`, `confirm_receipt_share`) needs a signed-in session as the right person, and the database checks that. Our emails carry a code and no link, so a forwarded email can't sign anyone in. A session exists only after someone types a code (or password) on that device. `rls_check.py` checks that signed-out callers are refused. A fresh code on every confirmation would only help against a stolen, unlocked phone; not built.
 
-## Known gap
+## Known gaps
+- **Change email needs only one code.** Tested twice on wya-dev with Secure email change on: the first correct code (new address, then old address) finished the change, and the other code was refused. So someone on a stolen, signed-in phone could move the account to an inbox they control. Closing it means doing the change in an Edge Function that checks both inboxes. Not built; the same phone could already see the person's events and confirm payments.
 - Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
 
 ## Not built yet (tracked on #96)
