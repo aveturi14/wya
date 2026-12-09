@@ -209,7 +209,7 @@ Prefer to skip the extras? `npm run web` starts only the Expo web server.
 | `npm run lint` / `npm test` | Lint, and the tests for parsers and money helpers |
 | `npm run db:status` | Show which migrations `wya-dev` has and which are missing |
 | `npm run db:migrate` | Apply the missing migrations |
-| `npm run deploy:web` | Export the web app and deploy it to production hosting |
+| `npm run deploy:web -- staging` | Deploy the web app with that environment's values (CI does this; use `production` for the live site) |
 
 ### Seed accounts
 
@@ -223,6 +223,25 @@ The development database has fictional accounts for testing. Ask a maintainer fo
 | `joiner@wya.test` | Jo, accepts invites during tests |
 
 Never run `supabase/seed.sql` against a real production project.
+
+### Environments, deploys and rollback
+
+| | Staging | Production |
+|---|---|---|
+| Supabase project | `wya-dev` | `wya-production` |
+| Web | `https://wya--staging.expo.app` (the `staging` alias) | `https://wya.expo.app` |
+| iOS app | "wya Staging" (`.staging` bundle ID) | "wya" |
+| EAS environment | `preview` | `production` |
+| Deploys when | a PR merges to `main` | someone pushes a tag like `v1.0.0` |
+
+CI (`.github/workflows/deploy.yml`) does the deploys, so nothing ships from a laptop. The Supabase URL, publishable key and web URL for each environment live in EAS (Expo → project → Environment variables), not in `.env`. A repo admin adds these GitHub secrets: `EXPO_TOKEN` (needed), and optionally `STAGING_DB_URL` and `PRODUCTION_DB_URL` so deploys apply new migrations first. A step with no secret is skipped with a warning. For `STAGING_DB_URL`, run `npm run db:migrate` by hand once first: staging has no migration record yet, and the script asks before recording the baseline.
+
+To release: `git tag v1.0.0 && git push origin v1.0.0`. The iOS build to TestFlight is manual (Actions → Deploy → Run workflow → tick iOS) until the Apple Developer account and an App Store Connect API key exist; then add a `submit` profile with the app's `ascAppId` to `eas.json`.
+
+**Rollback**
+- **Web:** every deploy is kept. Point the live address back at an earlier one with `npx eas-cli deploy:alias --prod --id=<deployment id>` (ids are on the project's Hosting page at expo.dev). This follows the Expo docs and hasn't been tried here yet.
+- **iOS:** a released App Store version can't be pulled back. Stop the bad build reaching testers in App Store Connect, and ship a fixed build.
+- **Database:** never edit an applied migration. To reverse a change, add a new migration that undoes it. Check whether your Supabase plan includes backups before relying on a restore.
 
 ### Native builds
 
@@ -251,12 +270,13 @@ python3 -I supabase/tests/stress_pledges.py          # 30 guests acting at once
 
 Things to know about the database tests:
 
-- They sign in as the seed accounts and run against the live `wya-dev` project. They refuse to run against any other URL.
+- By hand they run against the shared `wya-dev` project, signing in as the seed accounts. They accept only `wya-dev` or a local stack.
+- To run `rls_check.py` and the Phase 8 checks on a throwaway local Supabase instead, start Docker, install `psql` and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), then run `bash scripts/test-db.sh`. It wipes the local database each time.
 - Run them one at a time. They share Hannah's account and would interfere with each other.
 - They restore or delete anything they change.
 - Run `rls_check.py` after every database change.
 
-Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI does not run the database tests yet ([#29](https://github.com/aveturi14/wya/issues/29)).
+Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI also runs `scripts/test-db.sh` (the `Database tests` job). It isn't a required check yet ([#29](https://github.com/aveturi14/wya/issues/29)).
 
 ## Project layout
 

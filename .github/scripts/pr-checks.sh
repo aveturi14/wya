@@ -10,7 +10,8 @@ if [[ "$TITLE" =~ ^Revert\  ]]; then
 elif ! [[ "$TITLE" =~ ^(feat|fix|refactor|docs|test|chore|ci)(\([a-z0-9-]+\))?!?:\ [^[:space:]] ]]; then
   echo "::error::PR title must be a Conventional Commit, e.g. 'fix(rsvp): stop duplicate rows'. Got: $TITLE"
   fail=1
-elif (( ${#TITLE} > 72 )); then
+# Bots (Dependabot) write their own long titles, e.g. "bump x from 1.2.3 to 1.2.4 in the … group".
+elif [[ "$AUTHOR" != *"[bot]" ]] && (( ${#TITLE} > 72 )); then
   echo "::error::PR title is ${#TITLE} characters; keep it to 72 or fewer (it becomes the squash commit message)."
   fail=1
 fi

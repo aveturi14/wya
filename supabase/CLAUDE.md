@@ -12,7 +12,7 @@ Read the root `CLAUDE.md` (stack and security model) and `AGENTS.md` (scope) fir
 
 ## Tests
 
-`rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev`. It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
+`rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev` or a local stack (`bash scripts/test-db.sh`, which CI runs too). It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
 
 The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts clear their own Activity items with `clear_test_notifications`.
 

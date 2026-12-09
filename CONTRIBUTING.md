@@ -36,6 +36,15 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): 
 - Merges are squash merges, so the PR title should be a valid Conventional Commit message.
 - Say plainly what you did not verify.
 
+## Environments and releases
+
+A merge to `main` deploys **staging** (`wya-dev`, "wya Staging"). Pushing a tag like `v1.0.0` deploys **production** (`wya-production`). Details and rollback are in the README ("Environments, deploys and rollback"). Agents never push tags.
+
+From the first App Store build on, old app versions keep running after a release, so a database change must not break them:
+- Add columns as nullable or with a default.
+- Add a new function instead of changing an existing function's arguments or what it returns.
+- Drop or rename something only in a later release, once no supported app version uses it.
+
 ## Database changes
 
 - Add a new file in `supabase/migrations/` with a timestamp prefix. Never edit an applied migration.

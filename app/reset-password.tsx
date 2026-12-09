@@ -43,7 +43,7 @@ export default function ResetPasswordScreen() {
   }, []);
 
   const save = async () => {
-    if (password.length < 6) { setError('Your password needs at least 6 characters'); return; }
+    if (password.length < 8) { setError('Your password needs at least 8 characters'); return; }
     setLoading(true); setError('');
     const { error: e } = await supabase.auth.updateUser({ password });
     setLoading(false);
@@ -63,7 +63,7 @@ export default function ResetPasswordScreen() {
         <Button title="Send a new link" size="lg" onPress={() => router.replace('/(auth)/forgot')} />
       ) : (
         <>
-          <TextField label="New password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 6 characters" autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
+          <TextField label="New password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 8 characters" autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
           <Button title="Save and sign in" size="lg" onPress={save} loading={loading} disabled={!checked} />
         </>
       )}

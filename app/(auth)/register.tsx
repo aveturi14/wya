@@ -20,7 +20,7 @@ export default function RegisterScreen() {
 
   const handleRegister = async () => {
     if (!fullName || !email || !password) { setError('Fill in your name, email and a password'); return; }
-    if (password.length < 6) { setError('Your password needs at least 6 characters'); return; }
+    if (password.length < 8) { setError('Your password needs at least 8 characters'); return; }
     setLoading(true); setError('');
     // The database creates the profile (name, phone) from this metadata in the same step as the account
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, phone } } });
@@ -47,7 +47,7 @@ export default function RegisterScreen() {
     >
       <TextField label="Your name" value={fullName} onChangeText={setFullName} placeholder="Alex Rivera" autoCapitalize="words" autoComplete="name" textContentType="name" />
       <TextField label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
-      <TextField label="Password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 6 characters" autoComplete="new-password" textContentType="newPassword" />
+      <TextField label="Password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 8 characters" autoComplete="new-password" textContentType="newPassword" />
       <TextField label="Phone" optional value={phone} onChangeText={setPhone} placeholder="+61 4…" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" onSubmitEditing={handleRegister} />
       <Button title="Create account" size="lg" onPress={handleRegister} loading={loading} />
     </AuthShell>

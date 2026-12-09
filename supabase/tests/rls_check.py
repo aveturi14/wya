@@ -7,8 +7,9 @@ it changes is restored.
     python3 -I supabase/tests/rls_check.py
 
 Reads the project URL and publishable key from .env.local if present, else
-.env. Refuses to run against anything but wya-dev: it signs in as the seed
-accounts and edits seed data.
+.env (WYA_SUPABASE_URL / WYA_SUPABASE_ANON_KEY override). Refuses to run against
+anything but wya-dev or a local stack: it signs in as the seed accounts and
+edits seed data.
 """
 
 import concurrent.futures
@@ -19,6 +20,7 @@ import re
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -42,12 +44,13 @@ def load_env():
         if "=" in line and not line.startswith("#"):
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip()
-    return env["EXPO_PUBLIC_SUPABASE_URL"], env["EXPO_PUBLIC_SUPABASE_ANON_KEY"]
+    return (os.environ.get("WYA_SUPABASE_URL") or env["EXPO_PUBLIC_SUPABASE_URL"],
+            os.environ.get("WYA_SUPABASE_ANON_KEY") or env["EXPO_PUBLIC_SUPABASE_ANON_KEY"])
 
 
 URL, KEY = load_env()
-if DEV_PROJECT_REF not in URL:
-    sys.exit(f"Refusing to run: {URL} is not the wya-dev project")
+if urllib.parse.urlparse(URL).hostname not in (f"{DEV_PROJECT_REF}.supabase.co", "127.0.0.1", "localhost"):
+    sys.exit(f"Refusing to run: {URL} is not wya-dev or a local stack")
 PASSWORD = os.environ.get("WYA_TEST_PASSWORD") or sys.exit("Set WYA_TEST_PASSWORD (the shared @wya.test password, see .env.example) and re-run.")
 
 
@@ -784,6 +787,12 @@ status, body = rpc("remove_payid", {}, stranger)
 check("with nothing owed, a PayID can be removed", status in (200, 204), (status, body))
 
 # ---------------------------------------------------------------------------
+print("Collections: people join by approval (#140)")
+status, body = rpc("approve_all_requests", {"p_collection_id": "00000000-0000-0000-0000-000000000000"}, host)
+check("there is no 'Let everyone in' function", isinstance(body, dict) and body.get("code") == "PGRST202", (status, body))
+status, body = rpc("get_collection_preview", {"p_code": "no-such-code"})
+check("a signed-out visitor still gets the collection preview call (nothing for a missing code)", status == 200 and body is None, (status, body))
+
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")
 
@@ -811,6 +820,14 @@ check("no test Activity items are left", not any(from_tests(n) for t in (host, g
 check("Activity items from before the run are kept", before == {"host": kept(host), "guest": kept(guest)})
 status, body = rpc("clear_test_notifications", {"p_since": RUN_STARTED})
 check("logged-out visitors can't call clear_test_notifications", denied(status), (status, body))
+
+ZERO_UUID = "00000000-0000-0000-0000-000000000000"
+# #96: a link or a forwarded email alone never authorizes a money action; it takes a session
+print("Money actions need a signed-in person")
+for fn, args in (("claim_paid", {"p_obligation_id": ZERO_UUID}), ("confirm_received", {"p_obligation_id": ZERO_UUID}),
+                 ("dispute_payment", {"p_obligation_id": ZERO_UUID}), ("confirm_receipt_share", {"p_receipt_id": ZERO_UUID, "p_expected_cents": 100})):
+    status, body = rpc(fn, args)
+    check(f"logged-out visitors can't call {fn}", denied(status), (status, body))
 
 print()
 if failures:

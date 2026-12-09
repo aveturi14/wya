@@ -1,3 +1,4 @@
+import EmailCodeSignIn from '@/components/EmailCodeSignIn';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import Logo from '@/components/ui/Logo';
@@ -41,6 +42,7 @@ export default function InviteScreen() {
   const [attempt, setAttempt] = useState(0);
   // Asked to join a link that needs the host's approval
   const [waiting, setWaiting] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
   usePageTitle(preview ? `You're invited to ${preview.title}` : "You're invited");
 
   // Works logged out: only shows what the invite screen needs, never the address
@@ -184,13 +186,17 @@ export default function InviteScreen() {
         </Note>
 
         <View style={styles.actions}>
-          {/* Come back here after auth so the invite gets accepted */}
-          <Button
-            title={preview.requires_approval ? 'Sign up to ask to join' : 'Sign up to RSVP'}
-            size="lg"
-            color={{ bg: t.a, fg: t.ink }}
-            onPress={() => router.push({ pathname: '/(auth)/register', params: { returnTo: `/invite/${code}` } })}
-          />
+          {/* No password: a session appearing re-runs accept_invite above (#96) */}
+          {emailOpen ? (
+            <EmailCodeSignIn cta={preview.requires_approval ? 'Email me a code to ask to join' : 'Email me a code to RSVP'} />
+          ) : (
+            <Button
+              title={preview.requires_approval ? 'Continue with email to ask to join' : 'Continue with email to RSVP'}
+              size="lg"
+              color={{ bg: t.a, fg: t.ink }}
+              onPress={() => setEmailOpen(true)}
+            />
+          )}
           {/* Also for people already on the event, who can always reopen the link */}
           <Button
             title="I already have an account"

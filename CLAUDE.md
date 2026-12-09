@@ -37,7 +37,7 @@ python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
 python3 -I supabase/tests/stress_pledges.py  # one event, 30 guests acting at once: pledges + album (needs supabase/seed_stress.sql)
 python3 -I supabase/tests/phase8/run.py      # Phase 8 checks, one file per item (--only 8.3, --offline, --strict); lists open decisions
-npm run deploy:web                # export → inject link-preview tags → eas deploy --prod
+npm run deploy:web -- staging|production   # CI does this (deploy.yml); export with that environment's EAS values → inject link-preview tags → eas deploy
 python3 -I scripts/make-brand-images.py  # regenerate og.png, apple-touch-icon.png and the app icon/splash in assets/
 
 # Native (iOS needs Xcode 26.4+, Android needs Android Studio + SDK 36)
@@ -112,7 +112,7 @@ hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread
 lib/                       supabase client (SecureStore session storage, GET-only retry), types, upload, alert, …
 lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
-supabase/functions         delete-account and scan-receipt (deployed), plus _shared helpers
+supabase/functions         delete-account, scan-receipt and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
