@@ -821,6 +821,14 @@ check("Activity items from before the run are kept", before == {"host": kept(hos
 status, body = rpc("clear_test_notifications", {"p_since": RUN_STARTED})
 check("logged-out visitors can't call clear_test_notifications", denied(status), (status, body))
 
+ZERO_UUID = "00000000-0000-0000-0000-000000000000"
+# #96: a link or a forwarded email alone never authorizes a money action; it takes a session
+print("Money actions need a signed-in person")
+for fn, args in (("claim_paid", {"p_obligation_id": ZERO_UUID}), ("confirm_received", {"p_obligation_id": ZERO_UUID}),
+                 ("dispute_payment", {"p_obligation_id": ZERO_UUID}), ("confirm_receipt_share", {"p_receipt_id": ZERO_UUID, "p_expected_cents": 100})):
+    status, body = rpc(fn, args)
+    check(f"logged-out visitors can't call {fn}", denied(status), (status, body))
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed")

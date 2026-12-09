@@ -13,11 +13,13 @@ Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, 
 - Authentication → Email templates: **Magic link** and **Confirm signup** must show `{{ .Token }}` (the code), not only the link. Leave the link out: a forwarded link shouldn't sign anyone in.
 - Production: keep "Confirm email" on, so nobody can pre-register someone else's address with a password.
 
+## Money actions
+Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, `dispute_payment`, `confirm_receipt_share`) needs a signed-in session as the right person, and the database checks that. Our emails carry a code and no link, so a forwarded email can't sign anyone in. A session exists only after someone types a code (or password) on that device. `rls_check.py` checks that signed-out callers are refused. A fresh code on every confirmation would only help against a stolen, unlocked phone; not built.
+
 ## Known gap
 - Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
 
 ## Not built yet (tracked on #96)
-- Fresh code before confirming or rejecting a payment.
 - A guest who becomes a payment recipient adding a PayID without a full profile.
 - Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
 - The collection link page (`app/c/[code].tsx`) still uses the password sign-up.
