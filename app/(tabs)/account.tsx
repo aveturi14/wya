@@ -1,4 +1,5 @@
 import { friendlyError } from '@/lib/errors';
+import ChangeEmail from '@/components/ChangeEmail';
 import DeleteAccount from '@/components/DeleteAccount';
 import GetPaidCard from '@/components/pledges/GetPaidCard';
 import { useMyPayid } from '@/components/pledges/GetPaidCard';
@@ -149,7 +150,7 @@ export default function AccountScreen() {
       >
         <TextField label="Name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" />
         <TextField label="Phone" optional value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-        <TextField label="Email" value={user?.email ?? ''} editable={false} />
+        <ChangeEmail onDone={() => showAlert('Email changed', 'Use your new address to sign in from now on.')} />
       </Sheet>
       <Sheet visible={sheet === 'payid'} onClose={() => { setSheet(null); reloadPayid(); }} title={<Text style={theme.type.title}>Get <Text style={styles.serif}>paid</Text></Text>}>
         <GetPaidCard />

@@ -112,7 +112,7 @@ hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread
 lib/                       supabase client (SecureStore session storage, GET-only retry), types, upload, alert, …
 lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
-supabase/functions         delete-account and scan-receipt (deployed), plus _shared helpers
+supabase/functions         delete-account, scan-receipt and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)

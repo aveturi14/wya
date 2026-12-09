@@ -1,0 +1,33 @@
+# Verified guests (#96): design
+
+**Decision (option A):** a guest is a normal account that signs in with a code (8 digits) sent to their email, with no password. The same account is reused if that address already has one. We never match people by name.
+
+Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, PayID privacy) already hangs off `auth.uid()`. A separate "participant" record would need all of those rewritten and kept in step.
+
+## What's built (slice 1)
+- `components/EmailCodeSignIn.tsx`: name + email, then the code (`send-code` / `verifyOtp`, 60 s resend).
+- `supabase/functions/send-code` + `take_code_slot` (migration `20261209000100`): 5 codes per inbox per hour (a `+tag` or capitals count as the same inbox) and 500 a day for the whole site, checked before Auth sends the email. Tests: `supabase/tests/code_limits.sql`.
+- The collection link page (`app/c/[code].tsx`) uses it too; the "I'm in" tap goes through once the code is entered.
+- The invite page (`app/invite/[code].tsx`) uses it. A session appearing runs `accept_invite`, so a new guest and an existing account holder both land back on the event.
+
+## Needs setting up in Supabase (both projects)
+- Authentication → Email templates: **Magic link** and **Confirm signup** must show `{{ .Token }}` (the code), not only the link. Leave the link out: a forwarded link shouldn't sign anyone in.
+- Production: keep "Confirm email" on, so nobody can pre-register someone else's address with a password.
+
+## Money actions
+Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, `dispute_payment`, `confirm_receipt_share`) needs a signed-in session as the right person, and the database checks that. Our emails carry a code and no link, so a forwarded email can't sign anyone in. A session exists only after someone types a code (or password) on that device. `rls_check.py` checks that signed-out callers are refused. A fresh code on every confirmation would only help against a stolen, unlocked phone; not built.
+
+## Known gaps
+- **Change email needs only one code.** Tested twice on wya-dev with Secure email change on: the first correct code (new address, then old address) finished the change, and the other code was refused. So someone on a stolen, signed-in phone could move the account to an inbox they control. Closing it means doing the change in an Edge Function that checks both inboxes. Not built; the same phone could already see the person's events and confirm payments.
+- Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
+
+## Not built yet (tracked on #96)
+- Linking/upgrading, collisions, deletion and export for guests (#55), and two-device tests.
+
+## Decided (2026-12-09)
+1. **Hosting needs a phone number.** A code-only account sees "Add your phone to host" on the Create tab before its first event or collection (`components/PhoneGate.tsx`). shortcut: the database doesn't refuse `create_event` without a phone, only the app asks.
+2. **Same person, two addresses: Account → Profile → Change email** (`components/ChangeEmail.tsx`). Codes go to the new address and, with "Secure email change" on, to the old one too. The account (events, bills) stays. Needs the "Change email address" template to show `{{ .Token }}` on both projects.
+
+## Checked
+3. **Password plus code on one address: checked on production (2026-12-09).** Someone signed up with a password and never confirmed; when the real owner then signed in with a code, that password stopped working. Supabase handles it.
+4. **A guest who gets paid.** Nothing extra is needed: a code account has the Account tab, and "Add your PayID first" already opens it. We only need a test.
