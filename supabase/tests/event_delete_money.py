@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""An event with money on it can't be deleted (#186, part of #98 and #41).
+
+Local stack only (scripts/test-db.sh runs it). The host here is not a @wya.test account, because the
+database lets test accounts delete events with debts (the suites' clean-up relies on it).
+
+    WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… python3 -I supabase/tests/event_delete_money.py
+"""
+import json, os, secrets, sys, urllib.error, urllib.request
+
+URL = os.environ.get("WYA_SUPABASE_URL", "")
+KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
+if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY):
+    sys.exit("Local stack only: set WYA_SUPABASE_URL (localhost) and WYA_SUPABASE_ANON_KEY. Use scripts/test-db.sh.")
+failed = []
+
+
+def call(path, body=None, token=None, method=None, prefer=None):
+    req = urllib.request.Request(URL + path, None if body is None else json.dumps(body).encode(),
+                                 {"apikey": KEY, "Authorization": f"Bearer {token or KEY}", "Content-Type": "application/json",
+                                  **({"Prefer": prefer} if prefer else {})}, method=method)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read() or "null")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
+    ok or failed.append(name)
+
+
+def rpc(fn, args, token):
+    return call(f"/rest/v1/rpc/{fn}", args, token)
+
+
+def signup(name, tag):
+    status, body = call("/auth/v1/signup", {"email": f"keep-{name}-{tag}@example.com", "password": secrets.token_urlsafe(18),
+                                            "data": {"full_name": name.title()}})
+    assert status == 200, (status, body)
+    return body["access_token"], body["user"]["id"]
+
+
+tag = secrets.token_hex(4)
+host, host_id = signup("host", tag)
+jo, jo_id = signup("jo", tag)
+rpc("set_payid", {"p_value": f"{tag}@wya.test"}, host)
+
+
+def make_event(title):
+    status, ev = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": host_id},
+                      host, prefer="return=representation")
+    assert status == 201, (status, ev)
+    event = ev[0]["id"]
+    _, code = rpc("get_invite_code", {"p_event_id": event}, host)
+    assert rpc("accept_invite", {"p_code": code}, jo)[0] == 200
+    call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")
+    return event
+
+
+def split(event):
+    status, sid = rpc("create_split", {"p_event_id": event, "p_description": "Dinner", "p_total_cents": 2000,
+                                       "p_shares": {host_id: 1000, jo_id: 1000}}, host)
+    assert status == 200, (status, sid)
+    _, debts = call(f"/rest/v1/obligations?split_id=eq.{sid}&guest_id=eq.{jo_id}&select=id", token=jo)
+    return sid, debts[0]["id"]
+
+
+def delete(event):
+    return call(f"/rest/v1/events?id=eq.{event}", token=host, method="DELETE", prefer="return=representation")
+
+
+def exists(event):
+    _, rows = call(f"/rest/v1/events?id=eq.{event}&select=id", token=host)
+    return bool(rows)
+
+
+# Outstanding debt -----------------------------------------------------------------------------------------
+e1 = make_event(f"keep-{tag}-1")
+sid, debt = split(e1)
+status, body = delete(e1)
+check("an event with an outstanding debt can't be deleted", status >= 400 and "has_money" in str(body), (status, body))
+check("...and it is still there", exists(e1))
+
+# Reported, then confirmed ----------------------------------------------------------------------------------
+rpc("claim_paid", {"p_obligation_id": debt}, jo)
+status, body = delete(e1)
+check("a reported payment keeps the event too", status >= 400 and "has_money" in str(body), (status, body))
+rpc("confirm_received", {"p_obligation_id": debt}, host)
+status, body = delete(e1)
+check("a confirmed payment keeps the event", status >= 400 and "has_money" in str(body), (status, body))
+_, mine = call(f"/rest/v1/obligations?id=eq.{debt}&select=status,confirmed_at", token=jo)
+_, history = call(f"/rest/v1/obligation_events?obligation_id=eq.{debt}&select=event&order=created_at", token=jo)
+check("...so Jo still has the debt and its history",
+      mine and mine[0]["status"] == "paid" and mine[0]["confirmed_at"] and [h["event"] for h in history] == ["reported", "confirmed"], (mine, history))
+
+# Nothing owed, or everything waived -----------------------------------------------------------------------------
+e2 = make_event(f"keep-{tag}-2")
+status, body = delete(e2)
+check("an event with no money can be deleted", status in (200, 204) and not exists(e2), (status, body))
+e3 = make_event(f"keep-{tag}-3")
+sid3, _ = split(e3)
+status, body = rpc("cancel_split", {"p_split_id": sid3}, host)
+assert status in (200, 204), (status, body)
+status, body = delete(e3)
+check("...and so can one whose only bill was cancelled", status in (200, 204) and not exists(e3), (status, body))
+
+sys.exit(1 if failed else 0)

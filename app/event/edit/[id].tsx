@@ -55,6 +55,13 @@ export default function EditEventScreen() {
 
   const remove = async () => {
     if (!event) return;
+    // The database refuses too (#186), but the album files below go first, so ask before touching anything
+    const { count } = await supabase.from('obligations').select('id', { count: 'exact', head: true })
+      .eq('event_id', id).in('status', ['owed', 'excuse_pending', 'paid', 'disputed']);
+    if (count) {
+      showAlert("Can't delete this event", "It has payments on it. Everyone keeps their record of what was paid. Cancel its bills and collections first; confirmed payments stay.");
+      return;
+    }
     const ok = await confirmAction(
       'Delete event',
       `Delete "${event.title}"? Guests will lose access, and the chat and photos will be deleted. This can't be undone.`,
