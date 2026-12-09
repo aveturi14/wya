@@ -5,7 +5,7 @@
 A **free beta, released as an iOS app on the App Store**, for people organising gatherings with friends:
 
 - invites, RSVPs, date voting, chat, polls and photos
-- guests verified by email, without a password (**not built yet**, #96)
+- guests verified by email, without a password (built, #96; the two-device run is still open on #99)
 - receipt splitting: the phone reads the receipt, the payer checks every line
 - collecting money before a booking, and splitting bills afterwards
 - PayID transfers outside wya; only the person being paid confirms them

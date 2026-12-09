@@ -14,7 +14,7 @@ Report it privately through GitHub:
 
 (Repository → Security tab → Report a vulnerability.) The report is visible only to you and the maintainers.
 
-**Not switched on yet (checked 2026-12-08):** a repository admin has to enable private reporting ([#35](https://github.com/aveturi14/wya/issues/35)). Until the link works, contact a maintainer privately and say only that you have a security report.
+Private reporting is switched on (checked 2026-12-09).
 
 There is no security email address. Please do not guess one or send reports to personal addresses.
 
