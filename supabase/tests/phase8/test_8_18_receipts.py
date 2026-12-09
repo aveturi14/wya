@@ -222,6 +222,24 @@ def run(h):
         h.check("with 1 wine unclaimed, locking says so", any("1 of 3 Wine" in b for b in (r or {}).get("blockers", [])), r and r.get("blockers"))
         h.rpc("cancel_receipt", {"p_receipt_id": rid4}, guest)
 
+    # Someone who had none of it owes nothing (#40): Hannah doesn't drink, so she claims nothing ----------
+    status, rid5 = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Round of drinks"}, guest)
+    h.rpc("save_receipt_draft", draft(rid5, [{"name": "Beer", "amount_cents": 2500}, {"name": "Wine", "amount_cents": 3000},
+                                             {"name": "Cocktail", "amount_cents": 4500}], 10000, 10000, source="manual"), guest)
+    h.rpc("send_receipt", {"p_receipt_id": rid5}, guest)
+    h.rpc("set_receipt_claims", items(rid5, "Beer", "Cocktail"), guest)
+    h.rpc("set_receipt_claims", items(rid5, "Wine"), joiner)
+    _, r = h.rpc("get_receipt", {"p_receipt_id": rid5}, guest)
+    shares = {p["user_id"]: p["share_cents"] for p in (r or {}).get("people", [])}
+    h.check("Hannah claimed nothing, so her share is $0; Gary pays $70, Jo $30",
+            shares.get(hannah, 0) == 0 and shares.get(gary) == 7000 and shares.get(jo) == 3000, shares)
+    h.rpc("confirm_receipt_share", {"p_receipt_id": rid5, "p_expected_cents": 3000}, joiner)
+    status, split5 = h.rpc("lock_receipt", {"p_receipt_id": rid5}, guest)
+    h.check("the payer locks without Hannah doing anything", status == 200 and isinstance(split5, str), (status, split5))
+    _, debts = h.get("obligations", guest, f"split_id=eq.{split5}&select=guest_id,amount_cents")
+    owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
+    h.check("only Jo owes Gary, $30; Hannah owes nothing", owed == {jo: 3000}, debts)
+
     # Scanning (needs OPENAI_API_KEY and the function deployed) --------------------------
     # A real picture: the provider rejects fake bytes, which looks like a broken scanner (#93)
     photo = pathlib.Path(__file__).with_name("not_a_receipt.jpg").read_bytes()
