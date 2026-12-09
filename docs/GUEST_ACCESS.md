@@ -1,6 +1,6 @@
 # Verified guests (#96): design
 
-**Decision (option A):** a guest is a normal account that signs in with a six-digit code sent to their email, with no password. The same account is reused if that address already has one. We never match people by name.
+**Decision (option A):** a guest is a normal account that signs in with a code (8 digits) sent to their email, with no password. The same account is reused if that address already has one. We never match people by name.
 
 Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, PayID privacy) already hangs off `auth.uid()`. A separate "participant" record would need all of those rewritten and kept in step.
 

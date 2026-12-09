@@ -1,4 +1,4 @@
-// send-code (#96): emails a six-digit sign-in code, after checking the limits.
+// send-code (#96): emails a sign-in code, after checking the limits.
 //
 // POST { email, name } with the anon key (signed-out guests call this). take_code_slot counts
 // 5 per inbox per hour and 500 a day for everyone; only then do we ask Auth to send the code.

@@ -10,7 +10,7 @@ import { Text, View } from 'react-native';
 const RESEND_SECONDS = 60;
 
 /**
- * Passwordless sign-in for guests (#96): name + email, then the six-digit code we send.
+ * Passwordless sign-in for guests (#96): name + email, then the code we send (Supabase sends 8 digits; the box takes 6 to 10).
  * It's a normal account (new, or the existing one for that email), so every access rule
  * still applies. A session appearing is the signal for the caller; nothing is returned.
  */
@@ -49,7 +49,7 @@ export default function EmailCodeSignIn({ cta = 'Email me a code' }: { cta?: str
   };
 
   const verify = async () => {
-    if (code.trim().length < 6) { setError('Enter the 6-digit code from the email'); return; }
+    if (code.trim().length < 6) { setError('Enter the code from the email'); return; }
     setLoading(true); setError('');
     const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
     setLoading(false);
@@ -66,8 +66,8 @@ export default function EmailCodeSignIn({ cta = 'Email me a code' }: { cta?: str
         </>
       ) : (
         <>
-          <Text style={theme.type.bodySecondary}>We sent a 6-digit code to {email}. It can take a minute.</Text>
-          <TextField label="Code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="123456" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={verify} />
+          <Text style={theme.type.bodySecondary}>We sent a code to {email}. It can take a minute.</Text>
+          <TextField label="Code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 10))} placeholder="12345678" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={verify} />
           <Button title="Continue" size="lg" onPress={verify} loading={loading} />
           <Button title={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'} variant="ghost" disabled={wait > 0 || loading} onPress={send} />
           <Button title="Use a different email" variant="ghost" onPress={() => { setStep('details'); setError(''); }} />

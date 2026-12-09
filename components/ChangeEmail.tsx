@@ -37,7 +37,7 @@ export default function ChangeEmail({ onDone }: { onDone: () => void }) {
   };
 
   const verify = async () => {
-    if (code.trim().length < 6) { setError('Enter the 6-digit code from the email'); return; }
+    if (code.trim().length < 6) { setError('Enter the code from the email'); return; }
     setLoading(true); setError('');
     // Each code is checked against the address it was sent to
     const { error } = await supabase.auth.verifyOtp({ email: step === 'new' ? address : current, token: code.trim(), type: 'email_change' });
@@ -62,7 +62,7 @@ export default function ChangeEmail({ onDone }: { onDone: () => void }) {
       {step === 'address' ? (
         <>
           <TextField label="New email" value={address} onChangeText={setAddress} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" onSubmitEditing={send} />
-          <Text style={theme.type.caption}>We'll send a code to the new address, and one to {current}. Your events and bills stay with you.</Text>
+          <Text style={theme.type.caption}>We'll email a code to the new address, and may ask for one sent to {current} too. Your events and bills stay with you.</Text>
           <Button title="Send codes" onPress={send} loading={loading} />
         </>
       ) : (
@@ -70,7 +70,7 @@ export default function ChangeEmail({ onDone }: { onDone: () => void }) {
           <Text style={theme.type.bodySecondary}>
             {step === 'new' ? `Enter the code we sent to ${address}.` : `Now enter the code we sent to ${current}.`}
           </Text>
-          <TextField label="Code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="123456" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={verify} />
+          <TextField label="Code" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 10))} placeholder="12345678" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={verify} />
           <Button title="Continue" onPress={verify} loading={loading} />
         </>
       )}
