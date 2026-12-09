@@ -1,0 +1,97 @@
+name: Deploy
+
+# A merge to main deploys staging. A tag like v1.0.0 deploys production. Nothing deploys from a laptop (#54).
+# Secrets (repo admin adds them; each step skips with a warning until its secret exists):
+#   EXPO_TOKEN         Expo robot token (Developer role)
+#   STAGING_DB_URL     wya-dev database URI, to apply new migrations before deploying (optional)
+#   PRODUCTION_DB_URL  wya-production database URI, same (optional; put it on the "production" environment)
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy (production only from main)
+        type: choice
+        options: [staging, production]
+        default: staging
+      ios:
+        description: Also build the iOS app (needs the Apple Developer account, see README)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  staging-web:
+    name: Staging web
+    if: (github.event_name == 'push' && github.ref_type == 'branch') || (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: deploy-staging, cancel-in-progress: false }
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.STAGING_DB_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - id: ready
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "::warning::EXPO_TOKEN is not set, so nothing was deployed."; fi
+      - if: steps.ready.outputs.go == 'true'
+        run: npm ci
+      - name: Apply new migrations to staging
+        if: steps.ready.outputs.go == 'true' && env.SUPABASE_DB_URL != ''
+        run: touch .env && bash scripts/db-migrate.sh
+      - if: steps.ready.outputs.go == 'true'
+        run: bash scripts/deploy-web.sh staging
+
+  production-web:
+    name: Production web
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'production' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency: { group: deploy-production, cancel-in-progress: false }
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      SUPABASE_DB_URL: ${{ secrets.PRODUCTION_DB_URL }}
+      WYA_ALLOW_OTHER_DB: '1' # db-migrate.sh only knows wya-dev by name
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - id: ready
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; else echo "::warning::EXPO_TOKEN is not set, so nothing was deployed."; fi
+      - if: steps.ready.outputs.go == 'true'
+        run: npm ci
+      - name: Apply new migrations to production
+        if: steps.ready.outputs.go == 'true' && env.SUPABASE_DB_URL != ''
+        run: touch .env && bash scripts/db-migrate.sh
+      - if: steps.ready.outputs.go == 'true'
+        run: bash scripts/deploy-web.sh production
+
+  # Manual only until the Apple Developer account and an App Store Connect API key exist (README).
+  ios:
+    name: iOS build and TestFlight
+    if: github.event_name == 'workflow_dispatch' && inputs.ios && (inputs.environment == 'staging' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx eas-cli build --platform ios --profile ${{ inputs.environment }} --non-interactive --auto-submit
