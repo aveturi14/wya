@@ -18,6 +18,8 @@ export SUPABASE_DB_URL="$DB_URL" WYA_SUPABASE_URL="$API_URL" WYA_SUPABASE_ANON_K
 export WYA_TEST_PASSWORD="${WYA_TEST_PASSWORD:-local-$RANDOM$RANDOM}"
 
 bash scripts/db-migrate.sh --fresh
+# Before the seed, which turns wallet test mode on
+psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/tests/wallet_off.sql
 bash scripts/db-seed.sh
 
 if [ "$(psql "$DB_URL" -X -At -c 'select test_mode from private.wallet_config')" != "t" ]; then

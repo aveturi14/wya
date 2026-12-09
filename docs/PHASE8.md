@@ -587,8 +587,9 @@ supabase/tests/phase8/
   runner stops listing it.
 - Run it **on its own**, not at the same time as `rls_check.py` or `stress_pledges.py` (they share accounts).
 - Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
-- Known failures on wya-dev (2026-12-08): S1.1b, because wya-dev has a change that is not on `main` (#140), and the 8.18
-  scan while the OpenAI key is expired (#93).
+- Known failures on wya-dev (2026-12-08): the 8.18 scan while the OpenAI key is expired (#93). S1.1b failed because
+  wya-dev had an auto-join change that is not on `main`; #140 decided on approval (2026-12-09) and
+  `20261209000000_collections_back_to_approval.sql` puts wya-dev back.
 
 ---
 
