@@ -11,7 +11,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 8 |
 | [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 6 |
-| [create.md](create.md) | The form (phone optional), `create_event`, open events: finding a time and locking it | 4 / 17 | 7 |
+| [create.md](create.md) | The form (phone optional), `create_event`, open events: finding a time and locking it | 4 / 17 | 6 |
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
 | [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 3 |
@@ -60,9 +60,10 @@ Read from the code, not run. Each has its own issue: reproduce it before fixing,
 | ID | What the code does | Issue | Kind |
 |---|---|---|---|
 | [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID | [#234](https://github.com/aveturi14/wya/issues/234) | Decide |
-| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` | [#235](https://github.com/aveturi14/wya/issues/235) | Decide |
 
 **Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E5, ACC-E3 (#237), INV-E15 (#236), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
+
+**Decided and covered:** CRT-E19 (#235): declined guests may mark times without changing their RSVP or gaining address, photo or invite-sharing access.
 
 ## Undecided
 

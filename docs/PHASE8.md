@@ -333,7 +333,8 @@ In Activity now; 8.13 turns the same rows into push notifications.
 - `event_slots (id, event_id, starts_at, ends_at, label)`, `slot_votes (slot_id, user_id, answer yes|maybe|no)`.
 - `add_slots(p_event_id uuid, p_slots jsonb) returns uuid[]`: host only, 2–12 slots in total, all in the future (OPEN-1).
 - `set_availability(p_event_id uuid, p_answers jsonb)`: `{slot_id: 'yes'|'maybe'|'no'}` for slots of that event;
-  anyone with an RSVP row (not `requested`); replaces earlier answers.
+  anyone with an RSVP row (not `requested`); replaces earlier answers. Declined guests may mark times (#235),
+  since a different time may work for them; this does not change their RSVP or grant address, photo or invite-sharing access.
 - `get_slot_summary(p_event_id uuid) returns (slot_id, starts_at, ends_at, label, yes int, maybe int, no int, rank int)`:
   rank 1 = most yes, then most maybe, then earliest. The host's own answers count like anyone's. Names of who
   answered what are visible to everyone on the event, as in a Doodle poll.

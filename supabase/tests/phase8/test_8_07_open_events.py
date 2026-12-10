@@ -86,3 +86,30 @@ def run(h):
     h.check("saying yes to a time didn't make Gary Going", rows and rows[0]["status"] == "invited", rows, assumes="OPEN-2")
     status, body = h.rpc("set_availability", {"p_event_id": event, "p_answers": {a: "yes"}}, guest)
     h.check("answers are closed once locked", h.refused(status, body), (status, body))
+
+
+    # A different time may work for someone who declined (#235).
+    declined, declined_code = h.make_event("declined time voter", 96, extra={"kind": "open", "allow_guest_invites": True})
+    if not h.check("create a plan for a declined time voter", declined, h.last_error):
+        return
+    h.join(declined_code, h.GUEST)
+    status, candidate_ids = h.rpc("add_slots", {"p_event_id": declined, "p_slots": slots[:2]}, host)
+    if not h.check("offer times to a declined guest", status == 200 and isinstance(candidate_ids, list) and len(candidate_ids) == 2, (status, candidate_ids)):
+        return
+    status, body = h.rsvp(declined, h.GUEST, "no")
+    h.check("Gary declines before marking a time", status == 200 and body and body[0]["status"] == "no", (status, body))
+    status, body = h.rpc("set_availability", {"p_event_id": declined, "p_answers": {candidate_ids[0]: "yes"}}, guest)
+    h.check("a declined guest can still mark a time", status in (200, 204), (status, body))
+    _, summary = h.rpc("get_slot_summary", {"p_event_id": declined}, host)
+    chosen = next((r for r in summary if r["slot_id"] == candidate_ids[0]), {}) if isinstance(summary, list) else {}
+    h.check("the declined guest's time vote is recorded", chosen.get("yes") == 1 and any(a["user_id"] == gary and a["answer"] == "yes" for a in chosen.get("answers", [])), summary)
+    _, rows = h.get("rsvps", guest, f"event_id=eq.{declined}&user_id=eq.{gary}&select=status")
+    h.check("marking a time does not change a declined RSVP", rows and rows[0]["status"] == "no", rows)
+    status, body = h.rpc("get_event_addresses", {"p_event_ids": [declined]}, guest)
+    h.check("a declined time voter still cannot see the address", status == 200 and body == [], (status, body))
+    status, body = h.rpc("get_album", {"p_event_id": declined}, guest)
+    h.check("a declined time voter still cannot see photos", h.refused(status, body), (status, body))
+    status, body = h.rpc("get_invite_code", {"p_event_id": declined}, guest)
+    h.check("a declined time voter still cannot share the invite link", status == 200 and body is None, (status, body))
+    status, body = h.rpc("create_personal_invite", {"p_event_id": declined}, guest)
+    h.check("a declined time voter still cannot make a personal invite", h.refused(status, body), (status, body))

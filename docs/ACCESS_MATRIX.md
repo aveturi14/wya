@@ -29,8 +29,11 @@ whatever the sign-in method._
 | Phone numbers from profiles | No | No | No | No | No | No | No |
 | Chat: read and write | No | No | Going or maybe | No | No | No | Yes |
 | Photos | No | No | Yes | No | No | No | Yes |
+| Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
+
+Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 
 ## Collections
 
