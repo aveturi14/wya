@@ -39,3 +39,16 @@ test('money and cutoff', () => {
   assert.equal(isAwaiting({ status: 'paid', confirmed_at: null, paid_via: 'payid' }), true);
   assert.equal(isAwaiting({ status: 'owed', confirmed_at: null, paid_via: null }), false);
 });
+
+// INV-E15: the row follows the same invited/Going/Maybe rule as can_invite.
+test('invite sharing includes unanswered guests only when the host permits it', async () => {
+  const { canInvitePeople } = await import('../../lib/inviteAccess.ts');
+  for (const status of ['invited', 'yes', 'maybe']) {
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: true, status }), true);
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: false, status }), false);
+  }
+  for (const status of ['no', 'requested', null, undefined]) {
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: true, status }), false);
+  }
+  assert.equal(canInvitePeople({ isHost: true, allowGuestInvites: false, status: null }), true);
+});

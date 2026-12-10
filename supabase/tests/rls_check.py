@@ -386,6 +386,19 @@ def notified(token, type_, event_id):
 
 temp_events = []
 
+# INV-E15: use a fresh event so the guest is unanswered on every run (#236).
+share_event, share_code = make_event("RLS temp event: unanswered sharing", 48, mode="none")
+temp_events.append(share_event)
+if share_event:
+    rpc("accept_invite", {"p_code": share_code}, joiner)
+    status, rows = get("rsvps", joiner, f"event_id=eq.{share_event}&select=status")
+    check("sharing fixture is an unanswered invitee", status == 200 and rows and rows[0]["status"] == "invited", rows)
+    status, body = rpc("get_invite_code", {"p_event_id": share_event}, joiner)
+    check("unanswered invitee gets the share code", status == 200 and body == share_code, (status, body))
+    patch("events", f"id=eq.{share_event}", {"allow_guest_invites": False}, host)
+    status, body = rpc("get_invite_code", {"p_event_id": share_event}, joiner)
+    check("unanswered invitee cannot share when host disables it", status == 200 and body is None, (status, body))
+
 # ---------------------------------------------------------------------------
 print("Pledges: saying I'm in, before the cutoff")
 e1, code1 = make_event("Pledge test: early", start_in_hours=72, cutoff_hours=24)
