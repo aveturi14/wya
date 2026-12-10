@@ -60,11 +60,10 @@ flowchart TD
   jc -->|"closed or past the deadline"| COLE10["COL-E10: not_open, isn't taking people any more"]:::err
   jc -->|"max_people reached"| COLE11["COL-E11: full, It's full"]:::err
   jc -->|"already in"| pay
-  jc -->|"ok"| share[["collect debt made; RSVP set to yes, unless the event is hidden or they were removed"]]:::sys
+  jc -->|"ok"| share[["RSVP set to yes first, unless the event is hidden or they were removed; then the collect debt is made"]]:::sys
   share --> pay(("Opens /pay/obligation: PayID card, dues.md section 2"))
 
-  COLE12["COL-E12: Setting the RSVP to yes runs the event's guest limit; on a full event the whole join fails with This event is full"]:::err
-  share -.-> COLE12
+  share -->|"event at its guest limit"| COLE12["COL-E12: event_full, The event is full, so no one else can join this collection; no debt is made"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -223,7 +222,7 @@ flowchart TD
 | COL-E9 | Rejoin after asking for a refund | `left` | none |
 | COL-E10 | Join or ask after close or deadline | `not_open` | `test_s1_1` ("joins are refused once it isn't open", "joins after the deadline are refused", "no joining a cancelled collection") |
 | COL-E11 | Join past `max_people` | `full` | `test_s1_1` ("over max_people is refused (full)") |
-| COL-E12 | Join on an event at its guest limit | Whole join fails: "This event is full" | none; possible gap from #212 |
+| COL-E12 | Join on an event at its guest limit | Refused before any debt, with a message about the collection (fixed in #225) | `test_s1_1b_collection_links.py` ("letting someone into a collection on a full event is refused") |
 | COL-E13 | Mistyped or replaced link | "This link doesn't work" | `test_s1_1b` ("…the old link is dead") |
 | COL-E14 | Link turned off | "This link is turned off"; requests refused | `test_s1_1b` ("a link that's off shows as off", "…and refuses requests") |
 | COL-E15 | Ask again after being declined | `declined` | `test_s1_1b` ("…and can't ask again with this link") |
