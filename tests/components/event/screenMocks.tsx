@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native';
 const Page = ({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) => (
   <ScrollView refreshControl={refreshControl}>{children}</ScrollView>
 );
-export const tabScreen = { __esModule: true, default: Page };
+export const tabScreen = { __esModule: true, default: Page, useTopInset: () => 0 };
 export const screen = { __esModule: true, default: ({ children }: { children: ReactNode }) => <View>{children}</View>, MAX_WIDE_CONTENT_WIDTH: 1200, MAX_CONTENT_WIDTH: 720 };
 export const topBar = { WithTopBar: ({ children }: { children: ReactNode }) => <>{children}</> };
 
