@@ -1,0 +1,109 @@
+// Activity, opened from the bell (#266). HOME-E13, HOME-E16, HOME-E18, HOME-E20 (mobile half).
+import ActivityScreen from '@/app/activity';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { query } from './screenMocks';
+
+jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
+jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
+jest.mock('@/components/nav/AppTabBar', () => require('./screenMocks').topBar);
+const mockRpc = jest.fn();
+const mockFrom = jest.fn();
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: (...a: unknown[]) => mockFrom(...a) } }));
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+let mockCanGoBack = true;
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: () => mockCanGoBack }),
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+}));
+const mockRefresh = jest.fn();
+jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: mockRefresh, chats: 0, activity: 0 }) }));
+jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
+
+const note = (id: string, over: object = {}) => ({
+  id, type: 'rsvp', event_id: 'e1', data: { status: 'yes', actor_name: 'Gary Guest', title: 'Sunday dinner' },
+  read_at: null, created_at: new Date().toISOString(), ...over,
+});
+
+let notifications: object[] = [];
+let updates: object[] = [];
+let calls: unknown[][] = [];
+const wire = () => mockFrom.mockImplementation((table: string) => (table === 'notifications'
+  ? { select: () => query({ data: notifications }, calls), update: (v: object) => { updates.push(v); return query({}); } }
+  : { select: () => query({ data: [{ id: 'e1', title: 'Sunday dinner', theme: 'sunset', cover_image: null }] }) }));
+
+beforeEach(() => {
+  notifications = []; updates = []; calls = []; mockCanGoBack = true;
+  [mockRpc, mockFrom, mockPush, mockReplace, mockBack, mockRefresh].forEach((m) => m.mockReset());
+  mockRpc.mockResolvedValue({});
+  wire();
+});
+
+test('no items shows "Nothing yet" (HOME-E13)', async () => {
+  render(<ActivityScreen />);
+  expect(await screen.findByText('Nothing yet')).toBeTruthy();
+  expect(screen.queryByText('Mark all read')).toBeNull();
+});
+
+test('a failed read shows the same empty state, no error (HOME-E13)', async () => {
+  mockFrom.mockImplementation(() => ({ select: () => query({ data: null, error: { message: 'boom' } }) }));
+  render(<ActivityScreen />);
+  expect(await screen.findByText('Nothing yet')).toBeTruthy();
+});
+
+test('today and earlier are separate groups, each row says what happened', async () => {
+  notifications = [note('n1'), note('n2', { type: 'rsvp', data: { status: 'no', actor_name: 'Bo Best', title: 'Sunday dinner' }, created_at: '2026-01-02T10:00:00', read_at: '2026-01-02T11:00:00' })];
+  render(<ActivityScreen />);
+  expect(await screen.findByText('Today')).toBeTruthy();
+  expect(screen.getByText('Earlier')).toBeTruthy();
+  expect(screen.getByLabelText('Unread')).toBeTruthy();
+});
+
+test('reads at most 60 items (HOME-E18)', async () => {
+  render(<ActivityScreen />);
+  await screen.findByText('Nothing yet');
+  expect(calls).toContainEqual(['limit', 60]);
+});
+
+test('Mark all read clears the dots and tells the database', async () => {
+  notifications = [note('n1'), note('n2')];
+  render(<ActivityScreen />);
+  fireEvent.press(await screen.findByText('Mark all read'));
+  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('mark_notifications_read'));
+  expect(screen.queryByLabelText('Unread')).toBeNull();
+  expect(screen.queryByText('Mark all read')).toBeNull();
+  expect(mockRefresh).toHaveBeenCalled();
+});
+
+test('opening an unread row marks it read and goes to the event', async () => {
+  notifications = [note('n1')];
+  render(<ActivityScreen />);
+  fireEvent.press(await screen.findByText(/is going to/));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/event/e1'));
+  expect(updates.length).toBe(1);
+  expect(screen.queryByLabelText('Unread')).toBeNull();
+});
+
+test('a row for a cancelled event is not tappable (nothing to open)', async () => {
+  notifications = [note('n1', { type: 'event_cancelled', event_id: null, data: { actor_name: 'Hannah Host', title: 'Sunday dinner' } })];
+  render(<ActivityScreen />);
+  expect(await screen.findByText(/cancelled/)).toBeTruthy();
+  fireEvent.press(screen.getByText(/cancelled/));
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
+describe('Back (HOME-E16, HOME-E21)', () => {
+  test('goes back when there is history', async () => {
+    render(<ActivityScreen />);
+    fireEvent.press(await screen.findByLabelText('Back'));
+    expect(mockBack).toHaveBeenCalled();
+  });
+  test('goes Home when there is no history', async () => {
+    mockCanGoBack = false;
+    render(<ActivityScreen />);
+    fireEvent.press(await screen.findByLabelText('Back'));
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)/home');
+  });
+});
