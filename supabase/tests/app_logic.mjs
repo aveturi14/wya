@@ -63,8 +63,17 @@ test('event photos: a refused save removes new uploads, never existing photos', 
   assert.deepEqual(removed, ['uploaded']);
 });
 
+test('event photos: a missing save RPC removes new uploads, never existing photos', async () => {
+  const removed = [];
+  const photos = await uploadEventPhotos([{ url: 'existing' }, { url: 'local', asset: { uri: 'new' } }],
+    async () => 'uploaded', async (urls) => { removed.push(...urls); });
+  await discardRefusedEventPhotos({ code: 'PGRST202', message: 'Could not find create_event in the schema cache', details: null, hint: null },
+    photos.uploaded, async (urls) => { removed.push(...urls); });
+  assert.deepEqual(removed, ['uploaded']);
+});
+
 test('event photos: unknown save outcomes and post-save errors retain uploads', async () => {
-  for (const error of [new Error('navigation failed'), { code: '', message: 'Failed to fetch' }, { code: 'PGRST000' }, { code: 'EPIPE' }, { code: '08006', details: null, hint: null }, { code: '40003', details: null, hint: null }]) {
+  for (const error of [new Error('navigation failed'), { code: '', message: 'Failed to fetch' }, { code: 'PGRST000', details: null, hint: null }, { code: 'EPIPE' }, { code: '08006', details: null, hint: null }, { code: '40003', details: null, hint: null }]) {
     await discardRefusedEventPhotos(error, ['uploaded'], async () => assert.fail('must retain files'));
   }
 });

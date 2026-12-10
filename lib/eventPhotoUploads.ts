@@ -26,8 +26,9 @@ export async function uploadEventPhotos(
 export async function discardRefusedEventPhotos(error: unknown, uploaded: string[], remove: RemovePhotos) {
   // shortcut: keep unknown outcomes to protect committed photos; reconcile saved URLs before reclaiming them.
   if (error && typeof error === 'object' && 'details' in error && 'hint' in error
-      && 'code' in error && typeof error.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code)
-      && !error.code.startsWith('08') && error.code !== '40003') {
+      && 'code' in error && typeof error.code === 'string'
+      && (error.code === 'PGRST202' || (/^[0-9A-Z]{5}$/.test(error.code)
+        && !error.code.startsWith('08') && error.code !== '40003'))) {
     await remove(uploaded).catch(() => {});
   }
 }

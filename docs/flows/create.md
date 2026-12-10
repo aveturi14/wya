@@ -143,7 +143,7 @@ flowchart TD
 | CRT-E10 | Photo upload fails | Nothing created; earlier uploads from this attempt removed best effort | `app_logic.mjs` ("event photos: partial upload failure…") |
 | CRT-E11 | A bad value inside `create_event` | Whole create rolls back | `atomic_create.py` ("a bad time fails the whole create", "…so does a bad invite limit"); `rls_check.py` (sticker and line limits) |
 | CRT-E12 | Reusing someone else's event id | Refused | `atomic_create.py` ("someone else can't claim that id") |
-| CRT-E13 | Create fails after photos uploaded | Definite database refusal removes new uploads best effort; unknown outcomes keep files (#232) | `app_logic.mjs` ("event photos: a refused save…", "…unknown save outcomes…", "…cleanup failure…") |
+| CRT-E13 | Create fails after photos uploaded | Definite database refusal or missing save RPC (`PGRST202`) removes new uploads best effort; unknown outcomes keep files (#232) | `app_logic.mjs` ("event photos: a refused save…", "…unknown save outcomes…", "…cleanup failure…") |
 | CRT-E14 | Stranger or requester answers a time | 42501 | `test_8_07` ("strangers can't…") |
 | CRT-E15 | Answer or lock after locking | `not_open` | `test_8_07` ("answers are closed once locked") |
 | CRT-E16 | Answer a slot from another event | Refused | none |
