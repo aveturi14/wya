@@ -386,6 +386,44 @@ def notified(token, type_, event_id):
 
 temp_events = []
 
+# #230: check the installed RPC rejects non-hosts with its authorization error.
+lock_event_id, lock_code = make_event("RLS temp event: lock rights", 96, mode="none")
+check("create a plan for lock authorization", lock_event_id is not None)
+if lock_event_id:
+    temp_events.append(lock_event_id)
+    rpc("accept_invite", {"p_code": lock_code}, guest)
+    patch("events", f"id=eq.{lock_event_id}", {"kind": "open"}, host)
+    status, slots = rpc("add_slots", {"p_event_id": lock_event_id,
+        "p_slots": [{"starts_at": iso(96)}, {"starts_at": iso(120)}]}, host)
+    check("create future candidates for lock authorization", status == 200 and isinstance(slots, list) and len(slots) == 2, (status, slots))
+    if status == 200 and isinstance(slots, list) and slots:
+        for label, token in (("guest", guest), ("stranger", stranger)):
+            status, body = rpc("lock_event", {"p_event_id": lock_event_id, "p_slot_id": slots[0]}, token)
+            check(f"{label} cannot lock a time: installed RPC checks the host",
+                  status == 403 and isinstance(body, dict) and body.get("code") == "42501", (status, body))
+        status, body = rpc("lock_event", {"p_event_id": lock_event_id, "p_slot_id": slots[0]}, host)
+        check("the host can lock a future candidate", status in (200, 204), (status, body))
+
+# #231: check the new RPC exists before trusting its authorization refusals.
+print("Event deletion: host authorization")
+delete_event_id, delete_code = make_event("RLS temp event: delete RPC", 72, mode="none")
+check("create an event for delete authorization", delete_event_id is not None)
+if delete_event_id:
+    temp_events.append(delete_event_id)
+    rpc("accept_invite", {"p_code": delete_code}, guest)
+    for label, token in (("a guest", guest), ("a stranger", stranger)):
+        status, body = rpc("delete_event", {"p_event_id": delete_event_id}, token)
+        check(f"{label} cannot delete the event through the RPC",
+              status == 403 and isinstance(body, dict) and body.get("code") == "42501"
+              and body.get("message") == "Only the host can delete this event", (status, body))
+    status, body = rpc("delete_event", {"p_event_id": delete_event_id})
+    check("a signed-out visitor cannot call delete_event",
+          status in (401, 403) and isinstance(body, dict) and body.get("code") == "42501", (status, body))
+    status, body = rpc("delete_event", {"p_event_id": delete_event_id}, host)
+    _, rows = get("events", host, f"id=eq.{delete_event_id}&select=id")
+    check("the host deletes through the installed RPC", status == 200 and body == [] and rows == [], (status, body, rows))
+
+
 # INV-E15: use a fresh event so the guest is unanswered on every run (#236).
 share_event, share_code = make_event("RLS temp event: unanswered sharing", 48, mode="none")
 temp_events.append(share_event)
@@ -481,6 +519,33 @@ if e2:
         check("no second excuse after a decline", denied(status), (status, body))
         rpc("waive_obligation", {"p_obligation_id": d["id"]}, host)
         check("the host can let it go", debt(e2, GUEST_ID, guest)["status"] == "waived" and notified(guest, "debt_waived", e2) == 1)
+
+# ---------------------------------------------------------------------------
+print("Payments: recipient confirmation is final (#233)")
+final_event, final_code = make_event("RLS temp event: final payment", 72, mode="none")
+temp_events.append(final_event)
+check("create an event for the final-payment check", final_event is not None)
+if final_event:
+    rpc("accept_invite", {"p_code": final_code}, guest)
+    rsvp(final_event, GUEST_ID, guest, "yes")
+    status, split = rpc("create_split", {"p_event_id": final_event, "p_description": "Dinner", "p_total_cents": 1000,
+                                       "p_participants": [GUEST_ID], "p_shares": None}, host)
+    check("create a real split for the final-payment check", status == 200 and isinstance(split, str), (status, split))
+    final_debt = debt(final_event, GUEST_ID, guest)
+    if final_debt:
+        rpc("claim_paid", {"p_obligation_id": final_debt["id"]}, guest)
+        status, body = rpc("confirm_received", {"p_obligation_id": final_debt["id"]}, host)
+        confirmed = debt(final_event, GUEST_ID, guest)
+        check("the recipient confirms the reported payment", status in (200, 204) and confirmed["confirmed_at"], (status, body))
+        status, body = rpc("dispute_payment", {"p_obligation_id": final_debt["id"]}, host)
+        check("the recipient cannot reopen a confirmed debt",
+              denied(status) and isinstance(body, dict) and body.get("hint") == "payment_confirmed", (status, body))
+        check("the confirmed debt is unchanged after refusal", debt(final_event, GUEST_ID, guest) == confirmed)
+        status, body = rpc("waive_obligation", {"p_obligation_id": final_debt["id"]}, host)
+        check("the recipient cannot waive a confirmed debt", denied(status), (status, body))
+        check("a refused waiver leaves the confirmed debt unchanged", debt(final_event, GUEST_ID, guest) == confirmed)
+    else:
+        check("the final-payment check has a debt", False)
 
 # ---------------------------------------------------------------------------
 print("Pledges: who came")
