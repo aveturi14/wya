@@ -64,11 +64,11 @@ describe('first time and empty states', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/create');
   });
 
-  test("failed reads don't show an error: the page looks empty (HOME-E4)", async () => {
+  // Expected to fail until #275 is fixed: a failed load must not pass as "nothing planned"
+  test.failing('failed reads do not say "Nothing planned yet" (HOME-E4, #275)', async () => {
     readsFail = true;
     await open();
-    expect(screen.getByText(/Nothing planned/)).toBeTruthy();
-    expect(screen.queryByText(/down/)).toBeNull();
+    expect(screen.queryByText(/Nothing planned/)).toBeNull();
   });
 
   test('the bell opens Activity', async () => {

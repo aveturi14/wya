@@ -175,12 +175,13 @@ describe('a signed-in person', () => {
     expect(screen.queryByText(/removed/)).toBeNull();
   });
 
-  test('another database refusal shows its reason on the invite card (INV-E7)', async () => {
+  // Expected to fail until #263 is fixed: raw technical error text must not reach the invite card
+  test.failing('a technical refusal does not show its raw text (INV-E7, #263)', async () => {
     signedIn();
-    acceptResult = { data: null, error: { code: 'P0001', message: 'invite_expired' } };
+    acceptResult = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.accept_invite' } };
     render(<InviteScreen />);
     expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
-    expect(screen.getByText('invite_expired')).toBeTruthy();
+    expect(screen.queryByText(/Could not find the function/)).toBeNull();
   });
 
   test('refused on a link already shown as full gets the full card, not the raw error (INV-E16)', async () => {

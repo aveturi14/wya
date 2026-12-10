@@ -246,7 +246,8 @@ describe('dates on the web', () => {
       expect(values.date).toBe(options.slots![0]);
     });
 
-    test('link expiry "At the start" uses the hidden fixed start, not the earliest time (CRT-E24, current behaviour)', async () => {
+    // Expected to fail until #276 is fixed: it should expire at the earliest candidate time
+    test.failing('link expiry "At the start" expires at the earliest time, not a hidden start (CRT-E24, #276)', async () => {
       const onSubmit = toFindATime();
       const inputs = slotInputs();
       fireEvent(inputs[0], 'change', { target: { value: local(new Date(Date.now() + 3 * 24 * 3_600_000)) } });
@@ -256,10 +257,7 @@ describe('dates on the web', () => {
       fireEvent.press(screen.getAllByText('Create')[0]);
       await waitFor(() => expect(onSubmit).toHaveBeenCalled());
       const [values, , options] = onSubmit.mock.calls[0];
-      // tomorrow 7 PM, the default start nobody sees on a Find a time event
-      const hidden = new Date(); hidden.setDate(hidden.getDate() + 1); hidden.setHours(19, 0, 0, 0);
-      expect(options.inviteLink.expiresAt).toBe(hidden.toISOString());
-      expect(options.inviteLink.expiresAt).not.toBe(values.date);
+      expect(options.inviteLink.expiresAt).toBe(values.date);
     });
   });
 });

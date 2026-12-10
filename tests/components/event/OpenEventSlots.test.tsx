@@ -49,10 +49,13 @@ test('no times yet shows its line (CRT-E28)', async () => {
   expect(screen.getByText('No times yet.')).toBeTruthy();
 });
 
-test('a failed summary read looks the same as no times, with no error (CRT-E29)', async () => {
-  await setup(null);
-  expect(screen.getByText('No times yet.')).toBeTruthy();
-  expect(mockShowAlert).not.toHaveBeenCalled();
+// Expected to fail until #275 is fixed: a failed load must not pass as "no times"
+test.failing('a failed summary read does not say "No times yet" (CRT-E29, #275)', async () => {
+  mockRpc.mockImplementation(async () => ({ data: null, error: { message: 'down' } }));
+  render(<OpenEventSlots eventId="e1" isHost={false} myId="me" nameOf={() => null} onLocked={jest.fn()} />);
+  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText('No times yet.')).toBeNull();
 });
 
 test('the host sees how many have answered, and Lock it in on each time', async () => {

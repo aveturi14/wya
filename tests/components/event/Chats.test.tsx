@@ -1,7 +1,7 @@
 // The Chats tab (#266). CHAT-E22 (no chats), CHAT-E23 (read fails), rows, unread, opening a chat.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ChatsScreen from '@/app/(tabs)/chats';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
 jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
@@ -31,11 +31,13 @@ test('no chats shows the empty state (CHAT-E22)', async () => {
   expect(screen.getByText(/Each event you host, or say Going or Maybe to/)).toBeTruthy();
 });
 
-test('a failed read looks like "No chats yet", with no error (CHAT-E23, possible bug)', async () => {
+// Expected to fail until #275 is fixed: a failed load must not pass as "no chats"
+test.failing('a failed read does not say "No chats yet" (CHAT-E23, #275)', async () => {
   mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
   render(<ChatsScreen />);
-  expect(await screen.findByText('No chats yet')).toBeTruthy();
-  expect(screen.queryByText(/boom/)).toBeNull();
+  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText('No chats yet')).toBeNull();
 });
 
 test('a row shows the title, the sender\'s first name and the last message', async () => {
