@@ -8,16 +8,27 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 
 | File | What it covers | Paths (happy / edge) | With no test |
 |---|---|---|---|
-| [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
-| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 8 |
-| [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 6 |
-| [create.md](create.md) | The form (phone optional), `create_event`, open events: finding a time and locking it | 4 / 17 | 6 |
-| [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
-| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
-| [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 3 |
-| [collections.md](collections.md) | Starting a collection, joining in the app or through `/c/<code>`, a share's states, the organiser, deadlines | 10 / 25 | 8 |
-| [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting | 3 / 9 | 5 |
-| [account.md](account.md) | Profile, photo and email, PayID, signing out, exporting and deleting your data, email reminders | 5 / 20 | 12 |
+| [journeys.md](journeys.md) | **Start here.** Who uses wya and what they need, and end-to-end walkthroughs that stitch the area paths together (host, guest from a link, collections, bills, leaving), plus which combinations the app allows | 11 people, 9 journeys | 4 journeys have no test at all; none runs end to end |
+| [roles.md](roles.md) | Every role, the lifecycles (RSVP, event, collection, share, bill, debt) as state diagrams, and who can do what, with where each rule is enforced | 29 rule groups | 8 |
+| [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 9 / 38 | 40 |
+| [home.md](home.md) | Home (next up, filters, list, Needs you, Collecting), Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 7 / 21 | 22 |
+| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 12 / 31 | 21 |
+| [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 13 / 33 | 23 |
+| [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 5 / 29 | 14 |
+| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll, split and plan cards | 15 / 38 | 22 |
+| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 46 | 29 |
+| [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 14 / 11 | 7 |
+| [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 19 / 36 | 25 |
+| [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 8 / 22 | 15 |
+| [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 10 / 38 | 32 |
+| [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 18 / 30 | 20 |
+
+**Completeness check (2026-12-10).** Every screen, component, hook and `lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
+
+```bash
+for f in $(find app components hooks lib -name '*.ts' -o -name '*.tsx' | grep -v -E 'components/(pledges|ui)/|_layout|\.d\.ts'); do b=$(basename "$f" | sed -E 's/\.(native\.)?tsx?$//'); grep -rqF "$b" docs/flows/ || echo "$f"; done
+grep -ho 'function public\.[a-z_]*' supabase/migrations/*.sql | sed 's/function public\.//' | sort -u | while read fn; do grep -rqw "$fn" docs/flows/ || echo "$fn"; done
+```
 
 ## How to read these
 
@@ -35,7 +46,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 
 Every arrow is labelled with what triggers it. **Web** and **iPhone** labels mark where the two differ, and each file ends with a "Platform differences" section.
 
-**IDs.** Each path has a stable ID: an area prefix, then `H` for a happy path or `E` for an error or edge case, then a number (`AUTH-H1`, `COL-E12`). The prefixes are `AUTH`, `INV`, `EVT`, `CRT`, `CHAT`, `BILL`, `PAY` (dues), `COL`, `PHO` and `ACC`. The ID appears in the node label and in the file's coverage table. Don't renumber: add new paths at the end, and mark removed ones "removed" instead of reusing the number.
+**IDs.** Each path has a stable ID: an area prefix, then `H` for a happy path or `E` for an error or edge case, then a number (`AUTH-H1`, `COL-E12`). The prefixes are `AUTH`, `HOME`, `INV`, `EVT`, `CRT`, `CHAT`, `BILL`, `PAY` (dues), `COL`, `PHO`, `ACC`, `SYS`, `ROLE` and `JRN`. The ID appears in the node label and in the file's coverage table. Don't renumber: add new paths at the end, and mark removed ones "removed" instead of reusing the number.
 
 **Coverage tables.** Each file ends with a table: ID, path, expected result, and the test that covers it today, or "none". Tests live in `supabase/tests/` (`rls_check.py`, `phase8/`, the account and money scripts), `supabase/tests/ios/` and the unit tests under `npm test`. `docs/TESTING.md` says which level a new test belongs at. When you add a test for a path, put its name in the table.
 
@@ -55,16 +66,34 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 ## Possible bugs found while drawing
 
-Read from the code, not run. Each has its own issue: reproduce it before fixing, then fix it in its own PR with a test. The "Decide" ones wait for the owner's answer; don't change code before it.
+Read from the code, not run. Reproduce each one before fixing it, then fix it in its own PR with a test. "Decide" rows wait for the owner's answer: don't change code before it.
 
-| ID | What the code does | Issue | Kind |
-|---|---|---|---|
+**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237).
 
-**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E5, ACC-E3 (#237), INV-E15 (#236), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
+**Found in the full pass (2026-12-10), no issues opened yet.** Each ID links to its row, which has the file and line.
 
-**Decided and covered:** CRT-E19 (#235): declined guests may mark times without changing their RSVP or gaining address, photo or invite-sharing access.
-
-**Decided and covered:** PAY-E2 (#234): reporting stays available without a saved PayID, since payment can happen another way; only the recipient confirms it.
+| Kind | IDs | What the code does |
+|---|---|---|
+| Money | [ROLE-D6](roles.md#4-disagreements) | Leaving, cancelling or expiring a collection deletes unpaid and disputed shares, and their payment history goes with them |
+| Money | [ROLE-D3](roles.md#4-disagreements) | Through the API, a Maybe, unanswered or declined guest can post a split and create debts |
+| Money | [COL-E33](collections.md#coverage) | Through the API, the organiser can dispute a share flagged for refund on a closed collection, making it owed again |
+| Money | [BILL-E36](bills.md#coverage), [BILL-E37](bills.md#coverage), [BILL-E41](bills.md#coverage) | A removed claimer blocks a lock for good; editing a line resets its quantity and surcharge link; a cancelled bill says nobody owes when paid shares remain |
+| Access | [ROLE-D16](roles.md#4-disagreements), [COL-E28](collections.md#coverage) | The host can't see or join a collection a guest started on their event; "Collect money" then fails |
+| Access | [ROLE-D17](roles.md#4-disagreements) | A declined or withdrawn collection requester can still see every member and their payment state |
+| Access | [ROLE-D5](roles.md#4-disagreements), [BILL-E42](bills.md#coverage) | Receipt photos are readable by everyone on the bill before it's sent |
+| Access | [PHO-E17](photos.md#coverage) | Someone who loses access keeps seeing the album already on screen; links last an hour |
+| Access | [ROLE-D10](roles.md#4-disagreements) | A declined guest can read `events.latitude` / `longitude` (unused today) |
+| Broken screen | [INV-E28](invite.md#coverage), [HOME-E10](home.md#coverage) | Someone who asked to join gets "Event not found… you haven't been invited"; the waiting card and Home's label never show |
+| Broken screen | [COL-E31](collections.md#coverage), [COL-E29](collections.md#coverage), [COL-E30](collections.md#coverage) | Wrong collection link states: "You're in" with no share, "It's full" after the deadline, "I'm in" on a full collection while signed out |
+| Open events | [EVT-E22](event.md#coverage), [HOME-E8](home.md#coverage), [SYS-E9](system.md#coverage), [CRT-E24](create.md#coverage), account B9 in [account.md](account.md#coverage) | Check-in, Home's past list, reminders, link expiry and the account-deletion check use the earliest candidate time (or a hidden default) instead of a locked time |
+| Errors look like empty | [HOME-E4](home.md#coverage), [HOME-E13](home.md#coverage), [PHO-E10](photos.md#coverage), [PAY-E8](dues.md#coverage), [CRT-E29](create.md#coverage), [EVT-E18](event.md#coverage) | A failed load shows "Nothing planned yet", "No albums yet", "You're all square", "No times yet" or "Event not found" |
+| Raw or wrong errors | [auth.md](auth.md#coverage), [account.md](account.md#coverage), [OpenEventSlots and AlbumTab](create.md#coverage) | Offline shows "Failed to fetch"; an offline code check says the code is wrong; unreachable Edge Functions show raw text; some catches skip `friendlyError` |
+| Missing notice | [SYS-E5](system.md#coverage), [SYS-E2](system.md#coverage), [SYS-E14](system.md#coverage), [PAY-H11](dues.md#coverage) | Declined requesters and removed guests aren't told; the host isn't told about direct invites; a confirmed split payment tells nobody |
+| Missing feature | [INV-E29](invite.md#coverage), [EVT-E27](event.md#coverage) | No way to withdraw a join request; "change this later under You" but no screen unmutes a host |
+| Decide | [ROLE-D2](roles.md#4-disagreements), [COL-H17](collections.md#coverage) | Joining a collection makes a declined, Maybe or requested person Going, skipping the host's approval |
+| Decide | [SYS-E15](system.md#coverage) | Declined guests are asked to claim bills |
+| Decide | [EVT-E24](event.md#coverage), [EVT-E23](event.md#coverage) | Answers can change after the event; deleting a past event counts as "called off late" |
+| Out of date | [roles.md](roles.md#4-disagreements) D4, D7–D9, D11–D15 | `docs/ACCESS_MATRIX.md` disagrees with the code in nine places; CLAUDE.md's album sizes are 2560 / 720, not 1600 / 400 |
 
 ## Undecided
 

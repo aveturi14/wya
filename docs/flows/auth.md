@@ -1,8 +1,8 @@
 # Sign-up and sign-in
 
-How someone gets an account and a session: password sign-up, the emailed code (`send-code`), password sign-in, forgot and reset, and where the root layout sends people afterwards (`returnTo`).
+How someone gets an account and a session: password sign-up, the emailed code (`send-code`), password sign-in, forgot and reset, where the root layout sends people afterwards (`returnTo`), app start, losing the session mid-use, links opened signed out, and what a code-only account can do.
 
-Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx`, `register.tsx`, `forgot.tsx`, `app/reset-password.tsx`, `components/EmailCodeSignIn.tsx`, `hooks/useAuth.tsx`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`).
+Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx`, `register.tsx`, `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
 
 Legend, ID scheme and colours: [README](README.md#how-to-read-these).
 
@@ -38,6 +38,21 @@ flowchart TD
   AUTHE1["AUTH-E1: returnTo is an outside URL, like https://evil.example or //evil.example"]:::err
   rt -.->|"crafted link"| AUTHE1
   AUTHE1 -.->|"ignored"| home
+
+  %% src: app/_layout.tsx passes usePathname(), which has no ?query
+  AUTHE25["AUTH-E25: returnTo keeps the path only: /event/x?tab=chat comes back as /event/x"]:::err
+  toLogin -.->|"link had a ?query"| AUTHE25
+  %% src: app/_layout.tsx, tabs are not in the protected list
+  AUTHE24["AUTH-E24: A tab link like /chats or /account?payid=1 opened signed out: Welcome, and the target is forgotten"]:::err
+  toWelcome -.->|"was a tab page"| AUTHE24
+
+  %% src: app/+not-found.tsx
+  nf(["Opens a link wya doesn't have"]) --> nfs{"Signed in?"}
+  nfs -->|"no"| AUTHE26a["AUTH-E26: Welcome"]:::err
+  nfs -->|"yes"| nfp["Page not found"]
+  nfp -->|"Go home: / then the redirect above"| home
+  %% src: app/index.tsx when signed in
+  root -.->|"signed in: Welcome is an (auth) page"| home
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
 ```
@@ -78,6 +93,14 @@ flowchart TD
 
   AUTHE8["AUTH-E8: Register with an address that already has an account while confirmation is on: Auth hides it, so no code arrives"]:::undecided
   su -.->|"production only, unverified"| AUTHE8
+
+  %% src: register.tsx shows error.message as is; verifyOtp failure always reads as a bad code
+  AUTHE27["AUTH-E27: No connection on Create account: the browser's raw words, e.g. Failed to fetch or Load failed"]:::err
+  su -->|"offline"| AUTHE27
+  AUTHE28["AUTH-E28: No connection on Continue: says the code is wrong or has expired"]:::err
+  vo -->|"offline"| AUTHE28
+  AUTHE33["AUTH-E33: Address of a deleted account: a new, empty account, since the old one's email was renamed"]:::sys
+  su -.->|"address was deleted before"| AUTHE33
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -123,6 +146,16 @@ flowchart TD
   up -->|"error"| AUTHE16["AUTH-E16: Auth's message"]:::err
   up -->|"ok"| home(("Home"))
 
+  %% src: login.tsx, forgot.tsx, reset-password.tsx all show error.message as is
+  AUTHE27b["AUTH-E27: No connection on Sign in, Send reset link or Save: raw words, e.g. Failed to fetch"]:::err
+  sp & rp & up -->|"offline"| AUTHE27b
+
+  %% src: reset-password.tsx, noLink is checked && !session
+  RP -.->|"already signed in, no tokens in the link"| AUTHE36["AUTH-E36: Form shows for the signed-in account: sets a password without asking for the old one"]:::err
+  AUTHE36 -->|"Save and sign in"| pl
+  ss -.->|"signed in as someone else"| AUTHE35["AUTH-E35: The link's account replaces the current session"]:::err
+  AUTHE35 --> newpw
+
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
@@ -163,15 +196,117 @@ flowchart TD
   AUTHE23["AUTH-E23: Calling Auth's /otp endpoint directly skips take_code_slot; only Auth's own limits apply"]:::undecided
   otp -.->|"known shortcut in send-code"| AUTHE23
 
+  %% src: EmailCodeSignIn.tsx send: a FunctionsFetchError has no response body, and friendlyError doesn't know its words
+  AUTHE29["AUTH-E29: No connection on Email me a code: Failed to send a request to the Edge Function"]:::err
+  ok1 -->|"offline"| AUTHE29
+  AUTHE28b["AUTH-E28: No connection on Continue: says the code is wrong or has expired"]:::err
+  vo -->|"offline"| AUTHE28b
+  %% src: send-code takes the slot before asking Auth
+  AUTHE30["AUTH-E30: The slot is used even when Auth then refuses, so a refused resend still counts toward the 5 an hour"]:::err
+  AUTHE21 -.-> AUTHE30
+  AUTHE22 -.-> AUTHE30
+  %% src: handle_new_user runs only for a new auth.users row
+  vo -.->|"address already had an account"| AUTHH9["AUTH-H9: Signed in to that account; the typed name is ignored"]
+  AUTHH9 --> sess
+
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
+```
+
+## 5. App start, and losing the session while using the app
+
+```mermaid
+flowchart TD
+  %% src: app/_layout.tsx RootLayout, useFonts and SplashScreen
+  A(["App or site opens"]) --> f{"Fonts loaded or failed?"}
+  f -->|"no, phone"| splash["Splash stays up"]
+  splash -->|"fonts ready or fail"| f
+  f -->|"no, web, after 3 s"| sys["Carries on with system fonts"]
+  f -->|"yes"| AUTHH8["AUTH-H8: Splash hides; the stored session is read"]
+  sys --> AUTHH8
+  %% src: hooks/useAuth.tsx getSession has no catch
+  AUTHH8 -->|"getSession resolves"| nav(("Section 1 decides the page"))
+  AUTHH8 -.->|"storage read throws"| AUTHE37["AUTH-E37: loading stays true: blank page, no redirect"]:::err
+  %% src: useAuth.tsx fetchProfile ignores errors
+  nav -.->|"profile read fails"| AUTHE34["AUTH-E34: No profile: You tab says Set your name; nothing else warns"]:::err
+
+  %% src: useAuth.tsx onAuthStateChange; lib/supabase.ts autoRefreshToken
+  U(["Signed in, using the app"]) --> ref[["Token refresh, about hourly; phones only while open"]]:::sys
+  ref -->|"ok"| U
+  ref -->|"refused: signed out on another device, account deleted, token revoked"| out[["SIGNED_OUT: session gone, profile cleared"]]:::sys
+  ref -->|"offline"| AUTHE32["AUTH-E32: Session kept; screens show Can't reach wya or Your sign-in has expired; no redirect"]:::err
+  AUTHE32 -->|"back online"| ref
+  web(["Web: signed out in another tab"]) -->|"tabs share the session"| out
+  out --> AUTHE31{"AUTH-E31: Which page?"}
+  AUTHE31 -->|"event, pay, collect, receipt, dues, activity"| login["Login with returnTo"]
+  AUTHE31 -->|"a tab"| welcome["Welcome"]
+  AUTHE31 -->|"invite, c, reset-password"| stay(("Stays; the page shows its signed-out version"))
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 6. A link opened while signed out
+
+Every route, and where it lands (`app/_layout.tsx`).
+
+| Link | Signed out goes to | After signing in |
+|---|---|---|
+| `/event/<id>`, `/event/edit/<id>` | Login | Back to the path (AUTH-H6); `?tab=chat` is lost (AUTH-E25) |
+| `/pay/<id>`, `/collect/<id>`, `/receipt/<id>`, `/dues`, `/activity` | Login | Back to the path (AUTH-H6) |
+| `/invite/<code>` | Stays: the public preview (see [invite.md](invite.md)) | Its own sign-in buttons pass `returnTo=/invite/<code>` |
+| `/c/<code>` | Stays: the public booking page (see [collections.md](collections.md)) | Its sign-in button passes `returnTo=/c/<code>?go=1` |
+| `/reset-password` | Stays (section 3) | n/a |
+| `/home`, `/chats`, `/create`, `/photos`, `/account`, `/account?payid=1` | Welcome | Home; the target is lost (AUTH-E24) |
+| `/` | Welcome | Home |
+| Anything else | Welcome (AUTH-E26) | Page not found, Go home |
+
+```mermaid
+flowchart TD
+  %% src: app/_layout.tsx protected list, then login.tsx and register.tsx keep returnTo
+  D(["Signed out, opens /event/x, /pay/x, /collect/x, /receipt/x, /dues or /activity"]) -->|"redirect"| L["Login with returnTo"]
+  L -->|"Sign in"| AUTHH6(("AUTH-H6: Back on the page"))
+  L -->|"New here? returnTo kept"| R["Register"]
+  R -->|"Create account"| AUTHH6
+  L -->|"Forgot password?"| F["Forgot: returnTo is dropped"]
+  F -->|"reset on the web"| home(("Home, not the page"))
+  L -->|"Back, no history"| W["Welcome: returnTo is dropped"]
+  W -->|"Get started or sign in"| home
+  AUTHH6 -.->|"page refuses: not your event, removed"| refuse(("That page's own message"))
+```
+
+## 7. Code-only guest accounts
+
+An account made by the emailed code (section 4) has no password. It is a normal account: `code_only_account.py` shows it can save a PayID, host, ask to be paid, confirm money, export and delete.
+
+```mermaid
+flowchart TD
+  %% src: components/EmailCodeSignIn.tsx is only on app/invite/[code].tsx and app/c/[code].tsx
+  G(["Code-only guest, signed out"]) --> where{"Where are they?"}
+  where -->|"an invite or collection link"| code["Continue with email: code again"]
+  code -->|"verifyOtp"| in(("Signed in"))
+  where -->|"Login"| AUTHE38["AUTH-E38: Login has no code option; a password sign-in fails as AUTH-E10"]:::err
+  AUTHE38 -->|"Forgot password?"| F[["resetPasswordForEmail: Auth sends a link to any existing account"]]:::sys
+  F -->|"link opens on the web"| RP["/reset-password: pick a password"]
+  RP -->|"Save and sign in"| AUTHH7(("AUTH-H7: Password set; Login works from now on"))
+  S(["Code-only guest, signed in"]) -.->|"types /reset-password"| AUTHE36b["AUTH-E36: Form sets a password for this account"]:::err
+  AUTHE36b --> AUTHH7
+  S -->|"You tab"| acc["Same as any account; no password section (account.md ACC-E37)"]
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
 ## Platform differences
 
 - **Reset link:** only the web page reads the tokens in the address (`detectSessionInUrl` is off). On iPhone, `/reset-password` shows "Open the link from your reset email on this device". The email link itself opens `https://wya.expo.app` in a browser.
 - **Code field:** `textContentType="oneTimeCode"` lets iOS offer the code from Mail; the web gets `autoComplete="one-time-code"`.
+- **Fonts and splash:** phones keep the splash up until fonts load or fail; the web waits at most 3 seconds, then draws with system fonts.
+- **Token refresh:** phones refresh only while the app is in the foreground (`AppState` in `lib/supabase.ts`); the web refreshes all the time, and browser tabs share one session, so signing out in one tab signs out the others.
+- **Session storage:** iPhone keeps the session in SecureStore, split into chunks over 2 KB; the web uses `localStorage`.
+- **Links into the app:** the iPhone app has the `wya://` scheme but no universal links yet (needs an Apple Developer account), so emailed and shared links open the website.
+- **Offline words:** Auth calls (sign in, sign up, forgot, reset) show the platform's raw text: "Failed to fetch" in Chrome, "Load failed" in Safari, "Network request failed" on iPhone (AUTH-E27).
 - **Environments:** `wya-dev` has email confirmation off, so password sign-up gives a session straight away and the code step never shows. Production is set up to send a code (Confirm signup template), so step 2's code branch is the production path.
 
 ## Coverage
@@ -206,3 +341,22 @@ flowchart TD
 | AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | none |
 | AUTH-E22 | Auth can't send | 502 | none |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
+| AUTH-H6 | Protected link signed out, then sign in or register | Back on the same path | none |
+| AUTH-H7 | Code-only guest uses Forgot password, then the web reset page | Password set; password sign-in works | none |
+| AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |
+| AUTH-H9 | Emailed code for an address that already has an account | Signed in to it; typed name ignored | none |
+| AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | none |
+| AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
+| AUTH-E26 | Unknown link | Signed out: Welcome. Signed in: Page not found, Go home | none |
+| AUTH-E27 | No connection on Sign in, Create account, Send reset link or Save new password | Raw browser or phone words (not `friendlyError`) | none |
+| AUTH-E28 | No connection on Continue with a code (register or code sign-in) | Says the code is wrong or has expired | none |
+| AUTH-E29 | No connection on Email me a code | "Failed to send a request to the Edge Function" | none |
+| AUTH-E30 | Resend refused by Auth (once a minute) or Auth fails after the slot is taken | Still counts toward 5 an hour | none |
+| AUTH-E31 | Token refresh refused (signed out elsewhere, deleted, revoked), or signed out in another web tab | Protected page: Login with `returnTo`. Tab: Welcome. Invite, `c`, reset: stays | `code_only_account.py` ("the old session can't be refreshed") covers the refusal only |
+| AUTH-E32 | Offline when the token needs refreshing | Session kept; screens show offline or expired messages; no redirect | none |
+| AUTH-E33 | Sign up or code with the address of a deleted account | New, empty account | `code_only_account.py` ("the same address starts a new account", "...that can't see the old one's data") |
+| AUTH-E34 | Profile read fails after sign-in | No profile; "Set your name"; no warning | none |
+| AUTH-E35 | Reset link opened on the web while signed in as someone else | Link's account replaces the session | none |
+| AUTH-E36 | `/reset-password` opened while signed in, no link | Password form for the current account; no old password asked | none |
+| AUTH-E37 | Stored session read throws | `loading` stays true; blank, no redirect | none |
+| AUTH-E38 | Code-only guest on Login | No code option; password fails; recover with Forgot or an invite link | `code_only_account.py` ("there is no password to guess") covers the refusal only |

@@ -2,7 +2,9 @@
 
 The You tab: profile, photo, changing the sign-in email, PayID, Your dues, appearance, signing out, downloading your data and deleting the account. Email reminders have an opt-out in the database but no screen yet.
 
-Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/pledges/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`).
+Who can reach it: only signed-in people. Signed out, `/account` (and `/account?payid=1`) goes to Welcome and the target is forgotten ([auth.md](auth.md) AUTH-E24). A code-only guest account sees the same tab; differences are in section 6.
+
+Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/pledges/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_host_record`, `get_reliability`, `get_my_dues` (`lib/dues.ts`). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -42,6 +44,17 @@ flowchart TD
   v2 -->|"ok"| chk
   addr & newc & oldc -->|"Cancel"| prof
 
+  %% src: account.tsx header, stats and saveProfile
+  Y -.->|"profile didn't load"| hdr["Header says Set your name, avatar from the email"]
+  Y -->|"opens"| st[["get_reliability and get_host_record: Came to, Hosted"]]:::sys
+  st -.->|"get_host_record fails"| ACCE28["ACC-E28: Hosted shows 0"]:::err
+  st -.->|"open debts on my record"| owes["Owes money flag"]
+  prof -->|"Save with the name emptied"| ACCE22["ACC-E22: Saved blank; the header and other people show no name"]:::err
+  sp -->|"offline or signed out"| ACCE23["ACC-E23: Error, with raw words like Failed to fetch"]:::err
+  av -->|"offline"| ACCE36["ACC-E36: Could not update photo: Can't reach wya"]:::err
+  uu -->|"offline"| ACCE29a["ACC-E29: Can't reach wya"]:::err
+  v1 & v2 -->|"offline"| ACCE29["ACC-E29: Says the code is wrong or has expired"]:::err
+
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
@@ -59,7 +72,19 @@ flowchart TD
   sp -->|"ok"| saved(("Saved; bills and collections can now ask to be paid"))
   card -->|"Remove, then confirm"| rp[["remove_payid"]]:::sys
   rp -->|"people still owe you"| ACCE9["ACC-E9: People still owe you money, so your PayID can't be removed yet. You can change it instead"]:::err
-  rp -->|"ok"| removed(("Removed; sending a bill or collecting needs one again"))
+  rp -->|"ok"| ACCH8(("ACC-H8: Removed; sending a bill or collecting needs one again"))
+
+  %% src: GetPaidCard.tsx useMyPayid, Save disabled while provider.normalize fails
+  card -.->|"still loading"| blank["Sheet is empty until the PayID loads"]
+  card -.->|"read fails"| ACCE25["ACC-E25: Looks like no PayID: the add form shows"]:::err
+  card -->|"typed value isn't a PayID"| dis["Save stays disabled; same rules as the database"]
+  card -->|"Change, then Save"| ACCH10[["ACC-H10: set_payid replaces the old one"]]:::sys
+  ACCH10 --> saved
+  rp -->|"organising an open or funded collection"| ACCE26["ACC-E26: Same refusal as ACC-E9"]:::err
+  sp & rp -->|"offline"| ACCE24["ACC-E24: Could not save or Could not remove, with raw words like Failed to fetch"]:::err
+  P3(["You tab: Your dues"]) -->|"get_my_dues"| sum{"Loaded?"}
+  sum -->|"yes"| ACCH9(("ACC-H9: Summary: You owe, owed, bills being worked out, or all square; tap opens Your dues"))
+  sum -->|"fails"| ACCE27["ACC-E27: Says You're all square with everyone"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -70,8 +95,10 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: account.tsx sign out; components/DeleteAccount.tsx
-  Y(["You tab"]) -->|"Sign out, then confirm"| so[["auth.signOut"]]:::sys
+  Y(["You tab"]) -->|"Sign out, then confirm"| so[["auth.signOut, every device"]]:::sys
   so --> welcome(("Root layout: Welcome"))
+  so -.->|"other devices"| ACCH7["ACC-H7: Signed out at their next token refresh (auth.md AUTH-E31)"]
+  so -->|"offline"| ACCE21["ACC-E21: Error ignored: still signed in, no message"]:::err
 
   Y -->|"Download my data"| ex[["export_my_data"]]:::sys
   ex -->|"error"| ACCE10["ACC-E10: Couldn't get your data"]:::err
@@ -93,6 +120,14 @@ flowchart TD
   files -->|"some files fail"| ACCE17["ACC-E17: Logged and left behind; no retry"]:::err
   files --> out[["signOut"]]:::sys
   out --> welcome
+
+  ex -->|"offline"| ACCE10
+  plat -.->|"web: link revoked right after the click"| ACCE35["ACC-E35: Some browsers may drop the download"]:::err
+  fn -->|"offline"| ACCE30["ACC-E30: Failed to send a request to the Edge Function"]:::err
+  fn -->|"function not deployed: production, #216"| ACCE31["ACC-E31: Couldn't delete your account, with the gateway's not-found words"]:::err
+  dm -.->|"open event whose earliest time has passed"| ACCE32["ACC-E32: Not refused: date holds the earliest candidate time"]:::err
+  wipe -.->|"other signed-in devices"| ACCE33["ACC-E33: Sessions deleted: they're signed out at the next refresh; the current token works until it expires"]:::sys
+  files -.->|"not collected"| ACCE34["ACC-E34: Event covers and venue photos stay"]:::sys
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -116,11 +151,46 @@ flowchart TD
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 ```
 
+## 5. Appearance
+
+```mermaid
+flowchart TD
+  %% src: account.tsx Segmented; hooks/useTheme.tsx AsyncStorage
+  A(["You tab: Appearance"]) -->|"Light, Dark or Auto"| set[["Saved on this device"]]:::sys
+  set --> ACCH6(("ACC-H6: The whole app switches straight away"))
+  set -.->|"Auto"| sys["Follows the phone or browser setting, and changes with it"]
+  set -.->|"save fails"| keep["Works until the app restarts, then back to the saved choice"]
+  set -.->|"sign out, or another account on this device"| same["The choice stays: it belongs to the device, not the account"]
+
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 6. Code-only guest accounts, and an expired session on the You tab
+
+```mermaid
+flowchart TD
+  %% src: account.tsx has no password control; code_only_account.py
+  C(["Code-only guest on the You tab"]) --> ACCE37["ACC-E37: No password section; everything else works the same"]
+  ACCE37 -->|"Change email"| ce["Codes, no password needed (section 1)"]
+  ACCE37 -->|"wants a password"| pw(("Forgot password on Login, or /reset-password while signed in: auth.md AUTH-H7"))
+  ACCE37 -->|"PayID, export, delete"| same(("Same as any account"))
+
+  X(["Session has expired, tap a button"]) --> which{"Which button?"}
+  which -->|"photo, Download my data, Change email"| ACCE38a["ACC-E38: Your sign-in has expired. Sign in again"]:::err
+  which -->|"Profile Save, PayID Save or Remove"| ACCE38b["ACC-E38: The raw message"]:::err
+  which -->|"Delete account"| ACCE38c["ACC-E38: Sign in first, from the function"]:::err
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+```
+
 ## Platform differences
 
 - **Data export:** the web downloads a JSON file; iPhone opens the share sheet with the text.
 - **Avatar:** both use the image picker; the web reads `blob:` URLs with `fetch` (`lib/upload.ts`).
-- **Appearance** (Light, Dark, Auto) follows the phone's or browser's setting on Auto.
+- **Appearance** (Light, Dark, Auto) follows the phone's or browser's setting on Auto. The choice is stored on the device (`AsyncStorage`, `localStorage` on the web), not with the account.
+- **Download on the web** builds a file link and revokes it straight after clicking (ACC-E35); iPhone shares the whole JSON as message text, which can be long.
+- **Confirm dialogs** (sign out, remove PayID, delete) use `confirmAction`: a browser dialog on the web, an alert on iPhone.
+- **Sheets** (Profile, Get paid) slide up on phones; on the desktop layout the You tab is the same single column.
 
 ## Coverage
 
@@ -151,3 +221,26 @@ flowchart TD
 | ACC-E18 | Queued email | Not sent (no sender yet) | `email_queue.py` (queue rules only) |
 | ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
 | ACC-E19 | Turn email reminders off | Database only, no screen | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out") |
+| ACC-H6 | Pick Light, Dark or Auto | Applies at once; kept on this device across sign-outs | none |
+| ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | none |
+| ACC-H8 | Remove PayID with nothing owed | Removed | `rls_check.py` ("with nothing owed, a PayID can be removed") |
+| ACC-H9 | Your dues row | Summary of what you owe and are owed; opens `/dues` | none |
+| ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
+| ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
+| ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | none |
+| ACC-E23 | Profile save offline or with an expired session | "Error" with raw words | none |
+| ACC-E24 | PayID save or remove offline | Raw words in the alert | none |
+| ACC-E25 | PayID read fails | Add form shows as if none saved | none |
+| ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
+| ACC-E27 | `get_my_dues` fails | Row says "You're all square with everyone" | none |
+| ACC-E28 | `get_host_record` fails | Hosted shows 0 | none |
+| ACC-E29 | Change email offline | Send: "Can't reach wya". Continue: "wrong or expired" | none |
+| ACC-E30 | Delete account offline | "Failed to send a request to the Edge Function" | none |
+| ACC-E31 | Delete on production before `delete-account` is deployed (#216) | Refused with the gateway's words | none |
+| ACC-E32 | Delete while hosting an open event whose earliest candidate time has passed | Allowed; event left with a Deleted user host | none |
+| ACC-E33 | Other devices after delete | Signed out at next refresh; current token works until it expires | `code_only_account.py` ("the old session can't be refreshed"); `delete_account.py` ("the old sign-in no longer works") |
+| ACC-E34 | Files after delete | Album, chat images, receipts, avatar removed; event covers and venue photos kept | none |
+| ACC-E35 | Download my data on the web | File link revoked right after the click | none |
+| ACC-E36 | Avatar upload offline | "Can't reach wya" | none |
+| ACC-E37 | Code-only guest on the You tab | No password section; email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
+| ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile, PayID: raw words. Delete: "Sign in first." | none |
