@@ -404,6 +404,26 @@ if lock_event_id:
         status, body = rpc("lock_event", {"p_event_id": lock_event_id, "p_slot_id": slots[0]}, host)
         check("the host can lock a future candidate", status in (200, 204), (status, body))
 
+# #231: check the new RPC exists before trusting its authorization refusals.
+print("Event deletion: host authorization")
+delete_event_id, delete_code = make_event("RLS temp event: delete RPC", 72, mode="none")
+check("create an event for delete authorization", delete_event_id is not None)
+if delete_event_id:
+    temp_events.append(delete_event_id)
+    rpc("accept_invite", {"p_code": delete_code}, guest)
+    for label, token in (("a guest", guest), ("a stranger", stranger)):
+        status, body = rpc("delete_event", {"p_event_id": delete_event_id}, token)
+        check(f"{label} cannot delete the event through the RPC",
+              status == 403 and isinstance(body, dict) and body.get("code") == "42501"
+              and body.get("message") == "Only the host can delete this event", (status, body))
+    status, body = rpc("delete_event", {"p_event_id": delete_event_id})
+    check("a signed-out visitor cannot call delete_event",
+          status in (401, 403) and isinstance(body, dict) and body.get("code") == "42501", (status, body))
+    status, body = rpc("delete_event", {"p_event_id": delete_event_id}, host)
+    _, rows = get("events", host, f"id=eq.{delete_event_id}&select=id")
+    check("the host deletes through the installed RPC", status == 200 and body == [] and rows == [], (status, body, rows))
+
+
 # ---------------------------------------------------------------------------
 print("Pledges: saying I'm in, before the cutoff")
 e1, code1 = make_event("Pledge test: early", start_in_hours=72, cutoff_hours=24)

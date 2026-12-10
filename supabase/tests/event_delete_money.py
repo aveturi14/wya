@@ -6,7 +6,7 @@ database lets test accounts delete events with debts (the suites' clean-up relie
 
     WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… python3 -I supabase/tests/event_delete_money.py
 """
-import json, os, secrets, sys, urllib.error, urllib.request
+import json, os, pathlib, secrets, sys, urllib.error, urllib.request, uuid
 
 URL = os.environ.get("WYA_SUPABASE_URL", "")
 KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
@@ -15,9 +15,9 @@ if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY):
 failed = []
 
 
-def call(path, body=None, token=None, method=None, prefer=None):
+def call(path, body=None, token=None, method=None, prefer=None, key=KEY):
     req = urllib.request.Request(URL + path, None if body is None else json.dumps(body).encode(),
-                                 {"apikey": KEY, "Authorization": f"Bearer {token or KEY}", "Content-Type": "application/json",
+                                 {"apikey": key, "Authorization": f"Bearer {token or key}", "Content-Type": "application/json",
                                   **({"Prefer": prefer} if prefer else {})}, method=method)
     try:
         with urllib.request.urlopen(req) as r:
@@ -48,12 +48,12 @@ jo, jo_id = signup("jo", tag)
 rpc("set_payid", {"p_value": f"{tag}@wya.test"}, host)
 
 
-def make_event(title):
-    status, ev = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": host_id},
-                      host, prefer="return=representation")
+def make_event(title, owner_token=host, owner_id=host_id):
+    status, ev = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": owner_id},
+                      owner_token, prefer="return=representation")
     assert status == 201, (status, ev)
     event = ev[0]["id"]
-    _, code = rpc("get_invite_code", {"p_event_id": event}, host)
+    _, code = rpc("get_invite_code", {"p_event_id": event}, owner_token)
     assert rpc("accept_invite", {"p_code": code}, jo)[0] == 200
     call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")
     return event
@@ -106,5 +106,102 @@ status, body = rpc("cancel_split", {"p_split_id": sid3}, host)
 assert status in (200, 204), (status, body)
 status, body = delete(e3)
 check("...and so can one whose only bill was cancelled", status in (200, 204) and not exists(e3), (status, body))
+
+# Delete first, then clean guest-uploaded files (#231) --------------------------------------------------------
+def photo(event):
+    pid = str(uuid.uuid4())
+    paths = [f"{event}/{jo_id}/{pid}.jpg", f"{event}/{jo_id}/{pid}_thumb.jpg"]
+    jpeg = (pathlib.Path(__file__).parent / "fixtures/tiny.jpg").read_bytes()
+    for path in paths:
+        req = urllib.request.Request(URL + f"/storage/v1/object/album/{path}", jpeg,
+                                     {"apikey": KEY, "Authorization": f"Bearer {jo}", "Content-Type": "image/jpeg"}, method="POST")
+        with urllib.request.urlopen(req) as response:
+            assert response.status == 200
+    status, body = rpc("add_photo", {"p_event_id": event, "p_photo_id": pid, "p_width": 8, "p_height": 8}, jo)
+    assert status == 200, (status, body)
+    return paths
+
+
+def sign(path, token):
+    return call(f"/storage/v1/object/sign/album/{path}", {"expiresIn": 60}, token)[0]
+
+
+e4 = make_event(f"keep-{tag}-photos")
+paths = photo(e4)
+_, no_money = call(f"/rest/v1/obligations?event_id=eq.{e4}&select=id", token=host)
+assert no_money == []
+sid4, _ = split(e4)  # Money appears after the screen's preflight count.
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("a delete racing with money is refused", status >= 400 and "has_money" in str(body), (status, body))
+check("a refused delete preserves guest album files", all(sign(path, jo) == 200 for path in paths))
+check("a refused delete preserves the event", exists(e4))
+status, body = rpc("delete_event", {"p_event_id": e4}, jo)
+check("a guest cannot delete the event", status == 403, (status, body))
+status, body = rpc("delete_event", {"p_event_id": e4}, None)
+check("a signed-out caller cannot delete the event", status >= 400, (status, body))
+assert rpc("cancel_split", {"p_split_id": sid4}, host)[0] in (200, 204)
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("delete returns album paths only after the event is gone", status == 200 and sorted(body) == sorted(paths) and not exists(e4), (status, body))
+check("the former host can still access files for cleanup", all(sign(path, host) == 200 for path in paths))
+other, other_id = signup("other", tag)
+check("unrelated people cannot read deleted album files", all(sign(path, other) >= 400 for path in paths))
+status, body = call("/storage/v1/object/album", {"prefixes": paths}, other, method="DELETE")
+check("unrelated people cannot remove deleted album files", all(sign(path, host) == 200 for path in paths), (status, body))
+status, body = call("/rest/v1/events?select=id", {"id": e4, "title": "Reused id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+check("a deleted event identifier stays reserved on direct insert", status == 400 and "no longer available" in str(body), (status, body))
+status, body = rpc("create_event", {"p_event": {"id": e4, "title": "Reserved id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x"}}, other)
+check("a deleted event identifier stays reserved through create_event", status == 400 and "no longer available" in str(body), (status, body))
+status, replacement = call("/rest/v1/events?select=id", {"title": "New identifier", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+assert status == 201, (status, replacement)
+status, body = call(f"/rest/v1/events?id=eq.{replacement[0]['id']}", {"id": e4}, other, method="PATCH")
+check("a deleted event identifier stays reserved on identifier updates", status == 400 and "no longer available" in str(body), (status, body))
+check("deleted album access stays limited to its former host", all(sign(path, other) >= 400 and sign(path, host) == 200 for path in paths))
+status, body = call("/storage/v1/object/album", {"prefixes": paths}, host, method="DELETE")
+check("the former host removes guest files after the event is deleted", status == 200 and all(sign(path, jo) >= 400 for path in paths), (status, body))
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("repeating a delete refuses instead of claiming success", status == 403, (status, body))
+
+
+e5 = make_event(f"keep-{tag}-empty-album")
+status, body = rpc("delete_event", {"p_event_id": e5}, host)
+check("an event without registered photos deletes with an empty file list", status == 200 and body == [], (status, body))
+status, body = call("/rest/v1/events?select=id", {"id": e5, "title": "Reserved empty id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+check("a deleted event identifier stays reserved without registered photos", status == 400 and "no longer available" in str(body), (status, body))
+
+# Legacy clients delete directly, and a lost cleanup leaves guest files behind.
+legacy = make_event(f"keep-{tag}-legacy-delete")
+legacy_paths = photo(legacy)
+status, body = delete(legacy)
+check("a legacy direct delete removes the event", status in (200, 204) and not exists(legacy), (status, body))
+check("the former host can clean guest files after a direct delete", all(sign(path, host) == 200 for path in legacy_paths))
+status, body = call("/rest/v1/events?select=id", {"id": legacy, "title": "Reused legacy id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+check("a directly deleted identifier cannot be reused", status == 400 and "no longer available" in str(body), (status, body))
+check("attempted identifier reuse grants no access to leftover guest files", all(sign(path, other) >= 400 and sign(path, jo) == 200 for path in legacy_paths))
+status, body = call("/storage/v1/object/album", {"prefixes": legacy_paths}, host, method="DELETE")
+check("the former host cleans a directly deleted album", status == 200 and all(sign(path, jo) >= 400 for path in legacy_paths), (status, body))
+
+service = os.environ.get("WYA_SUPABASE_SERVICE_KEY")
+if service:
+    retiring, retiring_id = signup("retiring", tag)
+    e6 = make_event(f"keep-{tag}-retiring", retiring, retiring_id)
+    retained = photo(e6)
+    status, body = rpc("delete_event", {"p_event_id": e6}, retiring)
+    check("delete a throwaway host's event before account removal", status == 200 and sorted(body) == sorted(retained), (status, body))
+    # Also cover auth's direct cascade while a hosted event still exists.
+    status, created = call("/rest/v1/events?select=id", {"title": f"keep-{tag}-account-cascade", "date": "2099-01-01T00:00:00Z", "address": "x", "host_id": retiring_id}, retiring, prefer="return=representation")
+    assert status == 201, (status, created)
+    cascaded = created[0]["id"]
+    # Model a disconnected app: the deleted album's files have not yet been cleaned up.
+    status, body = call(f"/auth/v1/admin/users/{retiring_id}", method="DELETE", key=service)
+    check("remove the throwaway auth identity on the local stack", status == 200, (status, body))
+    status, body = call("/rest/v1/events?select=id", {"id": cascaded, "title": "Reserved after auth cascade", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+    check("auth-user cascade also reserves the deleted event identifier", status == 400 and "no longer available" in str(body), (status, body))
+    status, body = call("/rest/v1/events?select=id", {"id": e6, "title": "Reserved after account removal", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+    check("a deleted identifier stays reserved after its former host account is removed", status == 400 and "no longer available" in str(body), (status, body))
+    check("account removal grants nobody else access to the deleted album", all(sign(path, jo) == 200 and sign(path, other) >= 400 for path in retained))
+    check("account removal ends former-host cleanup authority", all(sign(path, retiring) >= 400 for path in retained))
+    call("/storage/v1/object/album", {"prefixes": retained}, jo, method="DELETE")
+else:
+    print("SKIP former-host account-removal fixture: needs local WYA_SUPABASE_SERVICE_KEY")
 
 sys.exit(1 if failed else 0)
