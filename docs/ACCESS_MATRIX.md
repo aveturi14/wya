@@ -45,10 +45,12 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | See the debt | Yes | Yes | Only their share's status on a bill they're on | Same as members | No |
 | Recipient's PayID | Only while they owe | Own | No | No | No |
 | Report "I've paid" | Yes | No | No | No | No |
-| Confirm or "Not received" | No | Yes | No | No | No |
+| Confirm or "Not received" | No | Yes, while awaiting confirmation | No | No | No |
 | Let someone off | No | Yes | No | No | No |
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
 | Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
+
+Recipient confirmation is final: a confirmed payment cannot be disputed (#233).
 
 Nobody can delete an event that has open, reported or paid debts, and the history of a payment stays after either person deletes their account.
 

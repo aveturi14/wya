@@ -234,7 +234,7 @@ An invite forwarded into an 80-person group chat shouldn't be able to flood a 12
   Voters are visible to everyone in the chat, as in WhatsApp polls.
 
 ### 8.3 Bill splitting and the pay page
-**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`). Each of those is logged in `obligation_events` by a trigger (#182); the debt's two sides can read it, nobody writes it, and it survives account deletion (#184). An event with an open or paid debt can't be deleted (#186).
+**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`). Once confirmed, the payment cannot be disputed (#233); an unconfirmed report can still be rejected. Each of those is logged in `obligation_events` by a trigger (#182); the debt's two sides can read it, nobody writes it, and it survives account deletion (#184). An event with an open or paid debt can't be deleted (#186).
 
 **Slug:** `splits` · **Test:** `test_8_03_splits.py` · **Decisions:** SPLIT-1 … SPLIT-5
 

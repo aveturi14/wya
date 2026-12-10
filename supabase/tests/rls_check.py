@@ -470,6 +470,30 @@ if e2:
         check("the host can let it go", debt(e2, GUEST_ID, guest)["status"] == "waived" and notified(guest, "debt_waived", e2) == 1)
 
 # ---------------------------------------------------------------------------
+print("Payments: recipient confirmation is final (#233)")
+final_event, final_code = make_event("RLS temp event: final payment", 72, mode="none")
+temp_events.append(final_event)
+check("create an event for the final-payment check", final_event is not None)
+if final_event:
+    rpc("accept_invite", {"p_code": final_code}, guest)
+    rsvp(final_event, GUEST_ID, guest, "yes")
+    status, split = rpc("create_split", {"p_event_id": final_event, "p_description": "Dinner", "p_total_cents": 1000,
+                                       "p_participants": [GUEST_ID], "p_shares": None}, host)
+    check("create a real split for the final-payment check", status == 200 and isinstance(split, str), (status, split))
+    final_debt = debt(final_event, GUEST_ID, guest)
+    if final_debt:
+        rpc("claim_paid", {"p_obligation_id": final_debt["id"]}, guest)
+        status, body = rpc("confirm_received", {"p_obligation_id": final_debt["id"]}, host)
+        confirmed = debt(final_event, GUEST_ID, guest)
+        check("the recipient confirms the reported payment", status in (200, 204) and confirmed["confirmed_at"], (status, body))
+        status, body = rpc("dispute_payment", {"p_obligation_id": final_debt["id"]}, host)
+        check("the recipient cannot reopen a confirmed debt",
+              denied(status) and isinstance(body, dict) and body.get("hint") == "payment_confirmed", (status, body))
+        check("the confirmed debt is unchanged after refusal", debt(final_event, GUEST_ID, guest) == confirmed)
+    else:
+        check("the final-payment check has a debt", False)
+
+# ---------------------------------------------------------------------------
 print("Pledges: who came")
 e3, code3 = make_event("Pledge test: started", start_in_hours=-1, cutoff_hours=24)
 temp_events.append(e3)
