@@ -309,7 +309,7 @@ The same function also writes no-show debts for pledges, which are switched off 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
 | EVT-H1 | Host opens their event | Everything, including notes and the address | `rls_check.py` ("host sees guests with their notes", "can read their invite code") |
-| EVT-H2 | Guest answers I'm in, Maybe, Can't go | Status saved; host told; access follows | `rls_check.py` ("can change their answer", "host is notified when a guest changes their RSVP") |
+| EVT-H2 | Guest answers I'm in, Maybe, Can't go | Status saved; host told; access follows | `rls_check.py` ("can change their answer", "host is notified when a guest changes their RSVP"); `tests/e2e/guest.spec.ts` (I'm in; Can't go removes the address, checked on the network) |
 | EVT-H3 | Going guest checks in during the window | `checked_in_at` set once | `phase8/test_8_04_check_in.py` ("a Going guest checks in during the event", "checking in twice is fine (same time kept)") |
 | EVT-H4 | Host removes a guest | Access gone; can't rejoin | `rls_check.py` ("host can remove a guest", "removed guest loses access to the event", "removed guest can't rejoin with the invite link") |
 | EVT-H5 | Host edits time, place or name | Saved; guests told | `atomic_create.py` ("the host's edit saves"); `rls_check.py` ("guests are notified when the time changes") |
@@ -321,7 +321,7 @@ The same function also writes no-show debts for pledges, which are switched off 
 | EVT-H11 | Desktop layout | Two columns under the top bar | none |
 | EVT-H12 | Guest sees the host's record | "N happened · N called off late" once there is one | `test_8_05_track_records.py` ("a guest who shares an event with Hannah can see it", "a stranger can't") |
 | EVT-E1 | Stranger or deleted event | "Event not found" | `rls_check.py` ("can't open the seed event by id") |
-| EVT-E2 | Declined guest opens Photos | "Couldn't load the photos" (refused) | none for the album by a declined guest |
+| EVT-E2 | Declined guest opens Photos | "Couldn't load the photos" (refused) | `tests/e2e/guest.spec.ts` ("a guest who says Can't go loses the address and the photos") |
 | EVT-E3 | I'm in on a full event | "This event is full", Maybe still allowed | `test_8_01_invite_hardening.py` ("a full event refuses another 'I'm in' with event_full", "Maybe isn't capped") |
 | EVT-E4 | RSVP update fails another way | Message shown | none |
 | EVT-E5 | Mute fails | "Could not save" | none (`test_8_08_agent_actions.py` covers the happy path: "Jo mutes Hannah's direct invites") |

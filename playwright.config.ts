@@ -4,9 +4,13 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  fullyParallel: false, // tests share the seed accounts, like the database scripts
+  // One browser at a time: tests share the seed accounts, and parallel browsers starved the local stack
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: 0, // a red test is a real problem (docs/TESTING.md); no reruns until green
+  // The event page makes about 15 requests; on a busy local stack each can take 1 to 3 s
+  expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:8082',

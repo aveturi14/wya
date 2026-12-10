@@ -235,7 +235,7 @@ flowchart TD
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
 | INV-H1 | Signed-out visitor opens a good link | Poster, counts, no address | `rls_check.py` ("invite preview shows the event title", "…hides the address", "…counts guests without naming them") |
-| INV-H2 | Signs in (code or password) and accepts | RSVP `invited`; lands on the event; host told | `rls_check.py` ("accepting the invite returns the event id", "host is notified when a guest joins"); manual `TWO_DEVICE_TEST.md` §2 |
+| INV-H2 | Signs in (code or password) and accepts | RSVP `invited`; lands on the event; host told | `rls_check.py` ("accepting the invite returns the event id", "host is notified when a guest joins"); `tests/e2e/guest.spec.ts` (lands on the event, web); manual `TWO_DEVICE_TEST.md` §2 |
 | INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | none directly (every test helper re-accepts, `phase8/_harness.py`) |
 | INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event") |
 | INV-H5 | Requested person reopens the link | Waiting screen again; no second use counted | none |
