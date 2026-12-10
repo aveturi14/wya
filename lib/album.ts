@@ -136,9 +136,11 @@ export async function deletePhoto(photoId: string) {
   if (files.length) await supabase.storage.from('album').remove(files);
 }
 
-/** Removes every album file for an event (before the event itself is deleted). Host only. */
-export async function deleteAlbumFiles(eventId: string) {
-  const { data } = await supabase.from('photos').select('path, thumb_path').eq('event_id', eventId);
-  const files = (data ?? []).flatMap((r) => [r.path, r.thumb_path]);
-  for (let i = 0; i < files.length; i += 100) await supabase.storage.from('album').remove(files.slice(i, i + 100));
+/** Deletes the event atomically, then removes its album files with retained host permission. */
+export async function deleteEvent(eventId: string) {
+  const { data, error } = await supabase.rpc('delete_event', { p_event_id: eventId });
+  if (error) throw error;
+  const files: string[] = data ?? [];
+  // The event is already gone; a cleanup network failure must not report a failed deletion.
+  for (let i = 0; i < files.length; i += 100) await supabase.storage.from('album').remove(files.slice(i, i + 100)).catch(() => {});
 }

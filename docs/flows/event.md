@@ -2,7 +2,7 @@
 
 What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, and someone not on the event. Also the RSVP answer, "I'm here", removing guests, and editing or deleting the event (including the block on deleting an event with money on it).
 
-Sources: `app/event/[id].tsx` (`fetchEvent`, `handleRsvp`, `checkIn`, `removeGuest`, `muteHost`, `openDirections`), `components/event/RsvpBar.tsx`, `components/event/HostTools.tsx`, `components/GuestList.tsx`, `app/event/edit/[id].tsx` (`save`, `remove`), `lib/events.ts` (`withAddresses`), `lib/pledges.ts` (`canCheckIn`). Database: `get_event_addresses`, `can_view_photos`, `can_invite` (`20261207000300_declined_and_phone.sql`), `can_chat` (`20261010000200_access_control.sql`), `rsvp_capacity` (`20261017000100_invite_hardening.sql`), `check_in` (`20261017000400_check_in.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `notify_rsvp_change`, `mute_host` (`20261017000800_agent_actions.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`).
+Sources: `app/event/[id].tsx` (`fetchEvent`, `handleRsvp`, `checkIn`, `removeGuest`, `muteHost`, `openDirections`), `components/event/RsvpBar.tsx`, `components/event/HostTools.tsx`, `components/GuestList.tsx`, `app/event/edit/[id].tsx` (`save`, `remove`), `lib/events.ts` (`withAddresses`), `lib/pledges.ts` (`canCheckIn`). Database: `get_event_addresses`, `can_view_photos`, `can_invite` (`20261207000300_declined_and_phone.sql`), `can_chat` (`20261010000200_access_control.sql`), `rsvp_capacity` (`20261017000100_invite_hardening.sql`), `check_in` (`20261017000400_check_in.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `notify_rsvp_change`, `mute_host` (`20261017000800_agent_actions.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
 
 Legend: [README](README.md#how-to-read-these). Pledges, attendance marking and no-show fines are switched off and left out (`AGENTS.md`).
 
@@ -128,12 +128,12 @@ flowchart TD
   pre -->|"any"| EVTE14["EVT-E14: Can't delete this event. It has payments on it. Cancel its bills and collections first"]:::err
   pre -->|"none"| cf{"Confirm delete?"}
   cf -->|"cancel"| E
-  cf -->|"Delete"| files[["Deletes album files first"]]:::sys
-  files --> del[["events delete"]]:::sys
-  del -->|"trigger finds money that appeared since the count"| EVTE15["EVT-E15: has_money refused; album files are already gone"]:::err
+  cf -->|"Delete"| del[["delete_event: captures album paths and deletes event atomically"]]:::sys
+  del -->|"trigger finds money that appeared since the count"| EVTE15["EVT-E15: has_money refused; event and files stay untouched"]:::err
   del -->|"other error"| EVTE16["EVT-E16: Could not delete event"]:::err
   del -->|"ok"| cancel[["event_cancelled to everyone not no or requested; RSVPs, chat, photo rows go with it"]]:::sys
-  cancel --> imgs[["Deletes cover and venue photos"]]:::sys
+  cancel --> files[["Returns album paths; former host keeps permission to clean this deleted album"]]:::sys
+  files --> imgs[["Deletes album files, cover and venue photos after success"]]:::sys
   imgs --> homeD(("Home"))
 
   EVTE17["EVT-E17: Test mode plus a wya.test host skips the money block"]:::undecided
@@ -175,6 +175,6 @@ flowchart TD
 | EVT-E12 | `update_event` by a non-host | 42501, nothing changes | `atomic_create.py` ("only the host can edit") |
 | EVT-E13 | Bad invite limit on save | Whole edit rolls back | `atomic_create.py` ("a failed edit changes nothing") |
 | EVT-E14 | Delete with owed, reported or confirmed money | Screen refuses before touching files | none for the screen; database half in `event_delete_money.py` |
-| EVT-E15 | Money appears between the count and the delete | Trigger refuses; album files already deleted | `event_delete_money.py` (trigger only); the lost-files case has none |
+| EVT-E15 | Money appears between the count and the delete | Trigger refuses; event and files stay untouched (#231) | `event_delete_money.py` ("a refused delete preserves guest album files"; cleanup and permission checks) |
 | EVT-E16 | Delete fails another way | "Could not delete event" | none |
 | EVT-E17 | Test-mode host on `wya-dev` | Money block skipped | none for the exemption (`event_delete_money.py` runs on the local stack) |
