@@ -32,6 +32,10 @@ whatever the sign-in method._
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
 
+## Collections
+
+Being let into a collection that belongs to an event makes the person a guest of that event (RSVP yes), so they see its details, address, chat and photos like any Member. A removed guest is not added back. A standalone collection has a hidden event and gives no event access. (Decided 2026-12-10, #212; replaces the older rule that the link never opens the event.)
+
 ## Money
 
 Debt records outlive membership: leaving or being removed never hides what someone owes or is owed.
