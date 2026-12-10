@@ -22,6 +22,15 @@ if [[ "$AUTHOR" != *"[bot]" ]] && ! grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[s
   fail=1
 fi
 
+# The Evidence section must hold something besides the template's comment (docs/TESTING.md).
+if [[ "$AUTHOR" != *"[bot]" ]]; then
+  evidence=$(awk '/^## Evidence/{f=1;next} /^## /{f=0} f' <<<"$BODY" | perl -0pe 's/<!--.*?-->//gs' | tr -d '[:space:]')
+  if [[ -z "$evidence" ]]; then
+    echo "::error::The Evidence section is empty. Paste what you ran and what it printed, or say why there is no test (docs/TESTING.md)."
+    fail=1
+  fi
+fi
+
 changed=$(( ADDITIONS + DELETIONS ))
 # shortcut: lockfiles count towards the size; only a warning, so split by hand if it's code.
 if (( changed > 400 )); then

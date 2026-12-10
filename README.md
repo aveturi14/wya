@@ -356,6 +356,7 @@ The following describes the current design and intended controls, not a security
 | [AGENTS.md](AGENTS.md) | Start here: scope, what not to build, how we work |
 | [docs/PHASE8.md](docs/PHASE8.md) | Delivery spec, contracts and decisions |
 | [docs/ACCESS_MATRIX.md](docs/ACCESS_MATRIX.md) | Who can see and do what |
+| [docs/TESTING.md](docs/TESTING.md) | Which test to write, how to run each kind, flaky-test policy |
 | [docs/archive/](docs/archive/) | Parked and historical notes: the bill-splitting brand, the collections build plans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How work gets into `main` |
 | [CLAUDE.md](CLAUDE.md) | Technical notes about the code; [supabase/](supabase/CLAUDE.md) and [website/](website/CLAUDE.md) have their own |

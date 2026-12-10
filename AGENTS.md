@@ -41,6 +41,7 @@ Open decisions are the [issues labelled `discuss`](https://github.com/aveturi14/
 - The repo is public: no secrets, personal data or receipt photos. Report security problems privately (`SECURITY.md`).
 - `wya-dev` is one shared database that the live site also uses. **Ask before applying a migration or deploying.**
 - A database change is a new, re-runnable file in `supabase/migrations/`, with a check.
+- A behaviour change ships with a test, or the PR says why not. Which kind, and how to run it: `docs/TESTING.md`.
 - Before saying something works: `npm run typecheck`, `npm run lint`, `npm test`, and `rls_check.py` if the database changed. Read the output, not only the exit code. Run database test scripts one at a time.
 - Write plainly: sentence case, no jargon.
 

@@ -18,6 +18,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [CLAUDE.md](../CLAUDE.md) | Writing app code: stack, commands, security model, design system, code map, gotchas |
 | [supabase/CLAUDE.md](../supabase/CLAUDE.md) | Writing a migration, an Edge Function or a database test |
 | [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
+| [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |
 | [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
 | [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
 | [GUEST_ACCESS.md](GUEST_ACCESS.md) | How guests sign in with an email code (#96) |

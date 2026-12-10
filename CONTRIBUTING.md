@@ -55,6 +55,8 @@ From the first App Store build on, old app versions keep running after a release
 
 ## Tests and checks
 
+**A behaviour change ships with a test, or the PR says why not** (in Evidence and Not verified). `PR checks` fails when Evidence is empty. Which kind of test, how to run it and how to add one: [docs/TESTING.md](docs/TESTING.md).
+
 ```bash
 npm run typecheck                          # keep at zero errors
 npm run lint                               # ESLint (warnings are the baseline, errors fail CI)
