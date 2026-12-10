@@ -1,5 +1,8 @@
 """8.7 Open events: candidate times, availability, best slot, lock in."""
 
+import os
+from urllib.parse import urlparse
+
 ID = "8.7"
 TITLE = "Open events: availability, best slot, lock in"
 MIGRATION = "open_events"
@@ -55,6 +58,24 @@ def run(h):
 
     status, body = h.rpc("lock_event", {"p_event_id": event, "p_slot_id": b}, guest)
     h.check("guests can't lock the time", h.refused(status, body), (status, body))
+
+    # Age an existing candidate without waiting days; privileged fixtures stay local.
+    service_key = os.environ.get("WYA_SUPABASE_SERVICE_KEY")
+    if urlparse(h.url).hostname in ("localhost", "127.0.0.1") and service_key:
+        status, body = h.patch("event_slots", f"id=eq.{a}", {"starts_at": h.iso(-1)}, service_key)
+        if h.check("age a candidate time on the local stack", status == 200 and bool(body), (status, body)):
+            before = h.notifications(h.JOINER, "event_locked", event)
+            status, body = h.rpc("lock_event", {"p_event_id": event, "p_slot_id": a}, host)
+            h.check("a time that has passed cannot be locked",
+                    h.refused(status, body) and body.get("message") == "That time has passed. Choose a future time.", (status, body))
+            _, rows = h.get("events", host, f"id=eq.{event}&select=kind,date")
+            h.check("refusing a past time leaves the plan open and its date unchanged",
+                    rows and rows[0]["kind"] == "open" and h.parse_time(rows[0]["date"]) == h.parse_time(slots[0]["starts_at"]), rows)
+            h.check("refusing a past time sends no lock notification",
+                    h.notifications(h.JOINER, "event_locked", event) == before)
+    else:
+        h.record("skipped", "locking an elapsed candidate", "needs the local stack and WYA_SUPABASE_SERVICE_KEY")
+
     status, body = h.rpc("lock_event", {"p_event_id": event, "p_slot_id": b}, host)
     h.check("the host locks the best time", status in (200, 204), (status, body))
     _, rows = h.get("events", host, f"id=eq.{event}&select=kind,date")

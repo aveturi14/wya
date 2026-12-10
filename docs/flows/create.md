@@ -2,7 +2,7 @@
 
 Planning something from the + tab: the phone gate, the three-step form, fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
 
-Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
+Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -108,8 +108,8 @@ flowchart TD
 
   CRTE19["CRT-E19: A guest who said Can't go still counts as a guest here, so they can still mark times"]:::undecided
   sa -.-> CRTE19
-  CRTE18["CRT-E18: lock_event doesn't check the slot is still in the future, so a time that has passed can be locked"]:::err
-  lk -.-> CRTE18
+  lk -->|"slot has passed"| CRTE18["CRT-E18: That time has passed. Choose a future time."]:::err
+  CRTE18 -->|"choose another time"| card
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -147,5 +147,5 @@ flowchart TD
 | CRT-E15 | Answer or lock after locking | `not_open` | `test_8_07` ("answers are closed once locked") |
 | CRT-E16 | Answer a slot from another event | Refused | none |
 | CRT-E17 | Guest tries to lock | 42501 | `test_8_07` ("guests can't…") |
-| CRT-E18 | Host locks a slot that has passed | Accepted (no check) | none; possible gap |
+| CRT-E18 | Host locks a slot that has passed | Refused; plan stays open, date unchanged, no notification (#230) | `test_8_07` ("a time that has passed cannot be locked"; local stack); `lock_event_concurrency.py` (expires while waiting for an edit) |
 | CRT-E19 | Declined guest marks a time | Accepted (`is_event_guest` counts `no`) | none; check it's intended |
