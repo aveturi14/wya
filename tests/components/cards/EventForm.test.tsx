@@ -104,3 +104,29 @@ describe('edit', () => {
     expect(mockShowAlert).not.toHaveBeenCalled();
   });
 });
+
+// CRT-E20
+describe('stickers', () => {
+  const add = (text: string) => {
+    fireEvent.press(screen.getByLabelText('Add a sticker'));
+    fireEvent.changeText(screen.getByLabelText('Sticker text'), text);
+    fireEvent.press(screen.getByText('Add'));
+  };
+
+  test('an empty sticker closes the field and adds nothing', () => {
+    create();
+    add('   ');
+    expect(screen.queryByLabelText('Sticker text')).toBeNull();
+    expect(screen.queryByLabelText(/^Remove sticker/)).toBeNull();
+    expect(screen.getByLabelText('Add a sticker')).toBeTruthy();
+  });
+
+  test('at 2 stickers the add button hides, and removing one brings it back', () => {
+    create();
+    add('bring a plus one');
+    add('no shoes');
+    expect(screen.queryByLabelText('Add a sticker')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Remove sticker no shoes'));
+    expect(screen.getByLabelText('Add a sticker')).toBeTruthy();
+  });
+});
