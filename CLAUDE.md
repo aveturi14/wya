@@ -32,6 +32,7 @@ npm run web                       # dev server (Expo web)
 npm run typecheck                 # tsc --noEmit — keep it at zero errors
 npm run lint                      # no errors (older warnings remain)
 npm test                          # parsers, receipt rows, money helpers
+npm run test:components           # component tests (Jest, jest-expo) with coverage and a floor in jest.config.js
 python3 -I supabase/tests/delete_account.py   # account deletion
 python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
 python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)

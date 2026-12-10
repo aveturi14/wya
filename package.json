@@ -44,9 +44,14 @@
     "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^13.3.3",
+    "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
+    "jest": "~29.7.0",
+    "jest-expo": "~57.0.6",
+    "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -60,7 +65,8 @@
     "typecheck": "tsc --noEmit",
     "deploy:web": "bash scripts/deploy-web.sh",
     "lint": "eslint .",
-    "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs"
+    "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs",
+    "test:components": "jest --coverage"
   },
   "private": true
 }
