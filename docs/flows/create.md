@@ -106,8 +106,8 @@ flowchart TD
   lk -->|"ok"| fixed[["Event becomes fixed at that time; event_locked to everyone not no or requested"]]:::sys
   fixed --> rsvp(("Guests see the time and answer I'm in, Maybe, Can't go"))
 
-  CRTE19["CRT-E19: A guest who said Can't go still counts as a guest here, so they can still mark times"]:::undecided
-  sa -.-> CRTE19
+  sa -->|"declined guest marks a different time"| CRTE19["CRT-E19: Vote recorded; RSVP stays Can't go; address, photos and invite sharing stay blocked"]
+  CRTE19 -->|"time may work; view results"| card
   CRTE18["CRT-E18: lock_event doesn't check the slot is still in the future, so a time that has passed can be locked"]:::err
   lk -.-> CRTE18
 
@@ -148,4 +148,4 @@ flowchart TD
 | CRT-E16 | Answer a slot from another event | Refused | none |
 | CRT-E17 | Guest tries to lock | 42501 | `test_8_07` ("guests can't…") |
 | CRT-E18 | Host locks a slot that has passed | Accepted (no check) | none; possible gap |
-| CRT-E19 | Declined guest marks a time | Accepted (`is_event_guest` counts `no`) | none; check it's intended |
+| CRT-E19 | Declined guest marks a time | Accepted (#235); RSVP stays no and address, photos and sharing stay blocked | `test_8_07` ("a declined guest can still mark a time" and declined-access checks) |

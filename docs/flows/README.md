@@ -11,7 +11,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 9 |
 | [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 7 |
-| [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 13 |
+| [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 12 |
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
 | [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 4 |
@@ -56,7 +56,6 @@ Read from the code, not run. Each needs a check before anyone fixes it.
 | ID | What the code does |
 |---|---|
 | [CRT-E18](create.md#coverage) | `lock_event` accepts a time slot that's already in the past |
-| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` |
 | [PAY-E7](dues.md#coverage) | The database lets a confirmed payment be disputed; no screen offers it |
 | [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID |
 | [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` |
@@ -65,6 +64,8 @@ Read from the code, not run. Each needs a check before anyone fixes it.
 | [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage |
 
 **Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225) and INV-E8 (#228). Their rows in the area files say what happens now and which test covers it.
+
+**Decided and covered:** CRT-E19 (#235): declined guests may mark times without changing their RSVP or gaining address, photo or invite-sharing access.
 
 ## Undecided
 
