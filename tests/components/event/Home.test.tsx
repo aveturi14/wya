@@ -15,7 +15,9 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 jest.mock('@/lib/events', () => ({ ...jest.requireActual('@/lib/events'), withAddresses: async (e: unknown[]) => e }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]) }));
-jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u-me' }, profile: { full_name: 'Pat Payer' } }) }));
+// A stable object: the pages refetch when `user` changes identity
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser, profile: { full_name: 'Pat Payer' } }) }));
 jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: jest.fn(), chats: 0, activity: 4 }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 let mockObligations: object[] = [];

@@ -10,7 +10,9 @@ const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]) }));
-jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u-me' } }) }));
+// A stable object: the pages refetch when `user` changes identity
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 const mockRefresh = jest.fn();
 jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: mockRefresh, chats: 0, activity: 0 }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));

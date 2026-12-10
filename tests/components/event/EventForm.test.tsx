@@ -9,7 +9,9 @@ import { makeEvent } from './fixtures';
 jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
 jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u-me' } }) }));
+// A stable object: the pages refetch when `user` changes identity
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 const mockShowAlert = jest.fn();
 jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a) }));
 jest.mock('@/lib/upload', () => ({ uploadImage: jest.fn() }));
