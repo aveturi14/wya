@@ -2,9 +2,11 @@
 
 Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amount per person, a minimum and maybe a maximum, and a deadline. People join, pay the organiser by PayID, and the organiser confirms each payment. The collection is funded once enough payments are confirmed, then booked. It can also be cancelled or expire, which leaves refunds to send. A collection can belong to an event or stand alone with a share link (`/c/<code>`) that works signed out.
 
-Sources: `components/collect/CollectForm.tsx` (`submit`), `components/collect/CollectCard.tsx`, `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `confirmRow`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`). Database: `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000000_collection_members_are_guests.sql`), `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `check_collection_funding`, `process_collection_deadlines` and its 15-minute cron job, `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`).
+Sources: `components/collect/CollectForm.tsx` (`submit`), `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
 
 Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation terms are still being decided (#98): the diagrams show what the code does today.
+
+**What the code doesn't do:** there's no collection step when creating an event (the event form has none, and `create_event` makes no collection): a collection is always added later from the event page. A standalone collection's hidden event (`kind 'collection'`) can never become a real event, and nothing makes an event for an existing collection.
 
 ## 1. Starting a collection
 
@@ -13,20 +15,27 @@ flowchart TD
   %% src: app/event/[id].tsx Collect money row (Going or host, no live collection); app/(tabs)/create.tsx Just collecting money?
   E1(["Event page: Collect money, shown to the host and Going guests while no collection is live"]) --> form
   E2(["+ tab: Just collecting money? no event"]) --> form
-  form["Collect money sheet: what for, amount each, min people not counting you, max optional, deadline, note"] --> ready{"Title, $1 to $200, min 1 to 200, max not below min, deadline future and within 60 days?"}
+  %% src: CollectForm useMyPayid, reloaded each time the sheet opens
+  form["Collect money sheet"] -->|"opens"| pid{"PayID saved?"}
+  pid -->|"no"| COLE26["COL-E26: First, add your PayID: Get paid card, then Done, carry on"]:::err
+  COLE26 -->|"Done, carry on: checks again"| pid
+  pid -->|"yes"| fields["What for, amount each, min people not counting you, max optional, deadline, where you'll book"]
+  fields -->|"typing"| ready{"Title, $1 to $200, min 1 to 200, max not below min, deadline future and within 60 days?"}
   ready -->|"no"| dis["Start button disabled; field hints say why"]
   ready -->|"yes, Start"| which{"From an event?"}
   which -->|"yes"| cc[["create_collection"]]:::sys
-  which -->|"no"| cs[["create_standalone_collection: hidden event kind collection plus a link"]]:::sys
+  which -->|"no"| cs[["create_standalone_collection: hidden event kind collection, dated at the deadline, plus a link"]]:::sys
 
   cc & cs -->|"not host or Going guest"| COLE1["COL-E1: 42501 Only the host or someone going can collect"]:::err
   cc & cs -->|"no PayID: needs_payid"| COLE2["COL-E2: Add your PayID first, so people can pay you"]:::err
   cc & cs -->|"title, note, amount, min, max, target or deadline out of range"| COLE3["COL-E3: Couldn't start collecting, with the rule"]:::err
+  cc & cs -->|"max over 200: the form doesn't check it"| COLE27["COL-E27: The most people can't be less than the minimum, from the database"]:::err
   cc -->|"open or funded collection already on the event"| COLE4["COL-E4: already_collecting"]:::err
   cc & cs -->|"10 an hour per event, or per person standalone"| COLE5["COL-E5: rate_limited"]:::err
-  cc -->|"ok"| post[["Collect card posted in the chat; guests get collect_started; nobody owes yet"]]:::sys
-  cs -->|"ok"| link[["Link code made; no chat card"]]:::sys
-  post & link --> page(("Opens /collect/id"))
+  cc -->|"ok"| post[["Collect card posted in the chat; host and guests told collect_started, except requested and declined; nobody owes yet"]]:::sys
+  cs -->|"ok"| link[["Link code made; no chat card; nobody told"]]:::sys
+  post -.->|"organiser is a Going guest, not the host"| COLH11["COL-H11: The host is told too, but can't open it: COL-E28 in section 7"]
+  post & link -->|"form clears"| page(("Opens /collect/id"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -40,30 +49,36 @@ flowchart TD
   O(["/collect/id"]) --> sg{"Signed in?"}
   sg -->|"no"| login(("Login, returnTo: auth.md"))
   sg -->|"yes"| gc[["get_collection"]]:::sys
+  gc -->|"loading"| spin["Spinner"]
   gc -->|"not organiser, not in it, not an event guest, no request"| COLE6["COL-E6: Ask the organiser for the invite link"]:::err
   gc -->|"other error"| COLE7["COL-E7: Can't open this"]:::err
   gc -->|"ok"| me{"My place"}
   me -->|"organiser"| org(("Organiser view: section 5"))
   me -->|"request waiting"| wreq["Waiting for X to let you in"]
   wreq -->|"Withdraw my request"| wd[["withdraw_request"]]:::sys
+  wd -->|"no longer waiting"| COLE35["COL-E35: Nothing happens, no error"]:::err
   me -->|"request declined"| decl["X said no to this one"]
   me -->|"request withdrawn"| wdn["Open the link again to ask again"]
-  me -->|"can_join: event guest, open, before deadline, not standalone"| join["Tapping I'm in means you'll pay X by the deadline"]
-  me -->|"not in, can't join"| full["It's full, or You're not in this one"]
+  me -->|"can_join: event guest, open, before deadline, not standalone, not full"| join["Tapping I'm in means you'll pay X by the deadline"]
+  me -->|"not in, can't join"| full["It's full, if open; otherwise You're not in this one"]
+  full -.->|"open but the deadline just passed"| COLE29["COL-E29: Says It's full. though it's closed: section 8"]:::err
   me -->|"in"| state(("My share: section 4"))
 
-  %% src: join_collection, add_collect_share
+  %% src: join_collection, add_collect_share, make_collection_guest
   join -->|"I'm in, amount"| jc[["join_collection"]]:::sys
   jc -->|"no longer a guest, or standalone"| COLE6
   jc -->|"organiser"| COLE8["COL-E8: is_organiser"]:::err
   jc -->|"left after paying: refund asked or done"| COLE9["COL-E9: You've asked for your money back on this one"]:::err
+  jc -->|"already in"| pay
   jc -->|"closed or past the deadline"| COLE10["COL-E10: not_open, isn't taking people any more"]:::err
   jc -->|"max_people reached"| COLE11["COL-E11: full, It's full"]:::err
-  jc -->|"already in"| pay
-  jc -->|"ok"| share[["RSVP set to yes first, unless the event is hidden or they were removed; then the collect debt is made"]]:::sys
-  share --> pay(("Opens /pay/obligation: PayID card, dues.md section 2"))
-
-  share -->|"event at its guest limit"| COLE12["COL-E12: event_full, The event is full, so no one else can join this collection; no debt is made"]:::err
+  jc -->|"open, room left"| share{"My RSVP on the event"}
+  share -->|"already going"| debt[["Collect debt made; funding rechecked"]]:::sys
+  share -->|"invited, maybe or declined, event has room"| COLH17["COL-H17: RSVP moved to going first"]
+  COLH17 -->|"then"| debt
+  share -->|"invited, maybe or declined, event at its guest limit"| COLE12["COL-E12: event_full, The event is full, so no one else can join this collection; no debt is made"]:::err
+  debt -->|"go to pay"| pay(("Opens /pay/obligation: PayID card, dues.md section 2"))
+  COLE8 & COLE9 & COLE10 & COLE11 & COLE12 -->|"shown as"| alert["Alert: Something went wrong, with the reason"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -73,41 +88,45 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address
+  %% src: app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address; each open is logged privately
   L(["Opens /c/code"]) --> pv[["get_collection_preview"]]:::sys
   pv -->|"no row: mistyped, or replaced by a new link"| COLE13["COL-E13: This link doesn't work"]:::err
   pv -->|"link turned off"| COLE14["COL-E14: This link is turned off"]:::err
   pv -->|"ok"| sg{"Signed in?"}
-  sg -->|"no"| so["Title, amount each, progress, deadline"]
+  sg -->|"no"| so["Organiser, title, amount each, pay by, in so far, scam check"]
+  so -->|"closed or past the deadline"| closedSO["This collection isn't taking people any more"]
+  so -->|"open, even when full"| COLE30["COL-E30: I'm in still shows when it's full; the request is saved and Let in later fails with full"]:::err
   so -->|"I'm in, amount"| code["Emailed code form: auth.md section 4"]
   so -->|"I already have an account"| login["Login, returnTo this link with go=1"]
   code -->|"session appears"| auto
   login -->|"back with go=1"| auto[["Auto-asks once if open and me is none, withdrawn or guest"]]:::sys
-  auto --> ask
+  auto -->|"conditions met"| ask
 
   sg -->|"yes"| me{"me"}
-  me -->|"organiser, member or approved"| open1(("Open the collection: /collect/id"))
+  me -->|"organiser or member"| open1(("Open the collection: /collect/id"))
+  me -->|"approved, but no share any more"| COLE31["COL-E31: You're in. Open the collection; that page says It's full or You're not in this one, and nothing offers to ask again"]:::err
   me -->|"requested"| wait["Waiting; updates live when the organiser answers"]
   wait -->|"Withdraw my request"| wd[["withdraw_request"]]:::sys
   me -->|"declined"| decl["X said no to this one"]
   me -->|"closed or past the deadline"| closed["This collection isn't taking people any more"]
   me -->|"full"| fullT["It's full"]
   me -->|"none, withdrawn, or event guest"| btn["I'm in, amount"]
-  btn --> ask[["request_to_join code"]]:::sys
+  btn -->|"tap"| ask[["request_to_join code"]]:::sys
 
   %% src: request_to_join
   ask -->|"link off or gone"| COLE14
   ask -->|"organiser"| open1
   ask -->|"already has a share"| open1
-  ask -->|"event guest, not standalone: joins straight away"| open1
+  ask -->|"event guest, not standalone: joins straight away, same rules as section 2"| open1
   ask -->|"not open or past the deadline"| COLE10
   ask -->|"declined before"| COLE15["COL-E15: declined, The organiser said no to this one"]:::err
   ask -->|"30 requests an hour"| COLE16["COL-E16: rate_limited"]:::err
-  ask -->|"ok: request saved, organiser told"| wait
+  ask -->|"ok: request saved, organiser told collect_requested"| wait
+  COLE10 & COLE15 & COLE16 -->|"alert, then reload"| alert2["Couldn't ask to join, with the reason"]
 
   sg -->|"yes, not organiser"| rpt["Report this"]
   rpt -->|"confirm"| rc[["report_collection, kept once per person"]]:::sys
-  rc -->|"error"| COLE17["COL-E17: Couldn't send that"]:::err
+  rc -->|"error, e.g. the link was replaced"| COLE17["COL-E17: Couldn't send that"]:::err
   rc -->|"ok"| thanks(("Thanks. Don't send money if you're unsure"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -119,7 +138,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: app/collect/[id].tsx mine card; get_collection my_state
-  S(["My share"]) --> st{"my_state"}
+  S(["My share"]) -->|"get_collection"| st{"my_state"}
   st -->|"in: owes"| in1["You're in for X; Pay X"]
   in1 -->|"Pay"| pay(("PayID card: dues.md section 2"))
   pay -->|"I've paid"| says["says_paid: You've paid. X hasn't confirmed it yet"]
@@ -127,17 +146,21 @@ flowchart TD
   says -->|"organiser: Not received"| disp["disputed: X hasn't received your amount"]
   disp -->|"Pay again"| pay
 
-  in1 -->|"Leave, then confirm"| lv[["leave_collection"]]:::sys
-  disp -->|"Leave"| lv
-  lv -->|"not paid yet"| gone(("Share deleted; owes nothing; funding rechecked"))
+  in1 -->|"Leave, then confirm, collection open"| lv[["leave_collection"]]:::sys
+  disp -->|"Leave, collection open"| lv
+  lv -->|"not paid yet"| gone(("Share deleted; owes nothing; funding rechecked; RSVP stays going"))
+  in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button; the share stays owed, with no reminders"]:::err
   says -->|"Ask for a refund, open, funded or booked"| lv2[["leave_collection"]]:::sys
   conf -->|"Ask for a refund"| lv2
   lv2 -->|"ok"| rr["refund_requested: X will refund your amount; organiser told; funding rechecked"]
+  rr -.->|"was funded, now short"| COLH15["COL-H15: Back to open; organiser told collect_unfunded; not after Go ahead anyway"]
   rr -->|"organiser: Refunded"| rf(("refunded"))
+  st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows X will refund your amount"]
 
   COLE18["COL-E18: When and whether a booked share can be refunded is undecided, #98"]:::undecided
-  lv2 -.-> COLE18
+  lv2 -.->|"after booking"| COLE18
 
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 ```
@@ -146,34 +169,38 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/collect/[id].tsx organiser tools
-  G(["Organiser on /collect/id"]) --> rows["People and their states"]
-  rows -->|"says_paid: Got it"| cr[["confirm_received"]]:::sys
-  cr --> fund[["check_collection_funding: open becomes funded when confirmed shares meet the minimum; everyone told"]]:::sys
-  rows -->|"says_paid: Not received"| dp[["dispute_payment"]]:::sys
+  %% src: app/collect/[id].tsx organiser tools; tools and link card only while open or funded
+  G(["Organiser on /collect/id"]) -->|"sees"| rows["People and their states"]
+  rows -->|"says_paid: Got it"| cr[["confirm_received: participant told collect_confirmed"]]:::sys
+  cr -->|"then"| fund[["check_collection_funding: open becomes funded when confirmed shares meet the minimum; everyone told"]]:::sys
+  rows -->|"says_paid: Not received, then confirm"| dp[["dispute_payment"]]:::sys
   dp -->|"already refunded"| COLE19["COL-E19: already_refunded"]:::err
-  dp -->|"unconfirmed report"| unfund[["Share becomes disputed; funding rechecked without clearing confirmed payments"]]:::sys
+  dp -->|"unconfirmed report"| unfund[["Share becomes disputed; participant told payment_disputed; funding rechecked without clearing confirmed payments"]]:::sys
   dp -->|"already confirmed"| final["Refused: This payment has already been confirmed; share and funding unchanged (PAY-E7)"]:::err
-  rows -->|"refund_requested, or any paid share after expiry or cancel: Refunded"| mr[["mark_refunded"]]:::sys
+  dp -.->|"through the API on a share flagged for refund"| COLE33["COL-E33: Refund flag cleared; share owed again, even on a closed collection"]:::err
+  rows -->|"refund_requested, or any paid share after expiry or cancel: Refunded, then confirm"| mr[["mark_refunded"]]:::sys
   mr -->|"nothing to refund: open and nobody asked"| COLE20["COL-E20: not_refundable"]:::err
+  mr -->|"already refunded"| same(("No change"))
   mr -->|"ok"| told(("Participant told; funding rechecked"))
 
-  G -->|"Requests: Let in"| ap[["approve_request: adds the share, makes them a guest, tells them"]]:::sys
+  G -->|"Requests: Let in"| ap[["approve_request: adds the share, makes them a guest unless removed, tells them"]]:::sys
   ap -->|"not asking any more"| COLE21["COL-E21: no_request"]:::err
   ap -->|"full or closed meanwhile"| COLE11b["COL-E11: full or not_open"]:::err
-  G -->|"Requests: Decline, then confirm"| dc[["decline_request: they can't ask again with this link"]]:::sys
+  ap -->|"event at its guest limit"| COLE12b["COL-E12: event_full; request stays waiting"]:::err
+  G -->|"Requests: Decline, then confirm"| dc[["decline_request: they can't ask again with this link; told collect_declined"]]:::sys
   dc -->|"not asking any more"| COLE21
 
-  G -->|"funded: Mark as booked"| bk[["mark_booked: everyone told; card updates"]]:::sys
+  G -->|"funded: Mark as booked, then confirm"| bk[["mark_booked: everyone told; card updates"]]:::sys
   bk -->|"not funded"| COLE22["COL-E22: not_funded"]:::err
   G -->|"open, at least one confirmed, under the minimum: Go ahead anyway"| ga[["go_ahead_anyway: funded, marked short"]]:::sys
   ga -->|"none confirmed"| COLE23["COL-E23: none_confirmed"]:::err
-  G -->|"open: Extend deadline"| ex[["extend_deadline"]]:::sys
+  G -->|"open: Extend deadline, pick a later time"| ex[["extend_deadline: new reminder windows"]]:::sys
   ex -->|"earlier, or over 60 days"| COLE24["COL-E24: deadline"]:::err
   G -->|"open or funded: Cancel, then confirm"| cx[["cancel_collection: unpaid shares removed, paid ones flagged for refund, everyone told"]]:::sys
   cx -->|"booked or expired"| COLE25["COL-E25: not_cancellable"]:::err
 
   G -->|"Link: Share, New link, Turn off, Turn back on"| sl[["set_collection_link; a new link kills the old one; people in stay in"]]:::sys
+  G -.->|"booked, expired or cancelled"| none["No tools and no link card; only Refunded buttons on rows"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -184,23 +211,104 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: process_collection_deadlines, cron wya-collection-deadlines every 15 minutes
-  J(["Every 15 minutes"]) --> r1{"Open, deadline within 24 h, people still owe?"}
+  J(["Every 15 minutes"]) -->|"check"| r1{"Open, deadline within 24 h, people still owe?"}
   r1 -->|"yes"| rem[["collect_reminder at 24 h and 2 h, once each"]]:::sys
-  J --> r2{"Someone says they paid and the organiser hasn't confirmed?"}
-  r2 -->|"yes"| nudge[["collect_reminder to the organiser"]]:::sys
-  J --> r3{"Open and the deadline has passed?"}
-  r3 -->|"yes"| exp[["Status expired; unpaid shares removed; paid shares flagged for refund; everyone told"]]:::sys
-  exp --> refunds(("Organiser sends refunds by hand, then taps Refunded"))
+  J -->|"check"| r2{"Someone says they paid over 12 h ago and the organiser hasn't confirmed, open, funded or booked?"}
+  r2 -->|"yes"| nudge[["collect_reminder to the organiser, once per waiting share"]]:::sys
+  J -->|"check"| r3{"Open and the deadline has passed?"}
+  r3 -->|"yes"| exp[["Status expired; unpaid shares removed; paid shares flagged for refund; everyone told, with how many refunds are due"]]:::sys
+  exp -->|"then"| refunds(("Organiser sends refunds by hand, then taps Refunded"))
   r3 -->|"funded or booked"| keep(("Unchanged"))
+  X(["Organiser extends the deadline"]) -->|"extend_deadline"| COLH19["COL-H19: The 24 h and 2 h reminders can go out again"]
+  rem & nudge -.->|"also queued as email; nothing sends yet"| mail[["Email outbox: collect_paid and collect_reminder"]]:::sys
 
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 7. Who can see and join a collection
+
+```mermaid
+flowchart TD
+  %% src: private.can_see_collection and get_collection can_join (20261022000000_collection_links.sql); private.is_event_guest; make_collection_guest (20261210000200_collection_full_event.sql); collections RLS policy
+  R(["Someone opens /collect/id, or the event page looks for its collection"]) -->|"get_collection or RLS"| who{"Who are they?"}
+  who -->|"signed out"| login(("Login, returnTo: auth.md"))
+  who -->|"the organiser: the host, or a Going guest"| org(("Organiser view: section 5"))
+  who -->|"the event host, when a guest is organising"| COLE28["COL-E28: The host has no RSVP row, so isn't a guest: Ask the organiser for the link; no card on the event page; Collect money shows again and fails with already_collecting"]:::err
+  COLE28 -->|"asks through /c/code"| COLH18["COL-H18: A request; once let in, the host gets a share; the RSVP step skips the host"]
+  who -->|"guest of an event collection"| g{"RSVP"}
+  g -->|"going"| j1["Sees it; I'm in; RSVP stays going"]
+  g -->|"invited, maybe or declined"| j2["Sees it; I'm in moves the RSVP to going: COL-H17"]
+  who -->|"asked to join the event, or removed from it"| COLE6b["COL-E6: Ask the organiser for the link"]:::err
+  who -->|"anyone else, event collection"| hasE{"Has a share or a collection request?"}
+  hasE -->|"yes"| viewE["Sees the page; Open the event only once they're a guest"]
+  hasE -->|"no"| COLE6b
+  who -->|"anyone else, standalone collection"| hasS{"Has a share or a collection request?"}
+  hasS -->|"yes"| viewS["Sees the page; never the hidden event; joins only through the link"]
+  hasS -->|"no"| COLE6b
+  who -->|"a person reading the stats"| COLE34["COL-E34: get_collect_stats is service role only"]:::err
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+```
+
+## 8. Collection states
+
+```mermaid
+flowchart LR
+  %% src: check_collection_funding, go_ahead_anyway, mark_booked, cancel_collection, process_collection_deadlines, extend_deadline (20261021000000_collections.sql)
+  open["open"] -->|"confirmed shares meet the minimum and target: everyone told"| funded["funded"]
+  open -->|"Go ahead anyway, one or more confirmed"| short["funded, short"]
+  funded -->|"Not received or a refund request drops it below: organiser told"| open
+  funded -->|"Mark as booked"| booked["booked"]
+  short -->|"Mark as booked"| booked
+  open -->|"Cancel"| cancelled["cancelled"]
+  funded -->|"Cancel"| cancelled
+  short -->|"Cancel"| cancelled
+  open -->|"deadline passes"| late["past the deadline, job not run yet: up to 15 minutes"]
+  late -->|"job runs"| expired["expired"]
+  late -->|"organiser extends"| open
+  late -.->|"meanwhile"| COLE29["COL-E29: Joins and requests refused; the page says It's full."]:::err
+  rule[["Expired and cancelled: unpaid shares removed, paid ones flagged for refund. Funded and booked never expire. Booked can't be cancelled"]]:::sys
+  expired -.->|"rule"| rule
+  cancelled -.->|"rule"| rule
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 9. Where a collection shows up
+
+```mermaid
+flowchart TD
+  %% src: app/event/[id].tsx fetchCollection (latest by created_at, read through RLS) and the Collect money row; components/event/EventChat.tsx; components/collect/CollectCard.tsx; app/(tabs)/home.tsx; lib/notifications.ts; lib/collections.ts useCollection
+  ev(["Event page"]) -->|"fetchCollection"| latest{"The event's latest collection"}
+  latest -->|"none, or not open or funded"| rowC["COL-H12: Collect money row for the host and Going guests: a new one can start"]
+  latest -->|"any status but cancelled"| card["Collect card: status, progress, what you stand"]
+  chat(["Chat: the collect card posted at the start"]) -->|"shows"| card
+  card -->|"get_collection fails"| COLE36["COL-E36: Collecting money, with the reason"]:::err
+  card -->|"loaded"| act{"COL-H13: one next step"}
+  act -->|"organiser, requests waiting"| a1["N people want in: opens the page"]
+  act -->|"organiser, payments to confirm"| a2["Confirm N payments"]
+  act -->|"organiser, refunds due"| a3["Refund N people"]
+  act -->|"organiser, funded"| a4["Mark as booked: opens the page"]
+  act -->|"can join"| a5["I'm in, amount: join_collection, then the pay page; error alert Couldn't join"]
+  act -->|"in or disputed"| a6["Pay X"]
+  act -->|"otherwise"| a7["Progress only; tap for the page"]
+  home(["Home"]) -->|"get_my_collections"| COLH14["COL-H14: Needs you: Review requests, Confirm, Refund, Book, or See one you could join; Collecting list: live ones you organise, are in or asked to join, standalone too"]
+  act2(["Activity item about a collection"]) -->|"tap"| page(("/collect/id"))
+  rt[["COL-H16: Realtime: the page and card reload on changes to the collection, its shares or requests; the link page reloads while waiting; the event page refetches when a collection starts or closes"]]:::sys
+  rt -.->|"keeps fresh"| card
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
 ## Platform differences
 
 - **Share link:** iPhone uses the system share sheet; the web uses `navigator.share`, else a copy prompt (`shareCollection`).
-- **Deadline picker:** web `datetime-local`; iPhone spinner with Done; Android one dialog for the date, one for the time.
+- **Deadline picker (start and extend):** web `datetime-local`; iPhone spinner with Done; Android one dialog for the date, one for the time.
 - **Signed-out visitors** only ever reach `/c/<code>` (the root layout lets `c` through); `/collect/<id>` sends them to Login.
+- **Desktop:** `/collect/<id>` keeps the top bar (`WithTopBar`); `/c/<code>` is a plain page with the logo on every platform.
+- **Alerts and haptics:** browser dialogs on the web, native alerts on iPhone; haptics on iPhone only.
 
 ## Coverage
 
@@ -241,3 +349,23 @@ flowchart TD
 | COL-H8 | Leave after paying | Refund requested; organiser refunds | `test_s1_1` ("Gary leaves after paying: a refund request", "Hannah marks Gary refunded") |
 | COL-H9 | Organiser disputes a payment report | Unconfirmed report can be disputed; confirmed payment refuses and funding stays unchanged (#233) | `test_s1_1` ("'Not received' works on an unconfirmed collect payment", "a refused dispute keeps the collection funded and its counts unchanged") |
 | COL-H10 | Removed guest let into the collection | Not added back to the event | `test_s1_1b` ("a removed guest let into the collection is not added back to the event") |
+| COL-H11 | A Going guest, not the host, starts a collection | Card in chat; host and guests told; the guest is the organiser | none (the only guest attempt tested is refused for no PayID) |
+| COL-H12 | Start a new collection after the last one was booked, expired or cancelled | Allowed; the event page shows only the latest; a cancelled one isn't shown | none |
+| COL-H13 | Collect card's one next step for each role and state | As drawn in section 9 | none |
+| COL-H14 | Home lists collections in Needs you and Collecting | Organiser tasks, ones you could join, ones you're in or asked to join | `test_s1_1` ("get_my_collections lists what Gary joined") for the data; none for the screen |
+| COL-H15 | A refund request or "Not received" drops a funded collection below the minimum | Back to open; organiser told `collect_unfunded`; not after Go ahead anyway | none |
+| COL-H16 | Someone else changes the collection while it's open on screen | Page, card and link page update without a reload | none |
+| COL-H17 | An event guest who hadn't answered, said maybe or declined joins | RSVP moved to going, then the debt | none (`test_s1_1b` "…as going" covers a stranger let in) |
+| COL-H18 | The event host, not the organiser, asks through the link and is let in | Gets a share; no RSVP row is made for the host | none |
+| COL-H19 | Organiser extends the deadline | 24 h and 2 h reminders can go out again | none (`test_s1_1` "Hannah extends the deadline" doesn't check reminders) |
+| COL-E26 | Open the Collect money sheet with no PayID | Form replaced by "add your PayID first" | none |
+| COL-E27 | Maximum over 200 | The form allows it; the database refuses | none |
+| COL-E28 | The event host opens a collection a guest started | Refused as not a guest; no card; Collect money offered again and refused (possible bug) | none |
+| COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
+| COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
+| COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | none |
+| COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders | none |
+| COL-E33 | "Not received" through the API on a share flagged for refund | Refund flag cleared and the share is owed again, even on a closed collection (possible bug) | none |
+| COL-E34 | A person reads the collection stats | Refused: service role only | `test_s1_1` ("only the service role can read the stats"); `test_s1_1b` ("the stats are still service role only") |
+| COL-E35 | Withdraw a request that's no longer waiting | Nothing happens, no error | none |
+| COL-E36 | The collect card can't load | "Collecting money" with the reason | none |
