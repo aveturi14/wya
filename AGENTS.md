@@ -68,6 +68,7 @@ The beta's next job is tests. `docs/flows/` lists every path and which ones have
 
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
+- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the shared brief: which lane owns which files, what each must not touch, and how each ends in a pull request. Only one lane at a time may use the local Supabase stack.
 - Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
 
 ## Working with agents
