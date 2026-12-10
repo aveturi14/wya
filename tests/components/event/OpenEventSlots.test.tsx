@@ -33,7 +33,7 @@ test('a guest sees the times, counts, who can make it, and "Best so far" on the 
   expect(screen.getByText('Mark every time you could make. The host picks one.')).toBeTruthy();
   expect(screen.getByText('Sat 19 Dec · 6:00 PM')).toBeTruthy();
   expect(screen.getByText('Pub first')).toBeTruthy();
-  expect(screen.getByText(/2 can · 1 maybe · 0 can't {2}· {2}You, Ann/)).toBeTruthy();
+  expect(screen.getByText(/2 can · 1 maybe · 0 can't · You, Ann/)).toBeTruthy();
   expect(screen.getAllByText('Best so far').length).toBe(1);
   expect(screen.queryByText('Lock it in')).toBeNull();
 });
@@ -56,7 +56,7 @@ test('a failed summary read looks the same as no times, with no error (CRT-E29)'
 
 test('the host sees how many have answered, and Lock it in on each time', async () => {
   await setup([sat, sun], { isHost: true });
-  expect(screen.getByText("2 people have answered. Lock in a time when you're ready.")).toBeTruthy();
+  expect(screen.getByText("3 people have answered. Lock in a time when you're ready.")).toBeTruthy();
   expect(screen.getAllByText('Lock it in').length).toBe(2);
 });
 

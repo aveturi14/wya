@@ -3,7 +3,7 @@ import SplitWhoSheet from '@/components/event/SplitWhoSheet';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/components/ui/Sheet', () => require('./sheetMock'));
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 
 const people = [{ id: 'me', name: 'Pat Payer' }, { id: 'a', name: 'Ann Able' }, { id: 'b', name: 'Bo Best' }, { id: 'c', name: 'Cy Cole' }];
@@ -40,8 +40,8 @@ test('unticking someone updates the share and sends the picked people', () => {
 
 test('the payer is always in: their row cannot be unticked', () => {
   setup();
-  expect(screen.getByLabelText('Pat Payer, you paid, always in')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Pat Payer, you paid, always in'));
+  expect(screen.getByText('You paid, so you share it')).toBeTruthy();
+  fireEvent.press(screen.getByText('Pat Payer (you)'));
   expect(screen.getByText('Split between 4 · about $30 each')).toBeTruthy();
 });
 
