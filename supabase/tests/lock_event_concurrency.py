@@ -48,8 +48,7 @@ try:
     assert sql(f"select starts_at<=clock_timestamp() from public.event_slots where id='{slot}'") == 't'
     send(blocker, 'commit;\n\\q')
     blocker.communicate(timeout=10)
-    send(worker, '\\q')
-    output, errors = worker.communicate(timeout=15)
+    output, errors = worker.communicate('\\q\n', timeout=15)
     assert worker.returncode != 0 and 'That time has passed. Choose a future time.' in errors, (output, errors)
     assert sql(f"select kind='open' and date>clock_timestamp() from public.events where id='{event}'") == 't', 'refusal changed the event'
     assert sql(f"select count(*) from public.notifications where event_id='{event}' and type='event_locked'") == '0', 'refusal notified guests'
