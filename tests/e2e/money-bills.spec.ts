@@ -1,7 +1,7 @@
 // Typed bills (no photo, so no receipt reader): the draft is saved on the API, everything after is on the screen (#256).
 // Flow IDs: BILL-E32 (nobody else on the bill), BILL-E41 (cancelled bill page), BILL-H11 and BILL-E40 (claim, confirm, lock; a $0 share), JRN-1 steps 8-9.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { button, newEvent, newPerson, rpc, signInAs, type Person } from './helpers';
+import { api, button, newEvent, newPerson, rpc, signInAs, type Person } from './helpers';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -87,4 +87,57 @@ test('the payer sends a bill; Gus ticks his dish and confirms; the payer locks; 
   await expect(left.getByRole('button', { name: /Pay Hana/ }).filter({ visible: true })).toHaveCount(0);
   const debts = await rpc<{ role: string; event_id: string }[]>(lou, 'get_my_obligations');
   expect(debts.filter((d) => d.event_id === eventId && d.role === 'guest')).toEqual([]);
+});
+
+test('fixing a sent bill\'s line with no name says "Almost" and saves nothing (BILL-E38)', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const gus = await newPerson('Gus Guest');
+  await rpc(hana, 'set_payid', { p_value: hana.email });
+  const eventId = await newEvent(hana, `E2E edit ${Date.now()}`, [gus]);
+  const billId = await draftBill(hana, eventId);
+  await rpc(hana, 'send_receipt', { p_receipt_id: billId });
+
+  const page = await open(browser, hana);
+  await page.goto(`/receipt/${billId}`);
+  await page.getByRole('button', { name: /Edit the bill$/ }).filter({ visible: true }).click(); // the name starts with an icon glyph
+  await page.getByRole('button', { name: 'Pasta, $30.00' }).filter({ visible: true }).click();
+  await page.getByLabel('Item').filter({ visible: true }).fill('');
+  await button(page, 'Save').click();
+  await expect(visible(page, 'A line needs a name and an amount.')).toBeVisible();
+  const lines = await rpc<{ lines: { name: string }[] }>(hana, 'get_receipt', { p_receipt_id: billId });
+  expect(lines.lines.map((l) => l.name)).toEqual(['Pasta', 'Pizza']);
+});
+
+test('a Maybe or Can\'t go guest can start a bill (BILL-H12); someone asking to join gets no Bills tab and the RPCs refuse (BILL-E29)', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const mia = await newPerson('Mia Maybe');
+  const noah = await newPerson('Noah Cantgo');
+  const rita = await newPerson('Rita Requested');
+  await rpc(hana, 'set_payid', { p_value: hana.email });
+  for (const p of [mia, noah, rita]) await rpc(p, 'set_payid', { p_value: p.email });
+  const eventId = await newEvent(hana, `E2E roles ${Date.now()}`, [mia, noah]);
+  await api(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${mia.id}`, { as: mia, method: 'PATCH', body: { status: 'maybe' } });
+  await api(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${noah.id}`, { as: noah, method: 'PATCH', body: { status: 'no' } });
+
+  // BILL-H12: Mia (Maybe) types a bill in from the Bills tab and lands on the draft; Noah (Can't go) can create one too
+  const miaPage = await open(browser, mia);
+  await miaPage.goto(`/event/${eventId}?tab=bills`);
+  await expect(visible(miaPage, 'Add a bill')).toBeVisible();
+  await miaPage.getByRole('button', { name: /Type it in$/ }).filter({ visible: true }).click();
+  await expect(miaPage).toHaveURL(/\/receipt\//);
+  expect(await rpc<string>(noah, 'create_receipt', { p_event_id: eventId, p_description: 'Taxi' })).toBeTruthy();
+
+  // BILL-E29: Rita opened a link that needs approval, so she's only asking
+  await rpc(hana, 'set_invite_limits', { p_event_id: eventId, p_expires_at: null, p_max_uses: null, p_requires_approval: true });
+  const code = await rpc<string>(hana, 'get_invite_code', { p_event_id: eventId });
+  await rpc(rita, 'accept_invite', { p_code: code });
+  const [{ status }] = await api<{ status: string }[]>(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${rita.id}&select=status`, { as: rita });
+  expect(status).toBe('requested');
+
+  const ritaPage = await open(browser, rita);
+  await ritaPage.goto(`/event/${eventId}?tab=bills`);
+  await expect(visible(ritaPage, 'Event not found')).toBeVisible(); // a requested guest can't read the event at all
+  await expect(ritaPage.getByRole('button', { name: /^Bills$/ }).filter({ visible: true })).toHaveCount(0);
+  await expect(visible(ritaPage, 'Add a bill')).toHaveCount(0);
+  await expect(rpc(rita, 'create_receipt', { p_event_id: eventId, p_description: 'Sneaky' })).rejects.toThrow(/42501|Only people going/);
 });
