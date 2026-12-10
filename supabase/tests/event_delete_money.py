@@ -6,7 +6,7 @@ database lets test accounts delete events with debts (the suites' clean-up relie
 
     WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… python3 -I supabase/tests/event_delete_money.py
 """
-import json, os, secrets, sys, urllib.error, urllib.request
+import json, os, pathlib, secrets, sys, urllib.error, urllib.request, uuid
 
 URL = os.environ.get("WYA_SUPABASE_URL", "")
 KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
@@ -106,5 +106,55 @@ status, body = rpc("cancel_split", {"p_split_id": sid3}, host)
 assert status in (200, 204), (status, body)
 status, body = delete(e3)
 check("...and so can one whose only bill was cancelled", status in (200, 204) and not exists(e3), (status, body))
+
+# Delete first, then clean guest-uploaded files (#231) --------------------------------------------------------
+def photo(event):
+    pid = str(uuid.uuid4())
+    paths = [f"{event}/{jo_id}/{pid}.jpg", f"{event}/{jo_id}/{pid}_thumb.jpg"]
+    jpeg = (pathlib.Path(__file__).parent / "fixtures/tiny.jpg").read_bytes()
+    for path in paths:
+        req = urllib.request.Request(URL + f"/storage/v1/object/album/{path}", jpeg,
+                                     {"apikey": KEY, "Authorization": f"Bearer {jo}", "Content-Type": "image/jpeg"}, method="POST")
+        with urllib.request.urlopen(req) as response:
+            assert response.status == 200
+    status, body = rpc("add_photo", {"p_event_id": event, "p_photo_id": pid, "p_width": 8, "p_height": 8}, jo)
+    assert status == 200, (status, body)
+    return paths
+
+
+def sign(path, token):
+    return call(f"/storage/v1/object/sign/album/{path}", {"expiresIn": 60}, token)[0]
+
+
+e4 = make_event(f"keep-{tag}-photos")
+paths = photo(e4)
+_, no_money = call(f"/rest/v1/obligations?event_id=eq.{e4}&select=id", token=host)
+assert no_money == []
+sid4, _ = split(e4)  # Money appears after the screen's preflight count.
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("a delete racing with money is refused", status >= 400 and "has_money" in str(body), (status, body))
+check("a refused delete preserves guest album files", all(sign(path, jo) == 200 for path in paths))
+check("a refused delete preserves the event", exists(e4))
+status, body = rpc("delete_event", {"p_event_id": e4}, jo)
+check("a guest cannot delete the event", status == 403, (status, body))
+status, body = rpc("delete_event", {"p_event_id": e4}, None)
+check("a signed-out caller cannot delete the event", status >= 400, (status, body))
+assert rpc("cancel_split", {"p_split_id": sid4}, host)[0] in (200, 204)
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("delete returns album paths only after the event is gone", status == 200 and sorted(body) == sorted(paths) and not exists(e4), (status, body))
+check("the former host can still access files for cleanup", all(sign(path, host) == 200 for path in paths))
+other, other_id = signup("other", tag)
+check("unrelated people cannot read deleted album files", all(sign(path, other) >= 400 for path in paths))
+status, body = call("/storage/v1/object/album", {"prefixes": paths}, other, method="DELETE")
+check("unrelated people cannot remove deleted album files", all(sign(path, host) == 200 for path in paths), (status, body))
+status, body = call("/rest/v1/events?select=id", {"id": e4, "title": "Reused id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+assert status == 201, (status, body)
+check("cleanup permission never grants access to a live event with a reused id", all(sign(path, host) >= 400 for path in paths))
+assert rpc("delete_event", {"p_event_id": e4}, other)[0] == 200
+status, body = call("/storage/v1/object/album", {"prefixes": paths}, host, method="DELETE")
+check("the former host removes guest files after the event is deleted", status == 200 and all(sign(path, jo) >= 400 for path in paths), (status, body))
+status, body = rpc("delete_event", {"p_event_id": e4}, host)
+check("repeating a delete refuses instead of claiming success", status == 403, (status, body))
+
 
 sys.exit(1 if failed else 0)
