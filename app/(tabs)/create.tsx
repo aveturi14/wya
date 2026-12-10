@@ -1,8 +1,6 @@
 import CollectForm from '@/components/collect/CollectForm';
 import EventForm, { EventFormValues, InviteLinkValues } from '@/components/EventForm';
-import PhoneGate from '@/components/PhoneGate';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
-import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { supabase } from '@/lib/supabase';
 import * as Crypto from 'expo-crypto';
@@ -12,7 +10,6 @@ import { useState } from 'react';
 export default function CreateScreen() {
   const router = useRouter();
   usePageTitle('Plan something');
-  const { profile } = useAuth();
   // Changing the key remounts the form, so it starts fresh after each event
   const [formKey, setFormKey] = useState(0);
   const [eventId, setEventId] = useState(() => Crypto.randomUUID());
@@ -32,9 +29,6 @@ export default function CreateScreen() {
     setFormKey((k) => k + 1);
     router.push(`/event/${eventId}`);
   };
-
-  // Hosting needs a phone number on the account (#96); profile is null while it loads
-  if (profile && !profile.phone) return <PhoneGate />;
 
   return (
     <>
