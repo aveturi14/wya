@@ -18,7 +18,7 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
 
 - Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
 - `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
-- Standalone scripts one level up: `delete_account.py` (wya-dev, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `event_delete_money.py` (local stack only; the email one needs the local service key). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
+- Standalone scripts one level up: `delete_account.py` (wya-dev or the local stack, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `event_delete_money.py` (local stack only; the email one needs the local service key). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
 - Migrations applied with the MCP are not recorded in `private.wya_migrations`; `npm run db:status` may list them as missing, and `npm run db:migrate` re-applies them safely.
 - The contracts in `docs/PHASE8.md` are what the tests check: change both together.
 - Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.

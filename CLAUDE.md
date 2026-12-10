@@ -35,7 +35,7 @@ python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
 python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)
 python3 -I supabase/tests/email_queue.py        # email outbox rules and opt-out (local stack + service key only)
 python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted (local stack only)
-bash scripts/test-db.sh                         # rls_check + phase8 + the three above, on a throwaway local Supabase (what CI runs)
+bash scripts/test-db.sh                         # rls_check + phase8 + delete_account + the three above, on a throwaway local Supabase (what CI runs)
 bash supabase/tests/db_migrate_guard.sh       # migration script on an empty local Postgres
 python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev

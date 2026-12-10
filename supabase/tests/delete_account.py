@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """delete_my_account (#55, #41), on throwaway accounts. Never run it with a seed account.
 
-    python3 -I supabase/tests/delete_account.py     (wya-dev only; reads .env)
+    python3 -I supabase/tests/delete_account.py     (wya-dev; reads .env)
+    scripts/test-db.sh runs it on the local stack (WYA_SUPABASE_URL, WYA_SUPABASE_ANON_KEY)
 """
-import json, pathlib, secrets, sys, urllib.error, urllib.request
+import datetime, json, os, pathlib, secrets, sys, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 env = dict(l.split("=", 1) for l in (ROOT / ".env").read_text().splitlines() if "=" in l and not l.startswith("#"))
-URL = env["EXPO_PUBLIC_SUPABASE_URL"].strip('"')
-KEY = env["EXPO_PUBLIC_SUPABASE_ANON_KEY"].strip('"')
-assert "gvfcjxldokhodgnmmqar" in URL, "only runs against wya-dev"
+URL = os.environ.get("WYA_SUPABASE_URL") or env["EXPO_PUBLIC_SUPABASE_URL"].strip('"')
+KEY = os.environ.get("WYA_SUPABASE_ANON_KEY") or env["EXPO_PUBLIC_SUPABASE_ANON_KEY"].strip('"')
+assert "gvfcjxldokhodgnmmqar" in URL or URL.startswith(("http://127.0.0.1", "http://localhost")), "only runs against wya-dev or a local stack"
 failed = []
 
 
@@ -66,6 +67,18 @@ rpc("set_payid", {"p_value": f"{friend_id[:8]}@wya.test"}, friend)  # asking to 
 status, split = rpc("create_split", {"p_event_id": event, "p_description": "Lunch", "p_total_cents": 2000,
                                      "p_shares": {friend_id: 1000, uid: 1000}}, friend)
 assert status == 200, (status, split)
+# The friend also runs a collection with a link, and Temp Person asks to join it (#221)
+deadline = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2)).isoformat()
+status, collection = rpc("create_standalone_collection", {"p_title": "delete test", "p_per_person_cents": 1000,
+                                                          "p_min_people": 2, "p_deadline": deadline}, friend)
+assert status == 200, (status, collection)
+_, link = rpc("set_collection_link", {"p_collection_id": collection}, friend)
+status, body = rpc("request_to_join", {"p_code": link}, token)
+assert status == 200, (status, body)
+waiting = f"/rest/v1/collection_requests?collection_id=eq.{collection}&user_id=eq.{uid}&select=status"
+status, rows = call(waiting, token=friend)
+check("the organiser sees the waiting request", rows == [{"status": "requested"}], (status, rows))
+
 _, debts = call(f"/rest/v1/obligations?split_id=eq.{split}&select=id", token=token)
 debt = {"p_obligation_id": debts[0]["id"]}
 
@@ -102,7 +115,12 @@ status, rows = call(f"/rest/v1/obligation_events?obligation_id=eq.{debt['p_oblig
 check("...and its history (reported, confirmed) outlives the deleted account", status == 200
       and [r["event"] for r in rows] == ["reported", "confirmed"], (status, rows))
 
-# Clean up: remove the temp event and the friend
+status, rows = call(waiting, token=friend)
+check("their waiting collection request is gone", status == 200 and rows == [], (status, rows))
+
+# Clean up: remove the temp events (the collection goes with its hidden event) and the friend
+_, hidden = call(f"/rest/v1/collections?id=eq.{collection}&select=event_id", token=friend)
+call(f"/rest/v1/events?id=eq.{hidden[0]['event_id']}", token=friend, method="DELETE")
 call(f"/rest/v1/events?id=eq.{event}", token=friend, method="DELETE")
 delete_me(friend)
 
