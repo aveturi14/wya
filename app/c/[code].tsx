@@ -14,6 +14,7 @@ import { collectAction, CollectionPreview, firstName, formatDeadline } from '@/l
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
+import { freshChannel } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -48,6 +49,16 @@ export default function CollectLinkScreen() {
   }, [code]);
   // Again once signed in, so "me" says where you stand
   useEffect(() => { if (!authLoading) load(); }, [load, authLoading, session?.user.id]);
+
+  // Waiting to be let in: the organiser's answer shows up here without a reload (RLS gives each person only their own request)
+  const waitingFor = session && preview?.link_status === 'open' && preview.me === 'requested' ? preview.id : null;
+  useEffect(() => {
+    if (!waitingFor) return;
+    const channel = freshChannel(`collect-link:${waitingFor}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'collection_requests', filter: `collection_id=eq.${waitingFor}` }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [waitingFor, load]);
 
   const ask = useCallback(async () => {
     setBusy('ask');
