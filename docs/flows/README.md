@@ -59,11 +59,12 @@ Read from the code, not run. Each has its own issue: reproduce it before fixing,
 
 | ID | What the code does | Issue | Kind |
 |---|---|---|---|
-| [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID | [#234](https://github.com/aveturi14/wya/issues/234) | Decide |
 
 **Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E5, ACC-E3 (#237), INV-E15 (#236), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
 
 **Decided and covered:** CRT-E19 (#235): declined guests may mark times without changing their RSVP or gaining address, photo or invite-sharing access.
+
+**Decided and covered:** PAY-E2 (#234): reporting stays available without a saved PayID, since payment can happen another way; only the recipient confirms it.
 
 ## Undecided
 
