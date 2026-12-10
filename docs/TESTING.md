@@ -1,0 +1,57 @@
+# Testing wya
+
+Epic [#190](https://github.com/aveturi14/wya/issues/190) is the plan. This page is how to test today, and where the plan will add more. Levels marked **planned** don't exist yet: don't write a test for them until their issue lands.
+
+## The rule
+
+A behaviour change ships with a test, or the PR says why not, in **Evidence** and **Not verified**. The `PR checks` job fails when Evidence is empty.
+
+## Which level?
+
+Use the lowest level that can catch the bug.
+
+| The bug is in… | Write a… | Example from this repo |
+|---|---|---|
+| Pure logic: parsing, money, dates | Unit test | A bill line that parses wrong → `supabase/tests/app_logic.mjs` |
+| Who may see or do something, or a money rule | Database test | The event-delete block → `supabase/tests/event_delete_money.py`, plus a one-line app check so the screen explains the refusal |
+| A Postgres function or trigger's result | Database test | Payment history order → `supabase/tests/phase8/test_8_03_splits.py` |
+| An Edge Function | Edge Function test (**planned**, #198) | `send-code` limits are covered by `code_limits.sql` for now |
+| The app calling a function the database doesn't have | Contract check (**planned**, #194) | |
+| A shared component or money screen | Component test (**planned**, #196) | |
+| A whole journey in a browser | Web end-to-end test (**planned**, #195) | |
+| A flow that needs the iPhone | Simulator script (`supabase/tests/ios/split_bill.py`; more in #199) | |
+| Real email, two phones, real bank app | Manual checklist (`docs/TWO_DEVICE_TEST.md`, `supabase/tests/phase8/manual_checklist.md`) | |
+
+The database is the security boundary, so an app test never replaces an `rls_check.py` check.
+
+## Run them
+
+| Level | Command | Needs |
+|---|---|---|
+| Typecheck, lint | `npm run typecheck` · `npm run lint` | Node 22.18+ |
+| Unit | `npm test` | Node 22.18+ |
+| Everything in the database, the way CI does it | `bash scripts/test-db.sh` | Docker, `psql`, the Supabase CLI. Wipes the local database each run |
+| One database script on the local stack | `python3 -I supabase/tests/email_queue.py` (also `event_delete_money.py`, `code_only_account.py`) | The local stack from `test-db.sh`, and `WYA_TEST_PASSWORD` |
+| One Phase 8 item against `wya-dev` | `set -a; . ./.env; set +a; python3 -I supabase/tests/phase8/run.py --only 8.3` | `.env` with the test password |
+| Access rules against `wya-dev` | `python3 -I supabase/tests/rls_check.py` | Same |
+| Test PR-body rules | `bash .github/scripts/pr-checks.test.sh` | Nothing |
+
+Run the database scripts one at a time: they share accounts. Scripts marked "local stack only" refuse to run anywhere else.
+
+## Add a test
+
+- **Unit:** add a case to `supabase/tests/app_logic.mjs` (or a new `.mjs` file, and list it in the `test` script in `package.json`). Import the code under test directly.
+- **Database, new rule:** add checks to `rls_check.py` or the Phase 8 file for that item. A script that must not touch `wya-dev` goes in `supabase/tests/` and gets a line in `scripts/test-db.sh`, or CI never runs it.
+- Confirm the migration is applied before trusting a "can't do X" check; use `h.refused()` in Phase 8 tests (see `supabase/CLAUDE.md`).
+- **Fixtures are synthetic.** The repo is public: no real names, numbers, receipts or secrets.
+- Show the test can fail: run it against the old behaviour, or break the code on purpose once.
+
+## What CI runs
+
+On every PR: Typecheck, Lint, Test (unit), Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires all of them except Database tests, which is waiting for an admin to add it (#165). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
+
+## Flaky tests and runner problems
+
+- A red check is a real problem until shown otherwise. Do not rerun until green.
+- If the failure is the runner (for example port 54322 already in use, or a container registry "Rate exceeded"), say so on the PR, then rerun the failed job once. Runner fixes are tracked in #192.
+- If a test passes and fails on the same code, it is flaky. Within one working day: open an issue naming the test, an owner and a date to fix it, then skip or quarantine it with the issue number in the skip message. A quarantined test with no owner and date gets deleted.

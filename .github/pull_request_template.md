@@ -33,7 +33,7 @@ flowchart LR
 
 ## Evidence
 
-<!-- Output of typecheck, lint and tests, or a short recording. Paste the result, not "passes". -->
+<!-- Required (PR checks fails if this is empty). Output of typecheck, lint and tests, or a short recording. Paste the result, not "passes". A behaviour change ships with a test; if it has none, say why here. See docs/TESTING.md. -->
 
 ## Not verified
 
