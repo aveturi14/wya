@@ -1,6 +1,6 @@
 # Phase 8: Smart coordination, and how it fits the free beta
 
-_Updated 2026-12-08. Items 8.0–8.9 and 8.18 are built and applied to wya-dev. They are the coordination core of the
+_Updated 2026-12-09. Items 8.0–8.9 and 8.18 are built and applied to wya-dev. They are the coordination core of the
 free beta. Items 8.10–8.17 (assistant, lookups, push, widgets, live location, calendar) are optional follow-ups for
 after the beta. Decision rows in §6 stay `open` until the founders agree, except `OCR-1` and `PAY-1`._
 
@@ -233,7 +233,7 @@ An invite forwarded into an 80-person group chat shouldn't be able to flood a 12
   Voters are visible to everyone in the chat, as in WhatsApp polls.
 
 ### 8.3 Bill splitting and the pay page
-**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`).
+**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`). Each of those is logged in `obligation_events` by a trigger (#182); the debt's two sides can read it, nobody writes it, and it survives account deletion (#184). An event with an open or paid debt can't be deleted (#186).
 
 **Slug:** `splits` · **Test:** `test_8_03_splits.py` · **Decisions:** SPLIT-1 … SPLIT-5
 
@@ -316,6 +316,7 @@ In Activity now; 8.13 turns the same rows into push notifications.
   - **`rsvp_reminder`** to anyone still `invited`: on a pledge event within 24 hours of the cutoff; on other events
     within 24 hours of the start. **Once per guest per event.**
   - **`excuse_prompt`** to a guest with a `late_cancel` debt that's 24 hours old with no excuse: once (NUD-2).
+- Each nudge and event change also queues an email row (`private.email_outbox`) under the rules in migration `20261209000400_email_queue.sql`; no sender runs yet (#100).
 - `/remind` (host) calls `remind_unanswered(p_event_id uuid) returns int`: sends `rsvp_reminder` now to everyone still
   `invited` or `maybe` (regardless of the once-only rule above), at most once every 12 hours per event
   (`rate_limited` otherwise).
@@ -587,7 +588,7 @@ supabase/tests/phase8/
   runner stops listing it.
 - Run it **on its own**, not at the same time as `rls_check.py` or `stress_pledges.py` (they share accounts).
 - Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
-- Known failures on wya-dev (2026-12-08): the 8.18 scan while the OpenAI key is expired (#93). S1.1b failed because
+- Known failures on wya-dev (2026-12-09): the 8.18 scan while the OpenAI key is expired (#93; 53 pass, 1 fail, 3 open decisions). S1.1b failed because
   wya-dev had an auto-join change that is not on `main`; #140 decided on approval (2026-12-09) and
   `20261209000000_collections_back_to_approval.sql` puts wya-dev back.
 

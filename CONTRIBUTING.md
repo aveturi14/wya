@@ -61,6 +61,7 @@ npm run lint                               # ESLint (warnings are the baseline, 
 npm test                                   # parsers, receipt rows, money helpers
 python3 -I supabase/tests/rls_check.py     # access control, after any database change
 python3 -I supabase/tests/phase8/run.py    # Phase 8 checks (--only <item>)
+bash scripts/test-db.sh                    # all database tests on a throwaway local Supabase (what CI runs)
 ```
 
 Run the stress and RLS scripts one at a time, because they share a test account. For UI changes, also look at the web app at phone and desktop widths in light and dark, and on the iOS simulator when native APIs, layout or text are involved.
@@ -96,4 +97,4 @@ Every change reaches `main` through a reviewed PR. This follows the [Microsoft C
 - Comment kindly and specifically: ask questions, explain why, suggest a change rather than order it, and say whether it's a must-fix or a preference. Prefix small things with `Nit:`. Use GitHub's suggestion feature for concrete edits.
 - Approve when what's left is nits. Request changes only for a real problem.
 
-**Merging.** Squash merge once CI is green, conversations are resolved and a reviewer has approved. Until branch protection enforces this (#35, #37), it's on the author to wait.
+**Merging.** Squash merge once CI is green, conversations are resolved and a reviewer has approved. The `main` ruleset enforces squash merges, resolved conversations and the required checks (Typecheck, Lint, Test, Build, Website, PR checks). It does not require an approving review, so waiting for the reviewer is on the author. `Database tests` becomes a required check after 10 green runs (#165).

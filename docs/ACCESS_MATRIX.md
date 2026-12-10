@@ -43,7 +43,10 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | Report "I've paid" | Yes | No | No | No | No |
 | Confirm or "Not received" | No | Yes | No | No | No |
 | Let someone off | No | Yes | No | No | No |
+| Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
 | Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
+
+Nobody can delete an event that has open, reported or paid debts, and the history of a payment stays after either person deletes their account.
 
 ## Never exposed
 

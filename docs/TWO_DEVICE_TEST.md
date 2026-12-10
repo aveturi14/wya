@@ -1,8 +1,8 @@
-# Two-device test for verified guests (#96)
+# Two-device test for verified guests (#96, run under #99)
 
-The last open item on #96: a guest takes an invite link on one device, signs in with an emailed code, and sees the event, the chat and a bill on a second device. This covers what the scripts can't: the real email, the sign-in screen, and the `delete-account` edge function removing files.
+The one verified-guest item that was still open when #96 closed (it now lives on #99): a guest takes an invite link on one device, signs in with an emailed code, and sees the event, the chat and a bill on a second device. This covers what the scripts can't: the real email, the sign-in screen, and the `delete-account` edge function removing files.
 
-Run it once on the build you plan to ship, then tick the row on #96 with the date, the commit and who ran it.
+Run it once on the build you plan to ship, then tick the matching row on #99 with the date, the commit and who ran it.
 
 ## Before you start
 

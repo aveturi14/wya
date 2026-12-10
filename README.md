@@ -47,7 +47,7 @@ Organising a gathering should not mean repeatedly chasing RSVPs, repeating detai
 
 The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Guests can also take part from a phone's browser without installing. Android comes later, depending on how the iOS release is used (#141).
 
-**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. The current development setup uses a shared database; production isolation and release checks remain required.
+**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. Staging uses `wya-dev` and production is a separate project (`wya-production`) that goes live with the first `v*` tag; release checks remain required.
 
 The active delivery specification is [Phase 8](docs/PHASE8.md). The work is tracked in the [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105); GitHub is the live copy.
 
@@ -61,11 +61,11 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 |---|---|---|
 | Events | Create/edit, fixed dates or date voting, private invitations, RSVP, approval and capacity controls | Keep, and verify the whole journey on iPhone |
 | Coordination | Event details, polls/chat, plans and shared photos | Keep working features; prioritise potluck/action-list improvements from feedback |
-| Guest access | Public previews; participation requires an account | Verified email link/code, no password or app, stable identity and later account linking |
+| Guest access | Public previews; guests sign in with an emailed code (no password) on the invite and collection pages; the same account is reused. Two-device run still open (#99) | Verified on real phones, with recovery and expired or forwarded links |
 | Upfront contributions | PayID transfer claims with organiser confirmation | Keep; only recipient-confirmed funds count towards a booking commitment |
 | Bill splitting | Equal/itemised splits; paid by PayID, confirmed by the recipient | External PayID instructions, payment reports and recipient confirmation, including standalone bills |
 | Receipt extraction | iPhone: read on the phone. Web and Android: OpenAI-backed. Manual entry everywhere | OCR, editable draft, mandatory payer review and manual fallback |
-| Reminders | Activity feed and scheduled in-app nudges | Email delivery for deadlines, event changes and unpaid shares, with retry/preferences |
+| Reminders | Activity feed and scheduled in-app nudges. An email queue holds the rules, caps and opt-out; **nothing is sent yet** (#100) | Email delivery for deadlines, event changes and unpaid shares, with retry/preferences |
 | Wallet and pledges | Simulated balance/card flows and no-show obligations | Disable production wallet settlement and arbitrary no-show fines |
 
 ### The first-beta experience
@@ -142,7 +142,7 @@ stateDiagram-v2
 
 The recipient is the person owed money, who may differ from the event host. Reporting payment never counts as confirmed funding. Reminders to the debtor pause while awaiting confirmation; the recipient receives a task to check their bank.
 
-Cancellation, correction and deletion must retain consistent shared financial history. Reporting and confirming a payment are built; the refund steps for cancellations are not (#98).
+Cancellation, correction and deletion must retain consistent shared financial history. Reporting and confirming a payment are built, and every report, confirmation and dispute is kept in a history table that outlives a deleted account. An event with money on it can't be deleted. The refund steps for cancellations are not built (#98).
 
 ### Current implementation references
 
@@ -160,11 +160,11 @@ Cancellation, correction and deletion must retain consistent shared financial hi
 |---|---|
 | App | [Expo](https://expo.dev) SDK 57, React Native 0.86, React 19, TypeScript, [Expo Router](https://docs.expo.dev/router/introduction/) |
 | Backend | [Supabase](https://supabase.com): Postgres with row-level security, Auth, Storage, Realtime, `pg_cron` |
-| Server code | Postgres functions and triggers, plus two Deno Edge Functions (`delete-account`, `scan-receipt`) |
+| Server code | Postgres functions and triggers, plus three Deno Edge Functions (`delete-account`, `scan-receipt`, `send-code`) |
 | Receipt extraction | iPhone: Apple Vision on the phone. Web and Android: OpenAI Edge Function until #139 is decided. The payer always reviews |
 | Web hosting | EAS Hosting at [wya.expo.app](https://wya.expo.app) (single-page web export) |
 | Marketing site | Next.js on Vercel, in [`website/`](website/) |
-| Tests | `npm test` for parsers and money helpers; Python scripts that check access rules against `wya-dev` |
+| Tests | `npm test` for parsers and money helpers; Python scripts that check access rules and money rules, run in CI on a throwaway local Supabase. Test strategy: [#190](https://github.com/aveturi14/wya/issues/190) |
 
 The shared client targets web, iOS and Android. The first beta release gate is the iOS app on a real iPhone, plus the browser invite journey while it is supported. Earlier native checks do not replace current acceptance.
 
@@ -234,7 +234,7 @@ Never run `supabase/seed.sql` against a real production project.
 | EAS environment | `preview` | `production` |
 | Deploys when | a PR merges to `main` | someone pushes a tag like `v1.0.0` |
 
-CI (`.github/workflows/deploy.yml`) does the deploys, so nothing ships from a laptop. The Supabase URL, publishable key and web URL for each environment live in EAS (Expo → project → Environment variables), not in `.env`. A repo admin adds these GitHub secrets: `EXPO_TOKEN` (needed), and optionally `STAGING_DB_URL` and `PRODUCTION_DB_URL` so deploys apply new migrations first. A step with no secret is skipped with a warning. For `STAGING_DB_URL`, run `npm run db:migrate` by hand once first: staging has no migration record yet, and the script asks before recording the baseline.
+CI (`.github/workflows/deploy.yml`) does the deploys, so nothing ships from a laptop. The Supabase URL, publishable key and web URL for each environment live in EAS (Expo → project → Environment variables), not in `.env`. `EXPO_TOKEN` is set as a GitHub secret. A repo admin can also add `STAGING_DB_URL` and `PRODUCTION_DB_URL` so deploys apply new migrations first. A step with no secret is skipped with a warning. For `STAGING_DB_URL`, run `npm run db:migrate` by hand once first: staging has no migration record yet, and the script asks before recording the baseline.
 
 To release: `git tag v1.0.0 && git push origin v1.0.0`. The iOS build to TestFlight is manual (Actions → Deploy → Run workflow → tick iOS) until the Apple Developer account and an App Store Connect API key exist; then add a `submit` profile with the app's `ascAppId` to `eas.json`.
 
@@ -266,6 +266,7 @@ python3 -I supabase/tests/rls_check.py     # access-control tests; use the curre
 python3 -I supabase/tests/phase8/run.py    # Phase 8 feature checks
 python3 -I supabase/tests/phase8/run.py --only 8.3   # one item
 python3 -I supabase/tests/stress_pledges.py          # 30 guests acting at once
+bash scripts/test-db.sh                    # throwaway local stack: rls_check, phase8, code_only_account, email_queue, event_delete_money
 ```
 
 Things to know about the database tests:
@@ -276,7 +277,7 @@ Things to know about the database tests:
 - They restore or delete anything they change.
 - Run `rls_check.py` after every database change.
 
-Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI also runs `scripts/test-db.sh` (the `Database tests` job). It isn't a required check yet ([#29](https://github.com/aveturi14/wya/issues/29)).
+Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actions. CI also runs `scripts/test-db.sh` (the `Database tests` job). It becomes a required check after 10 green runs ([#165](https://github.com/aveturi14/wya/issues/165)). The three newest scripts (`code_only_account.py`, `email_queue.py`, `event_delete_money.py`) only run on the local stack.
 
 ## Project layout
 
@@ -297,7 +298,7 @@ lib/                    Supabase client, types, payments, slash commands, upload
 constants/              Theme palettes and event themes
 supabase/
   migrations/           The schema. This is the source of truth for the backend
-  functions/            delete-account, scan-receipt and shared helpers
+  functions/            delete-account, scan-receipt, send-code and shared helpers
   tests/                Python access-control and feature tests; Node unit tests
   seed.sql              Development seed data (never for production)
 scripts/                dev.sh, db-migrate.sh, link-preview and brand-image tools
@@ -328,9 +329,10 @@ erDiagram
     wallets ||--o{ wallet_entries : "ledger rows"
     wallet_txns ||--o{ wallet_entries : "sum to zero"
     obligations ||--o| wallet_txns : "paid by"
+    obligations ||--o{ obligation_events : "history"
 ```
 
-Scheduled jobs run through `pg_cron`: `wya-collection-deadlines`, `wya-nudges` and `wya-pledge-deadlines` every 15 minutes, and `wya-rate-limit-cleanup` daily.
+Payment reports, confirmations and disputes are logged in `obligation_events`; reminders and changes queue in `private.email_outbox` (no sender yet). Scheduled jobs run through `pg_cron`: `wya-collection-deadlines`, `wya-nudges` and `wya-pledge-deadlines` every 15 minutes, and `wya-rate-limit-cleanup` daily.
 
 ## Security model
 
@@ -390,7 +392,7 @@ flowchart TD
 | Free beta | A few real organisers use wya for actual gatherings; measure response completion, manual chasing, confirmed repayments and repeat use |
 | Evidence-led expansion | Improve coordination; explore newcomer-friendly small gatherings and repeat social circles; later organisations and larger groups |
 
-The [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105) holds the implementation work as sub-issues #96–#104. Existing dependencies include [production #54](https://github.com/aveturi14/wya/issues/54), [deletion/export #55](https://github.com/aveturi14/wya/issues/55), [monitoring #56](https://github.com/aveturi14/wya/issues/56), [safe create/edit #44](https://github.com/aveturi14/wya/issues/44), [financial history #41](https://github.com/aveturi14/wya/issues/41) and [test isolation #29](https://github.com/aveturi14/wya/issues/29). [Wallet #38](https://github.com/aveturi14/wya/issues/38) and [settlement #40](https://github.com/aveturi14/wya/issues/40) were rewritten for this direction, keeping their original audit fixes as acceptance criteria.
+The [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105) holds the implementation work as sub-issues #96–#104, plus the test epic [#190](https://github.com/aveturi14/wya/issues/190). Existing dependencies include [production #54](https://github.com/aveturi14/wya/issues/54), [deletion/export #55](https://github.com/aveturi14/wya/issues/55), [monitoring #56](https://github.com/aveturi14/wya/issues/56), [safe create/edit #44](https://github.com/aveturi14/wya/issues/44), [financial history #41](https://github.com/aveturi14/wya/issues/41) and [test isolation #29](https://github.com/aveturi14/wya/issues/29). [Wallet #38](https://github.com/aveturi14/wya/issues/38) and [settlement #40](https://github.com/aveturi14/wya/issues/40) were rewritten for this direction, keeping their original audit fixes as acceptance criteria.
 
 ### Release gate
 
@@ -424,7 +426,7 @@ Conventions in the code:
 
 ## Security reports
 
-Please don't put credentials, personal data or vulnerability details in a public issue or pull request. Follow the private reporting instructions in [SECURITY.md](SECURITY.md); private reporting still has to be switched on ([#35](https://github.com/aveturi14/wya/issues/35)).
+Please don't put credentials, personal data or vulnerability details in a public issue or pull request. Follow the private reporting instructions in [SECURITY.md](SECURITY.md); private reporting is switched on.
 
 wya is pre-launch and carries no support or response-time commitment.
 

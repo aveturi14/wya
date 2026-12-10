@@ -21,7 +21,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
 | [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
 | [GUEST_ACCESS.md](GUEST_ACCESS.md) | How guests sign in with an email code (#96) |
-| [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) | Hand-run checklist: a host and a guest on two devices (#96) |
+| [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) | Hand-run checklist: a host and a guest on two devices (#96, run under #99) |
 
 ## Archive (don't plan from these)
 

@@ -14,9 +14,9 @@ Product scope and working rules are in `AGENTS.md`, imported above. This file is
 
 ## Environments
 
-- **One Supabase project: `wya-dev`** (ref `gvfcjxldokhodgnmmqar`, us-east-1). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. The live site uses this project too. It moves into a shared wya organisation and becomes **staging**, next to a new production project (#54). Auth email will go out through the shared wya Gmail address (custom SMTP) until #154.
+- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging**; `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) exists and is switched on by the first `v*` tag (#167). Until that tag, `https://wya.expo.app` still points at `wya-dev`. `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
 - **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
-- **Production** gets created at launch in a Supabase organization **both** collaborators belong to, by applying `supabase/migrations/` in order. Then turn on Authentication → Leaked password protection.
+- **Production:** apply `supabase/migrations/` in order, with the pledge switch and wallet test mode **off**. Leaked password protection is Pro-plan only and the organisation is on Free, so it stays off unless the plan changes (decision on #167).
 - `wya-dev` Auth settings: email confirmation **off**; Site URL `https://wya.expo.app`, redirect `https://wya.expo.app/**`.
 - `.env` also has `EXPO_PUBLIC_WEB_URL=https://wya.expo.app`, which is used to build invite links.
 
@@ -32,6 +32,10 @@ npm run lint                      # no errors (older warnings remain)
 npm test                          # parsers, receipt rows, money helpers
 python3 -I supabase/tests/delete_account.py   # account deletion
 python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
+python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)
+python3 -I supabase/tests/email_queue.py        # email outbox rules and opt-out (local stack + service key only)
+python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted (local stack only)
+bash scripts/test-db.sh                         # rls_check + phase8 + the three above, on a throwaway local Supabase (what CI runs)
 bash supabase/tests/db_migrate_guard.sh       # migration script on an empty local Postgres
 python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
@@ -63,6 +67,9 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - Guests may update **only** `rsvps.status` and `additional_details` (column-level grant). `notifications` rows are written only by triggers; users can only update `read_at`.
    - RSVP status `requested` (Phase 8.1) means "asked to join, waiting for the host": **not a guest** (`is_event_guest`, `shares_event_with`, `get_event_addresses` and event-change notifications all exclude it). Anything new that treats "has an RSVP row" as access must exclude it too.
    - `chat_messages` has a `kind` (Phase 8.0). Clients insert **only** `text` / `image`, and only the columns `event_id, user_id, content, image_path, kind` (column grant: no `data`, no `created_at`). Cards (`poll`, `split`, `plan`) are posted by security-definer functions through `private.post_message`; wya's replies (`bot`) only through `post_bot_message`, which only the service role can call.
+   - **Payment history** (`obligation_events`): written only by the `obligation_event_log` trigger on `obligations` (reported / confirmed / disputed, with who and when). The debt's guest and host can read it; nobody writes it directly. It outlives a deleted account.
+   - **An event with money on it can't be deleted** (`events_block_delete_with_money`: owed, excuse_pending, paid or disputed debts refuse the delete; test mode plus a `@wya.test` host is exempt). The edit screen checks first so album files aren't removed before the database refuses.
+   - **Email queue** (`private.email_outbox`, filled by the `notifications_enqueue_email` trigger): `claim_emails` and `mark_email` are callable by the service role only. Rules, caps (3 per person per hour, 5 attempts) and opt-out (`profiles.email_reminders`) live in the database. **Nothing sends yet**: the sender needs a credential (#100, #154).
    - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
 3. **Design system, never raw hex values in screens:**
    - `constants/theme.ts` ("Poster, in the spotlight"): the app is quiet and neutral (near-black or near-white pages, solid cards, a text-coloured pill for the main action, sticker pink as the accent). Colour comes from each event's poster and its glow. Light and dark share every role name, shape, size and font.
@@ -151,6 +158,7 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Notes
 
+- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). Today CI runs typecheck, lint, 6 unit tests, the database tests, builds and CodeQL. The app screens have almost no tests yet; #191 adds `docs/TESTING.md` with the definition of done.
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
 - `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
@@ -168,6 +176,8 @@ Database and Storage gotchas are in `supabase/CLAUDE.md`.
 - Realtime `DELETE` events can't be filtered by column, and only carry the primary key. `useAlbum` drops deleted photos by id.
 - **Realtime channel names must be unique per subscription:** `supabase.channel(name)` hands back a still-registered channel with that name, and `removeChannel()` finishes later, so a quick re-subscribe threw "cannot add `postgres_changes` callbacks … after `subscribe()`". Always use `freshChannel()` from `lib/realtime.ts`.
 - There's no SVG or text-masking library in the app. npm installs may be blocked in sandboxed sessions, so don't plan on adding one casually.
+- **Never add `Prefer: return=representation` to an `events` write** (not even a delete): `events` has column grants, so asking for the whole row fails with 42501. Select `EVENT_COLUMNS` instead.
+- **Migrations applied through the Supabase MCP aren't recorded in `private.wya_migrations`**, so `npm run db:status` may list them as missing. `npm run db:migrate` re-applies them safely.
 - **Testing in the browser pane:** while the pane reports `document.hidden`, CSS animations pause, so React Native Web `Modal`s never finish sliding/fading in or out, and screenshots can go stale. Use `zoom` captures (or nudge the viewport size) and check the DOM. On web the image picker opens its file input with a dispatched click event, which a test can intercept to supply files.
 - **Fonts on phones:** text drawn before a font loads keeps the system font. `app/_layout.tsx` holds the splash until fonts load (phones only).
 - **React Native #58970 (iOS):** a wrapped Text can have its last line clipped depending on where it sits in a long scroll. The workaround is `paddingBottom: 0.01` (`TEXT_FIX` in `constants/theme.ts`). Remove it once the upstream fix ships.
