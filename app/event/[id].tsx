@@ -361,7 +361,9 @@ export default function EventScreen() {
     if (!text || !user) return;
     const cmd = parseCommand(text, isHost);
     if (cmd) { await runCommand(cmd); return; }
-    await supabase.from('chat_messages').insert({ event_id: id, user_id: user.id, kind: 'text', content: text });
+    const { error } = await supabase.from('chat_messages').insert({ event_id: id, user_id: user.id, kind: 'text', content: text });
+    // Keep the draft so a refused or offline send isn't lost (CHAT-E1)
+    if (error) { showAlert('Could not send', friendlyError(error, 'Your message is still here. Try again in a moment.')); return; }
     setNewMessage('');
   };
 
