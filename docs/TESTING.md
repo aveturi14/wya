@@ -41,6 +41,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 ## Add a test
 
+- **What to test next:** the coverage table at the end of each file in `docs/flows/` lists every path with its error ID and the test that covers it, or "none". Those "none" rows are the test plan for #190 (biggest gaps: sign-in and account). Name the ID in the test (for example `# INV-E8`) and put the test's name in the row.
 - **Unit:** add a case to `supabase/tests/app_logic.mjs` (or a new `.mjs` file, and list it in the `test` script in `package.json`). Import the code under test directly.
 - **Database, new rule:** add checks to `rls_check.py` or the Phase 8 file for that item. A script that must not touch `wya-dev` goes in `supabase/tests/` and gets a line in `scripts/test-db.sh`, or CI never runs it.
 - Confirm the migration is applied before trusting a "can't do X" check; use `h.refused()` in Phase 8 tests (see `supabase/CLAUDE.md`).

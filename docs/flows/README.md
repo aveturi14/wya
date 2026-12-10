@@ -39,6 +39,10 @@ Every arrow is labelled with what triggers it. **Web** and **iPhone** labels mar
 
 **Coverage tables.** Each file ends with a table: ID, path, expected result, and the test that covers it today, or "none". Tests live in `supabase/tests/` (`rls_check.py`, `phase8/`, the account and money scripts), `supabase/tests/ios/` and the unit tests under `npm test`. `docs/TESTING.md` says which level a new test belongs at. When you add a test for a path, put its name in the table.
 
+## Keeping them current
+
+These were drawn with the `user-flow-diagram` and `mermaid-diagrams` skills; `AGENTS.md` has the install commands. When a PR changes a path, it updates that diagram and its coverage row too. When a test is added for a path, put its name in the row and lower the "With no test" count above. The rows marked "none" are the test plan for epic [#190](https://github.com/aveturi14/wya/issues/190).
+
 ## Checking the diagrams render
 
 GitHub renders the Mermaid blocks itself. To check locally, render each block with mermaid-cli:
@@ -51,17 +55,17 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 ## Possible bugs found while drawing
 
-Read from the code, not run. Each needs a check before anyone fixes it.
+Read from the code, not run. Each has its own issue: reproduce it before fixing, then fix it in its own PR with a test. The "Decide" ones wait for the owner's answer; don't change code before it.
 
-| ID | What the code does |
-|---|---|
-| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` |
-| [PAY-E7](dues.md#coverage) | The database lets a confirmed payment be disputed; no screen offers it |
-| [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID |
-| [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` |
-| [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database |
-| [EVT-E15](event.md#coverage) | Album files are deleted before the database decides whether the event can be deleted |
-| [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage |
+| ID | What the code does | Issue | Kind |
+|---|---|---|---|
+| [EVT-E15](event.md#coverage) | Event photos are deleted before the database decides whether the event can be deleted | [#231](https://github.com/aveturi14/wya/issues/231) | Fix |
+| [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage | [#232](https://github.com/aveturi14/wya/issues/232) | Fix (low) |
+| [PAY-E7](dues.md#coverage) | The database lets a confirmed payment be disputed; no screen offers it | [#233](https://github.com/aveturi14/wya/issues/233) | Decide |
+| [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID | [#234](https://github.com/aveturi14/wya/issues/234) | Decide |
+| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` | [#235](https://github.com/aveturi14/wya/issues/235) | Decide |
+| [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` | [#236](https://github.com/aveturi14/wya/issues/236) | Decide |
+| [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database | [#237](https://github.com/aveturi14/wya/issues/237) | Decide |
 
 **Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
 
