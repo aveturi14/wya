@@ -40,6 +40,7 @@ python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, expo
 python3 -I supabase/tests/email_queue.py        # email outbox rules and opt-out (local stack + service key only)
 python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted (local stack only)
 npm run test:e2e                                # web end-to-end (Playwright) on the web build and a throwaway local Supabase
+WYA_TEST_PASSWORD=x bash scripts/test-e2e.sh --reuse -- -g guest   # rerun on a running stack; with --reuse, pass the password the stack was seeded with
 bash scripts/test-db.sh                         # rls_check + phase8 + delete_account + the three above, on a throwaway local Supabase (what CI runs)
 bash supabase/tests/db_migrate_guard.sh       # migration script on an empty local Postgres
 python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
@@ -165,7 +166,7 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Notes
 
-- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage is about 2%: writing the suites is the current focus (`AGENTS.md`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
+- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage is about 2%: writing the suites is the current focus (`AGENTS.md`; overnight lanes: `docs/agents/`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
 - `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
@@ -185,6 +186,10 @@ Database and Storage gotchas are in `supabase/CLAUDE.md`.
 - There's no SVG or text-masking library in the app. npm installs may be blocked in sandboxed sessions, so don't plan on adding one casually.
 - **Never add `Prefer: return=representation` to an `events` write** (not even a delete): `events` has column grants, so asking for the whole row fails with 42501. Select `EVENT_COLUMNS` instead.
 - **Migrations applied through the Supabase MCP aren't recorded in `private.wya_migrations`**, so `npm run db:status` may list them as missing. `npm run db:migrate` re-applies them safely.
+- **One local Supabase stack per machine:** `project_id = "wya"` fixes the container names and ports, and `test-e2e.sh` / `test-db.sh` start with `supabase stop`, so a second worktree running either kills the first one's stack. Parallel agents: only one may use the local stack.
+- **Playwright on the web build:** the stack navigator keeps earlier screens in the DOM (hidden), so match with `.filter({ visible: true })` (`tests/e2e/helpers.ts`); Ionicons glyphs prefix button names, so `exact: true` misses icon buttons; the tab bar's + is also named "Create event". Run one worker (`workers: 1`): parallel browsers starved the stack (load 77 on 8 cores) and tests share seed accounts.
+- **Waiting in e2e tests:** wait for a write's response (`waitForResponse` on the `PATCH`) before `reload()`, and let the first load settle before waiting on a reload's response, or the test reads the wrong request. `get_album` and `get_event_addresses` load with the event page, not when a tab opens.
+- **Local Auth has email confirmation off** (CLI default), so a test can register with a password; `send-code` and an email catcher don't run locally, so code sign-in (AUTH-H4) isn't testable there yet.
 - **Testing in the browser pane:** while the pane reports `document.hidden`, CSS animations pause, so React Native Web `Modal`s never finish sliding/fading in or out, and screenshots can go stale. Use `zoom` captures (or nudge the viewport size) and check the DOM. On web the image picker opens its file input with a dispatched click event, which a test can intercept to supply files.
 - **Fonts on phones:** text drawn before a font loads keeps the system font. `app/_layout.tsx` holds the splash until fonts load (phones only).
 - **React Native #58970 (iOS):** a wrapped Text can have its last line clipped depending on where it sits in a long scroll. The workaround is `paddingBottom: 0.01` (`TEXT_FIX` in `constants/theme.ts`). Remove it once the upstream fix ships.

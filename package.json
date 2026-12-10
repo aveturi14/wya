@@ -66,9 +66,9 @@
     "typecheck": "tsc --noEmit",
     "deploy:web": "bash scripts/deploy-web.sh",
     "lint": "eslint .",
-    "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs supabase/tests/diff_coverage.mjs",
+    "test": "node --test 'supabase/tests/*.mjs'",
     "test:components": "jest --coverage",
-    "test:unit:lcov": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/unit.lcov supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs supabase/tests/diff_coverage.mjs",
+    "test:unit:lcov": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/unit.lcov 'supabase/tests/*.mjs'",
     "coverage:changed": "node scripts/diff-coverage.mjs origin/main 85 coverage/lcov.info coverage/unit.lcov",
     "test:e2e": "bash scripts/test-e2e.sh"
   },
