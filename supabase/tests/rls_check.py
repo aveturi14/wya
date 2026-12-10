@@ -490,6 +490,9 @@ if final_event:
         check("the recipient cannot reopen a confirmed debt",
               denied(status) and isinstance(body, dict) and body.get("hint") == "payment_confirmed", (status, body))
         check("the confirmed debt is unchanged after refusal", debt(final_event, GUEST_ID, guest) == confirmed)
+        status, body = rpc("waive_obligation", {"p_obligation_id": final_debt["id"]}, host)
+        check("the recipient cannot waive a confirmed debt", denied(status), (status, body))
+        check("a refused waiver leaves the confirmed debt unchanged", debt(final_event, GUEST_ID, guest) == confirmed)
     else:
         check("the final-payment check has a debt", False)
 

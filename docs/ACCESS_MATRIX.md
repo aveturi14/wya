@@ -50,7 +50,7 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
 | Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
 
-Recipient confirmation is final: a confirmed payment cannot be disputed (#233).
+Recipient confirmation is final: a confirmed payment cannot be disputed or waived (#233).
 
 Nobody can delete an event that has open, reported or paid debts, and the history of a payment stays after either person deletes their account.
 
