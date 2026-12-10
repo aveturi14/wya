@@ -1,4 +1,5 @@
 // The invite link screen: what a signed-out visitor sees, stopped links, waiting for approval (#266).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // INV-H5, INV-E1, INV-E5, INV-E7, INV-E16 (screen), plus the preview copy.
 import InviteScreen from '@/app/invite/[code]';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';

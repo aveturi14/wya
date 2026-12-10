@@ -1,10 +1,10 @@
 // Stand-ins shared by the screen tests (Home, Chats, Activity): page chrome that needs the
 // safe area, the layout and the tab bar, none of which is what these tests are about.
 //   jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { type RefreshControlProps, ScrollView, View } from 'react-native';
 
-const Page = ({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) => (
+const Page = ({ children, refreshControl }: { children: ReactNode; refreshControl?: ReactElement<RefreshControlProps> }) => (
   <ScrollView refreshControl={refreshControl}>{children}</ScrollView>
 );
 export const tabScreen = { __esModule: true, default: Page, useTopInset: () => 0 };

@@ -1,4 +1,5 @@
 // The Events tab: next-up poster, Needs you, filters and empty states (#266).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // HOME-H2, HOME-E4..E9, HOME-E11, HOME-E12, plus the Needs you rows Home builds.
 import HomeScreen from '@/app/(tabs)/home';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';

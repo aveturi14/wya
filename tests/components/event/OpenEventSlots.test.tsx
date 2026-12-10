@@ -1,4 +1,5 @@
 // "Find a time" on an open event (#266). CRT-E28, CRT-E29, EVT-H (open events), 8.7.
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import OpenEventSlots from '@/components/OpenEventSlots';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

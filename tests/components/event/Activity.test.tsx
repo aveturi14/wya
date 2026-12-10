@@ -1,4 +1,5 @@
 // Activity, opened from the bell (#266). HOME-E13, HOME-E16, HOME-E18, HOME-E20 (mobile half).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ActivityScreen from '@/app/activity';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { query } from './screenMocks';

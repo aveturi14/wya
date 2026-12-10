@@ -1,4 +1,5 @@
 // The top of the event page: poster stickers, title line, host record (#266). EVT-H1, EVT-H2, HOME-E7.
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import EventHero, { EventTitle, HostRecord, QuietCounts } from '@/components/event/EventHero';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { host, makeEvent, makeRsvp } from './fixtures';

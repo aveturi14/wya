@@ -1,4 +1,5 @@
 // The event chat: lock screen, bubbles, cards, commands, composer (#266). CHAT-H2, CHAT-E22/E24, CHAT-E30, CHAT-H13 (menu half).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import EventChat from '@/components/event/EventChat';
 import { suggestCommands } from '@/lib/commands';
 import { ChatMessage } from '@/lib/types';

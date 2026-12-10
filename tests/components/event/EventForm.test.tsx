@@ -1,4 +1,5 @@
 // The create / edit form: step checks, end time, candidate times, stickers, what gets saved (#266).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // CRT-E3, E4, E6, E7, E8, E20, E22, E23, E24, E25.
 import EventForm from '@/components/EventForm';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -20,7 +21,6 @@ const setup = (props: Partial<React.ComponentProps<typeof EventForm>> = {}) => {
   render(<EventForm heading="Edit event" subheading="Make a poster" submitLabel="Create" onSubmit={onSubmit} {...props} />);
   return onSubmit;
 };
-const typeInto = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
 const fieldByPlaceholder = (p: string, value: string) => fireEvent.changeText(screen.getByPlaceholderText(p), value);
 
 beforeEach(() => mockShowAlert.mockReset());

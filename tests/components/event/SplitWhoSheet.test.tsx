@@ -1,4 +1,5 @@
 // "/split 120 Dinner": who shared it (#266). CHAT split paths.
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import SplitWhoSheet from '@/components/event/SplitWhoSheet';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 

@@ -1,4 +1,5 @@
 // "Invite your people": past people, circles, WhatsApp and text hand-offs (#266). INV-E20..E25, INV-E31 (screen).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import InvitePeople from '@/components/InvitePeople';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

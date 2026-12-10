@@ -1,4 +1,5 @@
 // The Chats tab (#266). CHAT-E22 (no chats), CHAT-E23 (read fails), rows, unread, opening a chat.
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ChatsScreen from '@/app/(tabs)/chats';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
