@@ -54,7 +54,7 @@ flowchart TD
   info -->|"Copy all"| clip["Clipboard: PayID, amount, description"]
   info -->|"pays in their own bank app, outside wya"| bank(("Bank transfer"))
   bank -->|"back in wya: I've paid"| cl[["claim_paid"]]:::sys
-  PAYE2 -->|"I've paid anyway"| cl
+  PAYE2 -->|"paid by another method; I've paid (#234)"| cl
   cl -->|"already paid: double tap, two devices"| same(("No change"))
   cl -->|"not owed or disputed, e.g. waived meanwhile"| PAYE3["PAY-E3: Nothing to pay here"]:::err
   cl -->|"not my debt"| PAYE4["PAY-E4: 42501 Not found"]:::err
@@ -124,7 +124,7 @@ flowchart LR
 | PAY-H3 | Your dues lists bills, splits and collections | Rows with the right state | `test_8_18_receipts.py` ("Jo's dues…", "Gary's dues…"); `test_s1_1_collections.py` ("collect shares stay out of the wallet's dues list") |
 | PAY-H4 | Payer sees the payee's PayID while owing | Instructions returned | `test_8_03` ("Jo sees Gary's PayID to pay him"); `test_s1_1_collections.py` ("Gary gets Hannah's PayID while he owes") |
 | PAY-E1 | Pay link for someone else's debt, or as the payee | "Nothing to pay here" | none for the screen; `test_8_03` ("logged-out visitors get nothing") |
-| PAY-E2 | Payee has no PayID | "Ask X for their PayID"; I've paid still allowed | none |
+| PAY-E2 | Payee has no PayID | "Ask X for their PayID"; I've paid stays available (#234); only the recipient confirms | `test_payment_without_payid.py` (report, pending status, recipient-only confirmation and PayID restoration) |
 | PAY-E3 | Report on a waived or settled debt | "Nothing to pay here" | none |
 | PAY-E4 | Report or confirm someone else's debt | 42501 | `rls_check.py` ("only the guest can say they've paid"); `test_s1_1_collections.py` ("Gary can't confirm his own payment") |
 | PAY-E5 | Confirm before it's reported | `not_claimed` | `test_s1_1_collections.py` ("can't confirm before they say they've paid") |

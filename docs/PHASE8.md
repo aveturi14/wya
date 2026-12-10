@@ -267,6 +267,9 @@ non-attendees per SPLIT-2).
   (gains `kind`; drop and recreate since its columns change).
 - **Pay page** `https://wya.expo.app/pay/<obligation id>`: needs sign-in as the person who owes (the existing returnTo
   flow), then shows the amount, description, payer, PayID and reference with copy buttons (SPLIT-3).
+  Reporting an existing debt stays available if the recipient later removes their saved PayID (#234): payment may
+  happen another way, and only the recipient confirms receipt. `paid_via = payid` remains the legacy report label;
+  it does not verify the payment method or prove a bank transfer.
 - **Getting to the bank app (be honest in the UI):** as far as we know there's **no standard PayID link that opens a
   bank app with the details filled in**. So the page offers:
   1. **Copy all**: PayID, amount and reference, then each one separately (bank apps ask for them one at a time);

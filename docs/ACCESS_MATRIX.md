@@ -50,6 +50,8 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
 | Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
 
+Reporting remains available when the recipient has no saved PayID (#234): payment may happen another way, and only the recipient confirms receipt. A report alone never proves payment.
+
 Nobody can delete an event that has open, reported or paid debts, and the history of a payment stays after either person deletes their account.
 
 ## Never exposed
