@@ -33,6 +33,7 @@ The database is the security boundary, so an app test never replaces an `rls_che
 | Everything in the database, the way CI does it | `bash scripts/test-db.sh` | Docker, `psql`, the Supabase CLI. Wipes the local database each run |
 | Event time lock racing with an edit | `python3 -I supabase/tests/lock_event_concurrency.py` | Local stack, seed and `SUPABASE_DB_URL`; included in `test-db.sh` |
 | One database script on the local stack | `python3 -I supabase/tests/email_queue.py` (also `event_delete_money.py`, `code_only_account.py`) | The local stack from `test-db.sh`, and `WYA_TEST_PASSWORD` |
+| Payment waiver race on the local stack | `python3 -I supabase/tests/waive_payment_concurrency.py` | `SUPABASE_DB_URL` for the local stack; `psql` |
 | One Phase 8 item against `wya-dev` | `set -a; . ./.env; set +a; python3 -I supabase/tests/phase8/run.py --only 8.3` | `.env` with the test password |
 | Access rules against `wya-dev` | `python3 -I supabase/tests/rls_check.py` | Same |
 | Test PR-body rules | `bash .github/scripts/pr-checks.test.sh` | Nothing |
