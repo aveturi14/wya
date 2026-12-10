@@ -20,6 +20,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
 | [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |
 | [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
+| [flows/](flows/README.md) | Planning tests or checking what a change touches: every user path as a diagram, with IDs and coverage |
 | [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
 | [GUEST_ACCESS.md](GUEST_ACCESS.md) | How guests sign in with an email code (#96) |
 | [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) | Hand-run checklist: a host and a guest on two devices (#96, run under #99) |
