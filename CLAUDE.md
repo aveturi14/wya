@@ -33,12 +33,13 @@ npm run typecheck                 # tsc --noEmit — keep it at zero errors
 npm run lint                      # no errors (older warnings remain)
 npm test                          # parsers, receipt rows, money helpers
 npm run test:components           # component tests (Jest, jest-expo) with coverage and a floor in jest.config.js
-npm run test:unit:lcov && npm run coverage:changed  # CI's rule: 85% of changed app lines must run in a test
+npm run test:unit:lcov && npm run coverage:changed  # changed-code coverage; CI reports it (target 85%, enforced once #190's suites exist)
 python3 -I supabase/tests/delete_account.py   # account deletion
 python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
 python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)
 python3 -I supabase/tests/email_queue.py        # email outbox rules and opt-out (local stack + service key only)
 python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted (local stack only)
+npm run test:e2e                                # web end-to-end (Playwright) on the web build and a throwaway local Supabase
 bash scripts/test-db.sh                         # rls_check + phase8 + delete_account + the three above, on a throwaway local Supabase (what CI runs)
 bash supabase/tests/db_migrate_guard.sh       # migration script on an empty local Postgres
 python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
@@ -164,7 +165,7 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Notes
 
-- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). Today CI runs typecheck, lint, 6 unit tests, the database tests, builds and CodeQL. The app screens have almost no tests yet. Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
+- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage is about 2%: writing the suites is the current focus (`AGENTS.md`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
 - `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.

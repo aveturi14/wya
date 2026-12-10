@@ -62,6 +62,24 @@ npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagr
 
 Both are instructions only (no scripts). When a change alters a path, update its diagram and coverage row in the same PR, and check the file still renders (command in `docs/flows/README.md`).
 
+## Current focus: the test suites (epic #190)
+
+The beta's next job is tests. `docs/flows/` lists every path and which ones have no test (the "none" rows); epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites in order, and its latest comment says where each one stands. The tools are in place: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase), and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
+
+- Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
+- Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
+- Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
+
+## Working with agents
+
+Large jobs here (mapping flows, writing a suite across many areas) are done with several agents in parallel. Do the same:
+
+- **Every subagent runs on Sonnet 5.5** (`claude-sonnet-5-5`; in Claude Code, pass `model: "sonnet"` on each Agent call). Don't spawn subagents on a larger model unless the owner asks.
+- **Split by files, one writer per file.** Give each agent its own area (for example one `docs/flows/` area and its matching test files). Two agents never edit the same file; shared files (`package.json`, `ci.yml`, `docs/TESTING.md`, READMEs) are edited only by the coordinating session, after the agents finish.
+- **Write one shared brief** (rules, format, what "done" means, what to report) to a scratch file and point every agent at it, so they work the same way.
+- **Agents report; the coordinator checks.** Before trusting a report, re-run its tests, spot-check its claims against the code, and render or lint what it wrote. Agents don't commit, push or touch a database other than the local stack.
+- If an agent is cut off (usage limits), resume it with a message rather than starting over; its work so far is on disk.
+
 ## Expo has changed
 
 Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before writing any code.
