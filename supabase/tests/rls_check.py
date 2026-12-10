@@ -386,6 +386,24 @@ def notified(token, type_, event_id):
 
 temp_events = []
 
+# #230: check the installed RPC rejects non-hosts with its authorization error.
+lock_event_id, lock_code = make_event("RLS temp event: lock rights", 96, mode="none")
+check("create a plan for lock authorization", lock_event_id is not None)
+if lock_event_id:
+    temp_events.append(lock_event_id)
+    rpc("accept_invite", {"p_code": lock_code}, guest)
+    patch("events", f"id=eq.{lock_event_id}", {"kind": "open"}, host)
+    status, slots = rpc("add_slots", {"p_event_id": lock_event_id,
+        "p_slots": [{"starts_at": iso(96)}, {"starts_at": iso(120)}]}, host)
+    check("create future candidates for lock authorization", status == 200 and isinstance(slots, list) and len(slots) == 2, (status, slots))
+    if status == 200 and isinstance(slots, list) and slots:
+        for label, token in (("guest", guest), ("stranger", stranger)):
+            status, body = rpc("lock_event", {"p_event_id": lock_event_id, "p_slot_id": slots[0]}, token)
+            check(f"{label} cannot lock a time: installed RPC checks the host",
+                  status == 403 and isinstance(body, dict) and body.get("code") == "42501", (status, body))
+        status, body = rpc("lock_event", {"p_event_id": lock_event_id, "p_slot_id": slots[0]}, host)
+        check("the host can lock a future candidate", status in (200, 204), (status, body))
+
 # #231: check the new RPC exists before trusting its authorization refusals.
 print("Event deletion: host authorization")
 delete_event_id, delete_code = make_event("RLS temp event: delete RPC", 72, mode="none")

@@ -337,7 +337,7 @@ In Activity now; 8.13 turns the same rows into push notifications.
 - `get_slot_summary(p_event_id uuid) returns (slot_id, starts_at, ends_at, label, yes int, maybe int, no int, rank int)`:
   rank 1 = most yes, then most maybe, then earliest. The host's own answers count like anyone's. Names of who
   answered what are visible to everyone on the event, as in a Doodle poll.
-- `lock_event(p_event_id uuid, p_slot_id uuid)`: host only. Sets `date`/`end_date` from the slot and `kind = 'fixed'`;
+- `lock_event(p_event_id uuid, p_slot_id uuid)`: host only; refuses a slot whose start time has passed. Sets `date`/`end_date` from the slot and `kind = 'fixed'`;
   the slots become read-only; everyone gets `event_locked` ("It's on: Sat 7 PM. Are you in?"). **RSVPs don't change
   automatically** (OPEN-2): saying yes to a time isn't saying "I'm in".
 - **App:** create flow gets "Fixed time / Find a time"; the event page shows a grid of slots with ✓ / ? / ✕ per person,

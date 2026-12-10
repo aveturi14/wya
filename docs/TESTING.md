@@ -31,6 +31,7 @@ The database is the security boundary, so an app test never replaces an `rls_che
 | Typecheck, lint | `npm run typecheck` · `npm run lint` | Node 22.18+ |
 | Unit | `npm test` | Node 22.18+ |
 | Everything in the database, the way CI does it | `bash scripts/test-db.sh` | Docker, `psql`, the Supabase CLI. Wipes the local database each run |
+| Event time lock racing with an edit | `python3 -I supabase/tests/lock_event_concurrency.py` | Local stack, seed and `SUPABASE_DB_URL`; included in `test-db.sh` |
 | One database script on the local stack | `python3 -I supabase/tests/email_queue.py` (also `event_delete_money.py`, `code_only_account.py`) | The local stack from `test-db.sh`, and `WYA_TEST_PASSWORD` |
 | One Phase 8 item against `wya-dev` | `set -a; . ./.env; set +a; python3 -I supabase/tests/phase8/run.py --only 8.3` | `.env` with the test password |
 | Access rules against `wya-dev` | `python3 -I supabase/tests/rls_check.py` | Same |
@@ -40,6 +41,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 ## Add a test
 
+- **What to test next:** the coverage table at the end of each file in `docs/flows/` lists every path with its error ID and the test that covers it, or "none". Those "none" rows are the test plan for #190 (biggest gaps: sign-in and account). Name the ID in the test (for example `# INV-E8`) and put the test's name in the row.
 - **Unit:** add a case to `supabase/tests/app_logic.mjs` (or a new `.mjs` file, and list it in the `test` script in `package.json`). Import the code under test directly.
 - **Database, new rule:** add checks to `rls_check.py` or the Phase 8 file for that item. A script that must not touch `wya-dev` goes in `supabase/tests/` and gets a line in `scripts/test-db.sh`, or CI never runs it.
 - Confirm the migration is applied before trusting a "can't do X" check; use `h.refused()` in Phase 8 tests (see `supabase/CLAUDE.md`).
