@@ -1,8 +1,8 @@
 # Create an event
 
-Planning something from the + tab: the phone gate, the three-step form, fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
+Planning something from the + tab: the three-step form (phone optional), fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
 
-Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
+Sources: `app/(tabs)/create.tsx` (`create`), `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`, `lib/eventPhotoUploads.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -10,16 +10,8 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/create.tsx, PhoneGate when profile.phone is empty
-  T(["+ tab"]) --> ph{"Profile has a phone?"}
-  ph -->|"profile still loading"| form
-  ph -->|"no: code-only guest account"| gate["Add your phone to host"]
-  gate -->|"Save and continue"| pl{"8+ digits?"}
-  pl -->|"no"| CRTE1["CRT-E1: Enter a phone number we can reach you on"]:::err
-  pl -->|"yes"| save[["profiles update phone"]]:::sys
-  save -->|"error"| CRTE2["CRT-E2: friendlyError"]:::err
-  save -->|"ok"| form
-  ph -->|"yes"| form
+  %% src: app/(tabs)/create.tsx; no phone required (#237)
+  T(["+ tab: phone optional, CRT-E5"]) -->|"open"| form
 
   %% src: components/EventForm.tsx, three steps when creating
   form["Step 1 poster: title, theme, poster line, stickers, cover"] -->|"Next"| s1{"Title filled?"}
@@ -37,9 +29,6 @@ flowchart TD
   form -->|"Cover photo"| pick["Image picker"]
   pick -->|"cancelled"| form
   pick -->|"picked"| form
-
-  CRTE5["CRT-E5: The phone gate is in the app only; create_event doesn't need a phone, and the Profile sheet lets you clear it"]:::undecided
-  gate -.-> CRTE5
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -64,7 +53,7 @@ flowchart TD
   c4 -->|"yes"| up
 
   up[["Upload cover and venue photos to event-images, own folder, max 5 MB"]]:::sys
-  up -->|"fails, e.g. too big or offline"| CRTE10["CRT-E10: Photo upload failed, nothing created"]:::err
+  up -->|"fails, e.g. too big or offline"| CRTE10["CRT-E10: Photo upload failed; remove files uploaded by this attempt"]:::err
   up -->|"ok"| rpc[["create_event with a client-made id, link limits only if any set, slots if open"]]:::sys
 
   %% src: create_event, one transaction
@@ -79,8 +68,9 @@ flowchart TD
   sl --> ok(("New id kept for next time; form resets; opens /event/id"))
   rpc -->|"someone else's id"| CRTE12["CRT-E12: refused, the id isn't theirs"]:::err
 
-  CRTE13["CRT-E13: Photos uploaded before a failed create stay in storage"]:::err
-  CRTE11 -.-> CRTE13
+  CRTE11 -->|"definite database refusal"| CRTE13[["CRT-E13: Remove new uploads only; existing photos stay"]]:::sys
+  CRTE13 -->|"cleanup is best effort"| retry(("Keep form and show original error; retry"))
+  rpc -->|"lost reply or unknown outcome"| uncertain["Keep files: the event may already be saved; retry uses the same id"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -106,10 +96,10 @@ flowchart TD
   lk -->|"ok"| fixed[["Event becomes fixed at that time; event_locked to everyone not no or requested"]]:::sys
   fixed --> rsvp(("Guests see the time and answer I'm in, Maybe, Can't go"))
 
-  CRTE19["CRT-E19: A guest who said Can't go still counts as a guest here, so they can still mark times"]:::undecided
-  sa -.-> CRTE19
-  CRTE18["CRT-E18: lock_event doesn't check the slot is still in the future, so a time that has passed can be locked"]:::err
-  lk -.-> CRTE18
+  sa -->|"declined guest marks a different time"| CRTE19["CRT-E19: Vote recorded; RSVP stays Can't go; address, photos and invite sharing stay blocked"]
+  CRTE19 -->|"time may work; view results"| card
+  lk -->|"slot has passed"| CRTE18["CRT-E18: That time has passed. Choose a future time."]:::err
+  CRTE18 -->|"choose another time"| card
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -130,22 +120,22 @@ flowchart TD
 | CRT-H2 | Retry after a lost reply | Same event, not a second one | `atomic_create.py` ("a retry returns the same event") |
 | CRT-H3 | Open event with 2+ future times | Event `kind open`, slots saved, date is the earliest | `phase8/test_8_07_open_events.py` ("host can create an open event", "the host adds three candidate times") |
 | CRT-H4 | Guests answer, host locks the best time | Event fixed; everyone told | `test_8_07` ("the host locks the best time", "the event becomes fixed at that time", "everyone is told it's on") |
-| CRT-E1 | Phone gate with a short number | Message | none |
-| CRT-E2 | Phone save fails | Message | none |
+| CRT-E1 | Retired: mandatory phone validation | Gate removed (#237) | Not applicable |
+| CRT-E2 | Retired: phone save during create | Gate removed (#237) | Not applicable |
 | CRT-E3 | Next with no title | "Name it first" | none |
 | CRT-E4 | Next with no address | "Where is it?" | none |
-| CRT-E5 | Create without a phone (API, or phone cleared in Profile) | Allowed: the gate is app-only | none; known shortcut in `PhoneGate.tsx` |
+| CRT-E5 | Create without a phone, including after clearing it in Profile | Allowed in the app and API (#237) | `code_only_account.py` ("a code account without a phone can host"); app entry: `TWO_DEVICE_TEST.md` 6.1 |
 | CRT-E6 | Submit with title or address missing | "Missing fields" | none |
 | CRT-E7 | End time before the start | "Check the end time" | none |
 | CRT-E8 | Open event with one time | "Add another time" | none |
 | CRT-E9 | Open event with a past time | "Check the times"; database refuses too | `test_8_07` ("times in the past are refused") |
-| CRT-E10 | Photo upload fails | Nothing created | none |
+| CRT-E10 | Photo upload fails | Nothing created; earlier uploads from this attempt removed best effort | `app_logic.mjs` ("event photos: partial upload failure…") |
 | CRT-E11 | A bad value inside `create_event` | Whole create rolls back | `atomic_create.py` ("a bad time fails the whole create", "…so does a bad invite limit"); `rls_check.py` (sticker and line limits) |
 | CRT-E12 | Reusing someone else's event id | Refused | `atomic_create.py` ("someone else can't claim that id") |
-| CRT-E13 | Create fails after photos uploaded | Files left in storage | none |
+| CRT-E13 | Create fails after photos uploaded | Definite database refusal or missing save RPC (`PGRST202`) removes new uploads best effort; unknown outcomes keep files (#232) | `app_logic.mjs` ("event photos: a refused save…", "…unknown save outcomes…", "…cleanup failure…") |
 | CRT-E14 | Stranger or requester answers a time | 42501 | `test_8_07` ("strangers can't…") |
 | CRT-E15 | Answer or lock after locking | `not_open` | `test_8_07` ("answers are closed once locked") |
 | CRT-E16 | Answer a slot from another event | Refused | none |
 | CRT-E17 | Guest tries to lock | 42501 | `test_8_07` ("guests can't…") |
-| CRT-E18 | Host locks a slot that has passed | Accepted (no check) | none; possible gap |
-| CRT-E19 | Declined guest marks a time | Accepted (`is_event_guest` counts `no`) | none; check it's intended |
+| CRT-E18 | Host locks a slot that has passed | Refused; plan stays open, date unchanged, no notification (#230) | `test_8_07` ("a time that has passed cannot be locked"; local stack); `lock_event_concurrency.py` (expires while waiting for an edit) |
+| CRT-E19 | Declined guest marks a time | Accepted (#235); RSVP stays no and address, photos and sharing stay blocked | `test_8_07` ("a declined guest can still mark a time" and declined-access checks) |

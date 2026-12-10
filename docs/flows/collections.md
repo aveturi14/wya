@@ -2,7 +2,7 @@
 
 Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amount per person, a minimum and maybe a maximum, and a deadline. People join, pay the organiser by PayID, and the organiser confirms each payment. The collection is funded once enough payments are confirmed, then booked. It can also be cancelled or expire, which leaves refunds to send. A collection can belong to an event or stand alone with a share link (`/c/<code>`) that works signed out.
 
-Sources: `components/collect/CollectForm.tsx` (`submit`), `components/collect/CollectCard.tsx`, `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `confirmRow`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`). Database: `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000000_collection_members_are_guests.sql`), `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `check_collection_funding`, `process_collection_deadlines` and its 15-minute cron job, `dispute_payment` (`20261021000000_collections.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`).
+Sources: `components/collect/CollectForm.tsx` (`submit`), `components/collect/CollectCard.tsx`, `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `confirmRow`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`). Database: `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000000_collection_members_are_guests.sql`), `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `check_collection_funding`, `process_collection_deadlines` and its 15-minute cron job, `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`).
 
 Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation terms are still being decided (#98): the diagrams show what the code does today.
 
@@ -152,7 +152,8 @@ flowchart TD
   cr --> fund[["check_collection_funding: open becomes funded when confirmed shares meet the minimum; everyone told"]]:::sys
   rows -->|"says_paid: Not received"| dp[["dispute_payment"]]:::sys
   dp -->|"already refunded"| COLE19["COL-E19: already_refunded"]:::err
-  dp --> unfund[["Funded drops back to open if now short, unless gone ahead short; organiser told"]]:::sys
+  dp -->|"unconfirmed report"| unfund[["Share becomes disputed; funding rechecked without clearing confirmed payments"]]:::sys
+  dp -->|"already confirmed"| final["Refused: This payment has already been confirmed; share and funding unchanged (PAY-E7)"]:::err
   rows -->|"refund_requested, or any paid share after expiry or cancel: Refunded"| mr[["mark_refunded"]]:::sys
   mr -->|"nothing to refund: open and nobody asked"| COLE20["COL-E20: not_refundable"]:::err
   mr -->|"ok"| told(("Participant told; funding rechecked"))
@@ -238,5 +239,5 @@ flowchart TD
 | COL-E25 | Cancel a booked collection | `not_cancellable` | `test_s1_1` ("a booked collection can't be cancelled") |
 | COL-H7 | Leave before paying | Share deleted | `test_s1_1` ("Gary leaves before paying: his debt is removed") |
 | COL-H8 | Leave after paying | Refund requested; organiser refunds | `test_s1_1` ("Gary leaves after paying: a refund request", "Hannah marks Gary refunded") |
-| COL-H9 | Not received un-funds it | Back to open; organiser told | `test_s1_1` ("'Not received' works on a collect debt", "…and un-funds it before booking") |
+| COL-H9 | Organiser disputes a payment report | Unconfirmed report can be disputed; confirmed payment refuses and funding stays unchanged (#233) | `test_s1_1` ("'Not received' works on an unconfirmed collect payment", "a refused dispute keeps the collection funded and its counts unchanged") |
 | COL-H10 | Removed guest let into the collection | Not added back to the event | `test_s1_1b` ("a removed guest let into the collection is not added back to the event") |

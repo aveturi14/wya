@@ -29,8 +29,11 @@ whatever the sign-in method._
 | Phone numbers from profiles | No | No | No | No | No | No | No |
 | Chat: read and write | No | No | Going or maybe | No | No | No | Yes |
 | Photos | No | No | Yes | No | No | No | Yes |
+| Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
+
+Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 
 ## Collections
 
@@ -45,10 +48,12 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | See the debt | Yes | Yes | Only their share's status on a bill they're on | Same as members | No |
 | Recipient's PayID | Only while they owe | Own | No | No | No |
 | Report "I've paid" | Yes | No | No | No | No |
-| Confirm or "Not received" | No | Yes | No | No | No |
+| Confirm or "Not received" | No | Yes, while awaiting confirmation | No | No | No |
 | Let someone off | No | Yes | No | No | No |
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
 | Receipt photo and lines | If on the bill | Yes | Going, once the bill is shared | Going, once shared | No |
+
+Recipient confirmation is final: a confirmed payment cannot be disputed or waived (#233).
 
 Reporting remains available when the recipient has no saved PayID (#234): payment may happen another way, and only the recipient confirms receipt. A report alone never proves payment.
 

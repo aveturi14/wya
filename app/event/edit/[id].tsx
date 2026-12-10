@@ -7,8 +7,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
-import { deleteAlbumFiles } from '@/lib/album';
+import { deleteEvent } from '@/lib/album';
 import { deleteEventPhotos } from '@/lib/eventPhotos';
+import { friendlyError } from '@/lib/errors';
 import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
@@ -55,7 +56,7 @@ export default function EditEventScreen() {
 
   const remove = async () => {
     if (!event) return;
-    // The database refuses too (#186), but the album files below go first, so ask before touching anything
+    // Explain the money block before asking for confirmation; the database enforces it too.
     const { count } = await supabase.from('obligations').select('id', { count: 'exact', head: true })
       .eq('event_id', id).in('status', ['owed', 'excuse_pending', 'paid', 'disputed']);
     if (count) {
@@ -70,11 +71,13 @@ export default function EditEventScreen() {
     );
     if (!ok) return;
     setDeleting(true);
-    // Album files first: their rows (and the host's right to delete them) go with the event
-    await deleteAlbumFiles(id);
-    // RSVPs, chat, photos rows and the invite code are deleted with the event
-    const { error } = await supabase.from('events').delete().eq('id', id);
-    if (error) { setDeleting(false); showAlert('Could not delete event', error.message); return; }
+    try {
+      await deleteEvent(id);
+    } catch (error) {
+      setDeleting(false);
+      showAlert('Could not delete event', friendlyError(error));
+      return;
+    }
     await deleteEventPhotos([event.cover_image, ...(event.venue_images ?? [])]);
     router.replace('/(tabs)/home');
   };
