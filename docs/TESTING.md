@@ -18,7 +18,7 @@ Use the lowest level that can catch the bug.
 | An Edge Function | Edge Function test (**planned**, #198) | `send-code` limits are covered by `code_limits.sql` for now |
 | The app calling a function the database doesn't have | Contract check (**planned**, #194) | |
 | A shared component or money screen | Component test (**planned**, #196) | |
-| A whole journey in a browser | Web end-to-end test (**planned**, #195) | |
+| A whole journey in a browser | Web end-to-end test (Playwright, `tests/e2e/`) | A signed-out invite never sends the address → `tests/e2e/signed-out.spec.ts` |
 | A flow that needs the iPhone | Simulator script (`supabase/tests/ios/split_bill.py`; more in #199) | |
 | Real email, two phones, real bank app | Manual checklist (`docs/TWO_DEVICE_TEST.md`, `supabase/tests/phase8/manual_checklist.md`) | |
 
@@ -30,6 +30,7 @@ The database is the security boundary, so an app test never replaces an `rls_che
 |---|---|---|
 | Typecheck, lint | `npm run typecheck` · `npm run lint` | Node 22.18+ |
 | Unit | `npm test` | Node 22.18+ |
+| Web end-to-end | `npm run test:e2e` (one test: `bash scripts/test-e2e.sh -- -g invite`; keep the stack between runs with `--reuse`) | Docker, `psql`, the Supabase CLI, `npx playwright install chromium`. Wipes the local database each run |
 | Everything in the database, the way CI does it | `bash scripts/test-db.sh` | Docker, `psql`, the Supabase CLI. Wipes the local database each run |
 | Event time lock racing with an edit | `python3 -I supabase/tests/lock_event_concurrency.py` | Local stack, seed and `SUPABASE_DB_URL`; included in `test-db.sh` |
 | One database script on the local stack | `python3 -I supabase/tests/email_queue.py` (also `event_delete_money.py`, `code_only_account.py`) | The local stack from `test-db.sh`, and `WYA_TEST_PASSWORD` |
@@ -44,6 +45,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 - **What to test next:** the coverage table at the end of each file in `docs/flows/` lists every path with its error ID and the test that covers it, or "none". Those "none" rows are the test plan for #190 (biggest gaps: sign-in and account). Name the ID in the test (for example `# INV-E8`) and put the test's name in the row.
 - **Unit:** add a case to `supabase/tests/app_logic.mjs` (or a new `.mjs` file, and list it in the `test` script in `package.json`). Import the code under test directly.
+- **Web end-to-end:** add `tests/e2e/<journey>.spec.ts`; name the flow IDs it covers (`docs/flows/`). It runs against the web build on a fresh local stack with the seed accounts. Wait on what's visible, never on fixed sleeps; check what the network returns, not only the screen, for anything private. The web build is served by `scripts/serve-web.mjs` (deep links fall back to `index.html`, like EAS Hosting).
 - **Database, new rule:** add checks to `rls_check.py` or the Phase 8 file for that item. A script that must not touch `wya-dev` goes in `supabase/tests/` and gets a line in `scripts/test-db.sh`, or CI never runs it.
 - Confirm the migration is applied before trusting a "can't do X" check; use `h.refused()` in Phase 8 tests (see `supabase/CLAUDE.md`).
 - **Fixtures are synthetic.** The repo is public: no real names, numbers, receipts or secrets.
@@ -51,7 +53,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 ## What CI runs
 
-On every PR: Typecheck, Lint, Test (unit), Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires all of them except Database tests, which is waiting for an admin to add it (#165). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
+On every PR: Typecheck, Lint, Test (unit), Web end-to-end (not required yet), Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires all of them except Database tests, which is waiting for an admin to add it (#165). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
 
 ## Flaky tests and runner problems
 

@@ -44,6 +44,7 @@
     "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "~19.2.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
@@ -60,7 +61,8 @@
     "typecheck": "tsc --noEmit",
     "deploy:web": "bash scripts/deploy-web.sh",
     "lint": "eslint .",
-    "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs"
+    "test": "node --test supabase/tests/receipt_rows.mjs supabase/tests/app_logic.mjs",
+    "test:e2e": "bash scripts/test-e2e.sh"
   },
   "private": true
 }

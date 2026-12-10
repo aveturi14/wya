@@ -53,6 +53,33 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Web end-to-end tests (#195): the web build against a throwaway local Supabase. Not required until it has run green for a while.
+  e2e:
+    name: Web end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/test-e2e.sh
+      - name: Trace and screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   # Throwaway local Supabase, no secrets (#29). Not a required check until it has passed 10 runs in a row.
   database:
     name: Database tests
