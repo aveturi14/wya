@@ -5,7 +5,7 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { formatMoney } from '@/lib/pledges';
 import { Text, View } from 'react-native';
 
-export type SplitPerson = { user_id: string; name: string | null; share_cents: number; status: string; is_payer: boolean; paid_via?: 'payid' | 'wallet' | null };
+export type SplitPerson = { user_id: string; name: string | null; share_cents: number; status: string; is_payer: boolean; paid_via?: 'payid' | 'wallet' | null; confirmed?: boolean };
 
 /**
  * Each person's share of a split and whether they've paid (8.3), shared by the
@@ -14,7 +14,7 @@ export type SplitPerson = { user_id: string; name: string | null; share_cents: n
 export default function SplitPeople({ rows, myId, onDispute }: {
   rows: SplitPerson[];
   myId: string | undefined;
-  // Only for the payer, on rows marked paid
+  // Only for the payer, on rows marked paid and not yet confirmed (confirmation is final, #233)
   onDispute?: (row: SplitPerson) => void;
 }) {
   const { theme } = useTheme();
@@ -43,7 +43,7 @@ export default function SplitPeople({ rows, myId, onDispute }: {
               <View style={[styles.dot, { backgroundColor: ch.dot }]} />
               <Text style={styles.chipText}>{ch.label}</Text>
             </View>
-            {onDispute && r.status === 'paid' && r.paid_via !== 'wallet' && (
+            {onDispute && r.status === 'paid' && r.paid_via !== 'wallet' && !r.confirmed && (
               <Button title="Didn't get it" size="sm" variant="ghost" onPress={() => onDispute(r)} />
             )}
           </View>

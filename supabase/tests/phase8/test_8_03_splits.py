@@ -104,6 +104,10 @@ def run(h):
         status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
         _, confirmed = h.get("obligations", joiner, claim)
         h.check("Gary confirms it arrived", status in (200, 204) and confirmed and confirmed[0]["confirmed_at"], (status, body, confirmed))
+        _, rows = h.rpc("get_split", {"p_split_id": split}, guest)
+        jo_row = next((r for r in rows if r["user_id"] == jo), {}) if isinstance(rows, list) else {}
+        h.check("the split tells the payer Jo's payment is confirmed, so the card hides Didn't get it",
+                jo_row.get("confirmed") is True, rows)
         hist = f"obligation_id=eq.{jo_debt['id']}&select=event,actor_id&order=created_at"
         _, before_history = h.get("obligation_events", joiner, hist)
         status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, guest)
