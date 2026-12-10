@@ -168,6 +168,18 @@ check("an event without registered photos deletes with an empty file list", stat
 status, body = call("/rest/v1/events?select=id", {"id": e5, "title": "Reserved empty id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
 check("a deleted event identifier stays reserved without registered photos", status == 400 and "no longer available" in str(body), (status, body))
 
+# Legacy clients delete directly, and a lost cleanup leaves guest files behind.
+legacy = make_event(f"keep-{tag}-legacy-delete")
+legacy_paths = photo(legacy)
+status, body = delete(legacy)
+check("a legacy direct delete removes the event", status in (200, 204) and not exists(legacy), (status, body))
+check("the former host can clean guest files after a direct delete", all(sign(path, host) == 200 for path in legacy_paths))
+status, body = call("/rest/v1/events?select=id", {"id": legacy, "title": "Reused legacy id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+check("a directly deleted identifier cannot be reused", status == 400 and "no longer available" in str(body), (status, body))
+check("attempted identifier reuse grants no access to leftover guest files", all(sign(path, other) >= 400 and sign(path, jo) == 200 for path in legacy_paths))
+status, body = call("/storage/v1/object/album", {"prefixes": legacy_paths}, host, method="DELETE")
+check("the former host cleans a directly deleted album", status == 200 and all(sign(path, jo) >= 400 for path in legacy_paths), (status, body))
+
 service = os.environ.get("WYA_SUPABASE_SERVICE_KEY")
 if service:
     retiring, retiring_id = signup("retiring", tag)
@@ -175,9 +187,15 @@ if service:
     retained = photo(e6)
     status, body = rpc("delete_event", {"p_event_id": e6}, retiring)
     check("delete a throwaway host's event before account removal", status == 200 and sorted(body) == sorted(retained), (status, body))
+    # Also cover auth's direct cascade while a hosted event still exists.
+    status, created = call("/rest/v1/events?select=id", {"title": f"keep-{tag}-account-cascade", "date": "2099-01-01T00:00:00Z", "address": "x", "host_id": retiring_id}, retiring, prefer="return=representation")
+    assert status == 201, (status, created)
+    cascaded = created[0]["id"]
     # Model a disconnected app: the deleted album's files have not yet been cleaned up.
     status, body = call(f"/auth/v1/admin/users/{retiring_id}", method="DELETE", key=service)
     check("remove the throwaway auth identity on the local stack", status == 200, (status, body))
+    status, body = call("/rest/v1/events?select=id", {"id": cascaded, "title": "Reserved after auth cascade", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+    check("auth-user cascade also reserves the deleted event identifier", status == 400 and "no longer available" in str(body), (status, body))
     status, body = call("/rest/v1/events?select=id", {"id": e6, "title": "Reserved after account removal", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
     check("a deleted identifier stays reserved after its former host account is removed", status == 400 and "no longer available" in str(body), (status, body))
     check("account removal grants nobody else access to the deleted album", all(sign(path, jo) == 200 and sign(path, other) >= 400 for path in retained))
