@@ -15,9 +15,9 @@ if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY):
 failed = []
 
 
-def call(path, body=None, token=None, method=None, prefer=None):
+def call(path, body=None, token=None, method=None, prefer=None, key=KEY):
     req = urllib.request.Request(URL + path, None if body is None else json.dumps(body).encode(),
-                                 {"apikey": KEY, "Authorization": f"Bearer {token or KEY}", "Content-Type": "application/json",
+                                 {"apikey": key, "Authorization": f"Bearer {token or key}", "Content-Type": "application/json",
                                   **({"Prefer": prefer} if prefer else {})}, method=method)
     try:
         with urllib.request.urlopen(req) as r:
@@ -48,12 +48,12 @@ jo, jo_id = signup("jo", tag)
 rpc("set_payid", {"p_value": f"{tag}@wya.test"}, host)
 
 
-def make_event(title):
-    status, ev = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": host_id},
-                      host, prefer="return=representation")
+def make_event(title, owner_token=host, owner_id=host_id):
+    status, ev = call("/rest/v1/events?select=id", {"title": title, "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": owner_id},
+                      owner_token, prefer="return=representation")
     assert status == 201, (status, ev)
     event = ev[0]["id"]
-    _, code = rpc("get_invite_code", {"p_event_id": event}, host)
+    _, code = rpc("get_invite_code", {"p_event_id": event}, owner_token)
     assert rpc("accept_invite", {"p_code": code}, jo)[0] == 200
     call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")
     return event
@@ -167,5 +167,23 @@ status, body = rpc("delete_event", {"p_event_id": e5}, host)
 check("an event without registered photos deletes with an empty file list", status == 200 and body == [], (status, body))
 status, body = call("/rest/v1/events?select=id", {"id": e5, "title": "Reserved empty id", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
 check("a deleted event identifier stays reserved without registered photos", status == 400 and "no longer available" in str(body), (status, body))
+
+service = os.environ.get("WYA_SUPABASE_SERVICE_KEY")
+if service:
+    retiring, retiring_id = signup("retiring", tag)
+    e6 = make_event(f"keep-{tag}-retiring", retiring, retiring_id)
+    retained = photo(e6)
+    status, body = rpc("delete_event", {"p_event_id": e6}, retiring)
+    check("delete a throwaway host's event before account removal", status == 200 and sorted(body) == sorted(retained), (status, body))
+    # Model a disconnected app: the deleted album's files have not yet been cleaned up.
+    status, body = call(f"/auth/v1/admin/users/{retiring_id}", method="DELETE", key=service)
+    check("remove the throwaway auth identity on the local stack", status == 200, (status, body))
+    status, body = call("/rest/v1/events?select=id", {"id": e6, "title": "Reserved after account removal", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": other_id}, other, prefer="return=representation")
+    check("a deleted identifier stays reserved after its former host account is removed", status == 400 and "no longer available" in str(body), (status, body))
+    check("account removal grants nobody else access to the deleted album", all(sign(path, jo) == 200 and sign(path, other) >= 400 for path in retained))
+    check("account removal ends former-host cleanup authority", all(sign(path, retiring) >= 400 for path in retained))
+    call("/storage/v1/object/album", {"prefixes": retained}, jo, method="DELETE")
+else:
+    print("SKIP former-host account-removal fixture: needs local WYA_SUPABASE_SERVICE_KEY")
 
 sys.exit(1 if failed else 0)
