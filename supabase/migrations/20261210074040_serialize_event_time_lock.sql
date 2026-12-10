@@ -1,4 +1,4 @@
--- #230: serialize host edits before checking the current time. Safe to re-run.
+-- #230: refuse a candidate that has passed, checked after waiting for any host edit. Safe to re-run.
 create or replace function public.lock_event(p_event_id uuid, p_slot_id uuid)
 returns void
 language plpgsql security definer set search_path = '' as $$
