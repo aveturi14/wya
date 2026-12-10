@@ -36,4 +36,5 @@ python3 -I supabase/tests/phase8/run.py || failed=1
 python3 -I supabase/tests/code_only_account.py || failed=1
 python3 -I supabase/tests/email_queue.py || failed=1
 python3 -I supabase/tests/event_delete_money.py || failed=1
+python3 -I supabase/tests/delete_account.py || failed=1
 exit "$failed"
