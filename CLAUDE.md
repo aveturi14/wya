@@ -14,9 +14,11 @@ Product scope and working rules are in `AGENTS.md`, imported above. This file is
 
 ## Environments
 
-- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging**; `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) exists and is switched on by the first `v*` tag (#167). Until that tag, `https://wya.expo.app` still points at `wya-dev`. `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
+- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging** (`https://wya--staging.expo.app`, deployed on every merge to `main`); `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) is the **live site** `https://wya.expo.app`, deployed by each `v*` tag (live since `v1.0.0`; latest tag `v1.0.3`). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
 - **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
-- **Production:** apply `supabase/migrations/` in order, with the pledge switch and wallet test mode **off**. Leaked password protection is Pro-plan only and the organisation is on Free, so it stays off unless the plan changes (decision on #167).
+- **Migrations reach production** automatically on a `v*` tag (`PRODUCTION_DB_URL` on the `production` environment). **Staging gets the app code on merge but not the migrations** until `STAGING_DB_URL` is set (#167): apply each new migration to `wya-dev` by hand (Supabase MCP `apply_migration`, with the owner's OK) right after its PR merges. `wya-dev` has no `private.wya_migrations` table yet, so `npm run db:status` can't report on it until the first `npm run db:migrate` baselines it (#167).
+- **Edge Functions are not deployed by the tag:** `delete-account` is missing on production (#216, launch blocker); #217 adds them to the deploy.
+- **Production:** the pledge switch and wallet test mode are **off**. Leaked password protection is Pro-plan only and the organisation is on Free, so it stays off unless the plan changes (decision on #167).
 - `wya-dev` Auth settings: email confirmation **off**; Site URL `https://wya.expo.app`, redirect `https://wya.expo.app/**`.
 - `.env` also has `EXPO_PUBLIC_WEB_URL=https://wya.expo.app`, which is used to build invite links.
 
@@ -41,6 +43,7 @@ python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
 python3 -I supabase/tests/stress_pledges.py  # one event, 30 guests acting at once: pledges + album (needs supabase/seed_stress.sql)
 python3 -I supabase/tests/phase8/run.py      # Phase 8 checks, one file per item (--only 8.3, --offline, --strict); lists open decisions
+npx -y @mermaid-js/mermaid-cli -i docs/flows/auth.md -o /tmp/auth.md  # check a flow file's diagrams render
 npm run deploy:web -- staging|production   # CI does this (deploy.yml); export with that environment's EAS values → inject link-preview tags → eas deploy
 python3 -I scripts/make-brand-images.py  # regenerate og.png, apple-touch-icon.png and the app icon/splash in assets/
 
@@ -137,6 +140,7 @@ supabase/tests/stress_pledges.py  30-guest concurrent pledge + album test (seed:
 scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon)
 public/                    og.png, apple-touch-icon.png (copied into the web build)
 docs/PHASE8.md             delivery spec, contracts and decisions
+docs/flows/                every user path as Mermaid diagrams, with error IDs (INV-E8…) and test coverage tables; skills to install: AGENTS.md
 supabase/tests/phase8/     Phase 8 tests: run.py, one test_8_xx file per item, manual_checklist.md; test_s1_1_collections.py (--only S1.1)
 lib/events.ts              EVENT_COLUMNS (every events column except address) + withAddresses()
 components/ui/ImageLightbox full-screen swipeable images (venue photos, chat images)
