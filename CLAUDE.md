@@ -165,7 +165,7 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Notes
 
-- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). Today CI runs typecheck, lint, 6 unit tests, the database tests, builds and CodeQL. The app screens have almost no tests yet. Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
+- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage is about 2%: writing the suites is the current focus (`AGENTS.md`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
 - `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
