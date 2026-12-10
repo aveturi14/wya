@@ -161,7 +161,7 @@ flowchart TD
 | PHO-H1 | Going guest adds photos | Saved; others see them | `stress_pledges.py` (30 guests adding at once); `rls_check.py` (`add_photo` checks) |
 | PHO-H2 | Photos tab lists albums | Only events you're on, no hidden collection events | `rls_check.py`; `test_s1_1b_collection_links.py` ("…not in her albums") |
 | PHO-H3 | Host deletes someone's photo | Removed for everyone | `rls_check.py` ("the host can delete anyone's photo", "…and its files") |
-| PHO-E1 | Declined, requester or stranger opens an album | "Couldn't load the photos" | `test_8_07` ("a declined time voter still cannot see photos"); `rls_check.py` ("a stranger can't see it"); none for a requester |
+| PHO-E1 | Declined, requester or stranger opens an album | "Couldn't load the photos" | `test_8_07` ("a declined time voter still cannot see photos"); `rls_check.py` ("a stranger can't see it"); `tests/e2e/guest.spec.ts` (declined, web); none for a requester |
 | PHO-E2 | Upload fails | Failed count, Try again | none |
 | PHO-E3 | `add_photo` before the files exist | Refused | `rls_check.py` ("a photo can't be registered without its files") |
 | PHO-E4 | Not allowed to add (Maybe, closed, lost Going) | Refused | `rls_check.py` ("the album is closed 30 days after the start", "a no-show can't add photos") |

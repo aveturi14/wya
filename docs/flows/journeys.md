@@ -451,7 +451,7 @@ Everything else in sections 2 and 3 cites an existing ID.
 | JRN-2 | Host: open event, lock, same tail | CRT-H3, CRT-H4, SYS-H6, EVT-H2 | Partly by hand: `manual_checklist.md` §8.7 rows 7.1 to 7.4 (create, Time TBD, grid, lock). Not the tail. |
 | JRN-3 | Event then collection; guest organiser; standalone; disallowed combos | COL-H1, COL-H11, COL-H3, COL-E4, COL-E28 | none |
 | JRN-4 | Collection outcomes: funded, expired, cancelled, full, leave | COL-H2, COL-H6, COL-H7, COL-H8, COL-H15, COL-E23 | none |
-| JRN-5 | Guest from an invite link: preview, code sign-in, accept, RSVP, approval, stopped links, removal | INV-H1, INV-H2, INV-H4, AUTH-H4, AUTH-H6, EVT-H2 | `docs/TWO_DEVICE_TEST.md` §2 and §6 (by hand, two devices, real email). No script. Approval and removal not in it. |
+| JRN-5 | Guest from an invite link: preview, code sign-in, accept, RSVP, approval, stopped links, removal | INV-H1, INV-H2, INV-H4, AUTH-H4, AUTH-H6, EVT-H2 | Web half scripted: `tests/e2e/signed-out.spec.ts` (preview) and `tests/e2e/guest.spec.ts` (password sign-up, accept, I'm in, Can't go). Code sign-in by hand in `docs/TWO_DEVICE_TEST.md` §2 and §6. Approval and removal not in either. |
 | JRN-6 | Guest from `/c/<code>`: request, let in, pay | COL-H3, COL-H4, COL-H5, PAY-H1, PAY-H11 | none |
 | JRN-7 | A bill: scan or type, claim, lock, pay, confirm or dispute | BILL-H1, BILL-H4, BILL-H5, PAY-H1, PAY-H2, PAY-H11 | iOS split only: `supabase/tests/ios/split_bill.py` (pay, not received, pay again, confirm) for the debt half; whole journey by hand in `manual_checklist.md` §8.18 rows 18.1 to 18.9 and `TWO_DEVICE_TEST.md` §4. |
 | JRN-8 | Changing your mind: can't go after paying, time edit, blocked delete | EVT-H2, EVT-H5, EVT-E14, COL-H8, SYS-H4 | none |

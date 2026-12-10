@@ -222,7 +222,7 @@ flowchart TD
 | ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
 | ACC-E19 | Turn email reminders off | Database only, no screen | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out") |
 | ACC-H6 | Pick Light, Dark or Auto | Applies at once; kept on this device across sign-outs | none |
-| ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | none |
+| ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | `tests/e2e/host.spec.ts` (asks first, then a signed-out visit to Home is turned away; other devices not checked) |
 | ACC-H8 | Remove PayID with nothing owed | Removed | `rls_check.py` ("with nothing owed, a PayID can be removed") |
 | ACC-H9 | Your dues row | Summary of what you owe and are owed; opens `/dues` | none |
 | ACC-H10 | Change an existing PayID | Replaced (upsert) | none |

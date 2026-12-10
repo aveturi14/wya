@@ -240,7 +240,7 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| CRT-H1 | Fixed-time event with the three steps | One event; host lands on it | `atomic_create.py` ("creates the event", "columns not sent keep their defaults") |
+| CRT-H1 | Fixed-time event with the three steps | One event; host lands on it | `atomic_create.py` ("creates the event", "columns not sent keep their defaults"); `tests/e2e/host.spec.ts` (the three steps on the web) |
 | CRT-H2 | Retry after a lost reply | Same event, not a second one | `atomic_create.py` ("a retry returns the same event") |
 | CRT-H3 | Open event with 2+ future times | Event `kind open`, slots saved, date is the earliest | `phase8/test_8_07_open_events.py` ("host can create an open event", "the host adds three candidate times") |
 | CRT-H4 | Guests answer, host locks the best time | Event fixed; everyone told | `test_8_07` ("the host locks the best time", "the event becomes fixed at that time", "everyone is told it's on") |

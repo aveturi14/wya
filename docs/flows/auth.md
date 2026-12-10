@@ -313,9 +313,9 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| AUTH-H1 | Register with name, email, 8+ char password (confirmation off) | Session; profile row from metadata; Home or `returnTo` | none (accounts are made by the seed and test helpers, not the screen) |
+| AUTH-H1 | Register with name, email, 8+ char password (confirmation off) | Session; profile row from metadata; Home or `returnTo` | `tests/e2e/guest.spec.ts` (registers from an invite, web) |
 | AUTH-H2 | Register, confirmation on, correct code | Session after `verifyOtp` | none |
-| AUTH-H3 | Sign in with password | Session; Home or `returnTo` | none for the screen; every database test signs in through the Auth API (`phase8/_harness.py`) |
+| AUTH-H3 | Sign in with password | Session; Home or `returnTo` | `tests/e2e/host.spec.ts` ("the host creates an event", web); every database test signs in through the Auth API (`phase8/_harness.py`) |
 | AUTH-H4 | Emailed code sign-in, new address | Account created with the typed name; session | `code_only_account.py` ("a code is enough to sign in"); manual `docs/TWO_DEVICE_TEST.md` §2 |
 | AUTH-H5 | Forgot, then reset on the web | New password saved; Home | none |
 | AUTH-E1 | `returnTo` is `https://…` or `//…` | Ignored; Home | none |
@@ -341,7 +341,7 @@ flowchart TD
 | AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | none |
 | AUTH-E22 | Auth can't send | 502 | none |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
-| AUTH-H6 | Protected link signed out, then sign in or register | Back on the same path | none |
+| AUTH-H6 | Protected link signed out, then sign in or register | Back on the same path | `tests/e2e/guest.spec.ts` (invite → sign in → register → back to the invite, web) |
 | AUTH-H7 | Code-only guest uses Forgot password, then the web reset page | Password set; password sign-in works | none |
 | AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |
 | AUTH-H9 | Emailed code for an address that already has an account | Signed in to it; typed name ignored | none |
