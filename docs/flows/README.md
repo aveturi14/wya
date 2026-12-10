@@ -9,7 +9,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | File | What it covers | Paths (happy / edge) | With no test |
 |---|---|---|---|
 | [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
-| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 9 |
+| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 8 |
 | [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 6 |
 | [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 10 |
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
@@ -61,10 +61,9 @@ Read from the code, not run. Each has its own issue: reproduce it before fixing,
 |---|---|---|---|
 | [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID | [#234](https://github.com/aveturi14/wya/issues/234) | Decide |
 | [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` | [#235](https://github.com/aveturi14/wya/issues/235) | Decide |
-| [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` | [#236](https://github.com/aveturi14/wya/issues/236) | Decide |
 | [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database | [#237](https://github.com/aveturi14/wya/issues/237) | Decide |
 
-**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
+**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), INV-E15 (#236), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
 
 ## Undecided
 

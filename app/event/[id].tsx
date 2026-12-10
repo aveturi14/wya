@@ -1,3 +1,4 @@
+import { canInvitePeople } from '@/lib/inviteAccess';
 import { friendlyError } from '@/lib/errors';
 import { PROFILE_COLUMNS } from '@/lib/types';
 import AlbumTab from '@/components/album/AlbumTab';
@@ -559,7 +560,7 @@ export default function EventScreen() {
   // Host: debts for this event
   const eventDebts = obligations.filter((o) => isPledgeDebt(o) && o.role === 'host' && o.event_id === id);
   const refreshPledges = () => { reloadObligations(); fetchEvent(); refreshBadges(); };
-  const canInvite = isHost || (event.allow_guest_invites && (rsvp?.status === 'yes' || rsvp?.status === 'maybe'));
+  const canInvite = canInvitePeople({ isHost, allowGuestInvites: event.allow_guest_invites, status: rsvp?.status });
   const markable = isHost && canMarkAttendance(event);
   const when = event.kind === 'open' ? 'Time TBD' : format(date, 'EEE h:mm a').replace(':00', '');
 

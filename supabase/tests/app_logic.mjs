@@ -86,3 +86,16 @@ test('event photos: cleanup failure never masks the original failure', async () 
   async () => { throw new Error('cleanup failed'); }), (error) => error === failure);
   await discardRefusedEventPhotos({ code: '42501', details: null, hint: null }, ['uploaded'], async () => { throw new Error('cleanup failed'); });
 });
+
+// INV-E15: the row follows the same invited/Going/Maybe rule as can_invite.
+test('invite sharing includes unanswered guests only when the host permits it', async () => {
+  const { canInvitePeople } = await import('../../lib/inviteAccess.ts');
+  for (const status of ['invited', 'yes', 'maybe']) {
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: true, status }), true);
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: false, status }), false);
+  }
+  for (const status of ['no', 'requested', null, undefined]) {
+    assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: true, status }), false);
+  }
+  assert.equal(canInvitePeople({ isHost: true, allowGuestInvites: false, status: null }), true);
+});
