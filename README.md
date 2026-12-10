@@ -47,7 +47,7 @@ Organising a gathering should not mean repeatedly chasing RSVPs, repeating detai
 
 The first audience is people organising informal gatherings for existing friends. The first release will be **a free iOS app on the App Store**, with verified guests, OCR receipt splitting and external PayID transfers. Guests will not need to set a password. Guests can also take part from a phone's browser without installing. Android comes later, depending on how the iOS release is used (#141).
 
-**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. Staging uses `wya-dev` and production is a separate project (`wya-production`) that goes live with the first `v*` tag; release checks remain required.
+**Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. Staging uses `wya-dev`; production (`wya-production`, `wya.expo.app`) has been live since `v1.0.0`, and release checks remain required.
 
 The active delivery specification is [Phase 8](docs/PHASE8.md). The work is tracked in the [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105); GitHub is the live copy.
 
@@ -233,6 +233,7 @@ Never run `supabase/seed.sql` against a real production project.
 | iOS app | "wya Staging" (`.staging` bundle ID) | "wya" |
 | EAS environment | `preview` | `production` |
 | Deploys when | a PR merges to `main` | someone pushes a tag like `v1.0.0` |
+| New migrations | applied by hand after the merge, until `STAGING_DB_URL` is set (#167) | applied by the tag's deploy |
 
 CI (`.github/workflows/deploy.yml`) does the deploys, so nothing ships from a laptop. The Supabase URL, publishable key and web URL for each environment live in EAS (Expo → project → Environment variables), not in `.env`. `EXPO_TOKEN` is set as a GitHub secret. A repo admin can also add `STAGING_DB_URL` and `PRODUCTION_DB_URL` so deploys apply new migrations first. A step with no secret is skipped with a warning. For `STAGING_DB_URL`, run `npm run db:migrate` by hand once first: staging has no migration record yet, and the script asks before recording the baseline.
 

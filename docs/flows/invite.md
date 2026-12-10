@@ -128,13 +128,12 @@ flowchart TD
   share & wshare -->|"other failure"| INVE12["INV-E12: Share failed"]:::err
 
   %% src: components/InvitePeople.tsx, create_personal_invite
-  S -->|"Invite people row: host, or guest who is Going or Maybe with re-sharing on"| IP["Invite people sheet: past people, circles, WhatsApp, SMS"]
+  S -->|"Invite people row: host, or guest who is invited, Going or Maybe with re-sharing on"| IP["Invite people sheet: past people, circles, WhatsApp, SMS"]
   IP -->|"one-person link"| pi[["create_personal_invite: 50 a day per person"]]:::sys
   pi -->|"can_invite false"| INVE13["INV-E13: 42501 You can't invite people to this event"]:::err
   pi -->|"rate limit"| INVE14["INV-E14: rate_limited"]:::err
 
-  INVE15["INV-E15: The app shows Invite people only for Going or Maybe, but can_invite also allows invited; an invited guest sees the share icon and not the row"]:::undecided
-  btn -.-> INVE15
+  code -->|"INV-E15: invited and re-sharing on"| IP
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -169,4 +168,4 @@ flowchart TD
 | INV-E12 | Share sheet fails | "Share failed" | none |
 | INV-E13 | One-person link without the right to invite | 42501 | `rls_check.py` ("declined: no one-person invite") |
 | INV-E14 | 51st one-person link in a day | `rate_limited` | none |
-| INV-E15 | Invited (unanswered) guest with re-sharing on | Share icon shows, Invite people row doesn't | none; UI and database disagree |
+| INV-E15 | Invited (unanswered) guest with re-sharing on | Share icon and Invite people row both show (#236, approved) | `app_logic.mjs` ("invite sharing includes unanswered guests only when the host permits it"); `rls_check.py` ("unanswered invitee gets the share code") |

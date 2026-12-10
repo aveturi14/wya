@@ -24,10 +24,10 @@ Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, 
 ## Not done yet (tracked on #99)
 - The two-device test: `docs/TWO_DEVICE_TEST.md`. #96 closed with the build done; this run was moved to #99. It covers expiry, session recovery and forwarded links, which nothing else tests.
 - Linking and upgrading need no work: a code account is a normal account, so there is nothing to merge. Deletion and export for guests are done and tested (#172, #174, #176, `code_only_account.py`).
-- Decisions to write down (comment on #99): whether the one-code change-email gap above is acceptable for the beta, and whether the database should refuse `create_event` without a phone.
+- Decisions to write down (comment on #99): whether the one-code change-email gap above is acceptable for the beta.
 
-## Decided (2026-12-09)
-1. **Hosting needs a phone number.** A code-only account sees "Add your phone to host" on the Create tab before its first event or collection (`components/PhoneGate.tsx`). shortcut: the database doesn't refuse `create_event` without a phone, only the app asks.
+## Decided
+1. **A phone number is optional (2026-12-10, #237).** Code-only accounts can host events and collections without adding one. Profile still lets people save or clear their own number; nobody else can read it. This replaces the 2026-12-09 hosting gate.
 2. **Same person, two addresses: Account → Profile → Change email** (`components/ChangeEmail.tsx`). Codes go to the new address and, with "Secure email change" on, to the old one too. The account (events, bills) stays. Needs the "Change email address" template to show `{{ .Token }}` on both projects.
 
 ## Checked

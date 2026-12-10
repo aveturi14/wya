@@ -88,30 +88,44 @@ def run(h):
                              ("a stranger can't confirm it", stranger)]:
             status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, token)
             h.check(label, h.refused(status, body), (status, body))
-        status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
-        _, d = h.get("obligations", joiner, claim)
-        h.check("Gary confirms it arrived", status in (200, 204) and d and d[0]["confirmed_at"], (status, body, d))
         status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, host)
         h.check("only the person owed can dispute it", h.refused(status, body), (status, body))
         status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, guest)
-        h.check("Gary disputes it", status in (200, 204), (status, body))
+        h.check("Gary disputes an unconfirmed payment", status in (200, 204), (status, body))
         _, rows = h.rpc("get_split", {"p_split_id": split}, joiner)
         jo_row = next((r for r in rows if r["user_id"] == jo), {}) if isinstance(rows, list) else {}
         h.check("the split shows Jo as disputed", jo_row.get("status") == "disputed", rows)
         _, d = h.get("obligations", joiner, claim)
-        h.check("…and the confirmation is cleared", d and d[0]["confirmed_at"] is None, d)
+        h.check("the disputed payment stays unconfirmed", d and d[0]["confirmed_at"] is None, d)
         status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
         h.check("a disputed payment can't be confirmed", h.refused(status, body) and h.mentions(body, "not_claimed"), (status, body))
+        status, body = h.rpc("claim_paid", {"p_obligation_id": jo_debt["id"]}, joiner)
+        h.check("Jo reports the payment again", status in (200, 204), (status, body))
+        status, body = h.rpc("confirm_received", {"p_obligation_id": jo_debt["id"]}, guest)
+        _, confirmed = h.get("obligations", joiner, claim)
+        h.check("Gary confirms it arrived", status in (200, 204) and confirmed and confirmed[0]["confirmed_at"], (status, body, confirmed))
+        _, rows = h.rpc("get_split", {"p_split_id": split}, guest)
+        jo_row = next((r for r in rows if r["user_id"] == jo), {}) if isinstance(rows, list) else {}
+        h.check("the split tells the payer Jo's payment is confirmed, so the card hides Didn't get it",
+                jo_row.get("confirmed") is True, rows)
+        hist = f"obligation_id=eq.{jo_debt['id']}&select=event,actor_id&order=created_at"
+        _, before_history = h.get("obligation_events", joiner, hist)
+        status, body = h.rpc("dispute_payment", {"p_obligation_id": jo_debt["id"]}, guest)
+        h.check("Gary can't dispute a confirmed split payment",
+                h.refused(status, body) and h.mentions(body, "payment_confirmed"), (status, body))
+        _, d = h.get("obligations", joiner, claim)
+        _, after_history = h.get("obligation_events", joiner, hist)
+        h.check("a refused dispute preserves the split confirmation and history",
+                d == confirmed and after_history == before_history, (d, after_history))
 
         # Payment history (#40): every report, confirmation and "not received" is kept
-        hist = f"obligation_id=eq.{jo_debt['id']}&select=event,actor_id&order=created_at"
         _, ev = h.get("obligation_events", joiner, hist)
-        h.check("the history keeps report, confirm and dispute in order",
-                isinstance(ev, list) and [e["event"] for e in ev] == ["reported", "confirmed", "disputed"], ev)
+        h.check("the history keeps reports, dispute and final confirmation in order",
+                isinstance(ev, list) and [e["event"] for e in ev] == ["reported", "disputed", "reported", "confirmed"], ev)
         h.check("…each with who did it",
-                isinstance(ev, list) and [e["actor_id"] for e in ev] == [jo, gary, gary], ev)
+                isinstance(ev, list) and [e["actor_id"] for e in ev] == [jo, gary, jo, gary], ev)
         _, ev = h.get("obligation_events", guest, hist)
-        h.check("the person owed sees the history too", isinstance(ev, list) and len(ev) == 3, ev)
+        h.check("the person owed sees the history too", isinstance(ev, list) and len(ev) == 4, ev)
         _, ev = h.get("obligation_events", stranger, hist)
         h.check("a stranger sees none of it", ev == [], ev)
         status, body = h.insert("obligation_events", {"obligation_id": jo_debt["id"], "event": "confirmed", "amount_cents": 1}, joiner)

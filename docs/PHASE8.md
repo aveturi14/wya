@@ -234,7 +234,7 @@ An invite forwarded into an 80-person group chat shouldn't be able to flood a 12
   Voters are visible to everyone in the chat, as in WhatsApp polls.
 
 ### 8.3 Bill splitting and the pay page
-**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`). Each of those is logged in `obligation_events` by a trigger (#182); the debt's two sides can read it, nobody writes it, and it survives account deletion (#184). An event with an open or paid debt can't be deleted (#186).
+**Beta change (built, #40, `PAY-1`):** "I've paid" is a report. The share is *awaiting confirmation* until the recipient confirms it (`confirm_received`) or says it didn't arrive (`dispute_payment`). Once confirmed, the payment cannot be disputed or waived (#233), including when a waiver started before confirmation; an unconfirmed report can still be rejected. Each of those is logged in `obligation_events` by a trigger (#182); the debt's two sides can read it, nobody writes it, and it survives account deletion (#184). An event with an open or paid debt can't be deleted (#186).
 
 **Slug:** `splits` · **Test:** `test_8_03_splits.py` · **Decisions:** SPLIT-1 … SPLIT-5
 
@@ -338,7 +338,7 @@ In Activity now; 8.13 turns the same rows into push notifications.
 - `get_slot_summary(p_event_id uuid) returns (slot_id, starts_at, ends_at, label, yes int, maybe int, no int, rank int)`:
   rank 1 = most yes, then most maybe, then earliest. The host's own answers count like anyone's. Names of who
   answered what are visible to everyone on the event, as in a Doodle poll.
-- `lock_event(p_event_id uuid, p_slot_id uuid)`: host only. Sets `date`/`end_date` from the slot and `kind = 'fixed'`;
+- `lock_event(p_event_id uuid, p_slot_id uuid)`: host only; refuses a slot whose start time has passed. Sets `date`/`end_date` from the slot and `kind = 'fixed'`;
   the slots become read-only; everyone gets `event_locked` ("It's on: Sat 7 PM. Are you in?"). **RSVPs don't change
   automatically** (OPEN-2): saying yes to a time isn't saying "I'm in".
 - **App:** create flow gets "Fixed time / Find a time"; the event page shows a grid of slots with ✓ / ? / ✕ per person,

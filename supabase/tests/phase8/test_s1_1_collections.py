@@ -167,6 +167,13 @@ def run(h):
     people = {p["user_id"]: p["state"] for p in c.get("people", [])}
     h.check("claimed shares show as 'says paid', never 'confirmed'", people.get(gary) == "says_paid", people)
 
+    status, body = h.rpc("dispute_payment", {"p_obligation_id": jdebt}, host)
+    h.check("'Not received' works on an unconfirmed collect payment", status in (200, 204), (status, body))
+    h.check("an unconfirmed dispute leaves the collection open",
+            coll(cid).get("status") == "open" and (debt(cid, h.JOINER) or {}).get("status") == "disputed")
+    status, body = h.rpc("claim_paid", {"p_obligation_id": jdebt}, joiner)
+    h.check("Jo can report the collect payment again", status in (200, 204), (status, body))
+
     status, body = h.rpc("confirm_received", {"p_obligation_id": gdebt}, host)
     h.check("Hannah confirms Gary's $60", status in (200, 204), (status, body))
     h.check("Gary hears it's confirmed", h.notifications(h.GUEST, "collect_confirmed", event) >= 1)
@@ -176,14 +183,22 @@ def run(h):
     h.check("two confirmed: funded", c.get("status") == "funded" and c["counts"]["confirmed_cents"] == 12000, c.get("counts"))
     h.check("everyone in hears it's funded", h.notifications(h.GUEST, "collect_funded", event) >= 1)
 
+    confirmed = debt(cid, h.JOINER)
+    hist = f"obligation_id=eq.{jdebt}&select=event,actor_id&order=created_at"
+    _, before_history = h.get("obligation_events", joiner, hist)
+    unfunded_before = h.notifications(h.HOST, "collect_unfunded", event)
     status, body = h.rpc("dispute_payment", {"p_obligation_id": jdebt}, host)
-    h.check("'Not received' works on a collect debt", status in (200, 204), (status, body))
-    c = coll(cid)
-    h.check("…and un-funds it before booking", c.get("status") == "open" and c["counts"]["confirmed"] == 1, (c.get("status"), c.get("counts")))
-    h.check("…Hannah is told", h.notifications(h.HOST, "collect_unfunded", event) >= 1)
-    h.rpc("claim_paid", {"p_obligation_id": jdebt}, joiner)
-    h.rpc("confirm_received", {"p_obligation_id": jdebt}, host)
-    h.check("Jo pays again, Hannah confirms: funded again", coll(cid).get("status") == "funded")
+    h.check("a confirmed collect payment can't be disputed",
+            h.refused(status, body) and h.mentions(body, "payment_confirmed"), (status, body))
+    after = coll(cid)
+    h.check("a refused dispute keeps the collection funded and its counts unchanged",
+            after.get("status") == "funded" and after.get("counts") == c.get("counts"), after)
+    _, after_history = h.get("obligation_events", joiner, hist)
+    h.check("a refused dispute preserves the collect confirmation and history",
+            debt(cid, h.JOINER) == confirmed and after_history == before_history,
+            (debt(cid, h.JOINER), after_history))
+    h.check("a refused dispute sends no collection-unfunded notification",
+            h.notifications(h.HOST, "collect_unfunded", event) == unfunded_before)
 
     # Full: Sam joins the event, but there's no room ------------------------------------------------
     h.join(code, h.STRANGER)
