@@ -11,13 +11,13 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 9 |
 | [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 7 |
-| [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 13 |
+| [create.md](create.md) | The form (phone optional), `create_event`, open events: finding a time and locking it | 4 / 17 | 10 |
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
 | [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 4 |
 | [collections.md](collections.md) | Starting a collection, joining in the app or through `/c/<code>`, a share's states, the organiser, deadlines | 10 / 25 | 8 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting | 3 / 9 | 5 |
-| [account.md](account.md) | Profile, photo and email, PayID, signing out, exporting and deleting your data, email reminders | 5 / 20 | 13 |
+| [account.md](account.md) | Profile, photo and email, PayID, signing out, exporting and deleting your data, email reminders | 5 / 20 | 12 |
 
 ## How to read these
 
@@ -60,11 +60,10 @@ Read from the code, not run. Each needs a check before anyone fixes it.
 | [PAY-E7](dues.md#coverage) | The database lets a confirmed payment be disputed; no screen offers it |
 | [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID |
 | [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` |
-| [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database |
 | [EVT-E15](event.md#coverage) | Album files are deleted before the database decides whether the event can be deleted |
 | [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage |
 
-**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225) and INV-E8 (#228). Their rows in the area files say what happens now and which test covers it.
+**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E5 and ACC-E3 (#237). Their rows in the area files say what happens now and which test covers it.
 
 ## Undecided
 

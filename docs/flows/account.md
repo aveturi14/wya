@@ -21,8 +21,8 @@ flowchart TD
   prof -->|"Save"| sp[["profiles update full_name, phone"]]:::sys
   sp -->|"error"| ACCE2["ACC-E2: Error, with the message"]:::err
   sp -->|"ok"| Y
-  ACCE3["ACC-E3: Clearing the phone here is allowed; the + tab then asks for it again"]:::undecided
-  sp -.-> ACCE3
+  sp -->|"phone cleared"| ACCE3["ACC-E3: Phone cleared; hosting stays available"]:::sys
+  ACCE3 -->|"continue"| Y
 
   %% src: components/ChangeEmail.tsx; Supabase secure email change can ask for codes at both addresses
   prof -->|"Change email"| addr["New email"]
@@ -133,7 +133,7 @@ flowchart TD
 | ACC-H5 | Download my data | JSON with my rows | `delete_account.py` ("export has their email, RSVP and debt", "export also covers collections…") |
 | ACC-E1 | Avatar upload fails or too big | Message | none (`20261208000200_image_bucket_limits.sql` sets 5 MB; no test) |
 | ACC-E2 | Profile save fails | Message | none |
-| ACC-E3 | Phone cleared in Profile | Allowed; + tab gate returns | none |
+| ACC-E3 | Phone cleared in Profile | Allowed; hosting stays available (#237) | `code_only_account.py` ("the optional phone can be cleared", "a code account without a phone can host") |
 | ACC-E4 | Same or invalid new email | Message, no request | none |
 | ACC-E5 | Email change asked again within a minute | "Wait a minute…" | none |
 | ACC-E6 | Address already used by another account | Friendly error | none |

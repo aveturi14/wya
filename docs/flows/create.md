@@ -1,8 +1,8 @@
 # Create an event
 
-Planning something from the + tab: the phone gate, the three-step form, fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
+Planning something from the + tab: the three-step form (phone optional), fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
 
-Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
+Sources: `app/(tabs)/create.tsx` (`create`), `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -10,16 +10,8 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/create.tsx, PhoneGate when profile.phone is empty
-  T(["+ tab"]) --> ph{"Profile has a phone?"}
-  ph -->|"profile still loading"| form
-  ph -->|"no: code-only guest account"| gate["Add your phone to host"]
-  gate -->|"Save and continue"| pl{"8+ digits?"}
-  pl -->|"no"| CRTE1["CRT-E1: Enter a phone number we can reach you on"]:::err
-  pl -->|"yes"| save[["profiles update phone"]]:::sys
-  save -->|"error"| CRTE2["CRT-E2: friendlyError"]:::err
-  save -->|"ok"| form
-  ph -->|"yes"| form
+  %% src: app/(tabs)/create.tsx; no phone required (#237)
+  T(["+ tab: phone optional, CRT-E5"]) -->|"open"| form
 
   %% src: components/EventForm.tsx, three steps when creating
   form["Step 1 poster: title, theme, poster line, stickers, cover"] -->|"Next"| s1{"Title filled?"}
@@ -37,9 +29,6 @@ flowchart TD
   form -->|"Cover photo"| pick["Image picker"]
   pick -->|"cancelled"| form
   pick -->|"picked"| form
-
-  CRTE5["CRT-E5: The phone gate is in the app only; create_event doesn't need a phone, and the Profile sheet lets you clear it"]:::undecided
-  gate -.-> CRTE5
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -130,11 +119,11 @@ flowchart TD
 | CRT-H2 | Retry after a lost reply | Same event, not a second one | `atomic_create.py` ("a retry returns the same event") |
 | CRT-H3 | Open event with 2+ future times | Event `kind open`, slots saved, date is the earliest | `phase8/test_8_07_open_events.py` ("host can create an open event", "the host adds three candidate times") |
 | CRT-H4 | Guests answer, host locks the best time | Event fixed; everyone told | `test_8_07` ("the host locks the best time", "the event becomes fixed at that time", "everyone is told it's on") |
-| CRT-E1 | Phone gate with a short number | Message | none |
-| CRT-E2 | Phone save fails | Message | none |
+| CRT-E1 | Retired: mandatory phone validation | Gate removed (#237) | Not applicable |
+| CRT-E2 | Retired: phone save during create | Gate removed (#237) | Not applicable |
 | CRT-E3 | Next with no title | "Name it first" | none |
 | CRT-E4 | Next with no address | "Where is it?" | none |
-| CRT-E5 | Create without a phone (API, or phone cleared in Profile) | Allowed: the gate is app-only | none; known shortcut in `PhoneGate.tsx` |
+| CRT-E5 | Create without a phone, including after clearing it in Profile | Allowed in the app and API (#237) | `code_only_account.py` ("a code account without a phone can host"); app entry: `TWO_DEVICE_TEST.md` 6.1 |
 | CRT-E6 | Submit with title or address missing | "Missing fields" | none |
 | CRT-E7 | End time before the start | "Check the end time" | none |
 | CRT-E8 | Open event with one time | "Add another time" | none |

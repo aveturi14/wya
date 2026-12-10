@@ -6,7 +6,7 @@ without an inbox, and that key must never be pointed at wya-dev.
 
     WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… WYA_SUPABASE_SERVICE_KEY=… python3 -I supabase/tests/code_only_account.py
 """
-import json, os, secrets, sys, urllib.error, urllib.request
+import json, os, secrets, sys, urllib.error, urllib.request, uuid
 
 URL = os.environ.get("WYA_SUPABASE_URL", "")
 KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
@@ -58,13 +58,23 @@ status, friend = call("/auth/v1/signup", {"email": f"code-friend-{tag}@wya.test"
 assert status == 200, (status, friend)
 friend_token, friend_id = friend["access_token"], friend["user"]["id"]
 
+# A phone is optional, including after clearing it in Profile (#237).
+status, phone = rpc("get_my_phone", {}, token)
+check("a code account starts without a phone", status == 200 and phone is None, (status, phone))
+status, body = call(f"/rest/v1/profiles?id=eq.{uid}", {"phone": "+61400000000"}, token, method="PATCH")
+check("a phone can be saved optionally", status == 204, (status, body))
+status, body = call(f"/rest/v1/profiles?id=eq.{uid}", {"phone": None}, token, method="PATCH")
+check("the optional phone can be cleared", status == 204, (status, body))
+status, phone = rpc("get_my_phone", {}, token)
+check("the cleared phone stays empty", status == 200 and phone is None, (status, phone))
+
 # The code guest hosts, sets a PayID, and splits a bill they paid for
 status, body = rpc("set_payid", {"p_value": f"{tag}@wya.test"}, token)
 check("a code account can set a PayID", status in (200, 204), (status, body))
-status, event = call("/rest/v1/events?select=id", {"title": "code-only test", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": uid},
-                     token, prefer="return=representation")
-assert status == 201, (status, event)
-event = event[0]["id"]
+status, event = rpc("create_event", {"p_event": {"id": str(uuid.uuid4()), "title": "code-only test",
+    "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x"}}, token)
+check("a code account without a phone can host", status == 200 and isinstance(event, str), (status, event))
+assert status == 200, (status, event)
 _, code = rpc("get_invite_code", {"p_event_id": event}, token)
 status, body = rpc("accept_invite", {"p_code": code}, friend_token)
 assert status == 200, (status, body)
