@@ -199,6 +199,24 @@ def run(h):
     _, rows = h.get("events", joiner, f"id=eq.{event}&select=id")
     h.check("a removed guest let into the collection is not added back to the event", rows == [], rows)
 
+    # The host's guest limit holds for collections too (#223): any guest can start a collection, so a
+    # seat can't get around it. Refused before any debt is made, with a message about the collection.
+    full, fcode = h.make_event("collect full", 72, extra={"max_guests": 1})
+    h.join(fcode, h.GUEST)
+    h.rsvp(full, h.GUEST, "yes")
+    status, fcid = h.rpc("create_collection", {"p_event_id": full, "p_title": "Tickets", "p_per_person_cents": 2000,
+                                               "p_min_people": 1, "p_deadline": h.iso(24)}, host)
+    h.rpc("request_to_join", {"p_code": coll(fcid).get("link_code")}, stranger)
+    status, body = h.rpc("approve_request", {"p_collection_id": fcid, "p_user_id": sam}, host)
+    h.check("letting someone into a collection on a full event is refused",
+            status == 400 and isinstance(body, dict) and body.get("hint") == "event_full"
+            and "collection" in (body.get("message") or ""), (status, body))
+    h.check("…and nothing half-happens: no debt", debt(fcid, h.STRANGER) is None)
+    _, rows = h.get("events", stranger, f"id=eq.{full}&select=id")
+    h.check("…and no event access", rows == [], rows)
+    _, reqs = h.get("collection_requests", stranger, f"collection_id=eq.{fcid}&select=status")
+    h.check("…and the request is still waiting", reqs == [{"status": "requested"}], reqs)
+
     # Stats ----------------------------------------------------------------------------------------
     status, body = h.rpc("get_collect_stats", {}, host)
     h.check("the stats are still service role only", h.refused(status, body), (status, body))
