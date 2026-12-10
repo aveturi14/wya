@@ -1,0 +1,49 @@
+// Your dues and the pay page, as the people on each side of a split see them (#256).
+// Flow IDs: PAY-H7 (nothing owed), PAY-E1 (someone else's debt), PAY-H3 / PAY-H8 / PAY-H10 (the lists and where they lead).
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { newEvent, newPerson, rpc, signInAs, type Person } from './helpers';
+
+test.describe.configure({ timeout: 120_000 });
+
+const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
+const open = async (browser: Browser, person: Person) => {
+  const page = await (await browser.newContext()).newPage();
+  await signInAs(page, person);
+  return page;
+};
+
+test('Your dues: nothing owed says all square; a split shows owing and owed sides, and the pay link is only for the debtor', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const gus = await newPerson('Gus Guest');
+  const lou = await newPerson('Lou Leftout');
+  await rpc(hana, 'set_payid', { p_value: hana.email });
+  const eventId = await newEvent(hana, `E2E dues ${Date.now()}`, [gus, lou]);
+
+  // PAY-H7: nobody owes anything yet
+  const louPage = await open(browser, lou);
+  await louPage.goto('/dues');
+  await expect(visible(louPage, "You're all square with everyone.")).toBeVisible();
+
+  await rpc(hana, 'create_split', { p_event_id: eventId, p_description: 'Taxi', p_total_cents: 2000, p_participants: [hana.id, gus.id] });
+  const [debt] = (await rpc<{ id: string; role: string }[]>(gus, 'get_my_obligations')).filter((o) => o.role === 'guest');
+
+  // PAY-H3 + PAY-H10: Gus sees what he owes and the button opens the pay page for that debt
+  const gusPage = await open(browser, gus);
+  await gusPage.goto('/dues');
+  await expect(visible(gusPage, /You owe Hana/).first()).toBeVisible();
+  await gusPage.getByRole('button', { name: /Pay Hana \$10/ }).filter({ visible: true }).click();
+  await expect(gusPage).toHaveURL(new RegExp(`/pay/${debt.id}`));
+
+  // PAY-H8: Hana sees it under Owed to you, with no pay button
+  const hanaPage = await open(browser, hana);
+  await hanaPage.goto('/dues');
+  await expect(visible(hanaPage, 'Owed to you').first()).toBeVisible();
+  await expect(visible(hanaPage, /Gus owes you/).first()).toBeVisible();
+  await expect(hanaPage.getByRole('button', { name: /Pay / }).filter({ visible: true })).toHaveCount(0);
+
+  // PAY-E1: Lou and Hana (the payee) open Gus's pay link and get nothing
+  for (const page of [louPage, hanaPage]) {
+    await page.goto(`/pay/${debt.id}`);
+    await expect(visible(page, 'Nothing to pay here')).toBeVisible();
+  }
+});

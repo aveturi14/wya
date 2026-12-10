@@ -1,0 +1,119 @@
+// A collection link opened signed out (JRN-6): preview, make an account, ask to join, the organiser lets them in.
+// Flow IDs: COL-H3 (link works signed out), AUTH-H6 (sign up and back to the link), COL-H4 (request, then approve).
+// The organiser and the collection are made on the API (helpers.ts); the newcomer does everything on the screen.
+import { expect, test, type Page } from '@playwright/test';
+import { button, newEvent, newPerson, register, rpc, signInAs, uniqueEmail } from './helpers';
+
+test.describe.configure({ timeout: 120_000 }); // two browsers, sign-up and a realtime update
+
+const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
+
+test('a stranger opens a collection link signed out, asks to join, and the organiser lets them in', async ({ browser }) => {
+  const olive = await newPerson('Olive Organiser');
+  await rpc(olive, 'set_payid', { p_value: olive.email });
+  const title = `E2E boat trip ${Date.now()}`;
+  const collectionId = await rpc<string>(olive, 'create_standalone_collection', {
+    p_title: title, p_per_person_cents: 2500, p_min_people: 2, p_deadline: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    p_max_people: null, p_target_cents: null, p_merchant_note: null,
+  });
+  const { link_code: code } = await rpc<{ link_code: string }>(olive, 'get_collection', { p_id: collectionId });
+
+  // COL-H3: signed out, the link shows what it is and what it costs; the preview names nobody's email or PayID
+  const page = await (await browser.newContext()).newPage();
+  const preview = page.waitForResponse((r) => r.url().includes('/rpc/get_collection_preview'));
+  await page.goto(`/c/${code}`);
+  const body = await (await preview).text();
+  expect(body).toContain(title);
+  expect(body).not.toContain(olive.email);
+  await expect(visible(page, title).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /I'm in, \$25$/ }).filter({ visible: true })).toBeVisible();
+
+  // AUTH-H6: make an account from the link, and land back on it; the tap goes through as a request (COL-H4)
+  await button(page, 'I already have an account').click();
+  const asked = page.waitForResponse((r) => r.url().includes('/rpc/request_to_join'), { timeout: 30_000 });
+  await register(page, 'Sid Stranger', uniqueEmail('stranger'));
+  expect((await asked).ok()).toBe(true);
+  await expect(page).toHaveURL(new RegExp(`/c/${code}`));
+  await expect(visible(page, 'Waiting for Olive to let you in. You don\'t owe anything until then.')).toBeVisible();
+
+  // Nobody owes anything yet: the organiser sees a request, not a person in
+  const before = await rpc<{ people: unknown[]; requests: { name: string }[] }>(olive, 'get_collection', { p_id: collectionId });
+  expect(before.people).toEqual([]);
+  expect(before.requests.map((r) => r.name)).toEqual(['Sid Stranger']);
+
+  // The organiser lets Sid in from the collection page
+  const org = await (await browser.newContext()).newPage();
+  await signInAs(org, olive);
+  await org.goto(`/collect/${collectionId}`);
+  await expect(visible(org, 'Asking to join · 1')).toBeVisible();
+  await expect(visible(org, 'Sid Stranger').first()).toBeVisible();
+  const approved = org.waitForResponse((r) => r.url().includes('/rpc/approve_request'));
+  await org.getByRole('button', { name: /Let in$/ }).filter({ visible: true }).click(); // the name starts with an icon glyph
+  expect((await approved).ok()).toBe(true);
+  await expect(visible(org, 'Asking to join · 1')).toHaveCount(0);
+
+  // Now Sid owes his share, and his link page says he's in (live, no reload)
+  const after = await rpc<{ people: { name: string; amount_cents: number; state: string }[] }>(olive, 'get_collection', { p_id: collectionId });
+  expect(after.people).toEqual([expect.objectContaining({ name: 'Sid Stranger', amount_cents: 2500, state: 'in' })]);
+  await expect(visible(page, "You're in.")).toBeVisible();
+  await button(page, 'Open the collection').click();
+  await expect(page).toHaveURL(new RegExp(`/collect/${collectionId}`));
+});
+
+// COL-H5 (pay), PAY-H1 and PAY-H11 for a collect share, COL-H7 (book): the end of JRN-6, with the people made on the API
+test('a person let in pays the organiser by PayID; the organiser confirms, then books it', async ({ browser }) => {
+  const olive = await newPerson('Olive Organiser');
+  await rpc(olive, 'set_payid', { p_value: olive.email });
+  const collectionId = await rpc<string>(olive, 'create_standalone_collection', {
+    p_title: `E2E pay ${Date.now()}`, p_per_person_cents: 3000, p_min_people: 1, p_deadline: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    p_max_people: null, p_target_cents: null, p_merchant_note: null,
+  });
+  const { link_code: code } = await rpc<{ link_code: string }>(olive, 'get_collection', { p_id: collectionId });
+  const sid = await newPerson('Sid Stranger');
+  await rpc(sid, 'request_to_join', { p_code: code });
+  await rpc(olive, 'approve_request', { p_collection_id: collectionId, p_user_id: sid.id });
+
+  // Sid: the collection page offers Pay, the pay page shows Olive's PayID and the warning, and I've paid goes through
+  const sidPage = await (await browser.newContext()).newPage();
+  await signInAs(sidPage, sid);
+  await sidPage.goto(`/collect/${collectionId}`);
+  await sidPage.getByRole('button', { name: /Pay Olive \$30$/ }).filter({ visible: true }).click();
+  await expect(visible(sidPage, olive.email).first()).toBeVisible();
+  await expect(visible(sidPage, /If it doesn't, don't pay\./)).toBeVisible();
+  const reported = sidPage.waitForResponse((r) => r.url().includes('/rpc/claim_paid'));
+  await sidPage.getByRole('button', { name: /I've paid$/ }).filter({ visible: true }).click();
+  expect((await reported).ok()).toBe(true);
+  await expect(visible(sidPage, 'Waiting for Olive')).toBeVisible();
+
+  // Olive: the row says he's paid; Got it confirms; one confirmed meets the minimum of one
+  const org = await (await browser.newContext()).newPage();
+  await signInAs(org, olive);
+  await org.goto(`/collect/${collectionId}`);
+  await expect(visible(org, /Says they've paid/).first()).toBeVisible();
+  const confirmed = org.waitForResponse((r) => r.url().includes('/rpc/confirm_received'));
+  await org.getByRole('button', { name: /Got it$/ }).filter({ visible: true }).click(); // the name starts with an icon glyph
+  expect((await confirmed).ok()).toBe(true);
+  await expect(visible(org, /Paid · confirmed/).first()).toBeVisible();
+
+  const booked = org.waitForResponse((r) => r.url().includes('/rpc/mark_booked'));
+  const bookButton = org.getByRole('button', { name: /Mark as booked$/ }).filter({ visible: true });
+  await bookButton.click();
+  await bookButton.last().click(); // the dialog's button, drawn over the page
+  expect((await booked).ok()).toBe(true);
+  expect((await rpc<{ status: string }>(olive, 'get_collection', { p_id: collectionId })).status).toBe('booked');
+
+  // Sid's own page now says Olive got it
+  await sidPage.goto(`/collect/${collectionId}`);
+  await expect(visible(sidPage, /Olive got your \$30/).first()).toBeVisible();
+});
+
+// COL-E26: no PayID yet, so Collect money asks for one first
+test('Collect money on an event asks the host to add a PayID first', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const eventId = await newEvent(hana, `E2E nopayid ${Date.now()}`);
+  const page = await (await browser.newContext()).newPage();
+  await signInAs(page, hana);
+  await page.goto(`/event/${eventId}`);
+  await page.getByRole('button', { name: /Collect money/ }).filter({ visible: true }).click();
+  await expect(visible(page, "First, add your PayID. That's where everyone sends their share.")).toBeVisible();
+});
