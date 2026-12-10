@@ -1,0 +1,2 @@
+// events.address isn't selectable: it has to come through withAddresses().
+await supabase.from('events').select('id, address').eq('id', id);

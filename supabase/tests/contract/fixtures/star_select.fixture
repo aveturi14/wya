@@ -1,0 +1,2 @@
+// select('*') on events fails because of address.
+await supabase.from('events').select('*').eq('id', id);

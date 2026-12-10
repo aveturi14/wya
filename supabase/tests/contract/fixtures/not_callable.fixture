@@ -1,0 +1,2 @@
+// The function exists but signed-in users can't run it.
+await supabase.rpc('internal_thing');

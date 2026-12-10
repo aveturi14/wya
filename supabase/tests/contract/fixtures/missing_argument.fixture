@@ -1,0 +1,2 @@
+// A required argument is left out.
+await supabase.rpc('make_thing', { p_note: 'hi' });

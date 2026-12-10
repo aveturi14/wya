@@ -1,0 +1,2 @@
+// profiles.phone isn't selectable: use get_my_phone().
+await supabase.from('profiles').select('id, phone').eq('id', id);

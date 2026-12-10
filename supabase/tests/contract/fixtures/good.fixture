@@ -1,0 +1,10 @@
+// A call that matches the schema: nothing should be reported.
+const EVENT_COLS = 'id, title';
+async function ok(id: string) {
+  await supabase.rpc('get_thing', { p_event_id: id });
+  await supabase.rpc('make_thing', { p_event_id: id }); // p_note has a default
+  await supabase.from('events').select(EVENT_COLS).eq('id', id);
+  await supabase.storage.from('album').remove(['x']); // not a table
+  const { error } = await supabase.from('events').select('id').single();
+  if (error?.hint === 'event_full') return;
+}

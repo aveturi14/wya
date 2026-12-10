@@ -1,0 +1,2 @@
+// Signed-in users can't write profiles.id.
+await supabase.from('profiles').update({ id: 'x' }).eq('id', id);
