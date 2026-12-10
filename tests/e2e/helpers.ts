@@ -79,7 +79,7 @@ export const rpc = <T = unknown>(as: Person | null, fn: string, args: Record<str
 /** A new @wya.test account with a password, signed in on the API (local Auth has email confirmation off). */
 export async function newPerson(name: string): Promise<Person> {
   const email = uniqueEmail(name.split(' ')[0].toLowerCase());
-  const password = `e2e-${Math.random().toString(36).slice(2)}`;
+  const password = `e2e-${crypto.randomUUID()}`;
   const signup = () => api<{ access_token: string; user: { id: string } }>('/auth/v1/signup', { body: { email, password, data: { full_name: name } } });
   // The local Auth container sometimes times out (504) when a browser is busy beside it: one retry
   const body = await signup().catch(signup);
