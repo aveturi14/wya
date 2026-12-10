@@ -202,7 +202,8 @@ An invite forwarded into an 80-person group chat shouldn't be able to flood a 12
 - `event_invites`: `expires_at timestamptz null`, `max_uses int null`, `uses int not null default 0`,
   `requires_approval boolean not null default false`.
 - `set_invite_limits(p_event_id, p_expires_at, p_max_uses, p_requires_approval)`: host only.
-- `accept_invite` raises `invite_expired` / `invite_used_up`, and increments `uses`. With `requires_approval` it
+- `accept_invite` raises `invite_expired` / `invite_used_up`, and `invite_full` once Going has reached `max_guests`
+  (the host and people already on the event still get through, #228), and increments `uses`. With `requires_approval` it
   creates the RSVP as **`requested`** (new status). A `requested` person is **not** a guest: they can't read the event,
   the address, the guest list or the chat, only the invite preview (INV-2).
 - `approve_join(p_event_id, p_user_id)` → `invited`; `decline_join(p_event_id, p_user_id)` → row removed, can't rejoin

@@ -93,9 +93,10 @@ export default function InviteScreen() {
 
   // Wrong link, deleted event, or a link that stopped working: say which, and what to do
   if (!preview || error || preview.link_status !== 'open') {
+    // A refused join on a link already shown as full, expired or used up gets that card, not the raw error
     const reason = !preview
       ? { title: "This invite doesn't work", body: 'The link may be wrong, or the event was deleted. Ask the host for a new one.' }
-      : error
+      : error && preview.link_status === 'open'
         ? { title: "This invite doesn't work", body: error }
         : {
           expired: { title: 'This invite has expired', body: `The link for ${preview.title} has run out. Ask ${hostFirst} for a new one.` },

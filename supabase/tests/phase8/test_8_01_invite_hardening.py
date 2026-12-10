@@ -31,6 +31,14 @@ def run(h):
             h.refused(status, body) and h.mentions(body, "event_full"), (status, body), assumes="INV-1")
     status, body = h.rsvp(event, h.JOINER, "maybe")
     h.check("Maybe isn't capped", status == 200, (status, body), assumes="INV-1")
+    # INV-E8 (#228): the link says full, so a newcomer must not get in through it
+    status, body = h.rpc("accept_invite", {"p_code": code}, stranger)
+    h.check("a full event refuses a newcomer's invite with invite_full",
+            h.refused(status, body) and h.mentions(body, "invite_full"), (status, body))
+    _, rows = h.rpc("get_event_addresses", {"p_event_ids": [event]}, stranger)
+    h.check("…who gets no RSVP row, so no address", not rows, rows)
+    status, body = h.rpc("accept_invite", {"p_code": code}, joiner)
+    h.check("someone already on a full event still gets in", status == 200 and body == event, (status, body))
 
     status, body = h.rpc("set_invite_limits", limits(event, max_uses=1), guest)
     h.check("guests can't change invite limits", h.refused(status, body), (status, body))

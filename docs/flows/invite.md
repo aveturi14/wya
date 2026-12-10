@@ -63,7 +63,9 @@ flowchart TD
   rem -->|"yes"| e42501(("42501 You were removed"))
   rem -->|"no"| has{"Host, or already has an RSVP row?"}
   has -->|"yes"| same(("Returns the event id, nothing changes"))
-  has -->|"no"| which{"Which link?"}
+  has -->|"no"| full{"Going count at max_guests?"}
+  full -->|"yes"| INVE8(("INV-E8: P0001 invite_full, page shows This event is full"))
+  full -->|"no"| which{"Which link?"}
   which -->|"one-person"| used{"used_by set to someone else?"}
   used -->|"yes"| up1(("P0001 invite_used_up"))
   used -->|"no"| claim[["Marks used_by and used_at"]]:::sys
@@ -79,8 +81,6 @@ flowchart TD
   req & inv --> trig[["Trigger notify_rsvp_change: host gets joined or join_requested in Activity"]]:::sys
   trig --> ret(("Returns the event id"))
 
-  INVE8["INV-E8: No capacity check here. A signed-in stranger whose link says full still gets an invited row and lands on the event"]:::err
-  inv -.-> INVE8
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -162,7 +162,7 @@ flowchart TD
 | INV-E5 | Link shows full | "This event is full" | none for the preview state |
 | INV-E6 | Removed guest or declined requester opens the link | "You can't join this event" (doesn't say which) | `rls_check.py` ("removed guest can't rejoin with the invite link"); `test_8_01` ("a declined person can…") |
 | INV-E7 | Link stops between preview and accept | Database reason shown | none |
-| INV-E8 | Signed-in stranger opens a full link | Gets an `invited` row and the event page (accept has no capacity check; I'm in is still refused by `rsvp_capacity`) | none; possible gap |
+| INV-E8 | Signed-in stranger opens a full link | Refused `invite_full` (fixed in #228); "This event is full" card, no RSVP row | `test_8_01` ("a full event refuses a newcomer's invite with invite_full", "someone already on a full event still gets in") |
 | INV-E9 | Requester changes own status through the API | `join_pending` | none by hint; `test_8_01` ("a requested person can…" read checks) |
 | INV-E10 | Non-host approves or declines | 42501 | `test_8_01` ("only the host can approve") |
 | INV-E11 | Approve or decline someone no longer asking | "That person isn't asking to join" | none |
