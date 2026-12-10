@@ -10,8 +10,8 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 |---|---|---|---|
 | [auth.md](auth.md) | Root layout redirects and `returnTo`, password sign-up, sign-in, forgot and reset, emailed code (`send-code`) | 5 / 23 | 24 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing invites | 4 / 15 | 9 |
-| [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 7 |
-| [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 13 |
+| [event.md](event.md) | Who sees what on the event page, RSVP, check-in and directions, host tools, edit and delete (money block) | 6 / 17 | 6 |
+| [create.md](create.md) | Phone gate, the form, `create_event`, open events: finding a time and locking it | 4 / 19 | 10 |
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
 | [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 3 |
@@ -39,6 +39,10 @@ Every arrow is labelled with what triggers it. **Web** and **iPhone** labels mar
 
 **Coverage tables.** Each file ends with a table: ID, path, expected result, and the test that covers it today, or "none". Tests live in `supabase/tests/` (`rls_check.py`, `phase8/`, the account and money scripts), `supabase/tests/ios/` and the unit tests under `npm test`. `docs/TESTING.md` says which level a new test belongs at. When you add a test for a path, put its name in the table.
 
+## Keeping them current
+
+These were drawn with the `user-flow-diagram` and `mermaid-diagrams` skills; `AGENTS.md` has the install commands. When a PR changes a path, it updates that diagram and its coverage row too. When a test is added for a path, put its name in the row and lower the "With no test" count above. The rows marked "none" are the test plan for epic [#190](https://github.com/aveturi14/wya/issues/190).
+
 ## Checking the diagrams render
 
 GitHub renders the Mermaid blocks itself. To check locally, render each block with mermaid-cli:
@@ -51,19 +55,16 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 ## Possible bugs found while drawing
 
-Read from the code, not run. Each needs a check before anyone fixes it.
+Read from the code, not run. Each has its own issue: reproduce it before fixing, then fix it in its own PR with a test. The "Decide" ones wait for the owner's answer; don't change code before it.
 
-| ID | What the code does |
-|---|---|
-| [CRT-E18](create.md#coverage) | `lock_event` accepts a time slot that's already in the past |
-| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` |
-| [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID |
-| [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` |
-| [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database |
-| [EVT-E15](event.md#coverage) | Album files are deleted before the database decides whether the event can be deleted |
-| [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage |
+| ID | What the code does | Issue | Kind |
+|---|---|---|---|
+| [PAY-E2](dues.md#coverage) | "I've paid" still works when the person being paid has no PayID | [#234](https://github.com/aveturi14/wya/issues/234) | Decide |
+| [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` | [#235](https://github.com/aveturi14/wya/issues/235) | Decide |
+| [INV-E15](invite.md#coverage) | The screen's rule for who can share an invite is stricter than the database's `can_invite` | [#236](https://github.com/aveturi14/wya/issues/236) | Decide |
+| [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database | [#237](https://github.com/aveturi14/wya/issues/237) | Decide |
 
-**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228) and PAY-E7 (#233). Their rows in the area files say what happens now and which test covers it.
+**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), PAY-E7 (#233), EVT-E15 (#231), CRT-E13 (#232) and CRT-E18 (#230). Their rows in the area files say what happens now and which test covers it.
 
 ## Undecided
 

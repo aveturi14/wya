@@ -14,9 +14,11 @@ Product scope and working rules are in `AGENTS.md`, imported above. This file is
 
 ## Environments
 
-- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging**; `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) exists and is switched on by the first `v*` tag (#167). Until that tag, `https://wya.expo.app` still points at `wya-dev`. `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
+- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging** (`https://wya--staging.expo.app`, deployed on every merge to `main`); `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) is the **live site** `https://wya.expo.app`, deployed by each `v*` tag (live since `v1.0.0`; latest tag `v1.0.3`). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
 - **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
-- **Production:** apply `supabase/migrations/` in order, with the pledge switch and wallet test mode **off**. Leaked password protection is Pro-plan only and the organisation is on Free, so it stays off unless the plan changes (decision on #167).
+- **Migrations reach production** automatically on a `v*` tag (`PRODUCTION_DB_URL` on the `production` environment). **Staging gets the app code on merge but not the migrations** until `STAGING_DB_URL` is set (#167): apply each new migration to `wya-dev` by hand (Supabase MCP `apply_migration`, with the owner's OK) right after its PR merges. `wya-dev` has no `private.wya_migrations` table yet, so `npm run db:status` can't report on it until the first `npm run db:migrate` baselines it (#167).
+- **Edge Functions are not deployed by the tag:** `delete-account` is missing on production (#216, launch blocker); #217 adds them to the deploy.
+- **Production:** the pledge switch and wallet test mode are **off**. Leaked password protection is Pro-plan only and the organisation is on Free, so it stays off unless the plan changes (decision on #167).
 - `wya-dev` Auth settings: email confirmation **off**; Site URL `https://wya.expo.app`, redirect `https://wya.expo.app/**`.
 - `.env` also has `EXPO_PUBLIC_WEB_URL=https://wya.expo.app`, which is used to build invite links.
 
@@ -41,6 +43,7 @@ python3 -I supabase/tests/ios/split_bill.py   # bill split on the iOS simulator
 python3 -I supabase/tests/rls_check.py   # access-control tests against wya-dev
 python3 -I supabase/tests/stress_pledges.py  # one event, 30 guests acting at once: pledges + album (needs supabase/seed_stress.sql)
 python3 -I supabase/tests/phase8/run.py      # Phase 8 checks, one file per item (--only 8.3, --offline, --strict); lists open decisions
+npx -y @mermaid-js/mermaid-cli -i docs/flows/auth.md -o /tmp/auth.md  # check a flow file's diagrams render
 npm run deploy:web -- staging|production   # CI does this (deploy.yml); export with that environment's EAS values → inject link-preview tags → eas deploy
 python3 -I scripts/make-brand-images.py  # regenerate og.png, apple-touch-icon.png and the app icon/splash in assets/
 
@@ -68,7 +71,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - RSVP status `requested` (Phase 8.1) means "asked to join, waiting for the host": **not a guest** (`is_event_guest`, `shares_event_with`, `get_event_addresses` and event-change notifications all exclude it). Anything new that treats "has an RSVP row" as access must exclude it too.
    - `chat_messages` has a `kind` (Phase 8.0). Clients insert **only** `text` / `image`, and only the columns `event_id, user_id, content, image_path, kind` (column grant: no `data`, no `created_at`). Cards (`poll`, `split`, `plan`) are posted by security-definer functions through `private.post_message`; wya's replies (`bot`) only through `post_bot_message`, which only the service role can call.
    - **Payment history** (`obligation_events`): written only by the `obligation_event_log` trigger on `obligations` (reported / confirmed / disputed, with who and when). The debt's guest and host can read it; nobody writes it directly. It outlives a deleted account.
-   - **An event with money on it can't be deleted** (`events_block_delete_with_money`: owed, excuse_pending, paid or disputed debts refuse the delete; test mode plus a `@wya.test` host is exempt). The edit screen checks first so album files aren't removed before the database refuses.
+   - **An event with money on it can't be deleted** (`events_block_delete_with_money`: owed, excuse_pending, paid or disputed debts refuse the delete; test mode plus a `@wya.test` host is exempt). The edit screen checks first for the message; `delete_event` then deletes atomically before returning album files for cleanup. Private deleted-album ownership keeps the former host's storage permission after the event is gone. Deleted event identifiers stay reserved even after the former host account is removed.
    - **Email queue** (`private.email_outbox`, filled by the `notifications_enqueue_email` trigger): `claim_emails` and `mark_email` are callable by the service role only. Rules, caps (3 per person per hour, 5 attempts) and opt-out (`profiles.email_reminders`) live in the database. **Nothing sends yet**: the sender needs a credential (#100, #154).
    - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
 3. **Design system, never raw hex values in screens:**
@@ -137,6 +140,7 @@ supabase/tests/stress_pledges.py  30-guest concurrent pledge + album test (seed:
 scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon)
 public/                    og.png, apple-touch-icon.png (copied into the web build)
 docs/PHASE8.md             delivery spec, contracts and decisions
+docs/flows/                every user path as Mermaid diagrams, with error IDs (INV-E8…) and test coverage tables; skills to install: AGENTS.md
 supabase/tests/phase8/     Phase 8 tests: run.py, one test_8_xx file per item, manual_checklist.md; test_s1_1_collections.py (--only S1.1)
 lib/events.ts              EVENT_COLUMNS (every events column except address) + withAddresses()
 components/ui/ImageLightbox full-screen swipeable images (venue photos, chat images)
