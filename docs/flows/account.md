@@ -88,8 +88,7 @@ flowchart TD
   dm -->|"refunds owed on collections"| ACCE15["ACC-E15: Send the refunds you owe first"]:::err
   dm -->|"I owe money, or my payment isn't confirmed yet"| ACCE16["ACC-E16: Settle what you owe first. A payment counts once the other person confirms it"]:::err
   dm -->|"ok"| wipe[["Profile becomes Deleted user; messages, photos, PayID removed; money owed to me let off; payment history kept"]]:::sys
-  ACCE20["ACC-E20: Open collection requests stay: the delete looks for status pending, but requests are requested; the organiser still sees Deleted user asking to join"]:::err
-  wipe -.-> ACCE20
+  wipe --> ACCE20[["ACC-E20: Waiting collection requests are removed; approved, declined and withdrawn ones stay as the record"]]:::sys
   wipe --> files[["Service role removes my files, only paths in my own folder"]]:::sys
   files -->|"some files fail"| ACCE17["ACC-E17: Logged and left behind; no retry"]:::err
   files --> out[["signOut"]]:::sys
@@ -150,5 +149,5 @@ flowchart TD
 | ACC-E16 | Delete while owing, or payment unconfirmed | Refused | `delete_account.py` ("refused while they owe money", "…still refused while the payment is unconfirmed") |
 | ACC-E17 | File removal fails after delete | Logged, files left | none |
 | ACC-E18 | Queued email | Not sent (no sender yet) | `email_queue.py` (queue rules only) |
-| ACC-E20 | Delete while a collection request is waiting | Request should go; **stays**, shown as Deleted user asking (`delete_my_account` filters `status = 'pending'`, a value requests never have) | none; bug |
+| ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
 | ACC-E19 | Turn email reminders off | Database only, no screen | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out") |

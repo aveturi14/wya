@@ -15,9 +15,9 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [chat.md](chat.md) | Sending text and images, slash commands, poll, split and plan cards | 7 / 21 | 5 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), claiming, confirming, locking, reopening | 5 / 28 | 12 |
 | [dues.md](dues.md) | Your dues, the pay page, PayID, confirming or disputing, payment history | 6 / 7 | 4 |
-| [collections.md](collections.md) | Starting a collection, joining in the app or through `/c/<code>`, a share's states, the organiser, deadlines | 10 / 25 | 9 |
+| [collections.md](collections.md) | Starting a collection, joining in the app or through `/c/<code>`, a share's states, the organiser, deadlines | 10 / 25 | 8 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting | 3 / 9 | 5 |
-| [account.md](account.md) | Profile, photo and email, PayID, signing out, exporting and deleting your data, email reminders | 5 / 20 | 14 |
+| [account.md](account.md) | Profile, photo and email, PayID, signing out, exporting and deleting your data, email reminders | 5 / 20 | 13 |
 
 ## How to read these
 
@@ -55,9 +55,6 @@ Read from the code, not run. Each needs a check before anyone fixes it.
 
 | ID | What the code does |
 |---|---|
-| [CHAT-E1](chat.md#coverage) | `handleSendMessage` ignores the insert error and clears the draft, so a failed message disappears without a word |
-| [ACC-E20](account.md#coverage) | `delete_my_account` deletes `collection_requests` with `status = 'pending'`, a value the check constraint doesn't allow (`requested` is the waiting state), so a deleted person's waiting requests stay |
-| [COL-E12](collections.md#coverage) | Being let into a collection on a full event fails: `make_collection_guest` updates the RSVP status, which fires the `rsvp_capacity` trigger |
 | [INV-E8](invite.md#coverage) | A signed-in stranger opening a link that shows as full still gets an `invited` row |
 | [CRT-E18](create.md#coverage) | `lock_event` accepts a time slot that's already in the past |
 | [CRT-E19](create.md#coverage) | A guest who declined can still mark times, because `is_event_guest` counts `no` |
@@ -67,6 +64,8 @@ Read from the code, not run. Each needs a check before anyone fixes it.
 | [CRT-E5](create.md#coverage), [ACC-E3](account.md#coverage) | The phone number requirement is only checked in the app, not in the database |
 | [EVT-E15](event.md#coverage) | Album files are deleted before the database decides whether the event can be deleted |
 | [CRT-E13](create.md#coverage) | Photos uploaded for an event that then fails to create stay in storage |
+
+**Fixed since:** CHAT-E1 (#222), ACC-E20 (#224) and COL-E12 (#225). Their rows in the area files say what happens now and which test covers it.
 
 ## Undecided
 

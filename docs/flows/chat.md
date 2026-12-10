@@ -20,7 +20,8 @@ flowchart TD
   list -->|"types text and Send"| cmd{"Starts with / ?"}
   cmd -->|"no"| ins[["chat_messages insert kind text"]]:::sys
   ins -->|"ok"| list
-  ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Error is ignored and the draft is cleared: the message is lost with no notice"]:::err
+  ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Could not send; the draft stays in the box to try again"]:::err
+  CHATE1 -->|"Send again"| ins
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
   %% src: [id].tsx handlePickChatImage
@@ -162,7 +163,7 @@ flowchart TD
 | CHAT-H5 | `/plan`, add, delay, remove | Plan updates for everyone | `phase8/test_8_09_plans.py` ("a Going guest adds dinner", "dinner runs 45 minutes over") |
 | CHAT-H6 | `/remind` as host | Invited and Maybe guests nudged | `phase8/test_8_06_nudges.py` |
 | CHAT-H7 | Command parsing | Right command, or a clear error | `supabase/tests/app_logic.mjs` ("commands: split, poll, and not a command", "commands: empty and bad input") |
-| CHAT-E1 | Text insert refused or offline | **Draft cleared, nothing shown, message lost** | none; likely bug (`handleSendMessage` ignores the error) |
+| CHAT-E1 | Text insert refused or offline | "Could not send" alert; the draft stays (fixed in #222) | none: app screen, checked by hand in #222 |
 | CHAT-E2 | Image upload or insert fails | "Could not send image"; orphan file removed | none |
 | CHAT-E3 | Card kind, other user's id, or `data` through the API | Refused | `phase8/test_8_00_foundations.py`; `test_s1_1_collections.py` ("clients can't post a collect card") |
 | CHAT-E4 | Unknown command, or host-only as guest | Suggestion or /help | `app_logic.mjs` (parser) |
