@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseBillText } from '../../lib/billText.ts';
 import { parseCommand } from '../../lib/commands.ts';
+import { uploadEventPhotos, discardRefusedEventPhotos } from '../../lib/eventPhotoUploads.ts';
 import { cutoffFor, formatMoney, isAwaiting } from '../../lib/pledges.ts';
 
 test('bill text: items, quantities and a percentage surcharge', () => {
@@ -38,4 +39,41 @@ test('money and cutoff', () => {
   assert.ok(Number.isNaN(cutoffFor({ date: 'nonsense', cutoff_hours: 24 }).getTime()));
   assert.equal(isAwaiting({ status: 'paid', confirmed_at: null, paid_via: 'payid' }), true);
   assert.equal(isAwaiting({ status: 'owed', confirmed_at: null, paid_via: null }), false);
+});
+
+
+test('event photos: partial upload failure removes only this attempt’s uploads', async () => {
+  const removed = [];
+  const failure = new Error('second upload failed');
+  await assert.rejects(uploadEventPhotos([
+    { url: 'existing' }, { url: 'local-one', asset: { uri: 'one' } }, { url: 'local-two', asset: { uri: 'two' } },
+  ], async (asset) => { if (asset.uri === 'two') throw failure; return 'uploaded-one'; },
+  async (urls) => { removed.push(...urls); }), (error) => error === failure);
+  assert.deepEqual(removed, ['uploaded-one']);
+});
+
+test('event photos: a refused save removes new uploads, never existing photos', async () => {
+  const removed = [];
+  const photos = await uploadEventPhotos([{ url: 'existing' }, { url: 'local', asset: { uri: 'new' } }],
+    async () => 'uploaded', async (urls) => { removed.push(...urls); });
+  assert.deepEqual(photos.urls, ['existing', 'uploaded']);
+  assert.deepEqual(removed, []); // Successful uploads remain until a definite save refusal.
+  await discardRefusedEventPhotos({ code: '22023', message: 'Invalid event', details: null, hint: null }, photos.uploaded,
+    async (urls) => { removed.push(...urls); });
+  assert.deepEqual(removed, ['uploaded']);
+});
+
+test('event photos: unknown save outcomes and post-save errors retain uploads', async () => {
+  for (const error of [new Error('navigation failed'), { code: '', message: 'Failed to fetch' }, { code: 'PGRST000' }, { code: 'EPIPE' }, { code: '08006', details: null, hint: null }, { code: '40003', details: null, hint: null }]) {
+    await discardRefusedEventPhotos(error, ['uploaded'], async () => assert.fail('must retain files'));
+  }
+});
+
+test('event photos: cleanup failure never masks the original failure', async () => {
+  const failure = new Error('upload failed');
+  await assert.rejects(uploadEventPhotos([
+    { url: 'local-one', asset: { uri: 'one' } }, { url: 'local-two', asset: { uri: 'two' } },
+  ], async (asset) => { if (asset.uri === 'two') throw failure; return 'uploaded-one'; },
+  async () => { throw new Error('cleanup failed'); }), (error) => error === failure);
+  await discardRefusedEventPhotos({ code: '42501', details: null, hint: null }, ['uploaded'], async () => { throw new Error('cleanup failed'); });
 });

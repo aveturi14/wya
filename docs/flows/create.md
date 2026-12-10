@@ -2,7 +2,7 @@
 
 Planning something from the + tab: the phone gate, the three-step form, fixed time or "Find a time" (open events), invite link limits, and what happens on the event page until the host locks a time.
 
-Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
+Sources: `app/(tabs)/create.tsx` (`create`), `components/PhoneGate.tsx`, `components/EventForm.tsx` (`handleSubmit`, `next`, `pickImage`, `setEndTime`), `components/InviteSettings.tsx`, `components/OpenEventSlots.tsx` (`answer`, `lock`), `lib/upload.ts`, `lib/eventPhotoUploads.ts`. Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `add_slots`, `set_availability`, `lock_event`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`). Collecting money without an event starts here too: see [collections.md](collections.md).
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -64,7 +64,7 @@ flowchart TD
   c4 -->|"yes"| up
 
   up[["Upload cover and venue photos to event-images, own folder, max 5 MB"]]:::sys
-  up -->|"fails, e.g. too big or offline"| CRTE10["CRT-E10: Photo upload failed, nothing created"]:::err
+  up -->|"fails, e.g. too big or offline"| CRTE10["CRT-E10: Photo upload failed; remove files uploaded by this attempt"]:::err
   up -->|"ok"| rpc[["create_event with a client-made id, link limits only if any set, slots if open"]]:::sys
 
   %% src: create_event, one transaction
@@ -79,8 +79,9 @@ flowchart TD
   sl --> ok(("New id kept for next time; form resets; opens /event/id"))
   rpc -->|"someone else's id"| CRTE12["CRT-E12: refused, the id isn't theirs"]:::err
 
-  CRTE13["CRT-E13: Photos uploaded before a failed create stay in storage"]:::err
-  CRTE11 -.-> CRTE13
+  CRTE11 -->|"definite database refusal"| CRTE13[["CRT-E13: Remove new uploads only; existing photos stay"]]:::sys
+  CRTE13 -->|"cleanup is best effort"| retry(("Keep form and show original error; retry"))
+  rpc -->|"lost reply or unknown outcome"| uncertain["Keep files: the event may already be saved; retry uses the same id"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -139,10 +140,10 @@ flowchart TD
 | CRT-E7 | End time before the start | "Check the end time" | none |
 | CRT-E8 | Open event with one time | "Add another time" | none |
 | CRT-E9 | Open event with a past time | "Check the times"; database refuses too | `test_8_07` ("times in the past are refused") |
-| CRT-E10 | Photo upload fails | Nothing created | none |
+| CRT-E10 | Photo upload fails | Nothing created; earlier uploads from this attempt removed best effort | `app_logic.mjs` ("event photos: partial upload failure…") |
 | CRT-E11 | A bad value inside `create_event` | Whole create rolls back | `atomic_create.py` ("a bad time fails the whole create", "…so does a bad invite limit"); `rls_check.py` (sticker and line limits) |
 | CRT-E12 | Reusing someone else's event id | Refused | `atomic_create.py` ("someone else can't claim that id") |
-| CRT-E13 | Create fails after photos uploaded | Files left in storage | none |
+| CRT-E13 | Create fails after photos uploaded | Definite database refusal removes new uploads best effort; unknown outcomes keep files (#232) | `app_logic.mjs` ("event photos: a refused save…", "…unknown save outcomes…", "…cleanup failure…") |
 | CRT-E14 | Stranger or requester answers a time | 42501 | `test_8_07` ("strangers can't…") |
 | CRT-E15 | Answer or lock after locking | `not_open` | `test_8_07` ("answers are closed once locked") |
 | CRT-E16 | Answer a slot from another event | Refused | none |

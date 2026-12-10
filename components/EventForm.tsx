@@ -15,6 +15,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { gradient } from '@/lib/gradient';
+import { deleteEventPhotos } from '@/lib/eventPhotos';
+import { discardRefusedEventPhotos, uploadEventPhotos, type EventPhoto as Photo } from '@/lib/eventPhotoUploads';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
@@ -28,9 +30,6 @@ let DateTimePicker: any = null;
 if (Platform.OS !== 'web') {
   DateTimePicker = require('@react-native-community/datetimepicker').default;
 }
-
-// A photo already saved on the event (url) or newly picked (asset, uploaded on save)
-type Photo = { url: string; asset?: ImagePicker.ImagePickerAsset };
 
 export type EventFormValues = Pick<
   Event,
@@ -147,13 +146,16 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     }
     setSaving(true);
     let coverUrl: string | null = null;
-    const venueUrls: string[] = [];
+    let venueUrls: string[] = [];
+    let uploaded: string[] = [];
     try {
-      // Upload new photos before saving, so the event never points at missing files
-      if (cover) coverUrl = cover.asset ? await uploadImage('event-images', `covers/${user!.id}/${Date.now()}`, cover.asset) : cover.url;
-      for (const [i, photo] of venuePhotos.entries()) {
-        venueUrls.push(photo.asset ? await uploadImage('event-images', `venues/${user!.id}/${Date.now()}-${i}`, photo.asset) : photo.url);
-      }
+      // Upload new photos before saving, so the event never points at missing files.
+      const photos = await uploadEventPhotos([...(cover ? [cover] : []), ...venuePhotos],
+        (asset, i) => uploadImage('event-images', `${cover && i === 0 ? 'covers' : 'venues'}/${user!.id}/${Date.now()}-${i}`, asset),
+        deleteEventPhotos);
+      coverUrl = cover ? photos.urls[0] : null;
+      venueUrls = photos.urls.slice(cover ? 1 : 0);
+      uploaded = photos.uploaded;
     } catch (e) {
       setSaving(false);
       showAlert('Photo upload failed', friendlyError(e, 'Please try again.'));
@@ -187,6 +189,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       });
       haptics.success();
     } catch (e) {
+      await discardRefusedEventPhotos(e, uploaded, deleteEventPhotos);
       showAlert('Error', friendlyError(e, 'Please try again.'));
     } finally {
       setSaving(false);
