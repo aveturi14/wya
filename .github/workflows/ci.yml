@@ -53,19 +53,26 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # Component tests with coverage (#196). Fails if coverage drops below the floor in jest.config.js.
+  # Component tests with coverage (#196). Fails if overall coverage drops below the floor in jest.config.js.
+  # Also enforces changed-code coverage: 85% of the app lines a PR adds or changes must run in a test.
   components:
     name: Component tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the coverage rule diffs against the base branch
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run test:components
+      - name: Unit tests with coverage
+        run: npm run test:unit:lcov
+      - name: Changed-code coverage (minimum 85%)
+        run: node scripts/diff-coverage.mjs "origin/${{ github.base_ref || 'main' }}" 85 coverage/lcov.info coverage/unit.lcov
       - name: Coverage in the job summary
         if: always()
         run: |
