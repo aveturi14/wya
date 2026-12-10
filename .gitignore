@@ -25,3 +25,6 @@ supabase/.temp/
 # Playwright output
 test-results/
 playwright-report/
+
+# Jest coverage output
+coverage/
