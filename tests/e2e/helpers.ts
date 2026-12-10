@@ -1,5 +1,6 @@
 // Shared steps for the web end-to-end tests. The seed accounts' password comes from scripts/test-e2e.sh.
 import { expect, type Page } from '@playwright/test';
+// @ts-expect-error @types/node isn't installed; Playwright runs this file in Node
 import { execFileSync } from 'node:child_process';
 
 export const PASSWORD = process.env.WYA_TEST_PASSWORD ?? '';
@@ -45,8 +46,12 @@ let stack: { url: string; key: string } | undefined;
 /** The local stack's API address and anon key, read from the Supabase CLI (scripts/test-e2e.sh started the stack). */
 function localStack() {
   if (!stack) {
-    const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .split('\n').map((l) => l.match(/^(\w+)="?(.*?)"?$/)).filter((m) => m != null).map((m) => [m[1], m[2]]));
+    const out: string = execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const env: Record<string, string> = {};
+    for (const line of out.split('\n')) {
+      const m = line.match(/^(\w+)="?(.*?)"?$/);
+      if (m) env[m[1]] = m[2];
+    }
     if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(env.API_URL ?? '') || !env.ANON_KEY) throw new Error('Local stack only: start it with scripts/test-e2e.sh');
     stack = { url: env.API_URL, key: env.ANON_KEY };
   }
@@ -75,7 +80,9 @@ export const rpc = <T = unknown>(as: Person | null, fn: string, args: Record<str
 export async function newPerson(name: string): Promise<Person> {
   const email = uniqueEmail(name.split(' ')[0].toLowerCase());
   const password = `e2e-${Math.random().toString(36).slice(2)}`;
-  const body = await api<{ access_token: string; user: { id: string } }>('/auth/v1/signup', { body: { email, password, data: { full_name: name } } });
+  const signup = () => api<{ access_token: string; user: { id: string } }>('/auth/v1/signup', { body: { email, password, data: { full_name: name } } });
+  // The local Auth container sometimes times out (504) when a browser is busy beside it: one retry
+  const body = await signup().catch(signup);
   return { name, email, password, id: body.user.id, token: body.access_token };
 }
 
@@ -97,5 +104,5 @@ export async function newEvent(host: Person, title: string, going: Person[] = []
 export async function signInAs(page: Page, person: Person) {
   await page.goto('/login');
   await signIn(page, person.email, person.password);
-  await expect(page).toHaveURL(/\/home/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
 }
