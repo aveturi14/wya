@@ -182,14 +182,22 @@ def run(h):
     h.check("a stranger with the link asks instead", status == 200 and r.get("state") == "requested", (status, r))
     h.rpc("approve_request", {"p_collection_id": ecid, "p_user_id": sam}, host)
     h.check("…once approved, Sam is in the collection", debt(ecid, h.STRANGER) is not None)
+    # Decision of 2026-12-10 (#212), replacing L-2 for event collections: being let in means going
     _, rows = h.get("events", stranger, f"id=eq.{event}&select=id")
-    h.check("…but still can't see the event", rows == [], rows, assumes="L-2")
-    _, rows = h.rpc("get_event_addresses", {"p_event_ids": [event]}, stranger)
-    h.check("…or its address", not h.mentions(rows, h.TEMP_ADDRESS), rows)
-    _, rows = h.get("chat_messages", stranger, f"event_id=eq.{event}&select=id")
-    h.check("…or its chat", rows == [], rows)
+    h.check("…and now Sam can see the event", rows == [{"id": event}], rows)
+    _, rsvp = h.get("rsvps", stranger, f"event_id=eq.{event}&select=status")
+    h.check("…as going", rsvp == [{"status": "yes"}], rsvp)
+    _, guests = h.rpc("get_guest_list", {"p_event_id": event}, host)
+    h.check("…and the organiser's guest list counts him as going",
+            isinstance(guests, list) and any(g.get("user_id") == sam and g.get("status") == "yes" for g in guests), guests)
     sc = coll(ecid, stranger)
-    h.check("…and the collection page doesn't offer the event", sc.get("can_open_event") is False, sc.get("can_open_event"))
+    h.check("…and the collection page offers the event", sc.get("can_open_event") is True, sc.get("can_open_event"))
+    # A removed guest who is let into the collection is not added back to the event
+    h.rpc("remove_guest", {"p_event_id": event, "p_user_id": jo}, host)
+    h.rpc("request_to_join", {"p_code": lcode}, joiner)
+    h.rpc("approve_request", {"p_collection_id": ecid, "p_user_id": jo}, host)
+    _, rows = h.get("events", joiner, f"id=eq.{event}&select=id")
+    h.check("a removed guest let into the collection is not added back to the event", rows == [], rows)
 
     # Stats ----------------------------------------------------------------------------------------
     status, body = h.rpc("get_collect_stats", {}, host)
