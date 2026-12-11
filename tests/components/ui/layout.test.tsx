@@ -11,7 +11,6 @@ let mockWide = false;
 let mockTop = 0;
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: mockTop, bottom: 20, left: 0, right: 0 }) }));
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), select: jest.fn() } }));
 
 beforeEach(() => { mockWide = false; mockTop = 0; });
 
@@ -70,6 +69,3 @@ test.each([[0, 0], [20, 28], [44, 44], [59, 53]])('top inset %i leaves the expec
   mockTop = top; render(<Inset />); expect(screen.getByText(String(expected))).toBeTruthy();
 });
 
-/* eslint-disable @typescript-eslint/no-require-imports -- extend the official animation mock locally */
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-/* eslint-enable @typescript-eslint/no-require-imports */

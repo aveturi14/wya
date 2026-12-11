@@ -1,7 +1,7 @@
 // Poll (8.2) and plan (8.9) cards in the event chat (#257).
 import PlanCard from '@/components/chat/PlanCard';
 import PollCard from '@/components/chat/PollCard';
-import { chatMessage, GARY, HANNAH, JO } from '@/tests/components/fixtures/money';
+import { chatMessage, GARY, HANNAH, JO } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { format } from 'date-fns';
 

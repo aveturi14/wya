@@ -7,16 +7,6 @@ import Poster, { fitTitle, posterDate, PosterThumb, PosterGlow } from '@/compone
 import EventHeader from '@/components/ui/EventHeader';
 import { TestTheme } from './theme';
 
-/* eslint-disable @typescript-eslint/no-require-imports -- extend the official animation mock locally */
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-/* eslint-enable @typescript-eslint/no-require-imports */
-
-/* eslint-disable @typescript-eslint/no-require-imports -- official native mocks */
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
-
-jest.mock('react-native-gesture-handler', () => ({ ...jest.requireActual('react-native-gesture-handler'), GestureHandlerRootView: require('react-native').View, GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
-/* eslint-enable @typescript-eslint/no-require-imports */
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), select: jest.fn() } }));
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: true }) }));
 
 afterEach(async () => { await act(async () => {}); });
@@ -93,4 +83,14 @@ test('fitTitle preserves every word within three lines and the configured size l
 test('posterDate marks open and undated events as time to be decided', () => {
   expect(posterDate(null)).toBe('TIME TBD'); expect(posterDate('2026-12-11T12:00:00Z', true)).toBe('TIME TBD');
   expect(posterDate('2026-12-11T12:00:00Z')).toMatch(/FRI|SAT/);
+});
+
+// setup.ts answers useReducedMotion with false; this test turns reduced motion on for itself
+test('PosterGlow holds still when the phone asks for reduced motion', () => {
+  const reanimated = jest.requireMock('react-native-reanimated');
+  const still = jest.spyOn(reanimated, 'useReducedMotion').mockReturnValue(true);
+  const breathe = jest.spyOn(reanimated, 'withRepeat');
+  render(<PosterGlow theme="ocean" />, { wrapper: ({ children }: { children: React.ReactNode }) => <TestTheme name="light">{children}</TestTheme> });
+  expect(breathe).not.toHaveBeenCalled();
+  still.mockRestore(); breathe.mockRestore();
 });

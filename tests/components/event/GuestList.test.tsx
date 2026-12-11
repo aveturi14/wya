@@ -1,7 +1,7 @@
 // Guest list by status, and "Asking to join" (#266). EVT-H4, EVT-E21/E26, INV-H (approve/decline).
 import GuestList from '@/components/GuestList';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { makeGuest } from './fixtures';
+import { makeGuest } from '@/tests/components/support/fixtures';
 
 const guests = [
   makeGuest('a', 'Ann Able', 'yes', { additional_details: 'Vegan', pledge_cents: 500, reliability: { counted: 4, attended: 3, open_debts: 0 } as never }),

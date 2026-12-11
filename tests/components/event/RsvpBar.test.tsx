@@ -1,7 +1,7 @@
 // A guest's answer row: copy and buttons per state (#266). EVT-H2..H8, EVT-E1..E3, EVT-E7 (app half).
 import RsvpBar from '@/components/event/RsvpBar';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { hour, inHours, makeEvent, makeRsvp } from './fixtures';
+import { hour, inHours, makeEvent, makeRsvp } from '@/tests/components/support/fixtures';
 
 type Props = Partial<React.ComponentProps<typeof RsvpBar>>;
 const setup = (props: Props = {}) => {

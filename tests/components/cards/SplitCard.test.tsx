@@ -1,15 +1,16 @@
 // The split card in the chat (8.3) and its people rows: each debt state, and who gets which button (#257).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import SplitCard from '@/components/chat/SplitCard';
 import SplitPeople from '@/components/chat/SplitPeople';
-import { chatMessage, GARY, HANNAH, JO, payerRow, SAM, splitRow } from '@/tests/components/fixtures/money';
+import { chatMessage, GARY, HANNAH, JO, payerRow, SAM, splitRow } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();
 const mockMaybeSingle = jest.fn();
-jest.mock('@/lib/supabase', () => {
-  const chain = { select: () => chain, eq: () => chain, maybeSingle: () => mockMaybeSingle() };
-  return { supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => chain } };
-});
+// from('obligations').select().eq().eq().maybeSingle() answers with mockMaybeSingle
+jest.mock('@/lib/supabase', () => ({
+  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => require('@/tests/components/support/query').query(mockMaybeSingle()) },
+}));
 const mockShowAlert = jest.fn();
 const mockConfirm = jest.fn();
 jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a), confirmAction: (...a: unknown[]) => mockConfirm(...a) }));

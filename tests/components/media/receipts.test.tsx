@@ -2,10 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import DraftEditor, { Draft, draftCheck, draftFrom } from '@/components/receipts/DraftEditor';
 import { ClaimedBar, ClaimList, PeopleStatus, ShareCard } from '@/components/receipts/ClaimView';
-import { receipt } from './fixtures';
+import { wineReceipt as receipt } from '@/tests/components/support/fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), select: jest.fn() } }));
 let mockKey = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `synthetic-line-${++mockKey}` }));
 

@@ -1,10 +1,11 @@
 // Bills (8.18): the bill summary (Bills tab and older chat cards), the Bills tab, and the claim list (#257).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ReceiptCard, { ReceiptSummary } from '@/components/chat/ReceiptCard';
 import BillsTab from '@/components/receipts/BillsTab';
 import { ClaimList } from '@/components/receipts/ClaimView';
 import type { Due } from '@/lib/dues';
 import type { Receipt } from '@/lib/receipts';
-import { chatMessage, CREATED, due, GARY, HANNAH, JO, line, obligation, payerRow, person, receipt, splitRow } from '@/tests/components/fixtures/money';
+import { chatMessage, CREATED, due, GARY, HANNAH, JO, line, obligation, payerRow, person, receipt, splitRow } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();
@@ -12,7 +13,8 @@ const mockFrom = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
-    from: (table: string) => ({ select: () => ({ eq: () => ({ order: () => mockFrom(table) }) }) }),
+    // from(table).select().eq().order() answers with mockFrom(table)
+    from: (table: string) => require('@/tests/components/support/query').query(mockFrom(table)),
   },
 }));
 jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(async () => true) }));
@@ -141,14 +143,16 @@ describe('BillsTab', () => {
     mockFrom.mockImplementation((t: string) => Promise.resolve(t === 'receipts' ? { data: receipts, error } : { data: splits, error: null }));
   const split = { id: 's1', payer_id: HANNAH, description: 'Dinner', total_cents: 9000, status: 'open', created_at: CREATED };
 
-  test('no bills: Add a bill and the empty state', async () => {
+  // BILL-H4, BILL-H5
+  test('no bills: the empty state, and each way to add a bill calls its action', async () => {
     tables([], []);
     const onStart = jest.fn();
     tab({ onStart });
     expect(await screen.findByText('No bills yet')).toBeTruthy();
     fireEvent.press(screen.getByText('Scan receipt'));
     fireEvent.press(screen.getByText('Type it in'));
-    expect(onStart.mock.calls).toEqual([['camera'], ['manual']]);
+    fireEvent.press(screen.getByText('Use a photo you took'));
+    expect(onStart.mock.calls).toEqual([['camera'], ['manual'], ['library']]);
   });
 
   // BILL-E29: someone waiting to be let in can't start a bill
@@ -157,6 +161,17 @@ describe('BillsTab', () => {
     tab({ canStart: false });
     expect(await screen.findByText('No bills yet')).toBeTruthy();
     expect(screen.queryByText('Add a bill')).toBeNull();
+    expect(screen.queryByText('Type it in')).toBeNull();
+  });
+
+  // BILL-H10
+  test('a new version reloads both lists', async () => {
+    tables([], []);
+    const view = tab();
+    await screen.findByText('No bills yet');
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+    view.rerender(<BillsTab eventId="e1" myId={GARY} canStart onStart={jest.fn()} starting={false} obligations={[]} version={1} />);
+    await waitFor(() => expect(mockFrom).toHaveBeenCalledTimes(4));
   });
 
   // BILL-E30

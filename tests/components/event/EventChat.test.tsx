@@ -6,9 +6,8 @@ import { ChatMessage } from '@/lib/types';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { FlatList, Text } from 'react-native';
-import { makeMessage } from './fixtures';
+import { makeMessage } from '@/tests/components/support/fixtures';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://img.wya.test/${p}` } }) }) } } }));
 // The cards have their own tests; here we only check which card a message kind picks
 jest.mock('@/components/chat/PollCard', () => ({ __esModule: true, default: () => { const { Text: T } = require('react-native'); return <T>[poll card]</T>; } }));

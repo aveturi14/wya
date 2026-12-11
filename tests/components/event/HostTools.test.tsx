@@ -1,7 +1,7 @@
 // The host's row under the poster, and the guest-count bar (#266). EVT-H3 (host view), EVT-E30/E31.
 import HostTools from '@/components/event/HostTools';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { makeGuest } from './fixtures';
+import { makeGuest } from '@/tests/components/support/fixtures';
 
 const guests = [
   makeGuest('a', 'Ann', 'yes'), makeGuest('b', 'Bo', 'yes'), makeGuest('c', 'Cy', 'maybe'),

@@ -1,5 +1,4 @@
 // Passwordless sign-in with an emailed code (#96; docs/flows/auth.md AUTH-H4, H9, E5, E6, E17 to E19, E21, E28, E29).
-import './env';
 import EmailCodeSignIn from '@/components/EmailCodeSignIn';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

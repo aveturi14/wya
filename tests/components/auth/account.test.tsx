@@ -1,15 +1,16 @@
 // The You tab (docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-E2, ACC-E22, ACC-E23, ACC-E27, ACC-E28.
-import './env';
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import AccountScreen from '@/app/(tabs)/account';
 import { ThemeProvider } from '@/hooks/useTheme';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();
-const mockUpdateEq = jest.fn();
-const mockUpdate = jest.fn((_: unknown) => ({ eq: (...a: unknown[]) => mockUpdateEq(...a) }));
+// profiles.update(...).eq(...): every chained call lands in mockCalls; awaiting it gives mockSaved
+let mockSaved: object = { error: null };
+let mockCalls: unknown[][] = [];
 jest.mock('@/lib/supabase', () => ({
-  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => ({ update: (v: unknown) => mockUpdate(v) }) },
+  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => require('@/tests/components/support/query').query(mockSaved, mockCalls) },
 }));
 const mockShowAlert = jest.fn();
 const mockConfirm = jest.fn();
@@ -36,20 +37,15 @@ jest.mock('@/components/pledges/Reliability', () => ({
   OwesFlag: () => null,
   useReliability: () => ({ attended: 3, counted: 4, open_debts: 0 }),
 }));
-// Sheet's drag-to-close uses gesture handler, which has no native module here
-jest.mock('react-native-gesture-handler', () => {
-  const chain: Record<string, unknown> = new Proxy({}, { get: () => () => chain });
-  return { Gesture: { Pan: () => chain }, GestureDetector: ({ children }: { children: React.ReactNode }) => children, GestureHandlerRootView: ({ children }: { children: React.ReactNode }) => children };
-});
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('@/lib/upload', () => ({ uploadImage: jest.fn() }));
 
 const renderScreen = () => render(<ThemeProvider><AccountScreen /></ThemeProvider>);
 
 beforeEach(() => {
-  [mockRpc, mockUpdateEq, mockUpdate, mockShowAlert, mockConfirm, mockSignOut, mockRefresh, mockPush].forEach((m) => m.mockClear());
+  [mockRpc, mockShowAlert, mockConfirm, mockSignOut, mockRefresh, mockPush].forEach((m) => m.mockClear());
   mockRpc.mockResolvedValue({ data: [{ hosted: 2 }], error: null });
-  mockUpdateEq.mockResolvedValue({ error: null });
+  mockSaved = { error: null }; mockCalls = [];
   mockProfile = { full_name: 'Gary Guest', phone: '0400 000 000', avatar_url: null };
   mockDues = [];
 });
@@ -114,7 +110,7 @@ test('Profile opens with the current name, and Save writes name and phone', asyn
   openProfile();
   fireEvent.changeText(screen.getByDisplayValue('Gary Guest'), 'Gary G');
   fireEvent.press(screen.getByText('Save'));
-  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ full_name: 'Gary G', phone: '0400 000 000' }));
+  await waitFor(() => expect(mockCalls).toContainEqual(['update', { full_name: 'Gary G', phone: '0400 000 000' }]));
   await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
 });
 
@@ -122,11 +118,11 @@ test('ACC-E22: Save with the name emptied is allowed and saves it blank', async 
   openProfile();
   fireEvent.changeText(screen.getByDisplayValue('Gary Guest'), '');
   fireEvent.press(screen.getByText('Save'));
-  await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ full_name: '', phone: '0400 000 000' }));
+  await waitFor(() => expect(mockCalls).toContainEqual(['update', { full_name: '', phone: '0400 000 000' }]));
 });
 
 test('ACC-E2: a failed profile save shows a message and does not refresh', async () => {
-  mockUpdateEq.mockResolvedValue({ error: { message: 'permission denied' } });
+  mockSaved = { error: { message: 'permission denied' } };
   openProfile();
   fireEvent.press(screen.getByText('Save'));
   await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Error', 'permission denied'));
@@ -135,7 +131,7 @@ test('ACC-E2: a failed profile save shows a message and does not refresh', async
 
 // BUG #263: the profile save shows error.message, not friendlyError
 test.failing('ACC-E23: offline, the profile save alert says the connection failed (bug #263)', async () => {
-  mockUpdateEq.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'TypeError' } });
+  mockSaved = { error: { message: 'Failed to fetch', name: 'TypeError' } };
   openProfile();
   fireEvent.press(screen.getByText('Save'));
   await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());

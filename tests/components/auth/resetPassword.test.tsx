@@ -1,5 +1,4 @@
 // Where the reset email lands (docs/flows/auth.md): AUTH-H5, AUTH-E13 to E16, AUTH-E27, AUTH-E36.
-import './env';
 import ResetPasswordScreen from '@/app/reset-password';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';

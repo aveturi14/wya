@@ -1,5 +1,4 @@
 // The frame every sign-in screen shares: heading + serif accent, error and notice banners, Back.
-import './env';
 import AuthShell from '@/components/AuthShell';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';

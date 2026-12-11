@@ -1,5 +1,4 @@
 // Create an account, then the emailed code when confirmation is on (docs/flows/auth.md).
-import './env';
 import RegisterScreen from '@/app/(auth)/register';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
