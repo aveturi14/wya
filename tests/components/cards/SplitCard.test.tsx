@@ -146,20 +146,20 @@ describe('SplitCard', () => {
   });
 
   // Errors on screen go through friendlyError (#263): these cards pass error.message straight through
-  test.failing('BUG #263 (PAY-H13): a failed cancel shows a friendly message, not the raw error', async () => {
+  test('a failed split cancel (offline, CHAT-E19 alert path) shows a friendly message, not the raw error', async () => {
     mockRpc.mockImplementation((fn: string) => Promise.resolve(fn === 'get_split' ? { data: people, error: null } : { error: OFFLINE }));
     render(<SplitCard message={splitMessage()} myId={HANNAH} version={0} />);
     fireEvent.press(await screen.findByText('Cancel split'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
-    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/Failed to fetch/);
+    expect(mockShowAlert.mock.calls[0][1]).toMatch(/Can't reach wya right now/);
   });
 
-  test.failing('BUG #263 (PAY-H2): a failed dispute shows a friendly message, not the raw error', async () => {
+  test('a failed dispute (offline, CHAT-E18 alert path) shows a friendly message, not the raw error', async () => {
     mockRpc.mockImplementation((fn: string) => Promise.resolve(fn === 'get_split' ? { data: [payerRow(), splitRow({ status: 'paid' })], error: null } : { error: OFFLINE }));
     mockMaybeSingle.mockResolvedValue({ data: { id: 'o-gary' } });
     render(<SplitCard message={splitMessage()} myId={HANNAH} version={0} />);
     fireEvent.press(await screen.findByText("Didn't get it"));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
-    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/Failed to fetch/);
+    expect(mockShowAlert.mock.calls[0][1]).toMatch(/Can't reach wya right now/);
   });
 });

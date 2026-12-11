@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { webUrl } from '@/lib/links';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -24,7 +25,7 @@ export default function ForgotScreen() {
     setLoading(true); setError('');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: webUrl('reset-password') });
     setLoading(false);
-    if (error) { setError(error.message); return; }
+    if (error) { setError(friendlyError(error)); return; }
     // Said the same way whether or not there's an account, so the page can't be used to check emails
     setSent(true);
   };

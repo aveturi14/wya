@@ -10,6 +10,7 @@ import { Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
+import { friendlyError } from '@/lib/errors';
 import { formatCutoff, formatMoney } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
@@ -65,7 +66,7 @@ export default function InviteScreen() {
       if (error?.code === '42501') { setError("You can't join this event. Ask the host if you think that's a mistake."); return; }
       // A PostgREST error without a code never reached the database
       if (error && !error.code) { setOffline(true); return; }
-      if (error || !eventId) { setError(error?.message ?? 'This invite link is no longer valid.'); return; }
+      if (error || !eventId) { setError(error ? friendlyError(error, 'This invite link is no longer valid.') : 'This invite link is no longer valid.'); return; }
       // Until the host lets them in, someone asking to join can't open the event
       const { data: mine } = await supabase.from('rsvps').select('status').eq('event_id', eventId).eq('user_id', session.user.id).maybeSingle();
       if (mine?.status === 'requested') { setWaiting(true); return; }

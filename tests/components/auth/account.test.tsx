@@ -129,8 +129,7 @@ test('ACC-E2: a failed profile save shows a message and does not refresh', async
   expect(mockRefresh).not.toHaveBeenCalled();
 });
 
-// BUG #263: the profile save shows error.message, not friendlyError
-test.failing('ACC-E23: offline, the profile save alert says the connection failed (bug #263)', async () => {
+test('ACC-E23: offline, the profile save alert says the connection failed (bug #263)', async () => {
   mockSaved = { error: { message: 'Failed to fetch', name: 'TypeError' } };
   openProfile();
   fireEvent.press(screen.getByText('Save'));

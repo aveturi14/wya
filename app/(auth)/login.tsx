@@ -2,6 +2,7 @@ import AuthShell from '@/components/AuthShell';
 import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -20,7 +21,7 @@ export default function LoginScreen() {
     if (!email || !password) { setError('Enter your email and password'); return; }
     setLoading(true); setError('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) { setError(error.message); setLoading(false); }
+    if (error) { setError(friendlyError(error)); setLoading(false); }
   };
 
   return (

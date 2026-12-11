@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -47,7 +48,7 @@ export default function ResetPasswordScreen() {
     setLoading(true); setError('');
     const { error: e } = await supabase.auth.updateUser({ password });
     setLoading(false);
-    if (e) { setError(e.message); return; }
+    if (e) { setError(friendlyError(e)); return; }
     router.replace('/(tabs)/home');
   };
 

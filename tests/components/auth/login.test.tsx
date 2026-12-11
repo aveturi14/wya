@@ -51,8 +51,7 @@ test("AUTH-E10: a wrong password shows Auth's message", async () => {
   expect(await screen.findByText('Invalid login credentials')).toBeTruthy();
 });
 
-// BUG #263: the screen shows error.message, not friendlyError
-test.failing('AUTH-E27: offline shows the friendly connection message (bug #263)', async () => {
+test('AUTH-E27: offline shows the friendly connection message (bug #263)', async () => {
   mockSignIn.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   render(<LoginScreen />);
   fill('gary@wya.test', 'correct-horse');

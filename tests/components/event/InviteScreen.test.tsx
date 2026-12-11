@@ -174,8 +174,7 @@ describe('a signed-in person', () => {
     expect(screen.queryByText(/removed/)).toBeNull();
   });
 
-  // Expected to fail until #263 is fixed: raw technical error text must not reach the invite card
-  test.failing('a technical refusal does not show its raw text (INV-E7, #263)', async () => {
+  test('a technical refusal does not show its raw text (INV-E7, #263)', async () => {
     signedIn();
     acceptResult = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.accept_invite' } };
     render(<InviteScreen />);

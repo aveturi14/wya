@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button';
 import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { formatMoney } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage } from '@/lib/types';
@@ -55,7 +56,7 @@ export default function SplitCard({ message, myId, version }: { message: ChatMes
     const { data } = await supabase.from('obligations').select('id').eq('split_id', splitId!).eq('guest_id', r.user_id).maybeSingle();
     if (!data) return;
     const { error } = await supabase.rpc('dispute_payment', { p_obligation_id: data.id });
-    if (error) showAlert('Could not update', error.message);
+    if (error) showAlert('Could not update', friendlyError(error));
     load();
   };
 
@@ -63,7 +64,7 @@ export default function SplitCard({ message, myId, version }: { message: ChatMes
     const ok = await confirmAction('Cancel this split?', 'Anything still owed is let off. People who already paid you keep that between you.', 'Cancel split', true);
     if (!ok) return;
     const { error } = await supabase.rpc('cancel_split', { p_split_id: splitId });
-    if (error) { showAlert('Could not cancel', error.message); return; }
+    if (error) { showAlert('Could not cancel', friendlyError(error)); return; }
     load();
   };
 
