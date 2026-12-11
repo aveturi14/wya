@@ -1,4 +1,5 @@
-# Local Supabase for the database tests only (scripts/test-db.sh). The hosted projects don't read this.
+# Local Supabase for the database tests (scripts/test-db.sh). The hosted projects don't read this,
+# except [functions.*], which `supabase functions deploy` uses (scripts/deploy-functions.sh).
 project_id = "wya"
 
 [db]
@@ -10,3 +11,8 @@ enabled = false
 
 [db.seed]
 enabled = false
+
+# Signed-out guests call send-code with only the publishable key, so the gateway mustn't demand a user token.
+# Deploying without this would turn the check back on and break code sign-in.
+[functions.send-code]
+verify_jwt = false
