@@ -60,6 +60,11 @@ test('COL-H3 standalone form leaves event and optional fields empty', async () =
   await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ eventId: undefined, perPersonCents: 20000, minPeople: 1, maxPeople: null, note: null })));
 });
 
+test('COL-E3 a decimal comma is cents, not thousands', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill('60,50', '1');
+  expect(screen.getByText('Collect $60.50 each')).toBeEnabled();
+});
+
 test.each([['0', '2'], ['0.99', '2'], ['200.01', '2'], ['NaN', '2'], ['12', '0'], ['12', '1.5'], ['12', '201']])('COL-E3 amount %s and minimum %s cannot submit', (amount, minimum) => {
   render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill(amount, minimum);
   // Use the labelled submit button rather than duplicating the money formatter.

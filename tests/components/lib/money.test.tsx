@@ -21,9 +21,19 @@ test.each([
   expect(parseCents(text)).toBe(expected);
 });
 
-// parseCents strips every comma, so a decimal comma ("12,5") reads as $125. /split reads the same text as $12.50.
-// Bug: the two parsers disagree and the bill editor is ten times out. Fix and open an issue (coordinator).
-test.failing('BILL-E38 a decimal comma reads the same in parseCents as in /split (12,5 is $12.50)', () => {
+// A comma with 1 to 2 digits at the end is a decimal comma (as /split reads it); groups of three are thousands (#291).
+test.each([['12,50', 1250], ['12,5', 1250], ['$1,5', 150], ['-12,50', -1250], ['1,234.50', 123450], ['1,234', 123400], ['12,345,678', 1234567800]])(
+  'BILL-E38 parseCents(%j) = %s (commas)', (text, expected) => {
+    expect(parseCents(text)).toBe(expected);
+  });
+
+test.each(['1,23,4', '1,2345', '12,50.00', '1.234,50', '1234,567', ',50', '12,', '1,,234'])('BILL-E38 parseCents refuses the ambiguous %j', (text) => {
+  expect(parseCents(text)).toBeNull();
+});
+
+test('BILL-E38 a decimal comma reads the same in parseCents as in /split (12,5 is $12.50)', () => {
+  const split = parseCommand('/split 12,5 Dinner', false);
+  expect(split).toMatchObject({ name: 'split', totalCents: 1250 });
   expect(parseCents('12,5')).toBe(1250);
 });
 

@@ -169,9 +169,16 @@ export async function saveDraft(receiptId: string, lines: DraftLine[], totalCent
   if (error) throw error;
 }
 
-/** "12.5" or "$12.50" → 1250; null if it isn't an amount. Negative allowed (discounts). */
+/**
+ * "12.5" or "$12.50" → 1250; null if it isn't an amount. Negative allowed (discounts).
+ * A comma is a thousands separator ("1,234.50") or, with 1 to 2 digits at the end, a decimal comma ("12,50").
+ * Anything else with a comma ("1,23,4", "1.234,50") is refused rather than guessed.
+ */
 export function parseCents(text: string): number | null {
-  const match = text.trim().replace(/[$\s,]/g, '').match(/^(-)?(\d+)(?:\.(\d{1,2}))?$/);
+  let t = text.trim().replace(/[$\s]/g, '');
+  if (/^-?\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t)) t = t.replace(/,/g, '');
+  else if (/^-?\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+  const match = t.match(/^(-)?(\d+)(?:\.(\d{1,2}))?$/);
   if (!match) return null;
   const cents = parseInt(match[2], 10) * 100 + parseInt((match[3] ?? '0').padEnd(2, '0'), 10);
   return match[1] ? -cents : cents;
