@@ -46,7 +46,7 @@ flowchart TD
   load -->|"no event row: RLS hides it, or deleted"| EVTE1["EVT-E1: Event not found. It may have been deleted, or you haven't been invited. Go home"]:::err
   load -->|"removed guest: row deleted, RLS hides the event"| EVTE20["EVT-E20: Same Event not found"]:::err
   load -->|"status requested: is_event_guest excludes it"| INVE28["invite.md INV-E28: Same Event not found"]:::err
-  load -->|"network failure: every result comes back empty"| EVTE18["EVT-E18: Same Event not found, no Try again"]:::err
+  load -->|"the event read fails, e.g. offline"| EVTE18["EVT-E18: Couldn't load this event, with Try again"]:::err
   load -->|"event row"| role{"Who am I here?"}
 
   role -->|"host_id is me"| host["Host: HostTools, guest bar, address, every tab, edit"]
@@ -283,7 +283,7 @@ flowchart TD
   any -->|"yes"| tick["Untick who didn't come"]
   tick -->|"Save, or Update if marked before"| ra[["record_attendance"]]:::sys
   ra -->|"not the host"| EVTE32["EVT-E32: 42501 Only the host can mark attendance"]:::err
-  ra -->|"before the start or 7+ days after, e.g. page left open"| EVTE33["EVT-E33: Could not save, raw message"]:::err
+  ra -->|"before the start or 7+ days after, e.g. page left open"| EVTE33["EVT-E33: Could not save, with the database's own words"]:::err
   ra -->|"ok"| mark[["Going guests get attended true or false and attendance_marked_at"]]:::sys
   mark --> eff[["Unticked guests drop out of is_going: no new photos, off new bills and splits"]]:::sys
   eff --> done(("Needs you item gone; marked-absent guests: photos.md PHO-E14, bills.md BILL-E35 and BILL-E36"))
@@ -337,7 +337,7 @@ The same function also writes no-show debts for pledges, which are switched off 
 | EVT-E15 | Money appears between the count and the delete | Trigger refuses; event and files stay untouched (#231) | `event_delete_money.py` ("a delete racing with money is refused", "a refused delete preserves guest album files") |
 | EVT-E16 | Delete fails another way | "Could not delete event" | none |
 | EVT-E17 | Test-mode host on `wya-dev` | Money block skipped | none for the exemption (`event_delete_money.py` runs on the local stack) |
-| EVT-E18 | Network failure on first load | "Event not found", no retry | none |
+| EVT-E18 | Network failure on first load | "Couldn't load this event" with Try again, not "Event not found" | `tests/components/event/EventPage.test.tsx` |
 | EVT-E19 | Event deleted or viewer removed while the page is open | Old page stays until reopened | none |
 | EVT-E20 | Removed guest opens the event | "Event not found" | `rls_check.py` ("removed guest loses access to the event") |
 | EVT-E21 | `remove_guest` fails another way | "Could not remove guest" | none |
@@ -353,4 +353,4 @@ The same function also writes no-show debts for pledges, which are switched off 
 | EVT-E30 | Host opens the event before the start or 7+ days after | No Who came? card | none |
 | EVT-E31 | Nobody is Going | Card hidden | none |
 | EVT-E32 | Someone other than the host calls `record_attendance` | 42501 | `rls_check.py` ("only the host marks attendance") |
-| EVT-E33 | Save after the window closes (page left open) | "Could not save" with the raw database message, not `friendlyError` | none |
+| EVT-E33 | Save after the window closes (page left open) | "Could not save" with "Attendance can only be marked within 7 days of the event."; technical failures get plain words (`friendlyError`) | `tests/components/event/AttendanceCard.test.tsx` |

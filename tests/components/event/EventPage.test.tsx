@@ -56,7 +56,7 @@ const mockFrom = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: (...a: unknown[]) => mockFrom(...a), removeChannel: jest.fn(), storage: { from: () => ({ remove: jest.fn(), getPublicUrl: () => ({ data: { publicUrl: '' } }) }) } } }));
 
 type State = {
-  event: object | null; rsvp: object | null; guests: object[]; inviteCode: string | null; messages: object[];
+  event: object | null; eventError?: object; rsvp: object | null; guests: object[]; inviteCode: string | null; messages: object[];
   rsvpUpdate: { data?: object; error?: object | null }; insert: { error?: object | null };
 };
 let s: State;
@@ -70,7 +70,7 @@ const wire = () => {
     return { data: null, error: null };
   });
   mockFrom.mockImplementation((table: string) => {
-    if (table === 'events') return { select: () => query({ data: s.event }) };
+    if (table === 'events') return { select: () => query({ data: s.eventError ? null : s.event, error: s.eventError ?? null }) };
     if (table === 'profiles') return { select: () => query({ data: host }) };
     if (table === 'rsvps') return { select: () => query({ data: s.rsvp }), update: (v: object) => { updates.push(v); return query(s.rsvpUpdate); } };
     if (table === 'chat_messages') return { select: () => query({ data: s.messages }), insert: (v: object) => { inserts.push(v); return query(s.insert); } };
@@ -100,6 +100,17 @@ describe('opening the page', () => {
     expect(await screen.findByText('Event not found')).toBeTruthy();
     fireEvent.press(screen.getByText('Go home'));
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/home');
+  });
+
+  test('a failed read says so with Try again, not "Event not found" (EVT-E18)', async () => {
+    s.eventError = { message: 'Failed to fetch' };
+    render(<EventScreen />);
+    expect(await screen.findByText("Couldn't load this event")).toBeTruthy();
+    expect(screen.getByText(/Check your connection/)).toBeTruthy();
+    expect(screen.queryByText('Event not found')).toBeNull();
+    s.eventError = undefined;
+    fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findAllByText('Sunday dinner')).toBeTruthy();
   });
 
   test('a guest sees the poster, the answer buttons and the details', async () => {

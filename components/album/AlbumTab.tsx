@@ -132,13 +132,13 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
         canDelete={(p: Photo) => canDelete(album, p, user.id)}
         onDelete={async (p) => {
           if (!(await confirmAction('Delete this photo?', "It'll be removed for everyone.", 'Delete', true))) return;
-          try { await deletePhoto(p.id); reload(); } catch (e) { showAlert('Could not delete', (e as Error).message); }
+          try { await deletePhoto(p.id); reload(); } catch (e) { showAlert('Could not delete', friendlyError(e)); }
         }}
         onSave={async (p) => {
           try {
             await savePhoto(urls[p.path], `wya-${p.id.slice(0, 8)}.jpg`);
             if (Platform.OS !== 'web') { haptics.success(); showAlert('Saved', 'The photo is in your library.'); }
-          } catch (e) { showAlert('Could not save', (e as Error).message); }
+          } catch (e) { showAlert('Could not save', friendlyError(e)); }
         }}
       />
     </View>

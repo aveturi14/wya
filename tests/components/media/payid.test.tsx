@@ -57,6 +57,16 @@ test('ACC-E24 save refusal keeps the entered PayID available to retry', async ()
   expect(screen.getByLabelText('Your PayID')).toHaveProp('value', 'synthetic@wya.test');
 });
 
+test('ACC-E24 offline save and remove say so in plain words, not "Failed to fetch"', async () => {
+  const offline = "Can't reach wya right now. Check your connection and try again.";
+  mockRpc.mockResolvedValue({ error: { message: 'TypeError: Failed to fetch' } }); render(<GetPaidCard />); await screen.findByLabelText('Your PayID');
+  fireEvent.changeText(screen.getByLabelText('Your PayID'), 'synthetic@wya.test'); fireEvent.press(screen.getByText('Save'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not save', offline));
+  mockSingle.mockResolvedValue({ data: { value: '+61412345678' } });
+  render(<GetPaidCard />); fireEvent.press(await screen.findByText('Remove'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not remove', offline));
+});
+
 test('ACC-E25 failed PayID read shows the add form (current behaviour)', async () => {
   mockSingle.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } }); render(<GetPaidCard />);
   await screen.findByLabelText('Your PayID'); expect(mockAlert).not.toHaveBeenCalled();

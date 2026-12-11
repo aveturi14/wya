@@ -59,6 +59,7 @@ export function sumDues(dues: Due[]) {
 /** Dues for one event, or every event when eventId is undefined. Reloads on focus and when `version` changes. */
 export function useDues(eventId?: string, version = 0) {
   const [dues, setDues] = useState<Due[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const load = useCallback(async () => {
     const [{ data, error }, unconfirmed] = await Promise.all([
       supabase.rpc('get_my_dues', eventId ? { p_event_id: eventId } : {}),
@@ -66,12 +67,14 @@ export function useDues(eventId?: string, version = 0) {
       supabase.from('obligations').select('id').eq('status', 'paid').is('confirmed_at', null).or('paid_via.is.null,paid_via.neq.wallet'),
     ]);
     const waiting = new Set((unconfirmed.data ?? []).map((o) => o.id));
-    if (!error && !unconfirmed.error) {
+    const failed = error ?? unconfirmed.error;
+    // A failed read must not look like "You're all square" (PAY-E8): keep what we had and report it
+    setError(failed ?? null);
+    if (!failed) {
       setDues(((data ?? []) as Due[]).map((d) => (d.obligation_id && waiting.has(d.obligation_id) ? { ...d, state: 'awaiting' } : d)));
     }
-    else setDues((d) => d ?? []);
   }, [eventId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => { load(); }, [load, version]);
-  return { dues, reload: load };
+  return { dues, error, reload: load };
 }

@@ -5,6 +5,7 @@ import { Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { getProvider } from '@/lib/payments';
 import { supabase } from '@/lib/supabase';
 import { useCallback, useEffect, useState } from 'react';
@@ -40,7 +41,7 @@ export default function GetPaidCard() {
     // The database validates too (same rules), and stores the normalised form
     const { error } = await supabase.rpc('set_payid', { p_value: input });
     setSaving(false);
-    if (error) { showAlert('Could not save', error.message); return; }
+    if (error) { showAlert('Could not save', friendlyError(error)); return; }
     setEditing(false);
     reload();
   };
@@ -48,7 +49,7 @@ export default function GetPaidCard() {
   const remove = async () => {
     if (!(await confirmAction('Remove PayID', "You'll need to add one again before you can send a bill or collect money.", 'Remove', true))) return;
     const { error } = await supabase.rpc('remove_payid');
-    if (error) { showAlert('Could not remove', error.message); return; }
+    if (error) { showAlert('Could not remove', friendlyError(error)); return; }
     reload();
   };
 

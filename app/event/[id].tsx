@@ -80,6 +80,7 @@ export default function EventScreen() {
   const [rsvp, setRsvp] = useState<Rsvp | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
   // Chats links straight to an event's chat (?tab=chat), Activity to its album (?tab=photos); bills (8.18) have ?tab=bills
   const [tab, setTab] = useState<'details' | 'chat' | 'bills' | 'photos'>(initialTab === 'chat' || initialTab === 'photos' || initialTab === 'bills' ? initialTab : 'details');
   const { album, urls: photoUrls, reload: reloadAlbum, error: albumError } = useAlbum(id, tab === 'photos');
@@ -125,12 +126,14 @@ export default function EventScreen() {
   const fetchEvent = useCallback(async () => {
     // Logged-out visitors are redirected to Welcome by the root layout; don't query in the meantime
     if (!user) return;
-    const [{ data }, { data: guestList }, rsvpRes, { data: code }] = await Promise.all([
+    const [{ data, error: eventError }, { data: guestList }, rsvpRes, { data: code }] = await Promise.all([
       supabase.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle(),
       supabase.rpc('get_guest_list', { p_event_id: id }),
       supabase.from('rsvps').select('*').eq('event_id', id).eq('user_id', user.id).maybeSingle(),
       supabase.rpc('get_invite_code', { p_event_id: id }),
     ]);
+    // A failed read must not look like "Event not found" (EVT-E18)
+    setLoadError(eventError ?? null);
 
     if (data) {
       // Fetched after the RSVP lookups above, so a status change is reflected straight away
@@ -505,6 +508,16 @@ export default function EventScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'));
 
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
+  if (!event && loadError) return (
+    <Screen style={styles.center}>
+      <EmptyState
+        icon="cloud-offline-outline"
+        title="Couldn't load this event"
+        body={friendlyError(loadError)}
+        action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={fetchEvent} />}
+      />
+    </Screen>
+  );
   // Also shown to people who weren't invited, since they can't read the event
   if (!event) return (
     <Screen style={styles.center}>

@@ -1,3 +1,4 @@
+import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import Poster from '@/components/ui/Poster';
@@ -10,6 +11,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { AlbumSummary, signPaths, SignedUrls } from '@/lib/album';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
 import { Image } from 'expo-image';
@@ -28,9 +30,13 @@ export default function PhotosScreen() {
   const [urls, setUrls] = useState<SignedUrls>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('get_my_albums');
+    const { data, error } = await supabase.rpc('get_my_albums');
+    // A failed read must not look like "No albums yet" (PHO-E10)
+    setLoadError(error ?? null);
+    if (error) { setLoading(false); setRefreshing(false); return; }
     const rows = (data ?? []) as AlbumSummary[];
     setAlbums(rows);
     // The bucket is private: thumbnails come through short-lived links, like the album itself
@@ -63,7 +69,14 @@ export default function PhotosScreen() {
         <Text style={theme.type.bodySecondary}>Albums from your events</Text>
       </View>
 
-      {albums.length === 0 ? (
+      {loadError ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Couldn't load your albums"
+          body={friendlyError(loadError)}
+          action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={load} />}
+        />
+      ) : albums.length === 0 ? (
         <EmptyState
           icon="images-outline"
           title="No albums yet"
