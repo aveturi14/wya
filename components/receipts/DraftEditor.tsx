@@ -32,7 +32,7 @@ export function draftCheck(d: Draft) {
   const total = parseCents(d.total);
   const subtotal = d.subtotal.trim() ? parseCents(d.subtotal) : null;
   const itemCount = d.lines.filter((l) => l.kind === 'item').length;
-  const badLine = d.lines.some((l) => !l.name.trim() || (l.kind === 'item' && l.amount_cents <= 0));
+  const badLine = d.lines.some((l) => !l.name.trim() || l.amount_cents === 0 || (l.kind === 'item' && l.amount_cents < 0));
   const subtotalOff = subtotal != null && subtotal !== items ? items - subtotal : 0;
   const totalOff = total != null ? all - total : 0;
   const ok = itemCount > 0 && !badLine && total != null && total > 0 && subtotalOff === 0 && totalOff === 0
@@ -156,7 +156,7 @@ function LineRow({ line, divider, highlight, onChange, onRemove }: {
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
-  // Typed text is kept as-is while editing; the cents update whenever it parses
+  // Typed text is kept as-is while editing; the cents follow it (0 when it doesn't parse)
   const [amount, setAmount] = useState(line.amount_cents ? (line.amount_cents / 100).toFixed(2) : '');
   const parsed = parseCents(amount);
   return (
@@ -179,7 +179,8 @@ function LineRow({ line, divider, highlight, onChange, onRemove }: {
         onChangeText={(text) => {
           setAmount(text);
           const cents = parseCents(text);
-          if (cents != null) onChange({ amount_cents: cents, flagged: false, rate_bp: null });
+          // A blank or unreadable amount becomes 0 (not the old value), which draftCheck refuses
+          onChange({ amount_cents: cents ?? 0, flagged: false, rate_bp: null });
         }}
         placeholder="0.00"
         placeholderTextColor={theme.colors.textMuted}
