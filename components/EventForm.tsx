@@ -184,7 +184,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
         cutoff_hours: initial?.cutoff_hours ?? 24,
       }, removed, {
         releasePledges: initial?.deposit_mode === 'pledge',
-        inviteLink: { expiresAt: expiresAtFor(invite, date), maxUses: invite.maxUses, requiresApproval: invite.requiresApproval },
+        inviteLink: { expiresAt: expiresAtFor(invite, isOpen && !initial ? new Date(times[0]) : date), maxUses: invite.maxUses, requiresApproval: invite.requiresApproval },
         slots: isOpen && !initial ? times.map((t) => new Date(t).toISOString()) : null,
       });
       haptics.success();
