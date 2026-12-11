@@ -20,10 +20,19 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
 
   // COL-H3: signed out, the link shows what it is and what it costs; the preview names nobody's email or PayID
   const page = await (await browser.newContext()).newPage();
-  // Resolves once Realtime confirms the link page's subscription (so the organiser's change can't beat it)
-  const subscribed = new Promise<void>((resolve) => page.on('websocket', (ws) => ws.on('framereceived', (f) => {
-    if (String(f.payload).includes('"collection_requests"') && String(f.payload).includes('phx_reply') && String(f.payload).includes('"ok"')) resolve();
-  })));
+  // Realtime frames are [joinRef, ref, topic, event, payload]. The link page can join its channel more than once while it
+  // settles, so track the latest join and wait for that channel's "Subscribed to PostgreSQL" before the organiser acts:
+  // the join reply comes earlier, and on CI's slower runner a change landing in between was never pushed.
+  let lastJoin = '';
+  const listening = new Set<string>();
+  const frame = (data: unknown) => { try { const m = JSON.parse(String(data)); return Array.isArray(m) ? m : []; } catch { return []; } };
+  page.on('websocket', (ws) => {
+    ws.on('framesent', (f) => { const [, , topic, event] = frame(f.payload); if (event === 'phx_join' && String(topic).includes('collect-link:')) lastJoin = topic; });
+    ws.on('framereceived', (f) => {
+      const [, , topic, event, payload] = frame(f.payload);
+      if (event === 'system' && payload?.extension === 'postgres_changes' && payload?.status === 'ok') listening.add(topic);
+    });
+  });
   const preview = page.waitForResponse((r) => r.url().includes('/rpc/get_collection_preview'));
   await page.goto(`/c/${code}`);
   const body = await (await preview).text();
@@ -45,7 +54,7 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
   expect(before.people).toEqual([]);
   expect(before.requests.map((r) => r.name)).toEqual(['Sid Stranger']);
 
-  await subscribed;
+  await expect.poll(() => lastJoin !== '' && listening.has(lastJoin), { timeout: 20_000 }).toBe(true);
   // The organiser lets Sid in from the collection page
   const org = await (await browser.newContext()).newPage();
   await signInAs(org, olive);
