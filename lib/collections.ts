@@ -4,6 +4,7 @@ import { webUrl } from '@/lib/links';
 import { formatMoney } from '@/lib/pledges';
 import { freshChannel } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
+import type { RpcArgs } from '@/lib/types';
 import { format, isSameDay } from 'date-fns';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
@@ -154,7 +155,7 @@ export async function createCollection(args: {
   const common = {
     p_title: args.title, p_per_person_cents: args.perPersonCents,
     p_min_people: args.minPeople, p_deadline: args.deadline.toISOString(),
-    p_max_people: args.maxPeople ?? null, p_target_cents: args.targetCents ?? null, p_merchant_note: args.note ?? null,
+    p_max_people: args.maxPeople ?? undefined, p_target_cents: args.targetCents ?? undefined, p_merchant_note: args.note ?? undefined,
   };
   const { data, error } = args.eventId
     ? await supabase.rpc('create_collection', { p_event_id: args.eventId, ...common })
@@ -187,13 +188,11 @@ export async function shareCollection(c: Pick<Collection, 'title' | 'per_person_
   }
 }
 
-/** Calls one of the collection RPCs; throws the database error (its message is written for people). */
-export async function collectAction(
-  fn: 'join_collection' | 'leave_collection' | 'confirm_received' | 'dispute_payment' | 'mark_refunded'
+export type CollectFn = 'join_collection' | 'leave_collection' | 'confirm_received' | 'dispute_payment' | 'mark_refunded'
     | 'go_ahead_anyway' | 'mark_booked' | 'extend_deadline' | 'cancel_collection' | 'claim_paid'
-    | 'request_to_join' | 'withdraw_request' | 'approve_request' | 'decline_request' | 'set_collection_link' | 'report_collection',
-  args: Record<string, unknown>,
-) {
+    | 'request_to_join' | 'withdraw_request' | 'approve_request' | 'decline_request' | 'set_collection_link' | 'report_collection';
+/** Calls one of the collection RPCs; throws the database error (its message is written for people). */
+export async function collectAction<F extends CollectFn>(fn: F, args: RpcArgs<F>) {
   const { data, error } = await supabase.rpc(fn, args);
   if (error) throw error;
   return data;

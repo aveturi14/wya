@@ -31,7 +31,7 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
   const amount = formatMoney(obligation.amount_cents);
 
   useEffect(() => {
-    supabase.rpc('get_payment_instructions', { p_obligation_id: obligation.id }).then(({ data }) => setInfo(data?.[0] ?? null));
+    supabase.rpc('get_payment_instructions', { p_obligation_id: obligation.id }).then(({ data }) => setInfo((data?.[0] ?? null) as Instructions | null));
   }, [obligation.id, obligation.status]);
 
   const provider = getProvider(info?.provider ?? undefined);

@@ -6,6 +6,7 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { formatMoney, isOpen, Obligation, reasonLabel, statusStyle } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
+import type { RpcArgs, RpcName } from '@/lib/types';
 import { Text, View } from 'react-native';
 
 /** Host only: who owes for this event, and what to do about each. */
@@ -14,7 +15,7 @@ export default function PledgesPanel({ eventId, obligations, onChange }: { event
   const styles = useStyles();
   if (obligations.length === 0) return null;
 
-  const call = async (fn: string, args: Record<string, unknown>) => {
+  const call = async <F extends RpcName>(fn: F, args: RpcArgs<F>) => {
     const { error } = await supabase.rpc(fn, args);
     if (error) { showAlert('Something went wrong', error.message); return; }
     onChange();

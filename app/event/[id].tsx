@@ -142,9 +142,9 @@ export default function EventScreen() {
     }
     setInviteCode(code ?? null);
 
-    if (rsvpRes.data) { setRsvp(rsvpRes.data); setAdditionalDetails(rsvpRes.data.additional_details ?? ''); }
+    if (rsvpRes.data) { setRsvp(rsvpRes.data as Rsvp); setAdditionalDetails(rsvpRes.data.additional_details ?? ''); }
 
-    setGuests(guestList ?? []);
+    setGuests((guestList ?? []) as Guest[]);
     setLoading(false);
   }, [id, user]);
 
@@ -160,7 +160,7 @@ export default function EventScreen() {
       .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('event_id', id)
       .order('created_at', { ascending: true });
-    if (data) setMessages(data);
+    if (data) setMessages(data as ChatMessage[]);
     markRead();
   }, [id, markRead]);
 
@@ -170,7 +170,7 @@ export default function EventScreen() {
       .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('id', messageId)
       .single();
-    if (data) setMessages((prev) => [...prev, data]);
+    if (data) setMessages((prev) => [...prev, data as ChatMessage]);
     markRead();
   }, [markRead]);
 
@@ -264,7 +264,7 @@ export default function EventScreen() {
       showAlert(isOpenDebtError(error) ? 'Settle up first' : 'Could not update RSVP', error.message);
       return;
     }
-    setRsvp(data);
+    setRsvp(data as Rsvp);
     // Committing is the whole point of wya, so it gets a celebration
     if (status === 'yes' && !wasGoing) { haptics.success(); setConfetti((n) => n + 1); }
     fetchEvent();
@@ -331,7 +331,7 @@ export default function EventScreen() {
         }
         setSendingCommand(true);
         const { data: rid, error: failed } = await supabase.rpc('create_bill', {
-          p_event_id: id, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_description: parsed.description,
+          p_event_id: id, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_description: parsed.description ?? undefined,
         });
         setSendingCommand(false);
         if (failed) { showAlert("Couldn't start the bill", failed.message); return; }
@@ -407,7 +407,7 @@ export default function EventScreen() {
       }
     }
     setStartingReceipt(true);
-    const { data, error } = await supabase.rpc('create_receipt', { p_event_id: id, p_image_path: path });
+    const { data, error } = await supabase.rpc('create_receipt', { p_event_id: id, p_image_path: path ?? undefined });
     setStartingReceipt(false);
     if (error) {
       if (path) supabase.storage.from('receipts').remove([path]);
@@ -531,7 +531,7 @@ export default function EventScreen() {
     if (!splitDraft) return;
     setSendingCommand(true);
     const { error } = await supabase.rpc('create_split', {
-      p_event_id: id, p_description: splitDraft.description, p_total_cents: splitDraft.totalCents, p_participants: participants,
+      p_event_id: id, p_description: splitDraft.description, p_total_cents: splitDraft.totalCents, p_participants: participants ?? undefined,
     });
     setSendingCommand(false);
     if (error) {

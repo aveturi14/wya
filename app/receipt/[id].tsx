@@ -275,7 +275,7 @@ export default function ReceiptScreen() {
     }
     setBusy('line');
     const { error } = await supabase.rpc('edit_receipt_item', {
-      p_receipt_id: id, p_item_id: lineEdit.id, p_name: lineEdit.name, p_quantity: 1, p_amount_cents: cents,
+      p_receipt_id: id, p_item_id: lineEdit.id ?? undefined, p_name: lineEdit.name, p_quantity: 1, p_amount_cents: cents ?? undefined,
       p_kind: lineEdit.kind, p_delete: remove,
     });
     setBusy(null);

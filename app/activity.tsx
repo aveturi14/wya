@@ -42,7 +42,7 @@ export default function ActivityScreen() {
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(60);
-    setItems(data ?? []);
+    setItems((data ?? []) as Notification[]);
     const ids = [...new Set((data ?? []).map((n) => n.event_id).filter((id): id is string => !!id))];
     if (ids.length > 0) {
       const { data: evs } = await supabase.from('events').select('id, title, theme, cover_image').in('id', ids);

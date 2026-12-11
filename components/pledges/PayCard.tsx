@@ -8,6 +8,7 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { formatMoney, Obligation, reasonLabel } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
+import type { RpcArgs, RpcName } from '@/lib/types';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -22,7 +23,7 @@ export default function PayCard({ obligation, onChange }: { obligation: Obligati
   const amount = formatMoney(obligation.amount_cents);
   const payable = obligation.status === 'owed' || obligation.status === 'disputed';
 
-  const call = async (fn: string, args: Record<string, unknown>) => {
+  const call = async <F extends RpcName>(fn: F, args: RpcArgs<F>) => {
     setBusy(true);
     const { error } = await supabase.rpc(fn, args);
     setBusy(false);

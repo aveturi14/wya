@@ -58,7 +58,7 @@ test('BILL-E25 saveDraft sends only the line columns the database takes, and thr
   await saveDraft('r1', [{ key: 'k', name: 'Pizza', quantity: 2, amount_cents: 2400, kind: 'item' }], 2400, null, 'Dinner', 'manual');
   expect(mockRpc).toHaveBeenCalledWith('save_receipt_draft', {
     p_receipt_id: 'r1', p_items: [{ name: 'Pizza', quantity: 2, amount_cents: 2400, kind: 'item', rate_bp: undefined, flagged: undefined }],
-    p_total_cents: 2400, p_printed_subtotal_cents: null, p_source: 'manual', p_description: 'Dinner',
+    p_total_cents: 2400, p_printed_subtotal_cents: undefined, p_source: 'manual', p_description: 'Dinner',
   });
   mockRpc.mockResolvedValue({ error: { message: 'Total is wrong' } });
   await expect(saveDraft('r1', [], 0, null, '', 'manual')).rejects.toEqual({ message: 'Total is wrong' });

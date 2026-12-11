@@ -13,7 +13,7 @@ export function useObligations() {
   const reload = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase.rpc('get_my_obligations');
-    setObligations(data ?? []);
+    setObligations((data ?? []) as Obligation[]);
     setLoaded(true);
   }, [user]);
   useFocusEffect(useCallback(() => { reload(); }, [reload]));

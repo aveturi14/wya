@@ -6,7 +6,7 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { ChatMessage } from '@/lib/types';
+import { ChatMessage, RpcArgs, RpcName } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { useCallback, useEffect, useState } from 'react';
@@ -43,7 +43,7 @@ export default function PlanCard({ message, eventId, myId, isHost, version }: {
   }, [eventId]);
   useEffect(() => { load(); }, [load, version]);
 
-  const call = async (fn: string, args: Record<string, unknown>) => {
+  const call = async <F extends RpcName>(fn: F, args: RpcArgs<F>) => {
     const { error } = await supabase.rpc(fn, args);
     if (error) { showAlert('Could not update the plan', friendlyError(error)); return false; }
     load();

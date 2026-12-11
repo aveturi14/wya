@@ -62,7 +62,7 @@ export default function SplitCard({ message, myId, version }: { message: ChatMes
 
   const cancel = async () => {
     const ok = await confirmAction('Cancel this split?', 'Anything still owed is let off. People who already paid you keep that between you.', 'Cancel split', true);
-    if (!ok) return;
+    if (!ok || !splitId) return;
     const { error } = await supabase.rpc('cancel_split', { p_split_id: splitId });
     if (error) { showAlert('Could not cancel', friendlyError(error)); return; }
     load();

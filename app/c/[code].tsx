@@ -118,7 +118,7 @@ export default function CollectLinkScreen() {
     const ok = await confirmAction('Report this collection?', "Tell us if this looks like a scam or isn't from someone you know. We'll take a look.", 'Report', true);
     if (!ok) return;
     try {
-      await collectAction('report_collection', { p_code: code, p_reason: null });
+      await collectAction('report_collection', { p_code: code });
       showAlert('Thanks', "We'll take a look. Don't send money if you're unsure.");
     } catch (e) {
       showAlert("Couldn't send that", friendlyError(e));

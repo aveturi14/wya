@@ -30,6 +30,7 @@ npm run db:status                 # which migrations wya-dev has / is missing (n
 npm run db:migrate                # apply the missing ones (scripts/db-migrate.sh; records them in private.wya_migrations)
 npm run web                       # dev server (Expo web)
 npm run typecheck                 # tsc --noEmit — keep it at zero errors
+supabase gen types typescript --local --schema public > lib/database.types.ts  # after a migration, on a local stack with every migration (CI fails if it's stale)
 npm run lint                      # no errors (older warnings remain)
 npm test                          # parsers, receipt rows, money helpers
 npm run test:components           # component tests (Jest, jest-expo) with coverage and a floor in jest.config.js
@@ -63,7 +64,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 ## Conventions to keep
 
-1. **Database changes are new migration files, with checks in `rls_check.py`.** How to write, apply and test them: `supabase/CLAUDE.md`. `lib/database.sql` is outdated; the migrations are the source of truth.
+1. **Database changes are new migration files, with checks in `rls_check.py`.** How to write, apply and test them: `supabase/CLAUDE.md`. `lib/database.sql` is outdated; the migrations are the source of truth. The client is typed from them: regenerate `lib/database.types.ts` (command above) in the same PR, never edit it by hand.
 2. **Security model (don't loosen without a reason):**
    - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Signed-out visitors have no table rights at all, only `get_invite_preview` (never the address) and `get_collection_preview`. `rls_check.py` fails if a new table or function breaks this.
    - Declined guests are excluded from the address, photos and invite sharing. `profiles.phone` isn't selectable: select `PROFILE_COLUMNS`; your own number comes from `get_my_phone()`.

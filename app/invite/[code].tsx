@@ -51,7 +51,7 @@ export default function InviteScreen() {
     const load = async () => {
       const { data, error } = await supabase.rpc('get_invite_preview', { p_code: code });
       setOffline(!!error);
-      setPreview(data?.[0] ?? null);
+      setPreview((data?.[0] ?? null) as InvitePreview | null);
       setLoading(false);
     };
     load();
