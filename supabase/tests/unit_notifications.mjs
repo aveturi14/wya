@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { registerHooks } from 'node:module';
+
+const hooks = registerHooks({ resolve(specifier, context, next) {
+  if (specifier === '@/constants/theme') return { url: 'data:text/javascript,export const Theme = undefined', shortCircuit: true };
+  if (specifier === '@/lib/pledges') return next(new URL('../../lib/pledges.ts', import.meta.url).href, context);
+  return next(specifier, context);
+} });
+const { notificationHref, describe } = await import('../../lib/notifications.ts');
+hooks.deregister();
+const theme = { colors: { success: 'green', danger: 'red', warning: 'amber', highlight: 'pink', secondary: 'purple' } };
+const note = (type, data = {}) => ({ type, event_id: 'event-test', data });
+
+test('PAY-H10 notification destinations prefer collection, confirmation, pay, receipt, then event', () => {
+  for (const [type, data, href] of [
+    ['collect_paid', { collection_id: 'c' }, '/collect/c'],
+    ['payment_claimed', { kind: 'collect', collection_id: 'c' }, '/collect/c'],
+    ['payment_claimed', { obligation_id: 'o' }, '/dues'],
+    ['split_owed', { obligation_id: 'o' }, '/pay/o'],
+    ['receipt_to_claim', { receipt_id: 'r' }, '/receipt/r'],
+    ['receipt_ready', { receipt_id: 'r' }, '/receipt/r'],
+    ['receipt_reopened', { receipt_id: 'r' }, '/receipt/r'],
+    ['photos_added', {}, '/event/event-test?tab=photos'],
+    ['joined', { collection_id: 'unrelated', receipt_id: 'unrelated' }, '/event/event-test'],
+  ]) assert.equal(notificationHref(note(type, data)), href);
+});
+
+test('SYS-H9 photo messages handle one photo and multiple uploaders without leaking surnames', () => {
+  assert.equal(describe(note('photos_added', { actor_name: 'Ava Guest', title: 'Dinner' }), theme).text, 'Ava added a photo to Dinner');
+  assert.equal(describe(note('photos_added', { actor_name: 'Ava Guest', title: 'Dinner', count: 3, uploaders: ['a', 'b'] }), theme).text, 'Ava and 1 other added 3 photos to Dinner');
+  assert.equal(describe(note('photos_added', { count: 2, uploaders: ['a', 'b', 'c'] }), theme).text, 'Someone and 2 others added 2 photos to an event');
+});
+
+test('SYS-H10 / SYS-H12 receipt and money descriptions show exact amounts and fallback names', () => {
+  assert.equal(describe(note('receipt_to_claim', { total_cents: 1001 }), theme).text, 'Someone shared the bill for an event ($10.01). Pick what you had');
+  assert.equal(describe(note('split_owed', { actor_name: 'Ava Guest', amount_cents: 0, description: 'Dinner', title: 'Picnic' }), theme).text, 'You owe Ava $0 for Dinner at Picnic');
+  assert.match(describe(note('receipt_ready'), theme).text, /Lock it so they can pay you/);
+});
+
+test('COL-H13 collection messages distinguish funding, refunds, expiry and waiting confirmations', () => {
+  assert.match(describe(note('collect_funded', { short: true }), theme).text, /fewer people/);
+  assert.match(describe(note('collect_funded'), theme).text, /Time to book/);
+  assert.doesNotMatch(describe(note('collect_expired'), theme).text, /refund/);
+  assert.match(describe(note('collect_expired', { refunds_due: 1 }), theme).text, /refund/);
+  assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 1 }), theme).text, /1 payment is waiting/);
+  assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 2 }), theme).text, /2 payments are waiting/);
+});
