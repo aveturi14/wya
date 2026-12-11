@@ -1,3 +1,4 @@
+import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { ListGroup } from '@/components/ui/ListRow';
 import { PosterThumb } from '@/components/ui/Poster';
@@ -9,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { format, isToday, isYesterday } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -44,11 +46,13 @@ export default function ChatsScreen() {
   usePageTitle('Chats');
   const [chats, setChats] = useState<ChatRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('get_my_chats');
-    setChats(data ?? []);
+    const { data, error } = await supabase.rpc('get_my_chats');
+    setLoadError(error ?? null);
+    if (!error) setChats(data ?? []);
     setLoading(false);
     setRefreshing(false);
     refreshBadges();
@@ -64,7 +68,14 @@ export default function ChatsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={theme.colors.textSecondary} />}
       >
         <Text style={theme.type.title} accessibilityRole="header">Chats</Text>
-        {chats.length === 0 ? (
+        {loadError ? (
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Couldn't load your chats"
+            body={friendlyError(loadError)}
+            action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={load} />}
+          />
+        ) : chats.length === 0 ? (
           <EmptyState
             icon="chatbubbles-outline"
             title="No chats yet"

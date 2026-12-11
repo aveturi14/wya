@@ -1,7 +1,7 @@
 // The Chats tab (#266). CHAT-E22 (no chats), CHAT-E23 (read fails), rows, unread, opening a chat.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ChatsScreen from '@/app/(tabs)/chats';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
@@ -30,13 +30,21 @@ test('no chats shows the empty state (CHAT-E22)', async () => {
   expect(screen.getByText(/Each event you host, or say Going or Maybe to/)).toBeTruthy();
 });
 
-// Expected to fail until #275 is fixed: a failed load must not pass as "no chats"
-test.failing('a failed read does not say "No chats yet" (CHAT-E23, #275)', async () => {
+test('a failed read says so with Try again, not "No chats yet" (CHAT-E23)', async () => {
   mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
   render(<ChatsScreen />);
-  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
-  await new Promise((r) => setTimeout(r, 50));
+  expect(await screen.findByText("Couldn't load your chats")).toBeTruthy();
   expect(screen.queryByText('No chats yet')).toBeNull();
+});
+
+test('Try again reloads the chats (CHAT-E23)', async () => {
+  mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+  render(<ChatsScreen />);
+  await screen.findByText("Couldn't load your chats");
+  mockRpc.mockResolvedValue({ data: [chat()] });
+  fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('Sunday dinner')).toBeTruthy();
+  expect(screen.queryByText("Couldn't load your chats")).toBeNull();
 });
 
 test('a row shows the title, the sender\'s first name and the last message', async () => {

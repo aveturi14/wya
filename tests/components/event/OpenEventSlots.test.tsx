@@ -49,13 +49,21 @@ test('no times yet shows its line (CRT-E28)', async () => {
   expect(screen.getByText('No times yet.')).toBeTruthy();
 });
 
-// Expected to fail until #275 is fixed: a failed load must not pass as "no times"
-test.failing('a failed summary read does not say "No times yet" (CRT-E29, #275)', async () => {
+test('a failed summary read says so with Try again, not "No times yet" (CRT-E29)', async () => {
   mockRpc.mockImplementation(async () => ({ data: null, error: { message: 'down' } }));
   render(<OpenEventSlots eventId="e1" isHost={false} myId="me" nameOf={() => null} onLocked={jest.fn()} />);
-  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
-  await new Promise((r) => setTimeout(r, 50));
+  expect(await screen.findByText("Couldn't load the times")).toBeTruthy();
   expect(screen.queryByText('No times yet.')).toBeNull();
+});
+
+test('Try again reloads the times (CRT-E29)', async () => {
+  mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'down' } });
+  render(<OpenEventSlots eventId="e1" isHost={false} myId="me" nameOf={() => null} onLocked={jest.fn()} />);
+  await screen.findByText("Couldn't load the times");
+  mockRpc.mockResolvedValue({ data: [sat] });
+  fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('Sat 19 Dec · 6:00 PM')).toBeTruthy();
+  expect(screen.queryByText("Couldn't load the times")).toBeNull();
 });
 
 test('the host sees how many have answered, and Lock it in on each time', async () => {
