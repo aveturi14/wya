@@ -46,7 +46,7 @@ test('COL-H1 a collection on an event calls create_collection with the event id'
   expect(await createCollection({ ...args, eventId: 'e1', note: 'Book by Fri' })).toBe('c1');
   expect(mockRpc).toHaveBeenCalledWith('create_collection', {
     p_event_id: 'e1', p_title: 'Karting', p_per_person_cents: 5000, p_min_people: 4, p_deadline: '2026-06-10T08:00:00.000Z',
-    p_max_people: null, p_target_cents: null, p_merchant_note: 'Book by Fri',
+    p_max_people: undefined, p_target_cents: undefined, p_merchant_note: 'Book by Fri',
   });
 });
 
@@ -66,7 +66,7 @@ test('COL-H2 collectAction passes the call through and returns its data, or thro
   mockRpc.mockResolvedValueOnce({ data: 'ok', error: null }).mockResolvedValueOnce({ data: null, error: { message: 'Nope' } });
   expect(await collectAction('join_collection', { p_id: 'c1' })).toBe('ok');
   expect(mockRpc).toHaveBeenCalledWith('join_collection', { p_id: 'c1' });
-  await expect(collectAction('confirm_received', { p_id: 'c1' })).rejects.toEqual({ message: 'Nope' });
+  await expect(collectAction('confirm_received', { p_obligation_id: 'c1' })).rejects.toEqual({ message: 'Nope' });
 });
 
 const share = { title: 'Karting', per_person_cents: 5050, deadline: new Date(2026, 5, 4, 18, 0).toISOString(), organiser_name: 'Hannah Host', link_code: 'abc' };

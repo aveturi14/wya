@@ -99,7 +99,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose, onSh
     const message = `${text}: ${webUrl(url)}`;
     try {
       await Linking.openURL(channel === 'whatsapp' ? whatsappUrl(message) : smsUrl(message));
-      await supabase.rpc('mark_action_executed', { p_action_id: action });
+      await supabase.rpc('mark_action_executed', { p_action_id: action! });
     } catch {
       showAlert('Could not open it', channel === 'whatsapp' ? 'Is WhatsApp installed?' : 'This device has no messages app.');
     }

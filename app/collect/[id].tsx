@@ -13,7 +13,8 @@ import { Fonts, Radius, Space } from '@/constants/theme';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
-import { Collection, collectAction, collectionLink, CollectPerson, firstName, formatDeadline, shareCollection, ShareState, useCollection } from '@/lib/collections';
+import { Collection, collectAction, CollectFn, collectionLink, CollectPerson, firstName, formatDeadline, shareCollection, ShareState, useCollection } from '@/lib/collections';
+import type { RpcArgs } from '@/lib/types';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
@@ -64,7 +65,7 @@ export default function CollectScreen() {
   usePageTitle(c ? c.title : 'Collect money');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(c?.can_open_event ? `/event/${c.event_id}` : '/(tabs)/home'));
 
-  const run = async (key: string, fn: Parameters<typeof collectAction>[0], args: Record<string, unknown>, after?: (data: unknown) => void) => {
+  const run = async <F extends CollectFn>(key: string, fn: F, args: RpcArgs<F>, after?: (data: unknown) => void) => {
     setBusy(key);
     try {
       const data = await collectAction(fn, args);
@@ -159,7 +160,7 @@ export default function CollectScreen() {
   return <WithTopBar>{page}</WithTopBar>;
 }
 
-type Run = (key: string, fn: Parameters<typeof collectAction>[0], args: Record<string, unknown>, after?: (data: unknown) => void) => Promise<void>;
+type Run = <F extends CollectFn>(key: string, fn: F, args: RpcArgs<F>, after?: (data: unknown) => void) => Promise<void>;
 
 function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; run: Run; onExtend: () => void }) {
   const { theme } = useTheme();

@@ -130,6 +130,9 @@ jobs:
           export SUPABASE_DB_URL="$DB_URL"
           bash scripts/db-migrate.sh --fresh
           node scripts/check-contract.mjs
+          # Generated types (#296): fail if lib/database.types.ts no longer matches the migrations
+          supabase gen types typescript --local --schema public > "$RUNNER_TEMP/database.types.ts"
+          diff -u lib/database.types.ts "$RUNNER_TEMP/database.types.ts" || { echo "lib/database.types.ts is out of date. With the local stack on the migrations, run: supabase gen types typescript --local --schema public > lib/database.types.ts"; exit 1; }
 
   build:
     name: Build

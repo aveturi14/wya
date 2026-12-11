@@ -6,7 +6,7 @@
 //   - a table or a selected / filtered / written column doesn't exist or isn't granted to `authenticated`
 //     (events.address and profiles.phone are the ones that bite)
 //   - a hint the app branches on is raised nowhere in the database's functions
-// Decision: this script is the single source of truth. No generated types are committed, so there is nothing to drift.
+// Decision: the generated types (lib/database.types.ts, checked in CI) cover names, arguments and columns at typecheck time; this script still covers what types can't see: column grants, callability by signed-in users, hints, unused functions.
 // Unused public functions are only a warning: some are for Edge Functions, triggers' helpers or the dashboard.
 //
 //   node scripts/check-contract.mjs              (DB: $SUPABASE_DB_URL or the local stack's default)

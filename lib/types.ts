@@ -1,12 +1,18 @@
+import type { Database } from './database.types';
+
 // Every profiles column you may select. Phone isn't one: yours comes from get_my_phone()
 export const PROFILE_COLUMNS = 'id, full_name, avatar_url, created_at';
+
+/** Names and arguments of the database functions, from the generated types. */
+export type RpcName = keyof Database['public']['Functions'];
+export type RpcArgs<F extends RpcName> = Database['public']['Functions'][F]['Args'];
 
 export interface Profile {
   id: string;
   full_name: string | null;
   avatar_url: string | null;
   phone: string | null;
-  created_at: string;
+  created_at: string | null;
 }
 
 export interface Event {

@@ -451,7 +451,7 @@ function LatestActivity({ onPress }: { onPress: (id: string) => void }) {
   const [items, setItems] = useState<Notification[]>([]);
   useFocusEffect(useCallback(() => {
     supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(4)
-      .then(({ data }) => setItems(data ?? []));
+      .then(({ data }) => setItems((data ?? []) as Notification[]));
   }, []));
   if (items.length === 0) return null;
   return (

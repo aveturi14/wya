@@ -162,7 +162,7 @@ export async function saveDraft(receiptId: string, lines: DraftLine[], totalCent
     p_receipt_id: receiptId,
     p_items: lines.map(({ name, quantity, amount_cents, kind, rate_bp, flagged }) => ({ name, quantity, amount_cents, kind, rate_bp, flagged })),
     p_total_cents: totalCents,
-    p_printed_subtotal_cents: printedSubtotalCents,
+    p_printed_subtotal_cents: printedSubtotalCents ?? undefined,
     p_source: source,
     p_description: description,
   });

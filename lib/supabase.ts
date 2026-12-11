@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 
@@ -74,7 +75,7 @@ const fetchWithRetry: typeof fetch = async (input, init) => {
   throw lastError;
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: SecureStoreAdapter,
     autoRefreshToken: true,
