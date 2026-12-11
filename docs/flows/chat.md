@@ -188,7 +188,7 @@ flowchart TD
   %% src: app/(tabs)/chats.tsx load; get_my_chats
   T(["Chats tab, on focus or pull to refresh"]) --> gm[["get_my_chats: events I host or said yes or maybe to, not collection pages"]]:::sys
   gm -->|"loading"| spin["Spinner"]
-  gm -->|"error"| CHATE23["CHAT-E23: Error ignored; shows No chats yet"]:::err
+  gm -->|"error"| CHATE23["CHAT-E23: Couldn't load your chats, with Try again (fixed in #288)"]:::err
   gm -->|"no rows"| CHATE22["CHAT-E22: No chats yet. Each event you host, or say Going or Maybe to, gets a group chat"]:::err
   gm -->|"rows, newest message first"| rows["CHAT-H8: Poster, title, time, You or first name: last message or card preview, unread badge up to 9+"]
   rows -->|"never written in"| quiet["No messages yet. Say hi!"]
@@ -298,16 +298,16 @@ flowchart TD
 | CHAT-E11 | `create_bill` fails | "Couldn't start the bill" | `atomic_create.py` ("a bad line leaves no empty draft") |
 | CHAT-E12 | `/plan` refused | Message | none |
 | CHAT-E13 | Second `/remind` within 12 h | "Already reminded" | `test_8_06` ("a second /remind within 12 h is refused") |
-| CHAT-E14 | Vote on a closed poll | `poll_closed` | `test_8_02` ("no votes after closing") |
+| CHAT-E14 | Vote on a closed poll | `poll_closed` | `test_8_02` ("no votes after closing"); `PollPlan.test.tsx` ("CHAT-E14: a vote on a closed poll shows the database message as is"; offline vote: friendly message, #294) |
 | CHAT-E15 | Vote after losing chat access | "Poll not found" | `test_8_02` ("someone who can't chat can't vote") |
 | CHAT-E16 | Two choices on a single-choice poll | Refused | `test_8_02` ("two choices on a single-choice poll are refused") |
-| CHAT-E17 | Someone else closes a poll | 42501 | `test_8_02` ("strangers can't close a poll") |
+| CHAT-E17 | Someone else closes a poll | 42501 | `test_8_02` ("strangers can't close a poll"); `PollPlan.test.tsx` ("CHAT-E17: closing a poll you did not start shows the database message as is"; offline close: friendly message, #294) |
 | CHAT-E18 | Dispute a share not yet marked paid | Refused | `test_8_03` ("only the person owed can dispute it", "Gary can't dispute a confirmed split payment") |
 | CHAT-E19 | Non-payer cancels a split | 42501 | `test_8_03` ("only the payer can cancel a split") |
 | CHAT-E20 | Plan item breaks a limit | Refused | `test_8_09` ("a plan stops at 8 items") |
 | CHAT-E21 | Remove someone else's plan item as a guest | 42501 | `test_8_09` ("you can't remove someone else's item") |
 | CHAT-E22 | Chats tab with no chats | "No chats yet" | none |
-| CHAT-E23 | `get_my_chats` fails | Shows "No chats yet" instead of an error (possible bug) | none |
+| CHAT-E23 | `get_my_chats` fails | "Couldn't load your chats" with Try again (fixed in #288) | `Chats.test.tsx` ("a failed read says so with Try again, not \"No chats yet\" (CHAT-E23)", "Try again reloads the chats (CHAT-E23)") |
 | CHAT-E24 | Invited, declined or asking to join opens the chat | Lock screen; not in the Chats tab | `rls_check.py` ("can't read the chat before answering Going/Maybe", "an invited (unanswered) guest doesn't get the chat"); none for declined or asking to join |
 | CHAT-E25 | Stranger or signed-out visitor | No messages, posts refused, no chat list | `rls_check.py` ("sees no chat messages", "can't post in the seed event's chat", "logged-out visitor can't list chats") |
 | CHAT-E26 | Chat after the event | Still listed and open | none |

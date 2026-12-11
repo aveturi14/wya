@@ -94,10 +94,10 @@ flowchart TD
   AUTHE8["AUTH-E8: Register with an address that already has an account while confirmation is on: Auth hides it, so no code arrives"]:::undecided
   su -.->|"production only, unverified"| AUTHE8
 
-  %% src: register.tsx shows error.message as is; verifyOtp failure always reads as a bad code
-  AUTHE27["AUTH-E27: No connection on Create account: the browser's raw words, e.g. Failed to fetch or Load failed"]:::err
+  %% src: register.tsx; since #294 and #290 errors go through friendlyError and verifyOtp only says "wrong code" when the server refuses it
+  AUTHE27["AUTH-E27: No connection on Create account: Can't reach wya (fixed in #294)"]:::err
   su -->|"offline"| AUTHE27
-  AUTHE28["AUTH-E28: No connection on Continue: says the code is wrong or has expired"]:::err
+  AUTHE28["AUTH-E28: No connection on Continue: Can't reach wya (fixed in #290)"]:::err
   vo -->|"offline"| AUTHE28
   AUTHE33["AUTH-E33: Address of a deleted account: a new, empty account, since the old one's email was renamed"]:::sys
   su -.->|"address was deleted before"| AUTHE33
@@ -146,8 +146,8 @@ flowchart TD
   up -->|"error"| AUTHE16["AUTH-E16: Auth's message"]:::err
   up -->|"ok"| home(("Home"))
 
-  %% src: login.tsx, forgot.tsx, reset-password.tsx all show error.message as is
-  AUTHE27b["AUTH-E27: No connection on Sign in, Send reset link or Save: raw words, e.g. Failed to fetch"]:::err
+  %% src: login.tsx, forgot.tsx, reset-password.tsx use friendlyError since #294
+  AUTHE27b["AUTH-E27: No connection on Sign in, Send reset link or Save: Can't reach wya (fixed in #294)"]:::err
   sp & rp & up -->|"offline"| AUTHE27b
 
   %% src: reset-password.tsx, noLink is checked && !session
@@ -196,10 +196,10 @@ flowchart TD
   AUTHE23["AUTH-E23: Calling Auth's /otp endpoint directly skips take_code_slot; only Auth's own limits apply"]:::undecided
   otp -.->|"known shortcut in send-code"| AUTHE23
 
-  %% src: EmailCodeSignIn.tsx send: a FunctionsFetchError has no response body, and friendlyError doesn't know its words
-  AUTHE29["AUTH-E29: No connection on Email me a code: Failed to send a request to the Edge Function"]:::err
+  %% src: EmailCodeSignIn.tsx send: friendlyError now treats a FunctionsFetchError as a connection problem (#285)
+  AUTHE29["AUTH-E29: No connection on Email me a code: Can't reach wya (fixed in #285)"]:::err
   ok1 -->|"offline"| AUTHE29
-  AUTHE28b["AUTH-E28: No connection on Continue: says the code is wrong or has expired"]:::err
+  AUTHE28b["AUTH-E28: No connection on Continue: Can't reach wya (fixed in #290)"]:::err
   vo -->|"offline"| AUTHE28b
   %% src: send-code takes the slot before asking Auth
   AUTHE30["AUTH-E30: The slot is used even when Auth then refuses, so a refused resend still counts toward the 5 an hour"]:::err
@@ -306,7 +306,7 @@ flowchart TD
 - **Token refresh:** phones refresh only while the app is in the foreground (`AppState` in `lib/supabase.ts`); the web refreshes all the time, and browser tabs share one session, so signing out in one tab signs out the others.
 - **Session storage:** iPhone keeps the session in SecureStore, split into chunks over 2 KB; the web uses `localStorage`.
 - **Links into the app:** the iPhone app has the `wya://` scheme but no universal links yet (needs an Apple Developer account), so emailed and shared links open the website.
-- **Offline words:** Auth calls (sign in, sign up, forgot, reset) show the platform's raw text: "Failed to fetch" in Chrome, "Load failed" in Safari, "Network request failed" on iPhone (AUTH-E27).
+- **Offline words:** Auth calls (sign in, sign up, forgot, reset) show "Can't reach wya" through `friendlyError` (AUTH-E27, fixed in #294); before that they showed the platform's raw text.
 - **Environments:** `wya-dev` has email confirmation off, so password sign-up gives a session straight away and the code step never shows. Production is set up to send a code (Confirm signup template), so step 2's code branch is the production path.
 
 ## Coverage
@@ -348,9 +348,9 @@ flowchart TD
 | AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | none |
 | AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
 | AUTH-E26 | Unknown link | Signed out: Welcome. Signed in: Page not found, Go home | none |
-| AUTH-E27 | No connection on Sign in, Create account, Send reset link or Save new password | Raw browser or phone words (not `friendlyError`) | none |
-| AUTH-E28 | No connection on Continue with a code (register or code sign-in) | Says the code is wrong or has expired | none |
-| AUTH-E29 | No connection on Email me a code | "Failed to send a request to the Edge Function" | none |
+| AUTH-E27 | No connection on Sign in, Create account, Send reset link or Save new password | "Can't reach wya" (fixed in #294) | `login.test.tsx`, `register.test.tsx`, `forgot.test.tsx`, `resetPassword.test.tsx` ("AUTH-E27: … offline shows the friendly connection message") |
+| AUTH-E28 | No connection on Continue with a code (register or code sign-in) | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290) | `register.test.tsx`, `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
+| AUTH-E29 | No connection on Email me a code | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
 | AUTH-E30 | Resend refused by Auth (once a minute) or Auth fails after the slot is taken | Still counts toward 5 an hour | none |
 | AUTH-E31 | Token refresh refused (signed out elsewhere, deleted, revoked), or signed out in another web tab | Protected page: Login with `returnTo`. Tab: Welcome. Invite, `c`, reset: stays | `code_only_account.py` ("the old session can't be refreshed") covers the refusal only |
 | AUTH-E32 | Offline when the token needs refreshing | Session kept; screens show offline or expired messages; no redirect | none |

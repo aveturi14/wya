@@ -89,7 +89,7 @@ flowchart TD
 flowchart TD
   %% src: components/OpenEventSlots.tsx; app/event/[id].tsx shows it when kind is open and you're the host or have any RSVP row (yes, maybe, invited, no, requested); loads on focus, not live
   P(["Event page, kind open: Time TBD"]) --> sum[["get_slot_summary: counts, ranks, who can make each"]]:::sys
-  sum -->|"call fails, e.g. offline"| CRTE29["CRT-E29: Card shows No times yet; error not shown; reloads on focus"]:::err
+  sum -->|"call fails, e.g. offline"| CRTE29["CRT-E29: Card says it couldn't load, with Try again (fixed in #288)"]:::err
   sum -->|"requested: the summary returns nothing"| CRTE28["CRT-E28: Asking to join: card shows No times yet"]:::err
   sum --> card["Find a time card, best so far marked"]
   card -->|"Guest or host taps a check, ? or x"| sa[["set_availability"]]:::sys
@@ -190,7 +190,7 @@ flowchart TD
   lim -->|"type 0, over 500, letters or a decimal"| CRTE21["CRT-E21: Keystroke ignored, field keeps the last valid value"]
   C -->|"Invite link expires: Never, At the start, In 7 days"| exp{"Which?"}
   exp -->|"At the start, fixed time"| atStart["Expires at the start time"]
-  exp -->|"At the start, Find a time"| CRTE24["CRT-E24: Expires at the hidden fixed-time start, default tomorrow 7 PM, not the earliest candidate"]:::err
+  exp -->|"At the start, Find a time"| CRTE24["CRT-E24: Expires at the earliest proposed time (fixed in #289, create only)"]:::err
   exp -->|"In 7 days"| week["Counted from when you tap Create"]
   C -->|"Link uses, empty means unlimited"| uses["Over 10,000 or not whole: ignored like CRT-E21"]
   C -->|"Approve people who join"| appr["New people wait: invite.md section 3"]
@@ -268,9 +268,9 @@ flowchart TD
 | CRT-E21 | Guest limit or link uses out of range or not a whole number | Keystroke ignored, last valid value kept | none (database ranges: `atomic_create.py` "...so does a bad invite limit") |
 | CRT-E22 | Two candidate times set the same | Counted once; "Add another time" if only one is left | none |
 | CRT-E23 | Fixed start time in the past | Created with no warning; shows under Past | none |
-| CRT-E24 | Find a time with link expiry "At the start" | Link expires at the hidden fixed-time start (default tomorrow 7 PM), not the earliest candidate | none |
+| CRT-E24 | Find a time with link expiry "At the start" | Link expires at the earliest proposed time when creating (fixed in #289) | `EventForm.test.tsx` ("link expiry \"At the start\" expires at the earliest time, not a hidden start (CRT-E24, #276)"; "a fixed-time event with \"At the start\" still expires at its start (CRT-E24)") |
 | CRT-E25 | Tap Create twice | Second tap ignored while saving; a call that still slips through gets the same id back | `atomic_create.py` ("a retry returns the same event") for the database side; app: none |
 | CRT-E26 | Offline or lost reply at `create_event` | Error alert; form and uploaded files kept; retry with the same id | `app_logic.mjs` ("event photos: unknown save outcomes and post-save errors retain uploads") |
 | CRT-E27 | Retry with the id of an event that was since deleted | "This event identifier is no longer available" | `event_delete_money.py` ("a deleted event identifier stays reserved through create_event") |
 | CRT-E28 | Requester opens an open event | Find a time card shows "No times yet" | none |
-| CRT-E29 | Slot summary fails to load | Card shows "No times yet", no error | none |
+| CRT-E29 | Slot summary fails to load | Card says it couldn't load, with Try again (fixed in #288) | `OpenEventSlots.test.tsx` ("a failed summary read says so with Try again, not \"No times yet\" (CRT-E29)", "Try again reloads the times (CRT-E29)") |
