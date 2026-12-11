@@ -8,7 +8,7 @@ module.exports = {
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|standard-navigation)',
   ],
   collectCoverageFrom: ['components/**/*.{ts,tsx}', 'hooks/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}', 'app/**/*.{ts,tsx}', '!**/*.d.ts'],
-  // Ratchet (#196): the floor only goes up. Measured 2026-12-11 after the #190 suites: 62.4% statements, 60.3% branches, 60.4% functions, 63.1% lines.
-  coverageThreshold: { global: { statements: 62, branches: 60, functions: 60, lines: 62.5 } },
+  // Ratchet (#196): the floor only goes up. Measured 2026-12-11 after the bug fixes (#285–#302): 65.3% statements, 62.8% branches, 62.9% functions, 65.8% lines.
+  coverageThreshold: { global: { statements: 65, branches: 62.5, functions: 62.5, lines: 65.5 } },
   coverageReporters: ['text-summary', 'json-summary', 'lcov'],
 };

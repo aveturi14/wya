@@ -1,5 +1,7 @@
 # Overnight lanes: the shared brief
 
+> **Done (2026-12-11).** Every lane below merged (#268–#271, #274, #277–#279), and the follow-ups too (#281–#303). Keep this file as the template for the next parallel run: the rules still apply, the lane table and the `docs/overnight-lanes` base branch don't.
+
 Several agents (Claude Code sessions and Codex) write tests at the same time, with nobody watching. This file is what every one of them follows. Read `AGENTS.md`, `CLAUDE.md` and `docs/TESTING.md` first; this brief wins where they differ for tonight.
 
 ## The rules

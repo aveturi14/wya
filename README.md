@@ -164,7 +164,7 @@ Cancellation, correction and deletion must retain consistent shared financial hi
 | Receipt extraction | iPhone: Apple Vision on the phone. Web and Android: OpenAI Edge Function until #139 is decided. The payer always reviews |
 | Web hosting | EAS Hosting at [wya.expo.app](https://wya.expo.app) (single-page web export) |
 | Marketing site | Next.js on Vercel, in [`website/`](website/) |
-| Tests | `npm test` for parsers and money helpers; Python scripts that check access rules and money rules, run in CI on a throwaway local Supabase. Test strategy: [#190](https://github.com/aveturi14/wya/issues/190) |
+| Tests | Unit (`npm test`), component tests with a coverage floor (Jest), web end-to-end (Playwright), database tests and a contract check on a throwaway local Supabase, all in CI. The client is typed from the migrations. How to test: [docs/TESTING.md](docs/TESTING.md); plan: [#190](https://github.com/aveturi14/wya/issues/190) |
 
 The shared client targets web, iOS and Android. The first beta release gate is the iOS app on a real iPhone, plus the browser invite journey while it is supported. Earlier native checks do not replace current acceptance.
 
