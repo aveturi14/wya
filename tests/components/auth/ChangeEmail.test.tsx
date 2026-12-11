@@ -109,8 +109,7 @@ test('ACC-E7: a short code is refused, a wrong one says so', async () => {
   expect(onDone).not.toHaveBeenCalled();
 });
 
-// BUG #264: any verify error reads as a wrong code
-test.failing('ACC-E29: Continue offline says the connection failed, not that the code is wrong (bug #264)', async () => {
+test('ACC-E29: Continue offline says the connection failed, not that the code is wrong', async () => {
   await toNewCode();
   mockVerify.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   enterCode('12345678');

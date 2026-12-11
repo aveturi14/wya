@@ -107,8 +107,7 @@ test('AUTH-E6: a wrong code says so, not the raw error', async () => {
   expect(screen.queryByText(/Token has expired/)).toBeNull();
 });
 
-// BUG #264: any verify error reads as a wrong code
-test.failing('AUTH-E28: Continue offline says the connection failed, not that the code is wrong (bug #264)', async () => {
+test('AUTH-E28: Continue offline says the connection failed, not that the code is wrong', async () => {
   await toCodeStep();
   mockVerify.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   fireEvent.changeText(screen.getByPlaceholderText('12345678'), '12345678');

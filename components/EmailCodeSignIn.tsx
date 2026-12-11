@@ -53,7 +53,8 @@ export default function EmailCodeSignIn({ cta = 'Email me a code' }: { cta?: str
     setLoading(true); setError('');
     const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
     setLoading(false);
-    if (error) setError('That code is wrong or has expired. Check it, or ask for a new one.');
+    // Only a real refusal (400/403/422) means a wrong code; network and server errors say what they are
+    if (error) setError([400, 403, 422].includes(error.status ?? 0) ? 'That code is wrong or has expired. Check it, or ask for a new one.' : friendlyError(error));
   };
 
   return (

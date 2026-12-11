@@ -48,9 +48,10 @@ export default function RegisterScreen() {
     setLoading(true); setError('');
     let { error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'signup' });
     // shortcut: Auth versions differ on which type a signup code uses; try the other one before failing
-    if (error) ({ error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'email' }));
+    if (error && [400, 403, 422].includes(error.status ?? 0)) ({ error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'email' }));
     setLoading(false);
-    if (error) setError('That code is wrong or has expired. Check it, or ask for a new one.');
+    // Only a real refusal (400/403/422) means a wrong code; network and server errors say what they are
+    if (error) setError([400, 403, 422].includes(error.status ?? 0) ? 'That code is wrong or has expired. Check it, or ask for a new one.' : friendlyError(error));
   };
 
   const resend = async () => {
