@@ -50,10 +50,10 @@ flowchart TD
   st -.->|"get_host_record fails"| ACCE28["ACC-E28: Hosted shows 0"]:::err
   st -.->|"open debts on my record"| owes["Owes money flag"]
   prof -->|"Save with the name emptied"| ACCE22["ACC-E22: Saved blank; the header and other people show no name"]:::err
-  sp -->|"offline or signed out"| ACCE23["ACC-E23: Error, with raw words like Failed to fetch"]:::err
+  sp -->|"offline or signed out"| ACCE23["ACC-E23: Can't reach wya (fixed in #294)"]:::err
   av -->|"offline"| ACCE36["ACC-E36: Could not update photo: Can't reach wya"]:::err
   uu -->|"offline"| ACCE29a["ACC-E29: Can't reach wya"]:::err
-  v1 & v2 -->|"offline"| ACCE29["ACC-E29: Says the code is wrong or has expired"]:::err
+  v1 & v2 -->|"offline"| ACCE29["ACC-E29: Can't reach wya (fixed in #290)"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -123,7 +123,7 @@ flowchart TD
 
   ex -->|"offline"| ACCE10
   plat -.->|"web: link revoked right after the click"| ACCE35["ACC-E35: Some browsers may drop the download"]:::err
-  fn -->|"offline"| ACCE30["ACC-E30: Failed to send a request to the Edge Function"]:::err
+  fn -->|"offline"| ACCE30["ACC-E30: Can't reach wya (fixed in #285)"]:::err
   fn -->|"function not deployed: production, #216"| ACCE31["ACC-E31: Couldn't delete your account, with the gateway's not-found words"]:::err
   dm -.->|"open event whose earliest time has passed"| ACCE32["ACC-E32: Not refused: date holds the earliest candidate time"]:::err
   wipe -.->|"other signed-in devices"| ACCE33["ACC-E33: Sessions deleted: they're signed out at the next refresh; the current token works until it expires"]:::sys
@@ -177,7 +177,7 @@ flowchart TD
 
   X(["Session has expired, tap a button"]) --> which{"Which button?"}
   which -->|"photo, Download my data, Change email"| ACCE38a["ACC-E38: Your sign-in has expired. Sign in again"]:::err
-  which -->|"Profile Save, PayID Save or Remove"| ACCE38b["ACC-E38: The raw message"]:::err
+  which -->|"Profile Save, PayID Save or Remove"| ACCE38b["ACC-E38: Profile Save: friendly words (#294); PayID: the raw message"]:::err
   which -->|"Delete account"| ACCE38c["ACC-E38: Sign in first, from the function"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -228,14 +228,14 @@ flowchart TD
 | ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
 | ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | none |
-| ACC-E23 | Profile save offline or with an expired session | "Error" with raw words | none |
+| ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |
 | ACC-E24 | PayID save or remove offline | Raw words in the alert | none |
 | ACC-E25 | PayID read fails | Add form shows as if none saved | none |
 | ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
 | ACC-E27 | `get_my_dues` fails | Row says "You're all square with everyone" | none |
 | ACC-E28 | `get_host_record` fails | Hosted shows 0 | none |
-| ACC-E29 | Change email offline | Send: "Can't reach wya". Continue: "wrong or expired" | none |
-| ACC-E30 | Delete account offline | "Failed to send a request to the Edge Function" | none |
+| ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |
+| ACC-E30 | Delete account offline | "Can't reach wya" (fixed in #285) | `DeleteAccount.test.tsx` ("ACC-E30: offline, the alert says the connection failed") |
 | ACC-E31 | Delete on production before `delete-account` is deployed (#216) | Refused with the gateway's words | none |
 | ACC-E32 | Delete while hosting an open event whose earliest candidate time has passed | Allowed; event left with a Deleted user host | none |
 | ACC-E33 | Other devices after delete | Signed out at next refresh; current token works until it expires | `code_only_account.py` ("the old session can't be refreshed"); `delete_account.py` ("the old sign-in no longer works") |
@@ -243,4 +243,4 @@ flowchart TD
 | ACC-E35 | Download my data on the web | File link revoked right after the click | none |
 | ACC-E36 | Avatar upload offline | "Can't reach wya" | none |
 | ACC-E37 | Code-only guest on the You tab | No password section; email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
-| ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile, PayID: raw words. Delete: "Sign in first." | none |
+| ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile: plain words (#294); PayID: raw words. Delete: "Sign in first." | none |

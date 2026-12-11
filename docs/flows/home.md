@@ -41,7 +41,7 @@ flowchart TD
   spin --> q[["In parallel: events I host, not hidden collection events; my rsvps rows with their event; get_my_open_receipts. Also get_my_obligations and get_my_collections"]]:::sys
   %% src: events select policy = host or is_event_guest, which leaves out requested
   q -->|"an rsvps row whose event RLS hides: asking to join"| HOMEE10["HOME-E10: That event isn't on Home at all; the Asked to join label never shows"]:::err
-  q -->|"a query fails, e.g. offline"| HOMEE4["HOME-E4: No error shown; Home looks empty or out of date"]:::err
+  q -->|"a query fails, e.g. offline"| HOMEE4["HOME-E4: Home says it couldn't load, with Try again (fixed in #288)"]:::err
   q -->|"rows"| addr[["get_event_addresses: only addresses I may see"]]:::sys
   addr --> mark[["Hosted events from start to 7 days after: read Going rows; unmarked if none has attendance marked"]]:::sys
   mark --> any{"Any events or live collections?"}
@@ -281,7 +281,7 @@ flowchart TD
 | HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | none |
 | HOME-E2 | Signed in opens an unknown link | Page not found, Go home | none |
 | HOME-E3 | Signed out opens an unknown link | Welcome | none |
-| HOME-E4 | Home's reads fail | No message; looks empty or stale | none |
+| HOME-E4 | Home's reads fail | A message with Try again, not "Nothing planned yet" (fixed in #288) | `Home.test.tsx` ("failed reads say so with Try again, not \"Nothing planned yet\" (HOME-E4)", "Try again reloads and shows the events (HOME-E4)") |
 | HOME-E5 | No events and no live collections | Nothing planned yet, Plan something | none |
 | HOME-E6 | No fixed event I host or am Going to | No poster | none |
 | HOME-E7 | Open event in the list | Time TBD, never next up | none |

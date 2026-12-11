@@ -29,7 +29,7 @@ flowchart TD
   cc & cs -->|"not host or Going guest"| COLE1["COL-E1: 42501 Only the host or someone going can collect"]:::err
   cc & cs -->|"no PayID: needs_payid"| COLE2["COL-E2: Add your PayID first, so people can pay you"]:::err
   cc & cs -->|"title, note, amount, min, max, target or deadline out of range"| COLE3["COL-E3: Couldn't start collecting, with the rule"]:::err
-  cc & cs -->|"max over 200: the form doesn't check it"| COLE27["COL-E27: The most people can't be less than the minimum, from the database"]:::err
+  cc & cs -->|"max over 200"| COLE27["COL-E27: Can't be more than 200, shown under the field; the button stays off (fixed in #287)"]:::err
   cc -->|"open or funded collection already on the event"| COLE4["COL-E4: already_collecting"]:::err
   cc & cs -->|"10 an hour per event, or per person standalone"| COLE5["COL-E5: rate_limited"]:::err
   cc -->|"ok"| post[["Collect card posted in the chat; host and guests told collect_started, except requested and declined; nobody owes yet"]]:::sys
@@ -354,12 +354,12 @@ flowchart TD
 | COL-H13 | Collect card's one next step for each role and state | As drawn in section 9 | none |
 | COL-H14 | Home lists collections in Needs you and Collecting | Organiser tasks, ones you could join, ones you're in or asked to join | `test_s1_1` ("get_my_collections lists what Gary joined") for the data; none for the screen |
 | COL-H15 | A refund request or "Not received" drops a funded collection below the minimum | Back to open; organiser told `collect_unfunded`; not after Go ahead anyway | none |
-| COL-H16 | Someone else changes the collection while it's open on screen | Page, card and link page update without a reload | none |
+| COL-H16 | Someone else changes the collection while it's open on screen | Page, card and link page update without a reload | `tests/e2e/collect.spec.ts` (link page updates live, #295); page and card: none |
 | COL-H17 | An event guest who hadn't answered, said maybe or declined joins | RSVP moved to going, then the debt | none (`test_s1_1b` "…as going" covers a stranger let in) |
 | COL-H18 | The event host, not the organiser, asks through the link and is let in | Gets a share; no RSVP row is made for the host | none |
 | COL-H19 | Organiser extends the deadline | 24 h and 2 h reminders can go out again | none (`test_s1_1` "Hannah extends the deadline" doesn't check reminders) |
 | COL-E26 | Open the Collect money sheet with no PayID | Form replaced by "add your PayID first" | none |
-| COL-E27 | Maximum over 200 | The form allows it; the database refuses | none |
+| COL-E27 | Maximum over 200 | The form blocks it and says "Can't be more than 200" (fixed in #287); the database still refuses | `CollectForm.test.tsx` ("COL-E27 a maximum above 200 is blocked and says the limit", "COL-E27 a maximum of exactly 200 is allowed") |
 | COL-E28 | The event host opens a collection a guest started | Refused as not a guest; no card; Collect money offered again and refused (possible bug) | none |
 | COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
 | COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
