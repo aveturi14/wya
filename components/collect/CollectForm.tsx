@@ -10,6 +10,7 @@ import { createCollection, MAX_PEOPLE, MAX_PER_PERSON_CENTS } from '@/lib/collec
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
+import { parseCents } from '@/lib/receipts';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
@@ -38,10 +39,10 @@ function defaultDeadline(eventDate?: string) {
   return d;
 }
 
-// "60", "60.50", "$60" → cents
-const parseCents = (text: string) => {
-  const n = Number(text.replace(/[$,\s]/g, ''));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+// "60", "60.50", "$60" → cents (positive only)
+const parseAmount = (text: string) => {
+  const cents = parseCents(text);
+  return cents != null && cents > 0 ? cents : null;
 };
 const parseCount = (text: string) => {
   const n = Number(text.trim());
@@ -78,7 +79,7 @@ export default function CollectForm({ eventId, eventTitle, eventDate, visible, o
   // Each time it opens: a fresh PayID check (they may have just added one)
   useEffect(() => { if (visible) reloadPayid(); }, [visible, reloadPayid]);
 
-  const cents = parseCents(amount);
+  const cents = parseAmount(amount);
   const min = parseCount(minPeople);
   const max = maxPeople.trim() ? parseCount(maxPeople) : null;
   const maxBad = maxPeople.trim() !== '' && (max == null || max > MAX_PEOPLE || (min != null && max < min));
