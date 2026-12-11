@@ -125,6 +125,9 @@ components/ui/TabScreen    the shared tab page: notch strip, safe-area + floatin
 constants/                 theme.ts, eventThemes.ts
 hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread, usePageTitle, useTabBarSpace (bar height/offset/padding)
 lib/                       supabase client (SecureStore session storage, GET-only retry), types, upload, alert, …
+lib/database.types.ts      GENERATED from the migrations (`supabase gen types`); the client is createClient<Database>. Never edit by hand; CI fails if stale
+scripts/check-contract.mjs what types can't see: column grants (events.address, profiles.phone), callability, hints (CI, after the database tests)
+tests/components/          Jest component tests (support/ has fixtures, query stand-in, sheet, screens); tests/e2e/ Playwright journeys
 lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
 supabase/functions         delete-account, scan-receipt and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
@@ -167,7 +170,7 @@ Switched off for the beta; do not build on them. The database enforces the switc
 
 ## Notes
 
-- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage is about 2%: writing the suites is the current focus (`AGENTS.md`; overnight lanes: `docs/agents/`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
+- **Test strategy:** epic [#190](https://github.com/aveturi14/wya/issues/190) (all P0, in the Free beta). CI runs typecheck, lint, unit tests, component tests (Jest, coverage floor in `jest.config.js`, changed-code coverage reported), web end-to-end (Playwright on a local Supabase), the database tests, builds and CodeQL. App coverage (component and unit tests) is about 65% statements, 63% branches (2026-12-11); no test is marked expected to fail. What's left of the suites is listed in #190's latest comment (`AGENTS.md`). Read `docs/TESTING.md` before adding a test: it says which level to use and how to run it.
 - Universal links (invite links opening the iOS app) need an Apple Developer account.
 - Per-event link previews need `web.output: "server"`; every link shows the same card today.
 - `website/` still has the app's old look and the old deposit pitch (#142). It has its own `package.json` and no Supabase access.
@@ -189,6 +192,9 @@ Database and Storage gotchas are in `supabase/CLAUDE.md`.
 - **Migrations applied through the Supabase MCP aren't recorded in `private.wya_migrations`**, so `npm run db:status` may list them as missing. `npm run db:migrate` re-applies them safely.
 - **One local Supabase stack per machine:** `project_id = "wya"` fixes the container names and ports, and `test-e2e.sh` / `test-db.sh` start with `supabase stop`, so a second worktree running either kills the first one's stack. Parallel agents: only one may use the local stack.
 - **Playwright on the web build:** the stack navigator keeps earlier screens in the DOM (hidden), so match with `.filter({ visible: true })` (`tests/e2e/helpers.ts`); Ionicons glyphs prefix button names, so `exact: true` misses icon buttons; the tab bar's + is also named "Create event". Run one worker (`workers: 1`): parallel browsers starved the stack (load 77 on 8 cores) and tests share seed accounts.
+- **Realtime in e2e tests:** a channel isn't receiving database changes until its `system` frame "Subscribed to PostgreSQL" arrives, after the join reply; and a page can join its channel twice while it settles. Track the latest `phx_join` topic and wait for its `system` frame (`tests/e2e/collect.spec.ts`). Frames are arrays: `[joinRef, ref, topic, event, payload]`.
+- **Typed RPC arguments:** leave an optional argument out (`?? undefined`) instead of sending `null`; the generated types only allow that for arguments with a default. Cast rows to the app's own types once, where they're read.
+- **Amounts:** `parseCents` (`lib/receipts.ts`) is the one parser for typed money: "1,234.50" is thousands, "12,50" is a decimal comma, anything else with a comma is refused. CollectForm uses it too. Pasted bill text (`lib/billText.ts`) splits items on commas, so it has its own.
 - **Waiting in e2e tests:** wait for a write's response (`waitForResponse` on the `PATCH`) before `reload()`, and let the first load settle before waiting on a reload's response, or the test reads the wrong request. `get_album` and `get_event_addresses` load with the event page, not when a tab opens.
 - **Local Auth has email confirmation off** (CLI default), so a test can register with a password; `send-code` and an email catcher don't run locally, so code sign-in (AUTH-H4) isn't testable there yet.
 - **Testing in the browser pane:** while the pane reports `document.hidden`, CSS animations pause, so React Native Web `Modal`s never finish sliding/fading in or out, and screenshots can go stale. Use `zoom` captures (or nudge the viewport size) and check the DOM. On web the image picker opens its file input with a dispatched click event, which a test can intercept to supply files.
