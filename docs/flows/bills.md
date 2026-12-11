@@ -294,7 +294,7 @@ flowchart TD
 | BILL-E35 | Payer marked absent after starting | Send and lock refused | none |
 | BILL-E36 | A claimer is marked absent or removed | Their unconfirmed share blocks the lock for good (possible bug) | none |
 | BILL-E37 | Edit a line with quantity over 1, or a percent surcharge | Quantity reset to 1; percentage dropped (possible bug) | none |
-| BILL-E38 | Edit a line with no name or amount | "Almost…"; a cleared or unreadable amount counts as missing (fixed in #286) | `receipts.test.tsx` ("BILL-E38 clearing a line amount, or typing a non-number, makes the draft not ok until corrected"); `money.test.tsx` (`parseCents` cases; "12,5" is bug #291, `test.failing`) |
+| BILL-E38 | Edit a line with no name or amount | "Almost…"; a cleared or unreadable amount counts as missing (fixed in #286) | `receipts.test.tsx` ("BILL-E38 clearing a line amount, or typing a non-number, makes the draft not ok until corrected"); `money.test.tsx` (`parseCents` cases, including a decimal comma: "12,50" is $12.50, fixed in #302) |
 | BILL-E39 | Pick more units than are left on screen | Greyed, does nothing | none for the app (database side: BILL-E21) |
 | BILL-E40 | Locked bill, person with a $0 share | No shares card, read-only list | none |
 | BILL-E41 | Cancelled bill page | Says nobody owes anything, even when paid shares stay (possible bug) | none |
