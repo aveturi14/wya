@@ -20,6 +20,10 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
 
   // COL-H3: signed out, the link shows what it is and what it costs; the preview names nobody's email or PayID
   const page = await (await browser.newContext()).newPage();
+  // Resolves once Realtime confirms the link page's subscription (so the organiser's change can't beat it)
+  const subscribed = new Promise<void>((resolve) => page.on('websocket', (ws) => ws.on('framereceived', (f) => {
+    if (String(f.payload).includes('"collection_requests"') && String(f.payload).includes('phx_reply') && String(f.payload).includes('"ok"')) resolve();
+  })));
   const preview = page.waitForResponse((r) => r.url().includes('/rpc/get_collection_preview'));
   await page.goto(`/c/${code}`);
   const body = await (await preview).text();
@@ -41,6 +45,7 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
   expect(before.people).toEqual([]);
   expect(before.requests.map((r) => r.name)).toEqual(['Sid Stranger']);
 
+  await subscribed;
   // The organiser lets Sid in from the collection page
   const org = await (await browser.newContext()).newPage();
   await signInAs(org, olive);
@@ -52,10 +57,9 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
   expect((await approved).ok()).toBe(true);
   await expect(visible(org, 'Asking to join · 1')).toHaveCount(0);
 
-  // Now Sid owes his share, and his link page says he's in. Checked after a reload: the live push never arrived in CI (it did locally), so it isn't asserted here
+  // Now Sid owes his share, and his link page says he's in without a reload (COL-H16: the link page's Realtime subscription on his request)
   const after = await rpc<{ people: { name: string; amount_cents: number; state: string }[] }>(olive, 'get_collection', { p_id: collectionId });
   expect(after.people).toEqual([expect.objectContaining({ name: 'Sid Stranger', amount_cents: 2500, state: 'in' })]);
-  await page.reload();
   await expect(visible(page, "You're in.")).toBeVisible({ timeout: 20_000 });
   await button(page, 'Open the collection').click();
   await expect(page).toHaveURL(new RegExp(`/collect/${collectionId}`));
