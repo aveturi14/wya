@@ -90,8 +90,7 @@ test('signed out: nothing is asked or sent', async () => {
   expect(mockInvoke).not.toHaveBeenCalled();
 });
 
-// BUG #265: FunctionsFetchError's words aren't matched by friendlyError
-test.failing('ACC-E30: offline, the alert says the connection failed (bug #265)', async () => {
+test('ACC-E30: offline, the alert says the connection failed (bug #265)', async () => {
   mockConfirm.mockResolvedValue(true);
   mockInvoke.mockResolvedValue({ error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function', context: new TypeError('Failed to fetch') } });
   render(<DeleteAccount />);

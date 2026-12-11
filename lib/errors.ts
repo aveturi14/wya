@@ -18,7 +18,8 @@ export function friendlyError(error: unknown, fallback = 'Something went wrong. 
   const message = (e.message ?? String(error)).trim();
   const code = e.code ?? '';
 
-  if (OFFLINE.test(message) || e.name === 'AbortError') return "Can't reach wya right now. Check your connection and try again.";
+  // supabase-js says FunctionsFetchError when it couldn't reach an Edge Function at all
+  if (OFFLINE.test(message) || e.name === 'AbortError' || e.name === 'FunctionsFetchError') return "Can't reach wya right now. Check your connection and try again.";
   if (SESSION.test(message) || code === '28000' || e.status === 401) return 'Your sign-in has expired. Sign in again and try once more.';
   if (MISSING.test(message) || code === 'PGRST202' || code === 'PGRST205' || code === '42883' || code === '42P01' || code === '42703') {
     return "This part of wya isn't set up on the server yet. (A database update needs to be applied.)";

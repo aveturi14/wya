@@ -17,6 +17,15 @@ test('BILL-E31 helper an aborted request is explained as a connection problem', 
   assert.equal(friendlyError({ name: 'AbortError', message: 'Aborted' }), offline);
 });
 
+test('AUTH-E29 helper an unreachable Edge Function is a connection problem', () => {
+  assert.equal(friendlyError({ name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function' }), offline);
+});
+
+test('AUTH-E29 helper a real answer from an Edge Function is not called offline', () => {
+  assert.equal(friendlyError({ name: 'FunctionsHttpError', message: 'Too many codes requested. Try again in an hour.', status: 429 }), 'Too many codes requested. Try again in an hour.');
+  assert.equal(friendlyError({ name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code' }), 'Edge Function returned a non-2xx status code');
+});
+
 for (const error of ['JWT expired', 'Refresh token missing', 'not authenticated', 'invalid claim', 'session has expired', 'Auth session missing', { code: '28000' }, { status: 401 }]) {
   test(`ACC-E38 expired sign-in: ${JSON.stringify(error)}`, () => assert.equal(friendlyError(error), expired));
 }

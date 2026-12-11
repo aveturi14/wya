@@ -73,8 +73,7 @@ test('a refusal without a readable body falls back to a friendly message', async
   expect(screen.queryByText(/non-2xx|not json/)).toBeNull();
 });
 
-// BUG #265: FunctionsFetchError's words aren't matched by friendlyError
-test.failing('AUTH-E29: offline, Email me a code says the connection failed (bug #265)', async () => {
+test('AUTH-E29: offline, Email me a code says the connection failed (bug #265)', async () => {
   mockInvoke.mockResolvedValue({ error: { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function', context: new TypeError('Failed to fetch') } });
   render(<EmailCodeSignIn />);
   details();
