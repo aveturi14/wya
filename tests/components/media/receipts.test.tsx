@@ -135,11 +135,18 @@ test.each([0, 1500, 3000, 4000])('BILL-H1 ClaimedBar handles %i claimed cents wi
   expect(screen.queryByText('All claimed') != null).toBe(claimed_cents >= 3000);
 });
 
-// BILL-E38: clearing a visible amount must make the draft unsendable.
-test.failing('BILL-E38 BUG #272: clearing a line amount must invalidate the draft', () => {
+test('BILL-E38 clearing a line amount, or typing a non-number, makes the draft not ok until corrected', () => {
   let current = draftFrom(receipt);
   render(<DraftEditor draft={current} onChange={(next) => { current = next; }} />);
   fireEvent.changeText(screen.getByLabelText('Wine amount'), '');
   expect(screen.getByLabelText('Wine amount')).toHaveProp('value', '');
   expect(draftCheck(current).ok).toBe(false);
+  fireEvent.changeText(screen.getByLabelText('Wine amount'), 'abc');
+  expect(draftCheck(current).ok).toBe(false);
+  expect(draftCheck(current).badLine).toBe(true);
+  const before = draftCheck(draftFrom(receipt));
+  fireEvent.changeText(screen.getByLabelText('Wine amount'), '12.00');
+  expect(current.lines.find((l) => l.name === 'Wine')?.amount_cents).toBe(1200);
+  expect(draftCheck(current).badLine).toBe(false);
+  expect(draftCheck(current).items).toBe(before.items - (draftFrom(receipt).lines.find((l) => l.name === 'Wine')?.amount_cents ?? 0) + 1200);
 });
