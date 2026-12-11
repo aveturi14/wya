@@ -1,0 +1,2 @@
+// No migration creates this function.
+await supabase.rpc('does_not_exist', { p_event_id: id });

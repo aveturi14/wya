@@ -1,0 +1,3 @@
+// Nothing raises these hints, so these branches can never run.
+if (error.hint === 'has_money_typo') showAlert('x');
+if (errorHint(e) === 'also_missing') return;

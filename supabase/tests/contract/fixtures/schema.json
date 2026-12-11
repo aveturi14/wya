@@ -1,0 +1,75 @@
+{
+  "functions": [
+    {
+      "name": "get_thing",
+      "argNames": [
+        "p_event_id"
+      ],
+      "argModes": null,
+      "defaults": 0,
+      "trigger": false,
+      "callable": true
+    },
+    {
+      "name": "make_thing",
+      "argNames": [
+        "p_event_id",
+        "p_note"
+      ],
+      "argModes": null,
+      "defaults": 1,
+      "trigger": false,
+      "callable": true
+    },
+    {
+      "name": "unused_thing",
+      "argNames": null,
+      "argModes": null,
+      "defaults": 0,
+      "trigger": false,
+      "callable": true
+    },
+    {
+      "name": "internal_thing",
+      "argNames": null,
+      "argModes": null,
+      "defaults": 0,
+      "trigger": false,
+      "callable": false
+    }
+  ],
+  "tables": {
+    "events": {
+      "id": {
+        "select": true,
+        "insert": true,
+        "update": true
+      },
+      "title": {
+        "select": true,
+        "insert": true,
+        "update": true
+      },
+      "address": {
+        "select": false,
+        "insert": true,
+        "update": true
+      }
+    },
+    "profiles": {
+      "id": {
+        "select": true,
+        "insert": false,
+        "update": false
+      },
+      "phone": {
+        "select": false,
+        "insert": false,
+        "update": true
+      }
+    }
+  },
+  "hints": [
+    "event_full"
+  ]
+}

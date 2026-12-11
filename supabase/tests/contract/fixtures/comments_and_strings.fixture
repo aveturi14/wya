@@ -1,0 +1,5 @@
+// don't be fooled by an apostrophe in a comment
+/* supabase.rpc('does_not_exist') in a block comment */
+// supabase.rpc('also_not_there')
+const note = "supabase.rpc is mentioned in text";
+await supabase.rpc('get_thing', { p_event_id: id });

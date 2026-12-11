@@ -119,6 +119,17 @@ jobs:
         with:
           version: 3.5.0
       - run: bash scripts/test-db.sh
+      # test-db.sh stops its stack when it ends, so rebuild just the schema (no seed, no tests) and check the app against it
+      - name: Contract check (#194)
+        run: |
+          node --test supabase/tests/contract/*.test.mjs
+          [ -f .env ] || cp .env.example .env
+          supabase start -x studio,imgproxy,mailpit,logflare,vector,postgres-meta,supavisor,edge-runtime
+          trap 'supabase stop --no-backup' EXIT
+          eval "$(supabase status -o env)"
+          export SUPABASE_DB_URL="$DB_URL"
+          bash scripts/db-migrate.sh --fresh
+          node scripts/check-contract.mjs
 
   build:
     name: Build

@@ -1,0 +1,2 @@
+// The database says p_event_id; the app still sends the old name.
+await supabase.rpc('get_thing', { event_id: id });
