@@ -1,0 +1,162 @@
+// The invite link's states (docs/flows/invite.md): preview, stopped links, joining, waiting, offline.
+import './env';
+import InviteScreen from '@/app/invite/[code]';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+const mockRpc = jest.fn();
+let mockMyRsvp: { status: string } | null = null;
+jest.mock('@/lib/supabase', () => {
+  // rsvps lookup after joining: from('rsvps').select().eq().eq().maybeSingle()
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: mockMyRsvp, error: null }) };
+  return { supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => query } };
+});
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ code: 'seedinvite' }), useFocusEffect: jest.fn() }));
+let mockSession: object | null = null;
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ session: mockSession, loading: false }) }));
+
+// What get_invite_preview returns: never the address or who's going
+const preview = {
+  event_id: 'e1', title: 'Seed Dinner Party', date: '2027-01-15T08:00:00Z', host_name: 'Hannah Host', cover_image: null, theme: 'sunset',
+  requires_approval: false, link_status: 'open', poster_line: 'come hungry', stickers: null, venue_name: null, kind: 'fixed',
+  going_count: 3, maybe_count: 1, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24,
+};
+// rpc answers by function name
+const answer = (p: object | null, accept: object = { data: 'e1', error: null }, previewError: object | null = null) => {
+  mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview' ? { data: p ? [p] : [], error: previewError } : accept);
+};
+
+beforeEach(() => {
+  mockRpc.mockReset(); mockRouter.push.mockReset(); mockRouter.replace.mockReset();
+  mockSession = null; mockMyRsvp = null;
+});
+
+describe('signed out', () => {
+  test('INV-H1: a good link shows the host, counts and RSVP, never the address, and joins nothing', async () => {
+    answer(preview);
+    render(<InviteScreen />);
+    expect(await screen.findByText('Continue with email to RSVP')).toBeTruthy();
+    expect(screen.getByText(' invited you')).toBeTruthy();
+    expect(screen.getByText('Hannah Host')).toBeTruthy();
+    expect(screen.getByText('3 going')).toBeTruthy();
+    expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview', { p_code: 'seedinvite' });
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+  });
+
+  test('INV-H4: an approval link says the host approves and asks to join', async () => {
+    answer({ ...preview, requires_approval: true });
+    render(<InviteScreen />);
+    expect(await screen.findByText('Continue with email to ask to join')).toBeTruthy();
+    expect(screen.getByText("Hannah approves new guests. The address shows once you're in.")).toBeTruthy();
+  });
+
+  test('Continue with email opens the code form with the invite wording', async () => {
+    answer(preview);
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText('Continue with email to RSVP'));
+    expect(screen.getByText('Email me a code to RSVP')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Alex Rivera')).toBeTruthy();
+  });
+
+  test('AUTH-H6: I already have an account signs in and comes back here', async () => {
+    answer(preview);
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText('I already have an account'));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/invite/seedinvite' } });
+  });
+
+  test("INV-E2: a wrong code or deleted event says the invite doesn't work", async () => {
+    answer(null);
+    render(<InviteScreen />);
+    expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
+    expect(screen.getByText('The link may be wrong, or the event was deleted. Ask the host for a new one.')).toBeTruthy();
+    expect(screen.queryByText("I'm already on it: sign in")).toBeNull();
+    fireEvent.press(screen.getByText('Go home'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(auth)/welcome');
+  });
+
+  test.each([
+    ['INV-E3', 'expired', 'This invite has expired', 'The link for Seed Dinner Party has run out. Ask Hannah for a new one.'],
+    ['INV-E4', 'used_up', 'This invite is used up', 'The link for Seed Dinner Party has been used as many times as Hannah allowed. Ask them for a new one.'],
+    ['INV-E5', 'full', 'This event is full', 'Seed Dinner Party has hit its guest limit. Ask Hannah to make room, or watch for the next one.'],
+  ])('%s: a %s link says why and offers sign-in for people already on it', async (_, status, title, body) => {
+    answer({ ...preview, link_status: status });
+    render(<InviteScreen />);
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.getByText(body)).toBeTruthy();
+    expect(screen.queryByText('Continue with email to RSVP')).toBeNull();
+    fireEvent.press(screen.getByText("I'm already on it: sign in"));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/invite/seedinvite' } });
+  });
+
+  test("INV-E1: a network failure says it couldn't open, and Try again asks again", async () => {
+    answer(null, undefined, { message: 'TypeError: Failed to fetch' });
+    render(<InviteScreen />);
+    expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
+    expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
+    answer(preview);
+    fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findByText('Continue with email to RSVP')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('signed in', () => {
+  beforeEach(() => { mockSession = { user: { id: 'u-jo' } }; });
+
+  test('INV-H2: joins and opens the event', async () => {
+    answer(preview);
+    mockMyRsvp = { status: 'invited' };
+    render(<InviteScreen />);
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/event/e1'));
+    expect(mockRpc).toHaveBeenCalledWith('accept_invite', { p_code: 'seedinvite' });
+  });
+
+  test('INV-H5: someone who asked to join sees the waiting screen, not the event', async () => {
+    answer({ ...preview, requires_approval: true });
+    mockMyRsvp = { status: 'requested' };
+    render(<InviteScreen />);
+    expect(await screen.findByText('Hannah will let you know')).toBeTruthy();
+    expect(screen.getByText("You asked to join Seed Dinner Party. You'll get a note in Activity when Hannah answers.")).toBeTruthy();
+    expect(mockRouter.replace).not.toHaveBeenCalledWith('/event/e1');
+    fireEvent.press(screen.getByText('Go home'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/home');
+  });
+
+  test("INV-E6: removed or refused: can't join, without saying which", async () => {
+    answer(preview, { data: null, error: { code: '42501', message: 'removed_from_event' } });
+    render(<InviteScreen />);
+    expect(await screen.findByText("You can't join this event. Ask the host if you think that's a mistake.")).toBeTruthy();
+    expect(screen.queryByText(/removed_from_event/)).toBeNull();
+    expect(screen.queryByText("I'm already on it: sign in")).toBeNull();
+  });
+
+  test('INV-E7: the link stops between preview and join: the reason is shown', async () => {
+    answer(preview, { data: null, error: { code: 'P0001', message: 'This invite link has expired.', hint: 'invite_expired' } });
+    render(<InviteScreen />);
+    expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
+    expect(screen.getByText('This invite link has expired.')).toBeTruthy();
+  });
+
+  test("INV-E16: refused on a link already shown as stopped: the link's own card", async () => {
+    answer({ ...preview, link_status: 'full' }, { data: null, error: { code: '42501', message: 'invite_full' } });
+    render(<InviteScreen />);
+    expect(await screen.findByText('This event is full')).toBeTruthy();
+    expect(screen.queryByText(/You can't join this event/)).toBeNull();
+  });
+
+  test("INV-E1: join can't reach the server: offline screen, not a bad link", async () => {
+    answer(preview, { data: null, error: { message: 'TypeError: Failed to fetch' } });
+    render(<InviteScreen />);
+    expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
+  });
+
+  // BUG #263: a technical database error is shown as is (error.message, not friendlyError)
+  test.failing('a technical join error is shown in plain words (bug #263)', async () => {
+    answer(preview, { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.accept_invite(p_code) in the schema cache' } });
+    render(<InviteScreen />);
+    expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
+    expect(screen.queryByText(/schema cache/)).toBeNull();
+  });
+});
