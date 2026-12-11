@@ -41,7 +41,8 @@ export default function ChangeEmail({ onDone }: { onDone: () => void }) {
     setLoading(true); setError('');
     // Each code is checked against the address it was sent to
     const { error } = await supabase.auth.verifyOtp({ email: step === 'new' ? address : current, token: code.trim(), type: 'email_change' });
-    if (error) { setLoading(false); setError('That code is wrong or has expired. Check it, or start again.'); return; }
+    // Only a real refusal (400/403/422) means a wrong code; network and server errors say what they are
+    if (error) { setLoading(false); setError([400, 403, 422].includes(error.status ?? 0) ? 'That code is wrong or has expired. Check it, or start again.' : friendlyError(error)); return; }
     const { data } = await supabase.auth.getUser();
     setLoading(false);
     if (data.user?.email?.toLowerCase() === address) { await refreshProfile(); reset(); onDone(); return; }
