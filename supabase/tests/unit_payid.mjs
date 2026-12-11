@@ -30,7 +30,7 @@ for (const raw of ['', '   ', '123', '0312345678', '041234567', '04123456789', '
   test(`ACC-E8 invalid PayID ${JSON.stringify(raw)}`, () => assert.equal(payid.normalize(raw), null));
 }
 
-test('PAY-H2 bank instructions keep amount, reference and payee name', () => {
+test('PAY-H4 bank instructions keep amount, reference and payee name', () => {
   assert.deepEqual(payid.instructions({ amount: '$12.34', reference: 'WYA-TEST01', hostName: 'Ava' }), [
     'Open your banking app and choose Pay → PayID.', "Paste Ava's PayID and check the name matches.",
     'Send $12.34 with WYA-TEST01 as the description.',
