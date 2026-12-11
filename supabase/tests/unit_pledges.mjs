@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { formatMoney, isAwaiting, canCheckIn, canMarkAttendance } from '../../lib/pledges.ts';
 
 for (const [cents, expected] of [[0, '$0'], [1, '$0.01'], [29, '$0.29'], [100, '$1'], [101, '$1.01'], [19999, '$199.99'], [20000, '$200'], [1000000, '$10000'], [-1, '$-0.01'], [-100, '$-1']]) {
-  test(`PAY-H9 money formatting ${cents} cents`, () => assert.equal(formatMoney(cents), expected));
+  test(`money formatting (no flow ID: shared helper) ${cents} cents`, () => assert.equal(formatMoney(cents), expected));
 }
 
 test('PAY-H3 only unconfirmed PayID reports are awaiting receipt', () => {
