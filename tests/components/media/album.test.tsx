@@ -98,6 +98,13 @@ test('PHO-E9 / PHO-E20 save failure and refused deletion show messages and keep 
   expect(reload).not.toHaveBeenCalled();
 });
 
+test('PHO-E9 an offline save says so in plain words, not the raw error', async () => {
+  mockSave.mockRejectedValue(new TypeError('Network request failed'));
+  render(<AlbumTab eventId="event" album={album} urls={urls} reload={jest.fn()} />); layoutGrid();
+  fireEvent.press(screen.getByLabelText('Photo from Ava Guest')); fireEvent.press(screen.getByLabelText('Save photo'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not save', "Can't reach wya right now. Check your connection and try again."));
+});
+
 test('PHO-E19 viewer stays on the current photo on insert, clamps after delete and closes when empty', () => {
   const second = { ...photo, id: 'photo-2', uploader_name: 'Ben Guest' }; const onClose = jest.fn();
   const props = { urls, startIndex: 0, onClose, canDelete: () => false, onSave: jest.fn(), onDelete: jest.fn() };

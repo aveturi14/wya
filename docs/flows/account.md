@@ -81,7 +81,7 @@ flowchart TD
   card -->|"Change, then Save"| ACCH10[["ACC-H10: set_payid replaces the old one"]]:::sys
   ACCH10 --> saved
   rp -->|"organising an open or funded collection"| ACCE26["ACC-E26: Same refusal as ACC-E9"]:::err
-  sp & rp -->|"offline"| ACCE24["ACC-E24: Could not save or Could not remove, with raw words like Failed to fetch"]:::err
+  sp & rp -->|"offline"| ACCE24["ACC-E24: Could not save or Could not remove, in plain words"]:::err
   P3(["You tab: Your dues"]) -->|"get_my_dues"| sum{"Loaded?"}
   sum -->|"yes"| ACCH9(("ACC-H9: Summary: You owe, owed, bills being worked out, or all square; tap opens Your dues"))
   sum -->|"fails"| ACCE27["ACC-E27: Says You're all square with everyone"]:::err
@@ -229,7 +229,7 @@ flowchart TD
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
 | ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | none |
 | ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |
-| ACC-E24 | PayID save or remove offline | Raw words in the alert | none |
+| ACC-E24 | PayID save or remove offline | Plain words (`friendlyError`); the PayID typed stays | `tests/components/media/payid.test.tsx` |
 | ACC-E25 | PayID read fails | Add form shows as if none saved | none |
 | ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
 | ACC-E27 | `get_my_dues` fails | Row says "You're all square with everyone" | none |

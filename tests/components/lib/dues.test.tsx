@@ -55,10 +55,21 @@ test('PAY-H3 with no event id it asks for every event', async () => {
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('get_my_dues', {}));
 });
 
-// PAY-E8 is a possible bug (docs/flows/dues.md): a failed first load looks like "all square"
-test('PAY-E8 a failed first load gives an empty list', async () => {
+test('PAY-E8 a failed first load reports the error and no list, not "all square"', async () => {
   mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
   unconfirmed({ data: null, error: null });
   const { result } = renderHook(() => useDues());
-  await waitFor(() => expect(result.current.dues).toEqual([]));
+  await waitFor(() => expect(result.current.error).toEqual({ message: 'boom' }));
+  expect(result.current.dues).toBeNull();
+});
+
+test('PAY-E8 a failed reload keeps the dues already shown', async () => {
+  mockRpc.mockResolvedValue({ data: [due()], error: null });
+  unconfirmed({ data: [], error: null });
+  const { result } = renderHook(() => useDues());
+  await waitFor(() => expect(result.current.dues).toHaveLength(1));
+  mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+  await result.current.reload();
+  await waitFor(() => expect(result.current.error).toBeTruthy());
+  expect(result.current.dues).toHaveLength(1);
 });

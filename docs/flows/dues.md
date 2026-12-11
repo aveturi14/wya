@@ -27,7 +27,7 @@ flowchart TD
   E2(["Bills tab: All your dues"]) --> dues
   dues["Your dues: who you owe, who owes you, and why"] -->|"opens"| ld2[["useDues: get_my_dues, then marks reported, unconfirmed rows as awaiting; reloads on focus"]]:::sys
   ld2 -->|"still loading"| spin["Spinner"]
-  ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: You're all square with everyone, as if nothing were owed"]:::err
+  ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: Couldn't load your dues, with Try again"]:::err
   ld2 -->|"no rows"| PAYH7["PAY-H7: You're all square with everyone; in a Bills tab, Nothing owed for this event"]
   ld2 -->|"rows"| tot["Totals: You owe, Owed to you, plus about X on bills not locked yet"]
   tot -->|"each row"| row{"Row state"}
@@ -206,7 +206,7 @@ flowchart TD
 | PAY-H5 | History is private and append-only | Two people read it; nobody writes it | `test_8_03` ("a stranger sees none of it", "nobody can write to the history directly"); `delete_account.py` ("…its history outlives the deleted account") |
 | PAY-H6 | "You owe" email queued, no reminder while awaiting | Outbox rules | `email_queue.py` |
 | PAY-H7 | Your dues with nothing on it | "You're all square with everyone"; a Bills tab says "Nothing owed for this event" | none |
-| PAY-E8 | Your dues fails to load the first time | Shows "You're all square with everyone" instead of an error (possible bug) | none |
+| PAY-E8 | Your dues fails to load the first time | "Couldn't load your dues" with Try again; a failed reload keeps what's shown | `tests/components/cards/DuesScreen.test.tsx`, `tests/components/lib/dues.test.tsx` |
 | PAY-H8 | The person being paid opens Your dues | "Owed to you" rows with no button; split reports listed under Check your bank | `test_8_18_receipts.py` ("Gary's dues: Hannah and Jo owe him $37.40 and $39.60") for the data; none for the screen |
 | PAY-H9 | Open a row's "Why", or the Settled list | Items and extras for a bill, "split evenly between N" for a split; Open the bill or the event | `test_8_18_receipts.py` ("Jo's dues: she owes Gary $39.60 for the bill, with her 2 items and $3.60 of extras") for the data; none for the screen |
 | PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | Shows Confirmed or Waiting, not that a refund is due (possible bug) | none |

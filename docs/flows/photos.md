@@ -15,7 +15,7 @@ flowchart TD
   spin --> ma[["get_my_albums: events you host or have an RSVP on, not requested or no; hidden collection events left out"]]:::sys
   ma -->|"listed only if it has photos, or started less than 30 days ago"| which{"Any albums?"}
   ma -->|"upcoming with no photos, or closed with none"| PHOE12["PHO-E12: Not listed, though you can already add photos on the event"]
-  ma -->|"call fails, e.g. offline"| PHOE10["PHO-E10: Shows No albums yet; the error is hidden"]:::err
+  ma -->|"call fails, e.g. offline"| PHOE10["PHO-E10: Couldn't load your albums, with Try again"]:::err
   which -->|"none"| empty["No albums yet: once an event starts, everyone going can add photos"]
   which -->|"albums"| feat["Big card with open now: an album you can still add to, one with photos first"]
   feat --> mosaic["The rest in a grid, 2 across on phones, 4 on desktop; newest event first"]
@@ -95,7 +95,7 @@ flowchart TD
   perm -->|"granted"| lib["Saved to the library"]
   lib --> saved(("PHO-H5: Saved, The photo is in your library"))
   lib -->|"download or library add fails"| PHOE9
-  dl -->|"fails"| PHOE9["PHO-E9: Could not save, with the raw error"]:::err
+  dl -->|"fails"| PHOE9["PHO-E9: Could not save, in plain words"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -169,13 +169,13 @@ flowchart TD
 | PHO-E6 | Person reaches 30 | `YOUR_LIMIT` | `rls_check.py` ("the 31st is refused (YOUR_LIMIT)"); `stress_pledges.py` ("the extras are refused with YOUR_LIMIT") |
 | PHO-E7 | Delete someone else's photo as a guest | "Photo not found" | `rls_check.py` ("a guest can't delete someone else's photo", "…or remove its file") |
 | PHO-E8 | iPhone save without permission | Message pointing to Settings | none |
-| PHO-E9 | Web download, or the iPhone download or library add, fails | "Could not save" with the raw error | none |
+| PHO-E9 | Web download, or the iPhone download or library add, fails | "Could not save" in plain words (`friendlyError`) | `tests/components/media/album.test.tsx` |
 | PHO-H4 | Host or Going guest adds photos before the event starts | Allowed; albums open when the event is made | `rls_check.py` ("a Going guest can add a photo before the party starts (albums open at creation)") |
 | PHO-H5 | iPhone save with permission | Saved to the library, "Saved" | none |
 | PHO-H6 | Web save | Browser download, no message | none |
 | PHO-H7 | Someone adds or deletes a photo while the tab is open | Appears within about 1.5 s, or disappears | none |
 | PHO-H8 | Photos added notification | One unread note per person per event, counting up; host and Going only, not the uploader | `rls_check.py` ("the host gets one bundled notification that counts all 30", "guests who aren't going aren't notified", "you're not notified about your own photos") |
-| PHO-E10 | Photos tab can't load (offline) | Shows "No albums yet" instead of an error | none |
+| PHO-E10 | Photos tab can't load (offline) | "Couldn't load your albums" with Try again | `tests/components/media/PhotosScreen.test.tsx` |
 | PHO-E11 | Thumbnail links can't be made | Coloured tiles without pictures; retried on focus | none |
 | PHO-E12 | Upcoming album with no photos, or a closed one with none | Not listed on the Photos tab | `rls_check.py` ("Photos tab: an upcoming album with no photos isn't listed", "Photos tab: a long-closed album with no photos isn't listed") |
 | PHO-E13 | Maybe or invited guest | Views and saves; no Add; "Only people going can add photos" | `rls_check.py` ("the host and invited guests can see it", "Photos tab: an invited guest (Maybe) sees it too"); `stress_pledges.py` ("a guest who isn't going can still view all 75") |

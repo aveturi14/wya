@@ -7,6 +7,7 @@ import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { formatMoney } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
@@ -40,7 +41,7 @@ export default function AttendanceCard({ eventId, guests, onSaved }: { eventId: 
     setSaving(true);
     const { error } = await supabase.rpc('record_attendance', { p_event_id: eventId, p_absent: [...absent] });
     setSaving(false);
-    if (error) { showAlert('Could not save', error.message); return; }
+    if (error) { showAlert('Could not save', friendlyError(error)); return; }
     onSaved();
   };
 
