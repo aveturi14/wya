@@ -36,7 +36,7 @@ export default function RegisterScreen() {
     // The database creates the profile (name, phone) from this metadata in the same step as the account
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, phone } } });
     setLoading(false);
-    if (error) { setError(error.message); return; }
+    if (error) { setError(friendlyError(error)); return; }
     // No session means email confirmation is on; the root layout navigates once a session exists
     if (!data.session) { setCode(''); setStep('code'); setWait(RESEND_SECONDS); }
   };

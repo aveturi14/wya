@@ -94,8 +94,7 @@ test("AUTH-E4: an address already registered shows Auth's message", async () => 
   expect(screen.queryByText('Continue')).toBeNull();
 });
 
-// BUG #263: error.message is shown as is
-test.failing('AUTH-E27: Create account offline shows the friendly connection message (bug #263)', async () => {
+test('AUTH-E27: Create account offline shows the friendly connection message (bug #263)', async () => {
   mockSignUp.mockResolvedValue({ data: { session: null }, error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   render(<RegisterScreen />);
   fill();

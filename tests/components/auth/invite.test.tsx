@@ -151,8 +151,7 @@ describe('signed in', () => {
     expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
   });
 
-  // BUG #263: a technical database error is shown as is (error.message, not friendlyError)
-  test.failing('a technical join error is shown in plain words (bug #263)', async () => {
+  test('a technical join error is shown in plain words (bug #263)', async () => {
     answer(preview, { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.accept_invite(p_code) in the schema cache' } });
     render(<InviteScreen />);
     expect(await screen.findByText("This invite doesn't work")).toBeTruthy();

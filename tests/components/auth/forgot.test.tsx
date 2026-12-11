@@ -52,8 +52,7 @@ test("AUTH-E12: a refusal (rate limit) shows Auth's message and no notice", asyn
   await waitFor(() => expect(screen.getByText('Send reset link')).toBeTruthy());
 });
 
-// BUG #263: error.message is shown as is
-test.failing('AUTH-E27: Send reset link offline shows the friendly connection message (bug #263)', async () => {
+test('AUTH-E27: Send reset link offline shows the friendly connection message (bug #263)', async () => {
   mockReset.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   render(<ForgotScreen />);
   fireEvent.changeText(screen.getByPlaceholderText('you@example.com'), 'gary@wya.test');

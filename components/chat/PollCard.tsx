@@ -4,6 +4,7 @@ import PressableScale from '@/components/ui/PressableScale';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage } from '@/lib/types';
@@ -61,7 +62,7 @@ export default function PollCard({ message, myId, isHost, nameOf, version, accen
     setBusy(true);
     const { error } = await supabase.rpc('vote_poll', { p_message_id: message.id, p_option_ids: next });
     setBusy(false);
-    if (error) showAlert('Could not vote', error.message);
+    if (error) showAlert('Could not vote', friendlyError(error));
     load();
   };
 
@@ -69,7 +70,7 @@ export default function PollCard({ message, myId, isHost, nameOf, version, accen
     const ok = await confirmAction('Close this poll?', 'Nobody can vote after this. The results stay in the chat.', 'Close poll');
     if (!ok) return;
     const { error } = await supabase.rpc('close_poll', { p_message_id: message.id });
-    if (error) { showAlert('Could not close the poll', error.message); return; }
+    if (error) { showAlert('Could not close the poll', friendlyError(error)); return; }
     load();
   };
 

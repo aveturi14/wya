@@ -76,7 +76,7 @@ export default function AccountScreen() {
   const saveProfile = async () => {
     setSaving(true);
     const { error } = await supabase.from('profiles').update({ full_name: fullName, phone }).eq('id', user!.id);
-    if (error) showAlert('Error', error.message);
+    if (error) showAlert('Error', friendlyError(error));
     else { await refreshProfile(); setEditing(false); }
     setSaving(false);
   };

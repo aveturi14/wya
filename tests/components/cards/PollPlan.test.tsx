@@ -95,20 +95,34 @@ describe('PollCard', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
-  test.failing('BUG #263 (CHAT-E14): a failed vote shows a friendly message, not the raw error', async () => {
+  test('a failed vote (offline) shows a friendly message, not the raw error', async () => {
     answer('get_poll_results', results(), { error: OFFLINE });
     poll(GARY);
     fireEvent.press(await screen.findByLabelText('Tacos, 0 votes'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
-    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/Failed to fetch/);
+    expect(mockShowAlert.mock.calls[0][1]).toMatch(/Can't reach wya right now/);
   });
 
-  test.failing('BUG #263 (CHAT-E17): a failed close shows a friendly message, not the raw error', async () => {
+  test('CHAT-E14: a vote on a closed poll shows the database message as is', async () => {
+    answer('get_poll_results', results(), { error: { code: 'P0001', message: 'poll_closed' } });
+    poll(GARY);
+    fireEvent.press(await screen.findByLabelText('Tacos, 0 votes'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not vote', 'poll_closed'));
+  });
+
+  test('CHAT-E17: closing a poll you did not start shows the database message as is', async () => {
+    answer('get_poll_results', results(), { error: { code: '42501', message: 'Only the person who started the poll, or the host, can close it' } });
+    poll(HANNAH);
+    fireEvent.press(await screen.findByText('Close'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not close the poll', expect.stringMatching(/Only the person who started the poll/)));
+  });
+
+  test('a failed poll close (offline) shows a friendly message, not the raw error', async () => {
     answer('get_poll_results', results(), { error: OFFLINE });
     poll(HANNAH);
     fireEvent.press(await screen.findByText('Close'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
-    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/Failed to fetch/);
+    expect(mockShowAlert.mock.calls[0][1]).toMatch(/Can't reach wya right now/);
   });
 });
 
@@ -198,11 +212,11 @@ describe('PlanCard', () => {
     expect(screen.queryByText('Add to the plan')).toBeNull();
   });
 
-  test.failing('BUG #263 (CHAT-E20): a refused plan change shows a friendly message, not the raw error', async () => {
+  test('CHAT-E20: a failed plan change (offline) shows a friendly message, not the raw error', async () => {
     answer('get_plan', [item({})], { error: OFFLINE });
     plan(GARY);
     fireEvent.press(await screen.findByLabelText('Dinner is running 15 minutes late'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
-    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/Failed to fetch/);
+    expect(mockShowAlert.mock.calls[0][1]).toMatch(/Can't reach wya right now/);
   });
 });

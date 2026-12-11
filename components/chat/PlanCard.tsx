@@ -4,6 +4,7 @@ import TextField from '@/components/ui/TextField';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -44,7 +45,7 @@ export default function PlanCard({ message, eventId, myId, isHost, version }: {
 
   const call = async (fn: string, args: Record<string, unknown>) => {
     const { error } = await supabase.rpc(fn, args);
-    if (error) { showAlert('Could not update the plan', error.message); return false; }
+    if (error) { showAlert('Could not update the plan', friendlyError(error)); return false; }
     load();
     return true;
   };

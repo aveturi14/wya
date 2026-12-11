@@ -70,8 +70,7 @@ describe('on a phone (no link to read)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  // BUG #263: error.message is shown as is
-  test.failing('AUTH-E27: Save offline shows the friendly connection message (bug #263)', async () => {
+  test('AUTH-E27: Save offline shows the friendly connection message (bug #263)', async () => {
     mockUpdateUser.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
     render(<ResetPasswordScreen />);
     fireEvent.changeText(screen.getByPlaceholderText('Make one up'), 'a-new-password');
