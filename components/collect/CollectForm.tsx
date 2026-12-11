@@ -6,7 +6,7 @@ import TextField from '@/components/ui/TextField';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
-import { createCollection, MAX_PER_PERSON_CENTS } from '@/lib/collections';
+import { createCollection, MAX_PEOPLE, MAX_PER_PERSON_CENTS } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
@@ -81,11 +81,11 @@ export default function CollectForm({ eventId, eventTitle, eventDate, visible, o
   const cents = parseCents(amount);
   const min = parseCount(minPeople);
   const max = maxPeople.trim() ? parseCount(maxPeople) : null;
-  const maxBad = maxPeople.trim() !== '' && (max == null || (min != null && max < min));
+  const maxBad = maxPeople.trim() !== '' && (max == null || max > MAX_PEOPLE || (min != null && max < min));
   const amountBad = amount.trim() !== '' && (cents == null || cents < 100 || cents > MAX_PER_PERSON_CENTS);
   const tooFar = deadline.getTime() > Date.now() + MAX_DAYS * 24 * 3600_000;
   const past = deadline.getTime() <= Date.now();
-  const ready = !!title.trim() && cents != null && !amountBad && min != null && min <= 200 && !maxBad && !past && !tooFar;
+  const ready = !!title.trim() && cents != null && !amountBad && min != null && min <= MAX_PEOPLE && !maxBad && !past && !tooFar;
 
   const submit = async () => {
     if (!ready || cents == null || min == null) return;
@@ -144,7 +144,7 @@ export default function CollectForm({ eventId, eventTitle, eventDate, visible, o
             </View>
           </View>
           <TextField label="At most" optional value={maxPeople} onChangeText={setMaxPeople} placeholder="No limit" keyboardType="number-pad"
-            hint={maxBad ? "Can't be less than the minimum" : 'Joins stop once it fills up'} />
+            hint={maxBad ? (max != null && max > MAX_PEOPLE ? `Can't be more than ${MAX_PEOPLE}` : "Can't be less than the minimum") : 'Joins stop once it fills up'} />
 
           <View style={{ gap: 6 }}>
             <Text style={styles.fieldLabel}>Pay by</Text>
