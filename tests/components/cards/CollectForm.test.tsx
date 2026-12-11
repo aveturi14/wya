@@ -95,8 +95,15 @@ test('COL-H1 a refused creation preserves the form and explains recovery', async
 });
 
 // COL-E27: the database caps the maximum at 200 too.
-test.failing('COL-E27 BUG #273: a maximum above 200 must not be submitted', () => {
+test('COL-E27 a maximum above 200 is blocked and says the limit', () => {
   render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill();
   fireEvent.changeText(screen.getByLabelText('At most'), '201');
   expect(screen.getByText('Collect $12.34 each')).toBeDisabled();
+  expect(screen.getByText("Can't be more than 200")).toBeTruthy();
+});
+
+test('COL-E27 a maximum of exactly 200 is allowed', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill();
+  fireEvent.changeText(screen.getByLabelText('At most'), '200');
+  expect(screen.getByText('Collect $12.34 each')).not.toBeDisabled();
 });

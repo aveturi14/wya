@@ -24,6 +24,8 @@ import { Platform, Share } from 'react-native';
  */
 
 export const MAX_PER_PERSON_CENTS = 20000;
+/** The database's cap on both the minimum and the maximum number of people. */
+export const MAX_PEOPLE = 200;
 
 export type CollectionStatus = 'open' | 'funded' | 'booked' | 'expired' | 'cancelled';
 // in: committed · says_paid: they say they've paid · confirmed: the organiser got it
