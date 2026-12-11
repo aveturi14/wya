@@ -5,6 +5,7 @@ import PressableScale from '@/components/ui/PressableScale';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
@@ -35,11 +36,13 @@ export default function OpenEventSlots({ eventId, isHost, myId, nameOf, onLocked
   const styles = useStyles();
   const c = theme.colors;
   const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('get_slot_summary', { p_event_id: eventId });
-    setSlots((data ?? []) as Slot[]);
+    const { data, error } = await supabase.rpc('get_slot_summary', { p_event_id: eventId });
+    setLoadError(error ?? null);
+    if (!error) setSlots((data ?? []) as Slot[]);
   }, [eventId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -62,6 +65,16 @@ export default function OpenEventSlots({ eventId, isHost, myId, nameOf, onLocked
     onLocked();
   };
 
+  if (loadError) {
+    return (
+      <Card style={{ gap: Space.sm }}>
+        <Text style={theme.type.heading}>Find a time</Text>
+        <Text style={[theme.type.value, { color: c.dangerText }]}>Couldn't load the times</Text>
+        <Text style={theme.type.caption}>{friendlyError(loadError)}</Text>
+        <Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={load} style={{ alignSelf: 'flex-start' }} />
+      </Card>
+    );
+  }
   if (!slots) return null;
   const answered = new Set(slots.flatMap((s) => s.answers.map((a) => a.user_id))).size;
   const options: { value: Answer; label: string; color: string }[] = [

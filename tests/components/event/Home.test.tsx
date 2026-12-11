@@ -63,11 +63,23 @@ describe('first time and empty states', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/create');
   });
 
-  // Expected to fail until #275 is fixed: a failed load must not pass as "nothing planned"
-  test.failing('failed reads do not say "Nothing planned yet" (HOME-E4, #275)', async () => {
+  test('failed reads say so with Try again, not "Nothing planned yet" (HOME-E4)', async () => {
     readsFail = true;
     await open();
+    expect(await screen.findByText("Couldn't load your events")).toBeTruthy();
     expect(screen.queryByText(/Nothing planned/)).toBeNull();
+    expect(screen.queryByText('Plan something')).toBeNull();
+  });
+
+  test('Try again reloads and shows the events (HOME-E4)', async () => {
+    readsFail = true;
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
+    await open();
+    await screen.findByText("Couldn't load your events");
+    readsFail = false;
+    fireEvent.press(screen.getByText('Try again'));
+    expect(await screen.findByLabelText(/^Next up: Soon thing, /)).toBeTruthy();
+    expect(screen.queryByText("Couldn't load your events")).toBeNull();
   });
 
   test('the bell opens Activity', async () => {

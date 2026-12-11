@@ -2,6 +2,7 @@ import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import { ChipRow } from '@/components/ui/Chip';
+import EmptyState from '@/components/ui/EmptyState';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import Logo from '@/components/ui/Logo';
@@ -18,6 +19,7 @@ import { firstName as first, formatDeadline, isLive, MyCollection, useMyCollecti
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
+import { friendlyError } from '@/lib/errors';
 import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
 import { describe, Notification } from '@/lib/notifications';
 import { canMarkAttendance, formatMoney } from '@/lib/pledges';
@@ -78,6 +80,7 @@ export default function HomeScreen() {
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [goingCount, setGoingCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const { isWide, contentWidth } = useLayout();
@@ -95,6 +98,10 @@ export default function HomeScreen() {
       supabase.from('rsvps').select(`*, event:events(${EVENT_COLUMNS})`).eq('user_id', user.id),
       supabase.rpc('get_my_open_receipts'),
     ]);
+    // A failed read must not look like "nothing planned" (HOME-E4)
+    const failed = hostedRes.error ?? rsvpRes.error;
+    if (failed) { setLoadError(failed); setLoading(false); setRefreshing(false); return; }
+    setLoadError(null);
     setOpenBills((billsRes.data ?? []) as OpenBill[]);
     type Row = Omit<EventWithRole, 'address'>;
     const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address'>), role: 'host' }));
@@ -243,7 +250,16 @@ export default function HomeScreen() {
     </View>
   );
 
-  const nothingAtAll = events.length === 0 && collecting.length === 0;
+  const nothingAtAll = events.length === 0 && collecting.length === 0 && !loadError;
+
+  const failedLoad = (
+    <EmptyState
+      icon="cloud-offline-outline"
+      title="Couldn't load your events"
+      body={friendlyError(loadError)}
+      action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={fetchEvents} />}
+    />
+  );
 
   const header = (
     <>
@@ -353,7 +369,7 @@ export default function HomeScreen() {
         <View style={styles.wideRow}>
           <View style={styles.wideMain}>
             {header}
-            {nothingAtAll ? firstTime : (
+            {loadError ? failedLoad : nothingAtAll ? firstTime : (
               <>
                 {nextUpPoster}
                 {chips}
@@ -370,7 +386,7 @@ export default function HomeScreen() {
       ) : (
         <>
           {header}
-          {nothingAtAll ? firstTime : (
+          {loadError ? failedLoad : nothingAtAll ? firstTime : (
             <>
               {nextUpPoster}
               <NeedsYou items={needsYou} />
