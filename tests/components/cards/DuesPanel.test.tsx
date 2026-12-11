@@ -1,7 +1,7 @@
 // Your dues (8.18): every debt state in both directions, and only the person owed ever sees Got it (#257).
 import DuesPanel from '@/components/dues/DuesPanel';
 import type { Due } from '@/lib/dues';
-import { due, GARY, obligation } from '@/tests/components/fixtures/money';
+import { due, GARY, obligation } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();

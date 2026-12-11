@@ -4,14 +4,13 @@
 import EventScreen from '@/app/event/[id]';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
-import { hour, host, makeEvent, makeGuest, makeMessage, makeRsvp } from './fixtures';
-import { query } from './screenMocks';
+import { hour, host, makeEvent, makeGuest, makeMessage, makeRsvp } from '@/tests/components/support/fixtures';
+import { query } from '@/tests/components/support/query';
 
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
-jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
-jest.mock('@/components/ui/Sheet', () => require('./sheetMock'));
+jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
+jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 jest.mock('@/components/ui/ImageLightbox', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/ui/Confetti', () => ({ __esModule: true, default: () => null }));
 const stub = (name: string) => ({ __esModule: true, default: () => { const { Text } = require('react-native'); return <Text>{`[${name}]`}</Text>; } });

@@ -3,9 +3,8 @@
 import ChatsScreen from '@/app/(tabs)/chats';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
-jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
+jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 const mockPush = jest.fn();

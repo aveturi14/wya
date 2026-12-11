@@ -1,7 +1,7 @@
 // The collect card (stage 1.1): one next step for each role and state (COL-H13), and its progress bar (#257).
 import CollectCard, { CollectProgress } from '@/components/collect/CollectCard';
 import type { Collection } from '@/lib/collections';
-import { collection, counts } from '@/tests/components/fixtures/money';
+import { collection, counts } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();

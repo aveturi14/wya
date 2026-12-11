@@ -3,7 +3,7 @@
 import InvitePeople from '@/components/InvitePeople';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-jest.mock('@/components/ui/Sheet', () => require('./sheetMock'));
+jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 const mockRpc = jest.fn();
 let mockCircles: object[] = [];
 let mockMembers: object[] = [];

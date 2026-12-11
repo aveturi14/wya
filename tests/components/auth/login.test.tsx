@@ -1,5 +1,4 @@
 // Sign in with a password (docs/flows/auth.md): AUTH-H3, AUTH-E9, AUTH-E10, AUTH-E27.
-import './env';
 import LoginScreen from '@/app/(auth)/login';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

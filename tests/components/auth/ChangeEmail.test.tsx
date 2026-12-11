@@ -1,5 +1,4 @@
 // Change the sign-in email with codes (#96; docs/flows/account.md ACC-H2, ACC-E4 to E7, ACC-E29).
-import './env';
 import ChangeEmail from '@/components/ChangeEmail';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

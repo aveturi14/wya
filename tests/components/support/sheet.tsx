@@ -1,5 +1,5 @@
 // A plain stand-in for the bottom sheet (its own gestures and animation belong to the ui tests).
-// Used as: jest.mock('@/components/ui/Sheet', () => require('./sheetMock'));
+// Used as: jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 

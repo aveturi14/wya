@@ -1,85 +1,102 @@
-// The Collect money sheet: PayID first (COL-E26), and when Start collecting is allowed (COL-E27, #257).
+// The Collect money sheet (docs/flows/collect.md): PayID first, what each field allows, what gets sent (#257, #267).
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import CollectForm from '@/components/collect/CollectForm';
-import { fireEvent, render, screen } from '@testing-library/react-native';
 
-// The sheet's drag needs native gesture code; the form inside it is what's under test
-jest.mock('@/components/ui/Sheet', () => {
-  const { Text, View } = require('react-native');
-  return { __esModule: true, default: ({ visible, subtitle, children, footer }: any) => (visible ? <View><Text>{subtitle}</Text>{children}{footer}</View> : null) };
-});
-jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn(), from: jest.fn() } }));
-jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(async () => true) }));
-let mockPayid: string | null = null;
-const mockReload = jest.fn();
-jest.mock('@/components/pledges/GetPaidCard', () => {
-  const { Text } = require('react-native');
-  return { __esModule: true, default: () => <Text>PayID setup card</Text>, useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) };
-});
+const mockCreate = jest.fn(); const mockReload = jest.fn(); const mockAlert = jest.fn();
+let mockPayid: string | null = '+61412345678';
+jest.mock('@/components/pledges/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) }));
+jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), createCollection: (...args: unknown[]) => mockCreate(...args) }));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/alert', () => ({ showAlert: (...args: unknown[]) => mockAlert(...args) }));
+jest.mock('@react-native-community/datetimepicker', () => ({ __esModule: true, default: (props: object) => require('react').createElement(require('react-native').View, { ...props, testID: 'deadline-picker' }) }));
 
-const open = () => render(<CollectForm eventId="e1" eventTitle="Taco night" visible onClose={jest.fn()} onCreated={jest.fn()} />);
-const fill = (amount: string, min: string, max = '') => {
-  fireEvent.changeText(screen.getByPlaceholderText('Karting at Kart World'), 'Karting');
-  fireEvent.changeText(screen.getByPlaceholderText('$60'), amount);
-  fireEvent.changeText(screen.getByPlaceholderText('6 people'), min);
-  if (max) fireEvent.changeText(screen.getByPlaceholderText('No limit'), max);
-};
-// The primary button is the only one whose label starts with Start or Collect
-const startButton = () => screen.getByText(/^(Start collecting|Collect \$)/);
-const disabled = () => {
-  let node: any = startButton();
-  while (node && node.props?.accessibilityState?.disabled === undefined) node = node.parent;
-  return node?.props.accessibilityState.disabled === true;
-};
+beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(new Date('2026-12-11T00:00:00Z')); jest.clearAllMocks(); mockPayid = '+61412345678'; mockCreate.mockResolvedValue('collection-1'); });
+afterEach(async () => { await act(async () => {}); jest.useRealTimers(); });
+function fill(amount = '12.34', minimum = '2') {
+  fireEvent.changeText(screen.getByLabelText("What's it for?"), '  Synthetic dinner  ');
+  fireEvent.changeText(screen.getByLabelText('Each person pays'), amount);
+  fireEvent.changeText(screen.getByLabelText('Need at least'), minimum);
+}
 
-beforeEach(() => { mockPayid = null; mockReload.mockReset(); });
-
-// COL-E26
-test('with no PayID the form is replaced by "add your PayID first", and there is no Start button', () => {
-  open();
-  expect(screen.getByText("First, add your PayID. That's where everyone sends their share.")).toBeTruthy();
-  expect(screen.getByText('PayID setup card')).toBeTruthy();
-  expect(screen.queryByPlaceholderText('Karting at Kart World')).toBeNull();
-  expect(screen.queryByText('Start collecting')).toBeNull();
+test('COL-E26 missing PayID replaces the form and rechecks when asked', () => {
+  mockPayid = null; const view = render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />);
+  expect(screen.getByText("First, add your PayID. That's where everyone sends their share.")).toBeTruthy(); expect(screen.getByText('PayID setup card')).toBeTruthy();
+  expect(screen.queryByLabelText("What's it for?")).toBeNull(); expect(screen.queryByText('Start collecting')).toBeNull();
+  fireEvent.press(screen.getByText('Done, carry on')); expect(mockReload).toHaveBeenCalledTimes(2);
+  mockPayid = '+61412345678'; view.rerender(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />);
+  expect(screen.getByLabelText("What's it for?")).toBeTruthy();
 });
 
-test('"Done, carry on" checks for the PayID again', () => {
-  open();
-  fireEvent.press(screen.getByText('Done, carry on'));
-  expect(mockReload).toHaveBeenCalled();
+test('COL-H1 valid event form sends trimmed values, exact cents and optional fields', async () => {
+  const onCreated = jest.fn(); render(<CollectForm visible eventId="event-1" eventTitle="Dinner" onClose={jest.fn()} onCreated={onCreated} />);
+  expect(screen.getByText('Start collecting')).toBeDisabled(); fill('$12.34');
+  fireEvent.changeText(screen.getByLabelText('At most'), '4'); fireEvent.changeText(screen.getByLabelText("Where you'll book"), '  Synthetic venue  ');
+  expect(screen.getByText(/Funded once 2 people have paid/)).toBeTruthy(); fireEvent.press(screen.getByText('Collect $12.34 each'));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith('collection-1'));
+  expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'event-1', title: 'Synthetic dinner', perPersonCents: 1234, minPeople: 2, maxPeople: 4, note: 'Synthetic venue', deadline: expect.any(Date) }));
+  expect(screen.getByLabelText("What's it for?")).toHaveProp('value', '');
 });
 
-describe('with a PayID', () => {
-  beforeEach(() => { mockPayid = 'host@wya.test'; });
+test('COL-H1 the event form names the event', () => {
+  render(<CollectForm visible eventId="e1" eventTitle="Taco night" onClose={jest.fn()} onCreated={jest.fn()} />);
+  expect(screen.getByText('For Taco night. Everyone pays you by PayID before you book.')).toBeTruthy();
+});
 
-  test('names the event and starts disabled', () => {
-    open();
-    expect(screen.getByText('For Taco night. Everyone pays you by PayID before you book.')).toBeTruthy();
-    expect(screen.getByText('Start collecting')).toBeTruthy();
-    expect(disabled()).toBe(true);
-  });
+test('COL-H1 the total it needs and the button follow what is typed', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill('$60', '6');
+  expect(screen.getByText(/Funded once 6 people have paid you and you've confirmed it: \$360\./)).toBeTruthy();
+  expect(screen.getByText('Collect $60 each')).toBeEnabled();
+});
 
-  test('a filled form shows the total it needs and the button says what each person pays', () => {
-    open();
-    fill('$60', '6');
-    expect(screen.getByText(/Funded once 6 people have paid you and you've confirmed it: \$360\./)).toBeTruthy();
-    expect(screen.getByText('Collect $60 each')).toBeTruthy();
-    expect(disabled()).toBe(false);
-  });
+test('COL-H1 one person reads "1 person has"', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill('$60', '1');
+  expect(screen.getByText(/Funded once 1 person has paid you/)).toBeTruthy();
+});
 
-  test('one person reads "1 person has"', () => {
-    open();
-    fill('$60', '1');
-    expect(screen.getByText(/Funded once 1 person has paid you/)).toBeTruthy();
-  });
+test('COL-H3 standalone form leaves event and optional fields empty', async () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill('200', '1');
+  expect(screen.getByText(/No event needed/)).toBeTruthy(); fireEvent.press(screen.getByText('Collect $200 each'));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ eventId: undefined, perPersonCents: 20000, minPeople: 1, maxPeople: null, note: null })));
+});
 
-  // COL-E27: the form stops what it can; the database is the last word
-  test.each([
-    ['under $1', '$0.50', '6', ''],
-    ['over 200 people needed', '$60', '201', ''],
-    ['a maximum below the minimum', '$60', '6', '4'],
-  ])('%s keeps the button off', (_name, amount, min, max) => {
-    open();
-    fill(amount, min, max);
-    expect(disabled()).toBe(true);
-  });
+test.each([['0', '2'], ['0.99', '2'], ['200.01', '2'], ['NaN', '2'], ['12', '0'], ['12', '1.5'], ['12', '201']])('COL-E3 amount %s and minimum %s cannot submit', (amount, minimum) => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill(amount, minimum);
+  // Use the labelled submit button rather than duplicating the money formatter.
+  const button = screen.getAllByRole('button').find((node) => node.props.accessibilityState?.disabled);
+  if (!button) throw new Error('Expected disabled submit button');
+  fireEvent.press(button); expect(mockCreate).not.toHaveBeenCalled();
+});
+
+test('COL-E3 maximum below minimum shows the rule; cancellation calls onClose', () => {
+  const onClose = jest.fn(); render(<CollectForm visible onClose={onClose} onCreated={jest.fn()} />); fill();
+  fireEvent.changeText(screen.getByLabelText('At most'), '1'); expect(screen.getByText("Can't be less than the minimum")).toBeTruthy();
+  expect(screen.getByText('Collect $12.34 each')).toBeDisabled(); fireEvent.press(screen.getByText('Cancel')); expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('COL-E3 native deadline picker blocks past and over-60-day dates and accepts a correction', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill();
+  const defaultDate = new Date(); defaultDate.setDate(defaultDate.getDate() + 2); defaultDate.setHours(18, 0, 0, 0);
+  fireEvent.press(screen.getByText(defaultDate.toLocaleDateString('en-AU', { weekday: 'short', month: 'short', day: 'numeric' })));
+  fireEvent(screen.getByTestId('deadline-picker'), 'valueChange', {}, new Date('2026-12-10T00:00:00Z'));
+  expect(screen.getByText('Pick a time in the next 60 days')).toBeTruthy(); expect(screen.getByText('Collect $12.34 each')).toBeDisabled();
+  fireEvent(screen.getByTestId('deadline-picker'), 'valueChange', {}, new Date('2027-03-01T00:00:00Z'));
+  expect(screen.getByText('Collect $12.34 each')).toBeDisabled();
+  fireEvent(screen.getByTestId('deadline-picker'), 'valueChange', {}, new Date('2026-12-12T00:00:00Z'));
+  expect(screen.queryByText('Pick a time in the next 60 days')).toBeNull(); expect(screen.getByText('Collect $12.34 each')).toBeEnabled();
+  fireEvent.press(screen.getByText('Done')); expect(screen.queryByTestId('deadline-picker')).toBeNull();
+});
+
+test('COL-H1 a refused creation preserves the form and explains recovery', async () => {
+  mockCreate.mockRejectedValue(new Error('Failed to fetch')); const onCreated = jest.fn();
+  render(<CollectForm visible onClose={jest.fn()} onCreated={onCreated} />); fill(); fireEvent.press(screen.getByText('Collect $12.34 each'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Couldn't start collecting", expect.stringContaining('Check your connection')));
+  expect(screen.getByLabelText("What's it for?")).toHaveProp('value', '  Synthetic dinner  '); expect(onCreated).not.toHaveBeenCalled();
+});
+
+// COL-E27: the database caps the maximum at 200 too.
+test.failing('COL-E27 BUG #273: a maximum above 200 must not be submitted', () => {
+  render(<CollectForm visible onClose={jest.fn()} onCreated={jest.fn()} />); fill();
+  fireEvent.changeText(screen.getByLabelText('At most'), '201');
+  expect(screen.getByText('Collect $12.34 each')).toBeDisabled();
 });

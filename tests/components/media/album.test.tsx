@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import AlbumTab from '@/components/album/AlbumTab';
 import PhotoGrid from '@/components/album/PhotoGrid';
 import PhotoViewer from '@/components/album/PhotoViewer';
-import { album, photo, urls } from './fixtures';
+import { album, photo, urls } from '@/tests/components/support/fixtures';
 
 const mockUpload = jest.fn(); const mockDelete = jest.fn(); const mockSave = jest.fn();
 const mockPick = jest.fn(); const mockConfirm = jest.fn(); const mockAlert = jest.fn();
@@ -15,11 +15,6 @@ jest.mock('@/lib/album', () => ({ ...jest.requireActual('@/lib/album'), uploadPh
 jest.mock('@/lib/savePhoto', () => ({ savePhoto: (...args: unknown[]) => mockSave(...args) }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: (...args: unknown[]) => mockPick(...args) }));
 jest.mock('@/lib/alert', () => ({ showAlert: (...args: unknown[]) => mockAlert(...args), confirmAction: (...args: unknown[]) => mockConfirm(...args) }));
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), success: jest.fn() } }));
-/* eslint-disable @typescript-eslint/no-require-imports -- native dependencies only */
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
-jest.mock('react-native-gesture-handler', () => ({ ...jest.requireActual('react-native-gesture-handler'), GestureHandlerRootView: require('react-native').View, GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 beforeEach(() => {
   jest.clearAllMocks(); mockConfirm.mockResolvedValue(true); mockSave.mockResolvedValue(undefined);

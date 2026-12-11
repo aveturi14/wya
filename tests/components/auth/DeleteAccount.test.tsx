@@ -1,5 +1,4 @@
 // Download my data and Delete account (docs/flows/account.md ACC-H4, ACC-H5, ACC-E10, E13 to E16, E30).
-import './env';
 import DeleteAccount from '@/components/DeleteAccount';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';

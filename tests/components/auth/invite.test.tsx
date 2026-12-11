@@ -1,15 +1,14 @@
 // The invite link's states (docs/flows/invite.md): preview, stopped links, joining, waiting, offline.
-import './env';
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import InviteScreen from '@/app/invite/[code]';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();
 let mockMyRsvp: { status: string } | null = null;
-jest.mock('@/lib/supabase', () => {
-  // rsvps lookup after joining: from('rsvps').select().eq().eq().maybeSingle()
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: mockMyRsvp, error: null }) };
-  return { supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => query } };
-});
+// rsvps lookup after joining: from('rsvps').select().eq().eq().maybeSingle()
+jest.mock('@/lib/supabase', () => ({
+  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => require('@/tests/components/support/query').query({ data: mockMyRsvp, error: null }) },
+}));
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ code: 'seedinvite' }), useFocusEffect: jest.fn() }));
 let mockSession: object | null = null;

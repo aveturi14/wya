@@ -3,11 +3,10 @@
 // INV-H5, INV-E1, INV-E5, INV-E7, INV-E16 (screen), plus the preview copy.
 import InviteScreen from '@/app/invite/[code]';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { query } from './screenMocks';
+import { query } from '@/tests/components/support/query';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
-jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
+jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
 jest.mock('@/components/EmailCodeSignIn', () => ({ __esModule: true, default: ({ cta }: { cta: string }) => { const { Text } = require('react-native'); return <Text>{`[code sign-in: ${cta}]`}</Text>; } }));
 const mockRpc = jest.fn();
 const mockFrom = jest.fn();

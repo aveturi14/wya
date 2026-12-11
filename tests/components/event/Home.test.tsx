@@ -3,12 +3,11 @@
 // HOME-H2, HOME-E4..E9, HOME-E11, HOME-E12, plus the Needs you rows Home builds.
 import HomeScreen from '@/app/(tabs)/home';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { hour, makeEvent } from './fixtures';
-import { query } from './screenMocks';
+import { hour, makeEvent } from '@/tests/components/support/fixtures';
+import { query } from '@/tests/components/support/query';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
-jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
+jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
 const mockRpc = jest.fn();
 const mockFrom = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: (...a: unknown[]) => mockFrom(...a) } }));

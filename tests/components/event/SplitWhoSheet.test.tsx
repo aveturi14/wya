@@ -3,8 +3,7 @@
 import SplitWhoSheet from '@/components/event/SplitWhoSheet';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/Sheet', () => require('./sheetMock'));
+jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 
 const people = [{ id: 'me', name: 'Pat Payer' }, { id: 'a', name: 'Ann Able' }, { id: 'b', name: 'Bo Best' }, { id: 'c', name: 'Cy Cole' }];

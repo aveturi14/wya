@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import GetPaidCard from '@/components/pledges/GetPaidCard';
 import PayIdCard from '@/components/collect/PayIdCard';
-import { obligation } from './fixtures';
+import { collectObligation as obligation } from '@/tests/components/support/fixtures';
 
 const mockRpc = jest.fn(); const mockSingle = jest.fn(); const mockSelect = jest.fn(); const mockEq = jest.fn();
 const mockAlert = jest.fn(); const mockConfirm = jest.fn(); const mockCopy = jest.fn();
@@ -10,7 +10,6 @@ jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args), from: () => ({ select: (...args: unknown[]) => mockSelect(...args) }) } }));
 jest.mock('@/lib/alert', () => ({ showAlert: (...args: unknown[]) => mockAlert(...args), confirmAction: (...args: unknown[]) => mockConfirm(...args) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: (...args: unknown[]) => mockCopy(...args) }));
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), success: jest.fn() } }));
 
 beforeEach(() => {
   jest.clearAllMocks(); mockSingle.mockResolvedValue({ data: null, error: null }); mockRpc.mockResolvedValue({ data: null, error: null });

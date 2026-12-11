@@ -15,12 +15,6 @@ import ScrollBox from '@/components/ui/ScrollBox';
 import Logo from '@/components/ui/Logo';
 import { TestTheme } from './theme';
 
-/* eslint-disable @typescript-eslint/no-require-imports -- extend the official animation mock locally */
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-/* eslint-enable @typescript-eslint/no-require-imports */
-
-jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), select: jest.fn() } }));
-
 const options = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }];
 
 afterEach(async () => { await act(async () => {}); });

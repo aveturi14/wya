@@ -1,5 +1,4 @@
 // Forgot password (docs/flows/auth.md): AUTH-H5 (first half), AUTH-E11, AUTH-E12, AUTH-E27.
-import './env';
 import ForgotScreen from '@/app/(auth)/forgot';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

@@ -1,13 +1,12 @@
-// The create / edit form: step checks, end time, candidate times, stickers, what gets saved (#266).
+// The create / edit form: step checks, end time, candidate times, stickers, what gets saved (#257, #266).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // CRT-E3, E4, E6, E7, E8, E20, E22, E23, E24, E25.
 import EventForm from '@/components/EventForm';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
-import { makeEvent } from './fixtures';
+import { makeEvent } from '@/tests/components/support/fixtures';
 
-jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
-jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
+jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // A stable object: the pages refetch when `user` changes identity
 const mockUser = { id: 'u-me' };
@@ -61,8 +60,18 @@ describe('creating, step by step', () => {
     expect(screen.getByText(/Make it/)).toBeTruthy();
     expect(screen.getByLabelText('Step 3 of 3')).toBeTruthy();
     expect(screen.getAllByText('Create').length).toBe(2);
+    expect(mockShowAlert).not.toHaveBeenCalled();
     fireEvent.press(screen.getByLabelText('Back a step'));
     expect(screen.getByText(/When and/)).toBeTruthy();
+  });
+
+  test('Back a step keeps what was typed', () => {
+    setup();
+    fieldByPlaceholder("Jess's 30th", 'Taco night');
+    fireEvent.press(screen.getAllByText('Next')[0]);
+    fireEvent.press(screen.getByLabelText('Back a step'));
+    expect(screen.getByLabelText('Step 1 of 3')).toBeTruthy();
+    expect(screen.getByDisplayValue('Taco night')).toBeTruthy();
   });
 
   test('step 1 closes with no back handler: no Close button', () => {
@@ -82,6 +91,7 @@ describe('stickers (CRT-E20)', () => {
     addSticker('  ');
     expect(screen.queryByLabelText('Sticker text')).toBeNull();
     expect(screen.queryByLabelText(/^Remove sticker/)).toBeNull();
+    expect(screen.getByLabelText('Add a sticker')).toBeTruthy();
   });
   test('stickers can be added and removed; at 2 the add button hides', () => {
     setup();
@@ -101,6 +111,21 @@ describe('editing', () => {
     const onSubmit = setup({ initial: { ...initial, title: '' } });
     fireEvent.press(screen.getAllByText('Create')[0]);
     expect(mockShowAlert).toHaveBeenCalledWith('Missing fields', 'Give your event a name and an address.');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test('clearing the address is refused with "Missing fields" too (CRT-E6)', () => {
+    const onSubmit = setup({ initial, onBack: jest.fn() });
+    fireEvent.changeText(screen.getByDisplayValue('1 Test St'), '');
+    fireEvent.press(screen.getAllByText('Create')[0]);
+    expect(mockShowAlert).toHaveBeenCalledWith('Missing fields', 'Give your event a name and an address.');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test('a saved end before the start is refused on the phone: "Check the end time" (CRT-E7)', () => {
+    const onSubmit = setup({ initial: { ...initial, date: '2027-01-10T08:00:00Z', end_date: '2027-01-10T07:00:00Z' } });
+    fireEvent.press(screen.getAllByText('Create')[0]);
+    expect(mockShowAlert).toHaveBeenCalledWith('Check the end time', 'The event has to end after it starts.');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
