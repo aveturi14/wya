@@ -1,0 +1,83 @@
+// The Chats tab (#266). CHAT-E22 (no chats), CHAT-E23 (read fails), rows, unread, opening a chat.
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
+import ChatsScreen from '@/app/(tabs)/chats';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimated/mock'), useReducedMotion: () => false }));
+jest.mock('@/components/ui/TabScreen', () => require('./screenMocks').tabScreen);
+jest.mock('@/components/ui/Screen', () => require('./screenMocks').screen);
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]) }));
+// A stable object: the pages refetch when `user` changes identity
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
+const mockRefresh = jest.fn();
+jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: mockRefresh, chats: 0, activity: 0 }) }));
+jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
+
+const chat = (over: object = {}) => ({
+  event_id: 'e1', title: 'Sunday dinner', theme: 'sunset', cover_image: null, date: '2026-12-20T19:00:00',
+  last_message: 'See you there', last_sender_id: 'u-gary', last_sender_name: 'Gary Guest', last_message_at: '2026-01-05T10:00:00', unread: 0, ...over,
+});
+
+beforeEach(() => { mockRpc.mockReset(); mockPush.mockReset(); mockRefresh.mockReset(); });
+
+test('no chats shows the empty state (CHAT-E22)', async () => {
+  mockRpc.mockResolvedValue({ data: [] });
+  render(<ChatsScreen />);
+  expect(await screen.findByText('No chats yet')).toBeTruthy();
+  expect(screen.getByText(/Each event you host, or say Going or Maybe to/)).toBeTruthy();
+});
+
+// Expected to fail until #275 is fixed: a failed load must not pass as "no chats"
+test.failing('a failed read does not say "No chats yet" (CHAT-E23, #275)', async () => {
+  mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+  render(<ChatsScreen />);
+  await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText('No chats yet')).toBeNull();
+});
+
+test('a row shows the title, the sender\'s first name and the last message', async () => {
+  mockRpc.mockResolvedValue({ data: [chat()] });
+  render(<ChatsScreen />);
+  expect(await screen.findByText('Sunday dinner')).toBeTruthy();
+  expect(screen.getByText('Gary: See you there')).toBeTruthy();
+  expect(screen.getByText('Jan 5')).toBeTruthy();
+});
+
+test('your own last message says "You"', async () => {
+  mockRpc.mockResolvedValue({ data: [chat({ last_sender_id: 'u-me', last_message: 'On my way' })] });
+  render(<ChatsScreen />);
+  expect(await screen.findByText('You: On my way')).toBeTruthy();
+});
+
+test('a chat with no messages invites a hello and shows no time', async () => {
+  mockRpc.mockResolvedValue({ data: [chat({ last_message: null, last_message_at: null, last_sender_id: null, last_sender_name: null })] });
+  render(<ChatsScreen />);
+  expect(await screen.findByText('No messages yet. Say hi!')).toBeTruthy();
+});
+
+test('unread shows a count in the label and a badge, capped at 9+', async () => {
+  mockRpc.mockResolvedValue({ data: [chat({ unread: 3 }), chat({ event_id: 'e2', title: 'Pub', unread: 12 })] });
+  render(<ChatsScreen />);
+  expect(await screen.findByLabelText('Sunday dinner, 3 unread')).toBeTruthy();
+  expect(screen.getByText('3')).toBeTruthy();
+  expect(screen.getByText('9+')).toBeTruthy();
+});
+
+test('tapping a chat opens that event on its chat tab', async () => {
+  mockRpc.mockResolvedValue({ data: [chat()] });
+  render(<ChatsScreen />);
+  fireEvent.press(await screen.findByLabelText('Sunday dinner'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e1', tab: 'chat' } });
+});
+
+test('loading the list also refreshes the tab badges', async () => {
+  mockRpc.mockResolvedValue({ data: [] });
+  render(<ChatsScreen />);
+  await screen.findByText('No chats yet');
+  expect(mockRefresh).toHaveBeenCalled();
+});
