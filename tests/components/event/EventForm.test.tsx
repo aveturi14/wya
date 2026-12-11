@@ -206,6 +206,19 @@ describe('dates on the web', () => {
     expect(new Date(onSubmit.mock.calls[0][0].date).getFullYear()).toBe(2020);
   });
 
+  test('a fixed-time event with "At the start" still expires at its start (CRT-E24)', async () => {
+    const onSubmit = setup();
+    fieldByPlaceholder("Jess's 30th", 'Pub night');
+    fireEvent.press(screen.getAllByText('Next')[0]);
+    fieldByPlaceholder('169 Norton St, Leichhardt', '1 Test St');
+    fireEvent.press(screen.getAllByText('Next')[0]);
+    fireEvent.press(screen.getByText('At the start'));
+    fireEvent.press(screen.getAllByText('Create')[0]);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const [values, , options] = onSubmit.mock.calls[0];
+    expect(options.inviteLink.expiresAt).toBe(values.date);
+  });
+
   describe('Find a time', () => {
     const toFindATime = () => {
       const onSubmit = setup();
@@ -271,8 +284,7 @@ describe('dates on the web', () => {
       expect(values.date).toBe(options.slots![0]);
     });
 
-    // Expected to fail until #276 is fixed: it should expire at the earliest candidate time
-    test.failing('link expiry "At the start" expires at the earliest time, not a hidden start (CRT-E24, #276)', async () => {
+    test('link expiry "At the start" expires at the earliest time, not a hidden start (CRT-E24, #276)', async () => {
       const onSubmit = toFindATime();
       const inputs = slotInputs();
       fireEvent(inputs[0], 'change', { target: { value: local(new Date(Date.now() + 3 * 24 * 3_600_000)) } });
