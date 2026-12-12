@@ -62,21 +62,28 @@ npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagr
 
 Both are instructions only (no scripts). When a change alters a path, update its diagram and coverage row in the same PR, and check the file still renders (command in `docs/flows/README.md`).
 
-## Current focus: the test suites (epic #190)
+## Current focus: the redesign, before launch (epic #313)
 
-The beta's next job is tests. `docs/flows/` lists every path and which ones have no test (the "none" rows); epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites in order, and its latest comment says where each one stands. The tools are in place: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase), and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
+**Decided 2026-12-12 by the owner:** the redesign is built **before** the iOS launch and is the top priority. The app goes to the App Store only once the redesigned screens pass the testers' tasks. The order of everything is in epic [#105](https://github.com/aveturi14/wya/issues/105), "Start here".
 
+A full UI/UX redesign (phone and desktop) is designed, signed off and filed as jobs #314–#327. Before touching any of those jobs, or designing any new screen, read `docs/redesign/README.md` and open `docs/redesign/index.html` in a browser. They hold the decisions and why, the rules every screen follows, the owner's taste, the process to copy, the motion spec (`docs/redesign/MOTION.md`) and a definition of done. Don't guess where a mockup is silent: make a mockup and ask the owner, as the handoff describes.
+
+- **Simplify, don't port.** `docs/simplify/PLAN.md` maps every path today against the redesign: what each job deletes, the leftovers it removes (pledges, wallet, attendance) and its "freeze list". Don't carry an old path into a new screen without checking it there.
+- **Four decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). J0–J3, J6–J9, J11 and J13 don't depend on them; J4, J5, J10 and J12 do.
+- **Order:** J0 (#314) alone, then the rounds in the handoff. Then Phase 7 (the owner's two testers), then the launch checks in #105.
+- **Where it stands (2026-12-12):** design finished and signed off, motion included (#331 merged). Nothing built yet: J0 is next.
+
+## Tests (epic #190): alongside the redesign, aimed at what survives
+
+The suites continue, but only where the redesign won't throw them away. `docs/flows/` lists every path and which ones have no test; epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites and its latest comment says where each stands. The tools: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase) and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
+
+- **Write now:** database, access-control, Edge Function, unit and concurrency tests (#193, #197, #198, #200, #202, #204). They test rules the redesign keeps.
+- **Don't write now:** new component or end-to-end tests for screens a redesign job replaces, or visual baselines (#201). Each redesign job ships its own screen tests (its issue lists them); visual baselines come after J13. The freeze list is in `docs/simplify/PLAN.md`.
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
-- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the brief from the first overnight run (its lanes are done and merged); copy its rules for the next run and rewrite the lane table. Only one lane at a time may use the local Supabase stack.
-- **Where it stands (2026-12-11):** every bug the suites found is fixed (#263, #264, #265, #272, #273, #275, #276, #291), no test is marked expected to fail, and the client is typed from the migrations (#296). Next: the rest of #190 (#192, #193, #195, #196 acceptance items, then #197–#204), and the launch blockers #216 and #217.
+- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the brief from the first overnight run (its lanes are done and merged); copy its rules for the next run and rewrite the lane table. Only one lane at a time may use the local Supabase stack, and redesign lanes come first.
+- **Where it stands (2026-12-11):** every bug the suites found is fixed, no test is marked expected to fail, and the client is typed from the migrations (#296).
 - Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
-
-## The redesign (epic #313): read the handoff first
-
-A full UI/UX redesign (phone and desktop) is designed, signed off by the owner and filed as jobs #314–#327, to build **after the iOS launch**. Before touching any of those jobs, or designing any new screen, read `docs/redesign/README.md` and open `docs/redesign/index.html` in a browser. They hold the decisions and why, the rules every screen follows, the owner's taste, the process to copy, the motion spec (`docs/redesign/MOTION.md`) and a definition of done. Don't guess where a mockup is silent: make a mockup and ask the owner, as the handoff describes.
-
-- **Where it stands (2026-12-12):** design is finished and signed off, motion included. PR #331 (the signed-off motion and interactive demos) is open for the owner to merge. Nothing gets built until the launch blockers are closed and the owner says go; then J0 (#314) first. The handoff's "Pick up here" has the detail.
 
 ## Working with agents
 

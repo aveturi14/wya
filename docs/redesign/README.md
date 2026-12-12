@@ -15,18 +15,20 @@ Read this whole file before you work on anything in [epic #313](https://github.c
 | 5 Visual | Direction ([04-visual-directions](pages/04-visual-directions.html)), then every screen in batches ([05](pages/05-guest.html)–[09](pages/09-photo-posters.html)) | Every screen signed off (gate b) |
 | 6 Build specs | 14 jobs ([10-build-plan](pages/10-build-plan.html)), filed as #314–#327 | Done |
 | Motion | Motion spec ([MOTION.md](MOTION.md)), gallery ([motion.html](motion.html)), interactive demos ([glass-motion.html](glass-motion.html)) | Full spec, glass, calendar and the demo previews signed off by the owner on 12 December 2026 |
-| 7 Final test | The owner's two testers on the built app, against the tasks on the structure page | After the build |
+| 7 Final test | The owner's two testers on the built app, against the tasks on the structure page | After the build, **before the App Store launch** |
 
 ### Pick up here
 
 Last updated 12 December 2026, at the end of the design work.
 
-- **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off. Nothing is waiting on a design decision.
-- **One PR is open: [#331](https://github.com/aveturi14/wya/pull/331)** (branch `docs/330-motion-signoff`, closes #330). It adds the signed-off motion, the interactive demos (`glass-motion.html`, `calendar.js`, `calendar.css`, `event-tab-glass.css`), the Glass and calendar rules in MOTION.md and fresh previews. Review is done and its fixes are in. It's waiting for green checks and the owner's merge. Agents never merge it. Until it merges, `main` has the older motion page: read this branch.
-- **Next:** nothing to build until the iOS launch blockers (#105, #216) are closed and the owner says go. Then start with J0 (#314), alone, and follow the build order below. Phase 7 (the owner's two testers) comes after the build.
+- **The redesign comes before launch** (owner, 12 December 2026). It's the top priority: the app goes to the App Store only after the redesigned screens pass Phase 7. The full order is in epic #105, "Start here".
+- **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
+- **Four simplification decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). They block J4, J5, J10 and J12 only.
+- **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
+- **Next:** start with J0 (#314), alone, then follow the build order below. Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
 - **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
-**When:** the redesign is built **after the iOS launch**. Every job is P2. Don't start a job while launch blockers (#105, #216) are open unless the owner says so.
+**When:** the redesign is built **before the iOS launch**, as the top priority. Every job is P0 and in the Free beta milestone. Launch work that doesn't touch these screens (deploys, privacy, email, the database tests) carries on alongside, one lane at a time on the local Supabase stack.
 
 ## Read in this order
 
@@ -36,6 +38,7 @@ Last updated 12 December 2026, at the end of the design work.
 4. The design pages your job links to, in a browser. Look at every screen named in the issue, in light and dark, phone and laptop.
 5. [MOTION.md](MOTION.md) if your job moves anything (almost every job does).
 6. The current code for the screens you're changing. The issues name the files.
+7. Your job's rows in [`docs/simplify/PLAN.md`](../simplify/PLAN.md): which old paths and leftovers it removes, and anything waiting on #334.
 
 ## The redesign in one paragraph
 
@@ -58,7 +61,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 11 | The glass pill (selected tab and day) gets a 1.5pt ink ring at 55% (MOTION.md, "Glass") | Owner, 12 December 2026, after a design-basics review: the glass alone was 1.0:1 on the light calendar, so the selected day was hard to see. The ring reaches 3:1 and keeps the glass |
 | 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
 
-Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules.
+Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. Four simplifications found after sign-off are open in #334; record each answer here when it's made.
 
 ## The rules every screen follows
 
@@ -126,6 +129,7 @@ On top of the issue's own acceptance criteria:
 - [ ] Screenshots in the PR: phone and desktop, light and dark, next to the mockup.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:components` pass; e2e for the journey where the issue asks.
 - [ ] `docs/flows/` diagrams and coverage rows updated if a path changed.
+- [ ] The old paths and leftovers the simplification plan gives this job are deleted, with their tests, not hidden.
 - [ ] Never merge, never push to `main`, ask before any migration reaches a database (AGENTS.md).
 
 ## When the design doesn't cover something

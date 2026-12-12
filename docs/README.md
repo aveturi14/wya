@@ -19,6 +19,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [supabase/CLAUDE.md](../supabase/CLAUDE.md) | Writing a migration, an Edge Function or a database test |
 | [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
 | [redesign/](redesign/README.md) | Building a redesign job (#313–#327) or designing any screen: decisions, rules, owner's taste, signed-off mockups (open `redesign/index.html`), motion, definition of done |
+| [simplify/PLAN.md](simplify/PLAN.md) | Before a redesign job, or before building or testing any screen: every path today against the redesign, what each job deletes, the freeze list for tests, the decisions in #334 |
 | [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |
 | [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
 | [flows/](flows/README.md) | Planning tests or checking what a change touches: every user path as a diagram, with IDs and coverage |
