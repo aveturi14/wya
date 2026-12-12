@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glass in motion · wya</title>
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#f5f3ef,#171719);--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--muted:light-dark(#635f64,#c2bdc6);--line:light-dark(#d8d4d1,#49474e);--track:light-dark(#d7d5db,#45434b);--lens:light-dark(rgb(255 255 255 / .69),rgb(255 255 255 / .17));--ease:cubic-bezier(.2,.85,.24,1)}
+:root{color-scheme:light dark;--paper:light-dark(#f5f3ef,#171719);--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--muted:light-dark(#635f64,#c2bdc6);--line:light-dark(#d8d4d1,#49474e);--track:light-dark(#d7d5db,#45434b);--lens:light-dark(rgb(255 255 255 / .68),rgb(255 255 255 / .14));--ease:cubic-bezier(.2,.85,.24,1)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Geist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 main{max-width:1050px;margin:auto;padding:24px clamp(12px,4vw,48px) 56px}a{color:inherit;text-underline-offset:4px}header{padding:48px 0 32px}h1,h2,h3,p{margin:0}h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.074em;line-height:1.02}em{font-family:'Instrument Serif',Georgia,serif;font-weight:400}header p,section>p{color:var(--muted);margin-top:8px}.gallery{display:grid;grid-template-columns:1fr 1fr;gap:28px}section{min-width:0}h2{font-size:24px;letter-spacing:-.04em}.surface{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:28px;overflow:hidden;box-shadow:0 10px 25px #211c2909}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #7661cb;outline-offset:-3px}
@@ -57,7 +57,7 @@ footer{margin-top:28px;font-size:14px;color:var(--muted)}
 <div class="surface email-demo"><fieldset class="modes"><legend>Transition</legend><label><input type="radio" name="swap" value="fade" checked>Crossfade</label><label><input type="radio" name="swap" value="instant">Instant swap</label></fieldset>
 <div class="sheet-demo"><form class="step" id="email-step"><h3>Save your <em>answer</em></h3><label for="practice-email">Email address</label><input type="email" id="practice-email" autocomplete="email" value="alex@example.com" required><button>Email me a code</button></form>
 <div class="step" id="code-step" inert><h3>Check your <em>email</em></h3><p>Code for <b id="destination"></b></p><label for="practice-code">8-digit code</label><input id="practice-code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000"><button id="change-email">Change email</button></div></div></div></section></div>
-<footer>Design reference · <a href="https://developer.apple.com/videos/play/meet-with-apple/277/?time=2968">Apple’s iOS 27 Liquid Glass update</a></footer></main>
+<footer>wya draws its own glass: fill, shine, ring and depth, no blur. Design reference · <a href="https://www.figma.com/resource-library/glassmorphism/">Figma’s glassmorphism guide</a></footer></main>
 <script src="calendar.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
