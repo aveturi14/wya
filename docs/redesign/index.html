@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya redesign hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#0e0e10);--card:light-dark(#fff,#17171a);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#e2e0db,#2a2a2e);--pink:#ff2e7a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--pink);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.band{padding:clamp(28px,4vw,48px) max(5vw,16px)}.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.02;margin:0 0 12px;letter-spacing:-.035em}h1 i{font:italic 400 1.08em 'Instrument Serif',serif}
+h2{font-size:28px;line-height:1.1;margin:0 0 8px;letter-spacing:-.02em}
+.lede,.sub{color:var(--mute);margin:0;max-width:72ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:18px}
+.status div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.status b{display:block;font-size:15px}.status .ok{color:#1F7A4C}.status .wait{color:#9A6400}
+@media (prefers-color-scheme:dark){.status .ok{color:#5FD99A}.status .wait{color:#F5C76B}}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:18px}
+.pages a{display:flex;flex-direction:column;gap:4px;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.pages a:hover{border-color:var(--ink)}
+.pages .k{font:500 12px 'Geist Mono',monospace;color:var(--pink)}.pages b{font-size:17px}.pages span{font-size:14px;color:var(--mute)}
+ol.steps{margin:16px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:80ch}
+ol.steps b{font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;width:30%}
+ul.check{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
+ul.check li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 38px;position:relative;font-size:15px}
+ul.check li::before{content:"";position:absolute;left:12px;top:13px;width:16px;height:16px;border-radius:5px;border:2px solid var(--mute)}
+code{font:13.5px 'Geist Mono',monospace}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>The wya redesign, <i>for whoever builds it</i></h1>
+<p class="lede">Everything decided in the redesign (December 2026): the diagnosis, the patterns borrowed and why, the structure, every signed-off screen on phone and laptop, motion, and the build plan. The full written guide is <a href="README.md">README.md</a>; this page is the map. Work is tracked in <a href="https://github.com/aveturi14/wya/issues/313">epic #313</a> (jobs #314–#327), built after the iOS launch.</p>
+<div class="status">
+<div><b class="ok">Structure</b>Approved</div><div><b class="ok">Every screen</b>Signed off</div><div><b class="ok">Photo posters</b>Signed off</div><div><b class="ok">Build plan</b>14 issues filed</div><div><b class="wait">Motion</b>Proposed, show the owner</div><div><b class="wait">Build</b>After iOS launch</div>
+</div></div></header>
+<nav class="scroll" aria-label="Sections"><a href="#start">Start here</a><a href="#pages">Design pages</a><a href="#rules">Rules</a><a href="#taste">Owner's taste</a><a href="#process">Process</a><a href="#done">Done means</a></nav>
+<main>
+<section class="band" id="start"><div class="wrap"><h2>Start here</h2>
+<ol class="steps">
+<li>Read <a href="README.md">README.md</a> top to bottom, then <code>AGENTS.md</code> and <code>CLAUDE.md</code> at the repo root (they win over anything here).</li>
+<li>Open your job's issue (#314–#327) and the epic #313.</li>
+<li>Open every design page your job names, below, and look at each screen in light and dark, phone and laptop.</li>
+<li>If anything moves, read <a href="MOTION.md">MOTION.md</a> and play the <a href="motion.html">motion demos</a>.</li>
+<li>Build, then check against <a href="#done">done means</a> and put screenshots next to the mockup in the PR.</li>
+</ol></div></section>
+<section class="band" id="pages"><div class="wrap"><h2>Design pages</h2><p class="sub">Single HTML files: open them in any browser. Screen IDs (G1, H5, M3…) are what the issues refer to.</p>
+<div class="pages">
+<a href="pages/01-diagnosis.html"><span class="k">01 · Phase 2</span><b>Diagnosis</b><span>Today's app, phone and laptop; five root causes and the desktop gaps.</span></a>
+<a href="pages/02-benchmark.html"><span class="k">02 · Phase 3</span><b>Benchmark</b><span>Patterns B1–B10 from Luma, Partiful, Monzo, Wise, Airbnb, Cash App: what we took, what we left.</span></a>
+<a href="pages/03-structure.html"><span class="k">03 · Phase 4 · approved</span><b>Structure</b><span>Navigation, every screen's fate, flows with tap counts, decisions 1–5, test tasks for Phase 7.</span></a>
+<a href="pages/04-visual-directions.html"><span class="k">04 · Phase 5</span><b>Visual directions</b><span>Spotlight vs Full bleed on the same screens. The owner chose the mix.</span></a>
+<a href="pages/05-guest.html"><span class="k">05 · signed off</span><b>Guest path</b><span>G1–G7, D1–D2: invite, save your answer, code, can't go, event; seven-theme contrast check.</span></a>
+<a href="pages/06-host.html"><span class="k">06 · signed off</span><b>Host path</b><span>H1–H7, D3–D4: Create in two steps, It's live, invite sheet, host page, who's coming, Manage.</span></a>
+<a href="pages/07-home-money.html"><span class="k">07 · signed off</span><b>Home, Money, You</b><span>K1–K2, M1–M6, Y1, S1, D5–D6: Home, Money tab, pay, confirm, ask, receipt, You, sign-in.</span></a>
+<a href="pages/08-chats-photos-activity.html"><span class="k">08 · signed off</span><b>Chats, photos, Activity</b><span>C1–C2, E1–E3, A1–A2, AC1, D7–D8, with the plain in-event title bar.</span></a>
+<a href="pages/09-photo-posters.html"><span class="k">09 · signed off</span><b>Photo posters</b><span>P1–P5: framed photo on its own blur, tested on six bad photos.</span></a>
+<a href="pages/10-build-plan.html"><span class="k">10 · Phase 6</span><b>Build plan</b><span>Jobs J0–J13 (#314–#327), build order, measurements.</span></a>
+<a href="motion.html"><span class="k">Motion · proposed</span><b>Motion demos</b><span>M1–M18 live: saying yes, sheets, tab change, lists, money, photo viewer.</span></a>
+</div></div></section>
+<section class="band" id="rules"><div class="wrap"><h2>Rules every screen follows</h2>
+<div class="notes">
+<div><h3>Full bleed only where the page is the event</h3><p>Invite, Details, It's live. Everything else is calm, poster as a card or thumbnail.</p></div>
+<div><h3>Inside an event, just the name</h3><p>Chat, Money, Photos: a plain title bar. No poster, no colour.</p></div>
+<div><h3>The colour ends in a fade</h3><p>Cards and buttons sit on the page colour, never on the poster.</p></div>
+<div><h3>One filled button per screen</h3><p>Lead colour on event pages, ink elsewhere. Money and photo-poster events: always ink.</p></div>
+<div><h3>Stickers mean news</h3><p>At most one per screen, only for something that just happened to you.</p></div>
+<div><h3>Forms go in plain sheets</h3><p>Never type on top of a poster.</p></div>
+<div><h3>One poster per page</h3><p>Other events are rows with a thumbnail.</p></div>
+<div><h3>Money is never decorated</h3><p>Mono amounts, words for direction, every amount names its reason. Never animated counting.</p></div>
+<div><h3>Only the person paid confirms</h3><p>The payer can only say "I've paid".</p></div>
+<div><h3>A photo is never behind text</h3><p>Photo posters: framed card on its own blur, fixed shade.</p></div>
+<div><h3>Numbers add up</h3><p>Totals, counts and progress agree on every screen.</p></div>
+</div></div></section>
+<section class="band" id="taste"><div class="wrap"><h2>The owner's taste, in their words</h2><p class="sub">What the owner rejected or asked for along the way. Design within these; don't reopen them.</p>
+<table>
+<tr><th>Premium over decoration</th><td>Rejected a coloured title bar inside events ("would look terrible with a bad looking event poster") and then a poster thumbnail there ("takes away from the premium feel"). Restraint wins on working screens.</td></tr>
+<tr><th>No account to say no</th><td>"I don't think people who are not interested in going would want to make an account."</td></tr>
+<tr><th>Borrow, don't copy</th><td>Every change links to another app's design and says why we took it: "Obv not copying their design."</td></tr>
+<tr><th>Phone and laptop together</th><td>Desktop and mobile web felt "underbaked"; every key screen is designed for both at once.</td></tr>
+<tr><th>Albums stay close</th><td>Money took Photos' tab, but "surely there should be an easy way to access all the different albums."</td></tr>
+<tr><th>The mix</th><td>Picked full bleed for event pages and calm for everything else, over either pure direction.</td></tr>
+<tr><th>Bad posters happen</th><td>Asked for photo posters to be designed for the worst case, which led to the framed-photo-on-blur treatment.</td></tr>
+</table></div></section>
+<section class="band" id="process"><div class="wrap"><h2>How the redesign was done</h2><p class="sub">Copy this process for any new screen or change. Details and reasons are in <a href="README.md">README.md</a>.</p>
+<ol class="steps">
+<li><b>Look before judging.</b> Capture the running app, phone and laptop, signed in and out.</li>
+<li><b>Find root causes.</b> Twenty findings became five root causes; every change points back to one.</li>
+<li><b>Borrow and cite.</b> Each change names the pattern (B1–B10), what we took and what we left.</li>
+<li><b>Structure before pixels.</b> Navigation and flows approved before colour; taps and fields counted.</li>
+<li><b>Two real options, one recommendation.</b> Then the owner decides.</li>
+<li><b>Batches the owner can sign off.</b> Screen IDs, a caption saying what and why, a "to sign off" box.</li>
+<li><b>Phone and desktop together.</b> Desktop: content left, sticky action card right.</li>
+<li><b>Stress-test the worst case.</b> All seven themes, bad photos, long names, empty and full states.</li>
+<li><b>Measure, don't eyeball.</b> Contrast computed; every page rendered at 390 and 1280px and looked at.</li>
+<li><b>Write the owner's taste down.</b> A rejection becomes a rule so it can't come back.</li>
+<li><b>Specs name files, tests and order.</b> Parallel lanes never share a file.</li>
+</ol></div></section>
+<section class="band" id="done"><div class="wrap"><h2>Done means</h2><p class="sub">On top of each issue's own acceptance criteria.</p>
+<ul class="check">
+<li>Matches the signed-off screens, phone and desktop, light and dark, compared side by side</li>
+<li>Follows every rule above; where a mockup and a rule disagree, the rule wins (say so in the PR)</li>
+<li>Design system only: theme tokens, <code>components/ui</code>, <code>makeStyles</code>, no raw hex</li>
+<li>Works with every event theme and a photo poster (at least sunset, ocean, lime, a photo)</li>
+<li>Edge cases: long names, empty, 50 guests, zero amounts, signed out, declined guest</li>
+<li>Text 4.5:1, large text 3:1; badges keep ink on pink</li>
+<li>Tap targets 44pt; VoiceOver labels on icon buttons</li>
+<li>Motion per MOTION.md; Reduce Motion checked</li>
+<li>PR screenshots next to the mockup; a recording for new motion</li>
+<li>Typecheck, lint, unit and component tests pass; e2e where the issue asks</li>
+<li>docs/flows updated if a path changed</li>
+<li>Never merge, never push to main, ask before any migration</li>
+</ul>
+<p class="small">Checks for new mockups: <code>node docs/redesign/tools/check-page.mjs &lt;page&gt;</code> and <code>node docs/redesign/tools/theme-contrast.mjs</code>. All sample people, places and emails in these pages are made up.</p></div></section>
+</main></body></html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya visual directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lede{max-width:70ch;color:var(--mute);margin:0}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:26px}
+.key{border-radius:20px;padding:20px;background:light-dark(#fff,#18181b);border:1px solid var(--line)}
+.key h3{margin:0 0 4px;font-size:22px}.key p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.key .tag{font:500 13px 'Geist Mono',monospace;color:var(--pink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px;margin-top:18px;justify-items:center}
+.col{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.col>b{font-size:15px}.col>span{font-size:14px;color:var(--mute);max-width:44ch;text-align:center}
+.sub{color:var(--mute);max-width:72ch;margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b)}
+nav a:focus-visible{outline:2px solid var(--pink)}
+
+/* ---------- device ---------- */
+.phone{width:min(100%,360px);height:740px;border-radius:44px;padding:10px;background:#101012;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.scr{height:100%;border-radius:35px;overflow:hidden;position:relative;font-family:Geist,sans-serif;--a:#FF7A3D;--b:#FF2E7A;--pk:#16161A}
+.scr.light{--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;--ol:#E3E3E6;color-scheme:light}
+.scr.dark{--p:#0B0B0D;--s:#151518;--s2:#1F1F23;--t:#F5F5F7;--t2:#A1A1AA;--ol:#2A2A2F;color-scheme:dark}
+.scr{background:var(--p);color:var(--t);font-size:15px;line-height:1.4}
+.in{height:100%;overflow:hidden;padding:50px 16px 16px;position:relative}
+.sb{position:absolute;top:14px;left:28px;right:24px;display:flex;justify-content:space-between;font:600 14px Geist;z-index:3}
+.isl{position:absolute;top:10px;left:50%;translate:-50%;width:96px;height:28px;border-radius:20px;background:#000;z-index:4}
+.poster{border-radius:22px;padding:18px;color:var(--pk);background:radial-gradient(120% 90% at 15% 10%,var(--a) 0%,transparent 60%),radial-gradient(110% 100% at 90% 90%,var(--b) 0%,transparent 62%),linear-gradient(135deg,var(--a),var(--b));position:relative;overflow:hidden}
+.poster .ser{font:italic 21px 'Instrument Serif',serif;display:block}
+.poster .ttl{font:900 34px/0.92 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 14px}
+.poster .meta{display:flex;justify-content:space-between;font:600 11px Geist;letter-spacing:.04em;text-transform:uppercase}
+.grain{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;background-image:radial-gradient(#000 0.6px,transparent 0.7px);background-size:3px 3px}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t2)}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font:600 11px Geist;color:#111;border:2px solid var(--p);margin-left:-8px}
+.av:first-child{margin-left:0}
+.avs{display:flex}
+.btn{height:50px;border-radius:999px;display:grid;place-items:center;font:600 16px Geist;border:0}
+.ans{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.soft{background:var(--s2);color:var(--t)}
+.go{background:var(--a);color:var(--pk)}
+.lock{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--t2)}
+.card{background:var(--s);border-radius:18px;padding:14px}
+.light .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mono{font-family:'Geist Mono',monospace;font-variant-numeric:tabular-nums}
+.mut{color:var(--t2);font-size:13.5px}
+.pill{font:600 13px Geist;padding:7px 12px;border-radius:999px;background:var(--t);color:var(--p)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:999px;padding:3px;font:600 13px Geist;text-align:center}
+.tabs span{padding:7px 0;border-radius:999px;color:var(--t2)}.tabs .on{background:var(--s);color:var(--t)}
+.bar{position:absolute;left:14px;right:14px;bottom:14px;height:62px;border-radius:31px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:500 11px Geist;color:var(--t2);backdrop-filter:blur(14px);z-index:3}
+.light .bar{background:rgba(255,255,255,.88);box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}.dark .bar{background:rgba(28,28,32,.88)}
+.bar .on{color:var(--t);font-weight:700}
+.bar .plus{width:44px;height:44px;margin:auto;border-radius:50%;background:var(--t);color:var(--p);display:grid;place-items:center;font-size:24px;font-weight:400}
+.ico{display:block;width:20px;height:20px;margin:0 auto 3px;border-radius:6px;border:2px solid currentColor;opacity:.9}
+.stack{display:flex;flex-direction:column;gap:12px}
+.lbl{font:600 12px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em}
+.bigm{font:500 30px/1 'Geist Mono',monospace;letter-spacing:-.04em}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.status{display:flex;align-items:center;justify-content:space-between;border-radius:999px;padding:6px 6px 6px 16px;font:600 15px Geist}
+.sticker{position:absolute;font:700 13px Geist;padding:6px 11px;border-radius:999px;background:#fff;color:#111;rotate:-6deg;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.chev{opacity:.5}
+
+/* ---------- direction A: Spotlight ---------- */
+.A .glow{position:absolute;inset:-40px -30px auto;height:360px;background:radial-gradient(50% 50% at 30% 40%,var(--a),transparent 70%),radial-gradient(45% 50% at 75% 55%,var(--b),transparent 70%);opacity:.28;filter:blur(30px);pointer-events:none}
+.A .in>.stack{position:relative}
+
+/* ---------- direction B: Full bleed ---------- */
+.B .in{padding:0}
+.B .wash{position:absolute;inset:0;background:linear-gradient(180deg,var(--a) 0%,var(--b) 46%,var(--p) 78%)}
+.B .poster{border-radius:0;background:none;padding:60px 18px 8px}
+.B .poster .ttl{font-size:46px}
+.B .poster .grain,.B .poster .meta{display:none}
+.B .body{padding:0 16px;position:relative}
+.B .go{background:var(--pk);color:var(--a)}
+.B .soft.onwash{background:rgba(255,255,255,.28);color:var(--pk)}
+.B .card{border-radius:22px}
+.B .slab{background:var(--pink);color:#0B0B0D;border-radius:24px;padding:18px}
+.B .sb{color:var(--pk)}
+
+/* ---------- desktop ---------- */
+.desk{width:100%;max-width:1240px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101012;padding:8px}
+.dz{width:1180px;transform-origin:0 0}
+.dfit{overflow:hidden;border-radius:10px}
+.dw{font-family:Geist,sans-serif;--a:#FF7A3D;--b:#FF2E7A;--pk:#16161A;--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;background:var(--p);color:var(--t);height:700px;position:relative;overflow:hidden;color-scheme:light}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;position:relative;z-index:2}
+.logo{font:800 22px Geist;letter-spacing:-.04em}.logo i{color:var(--pink);font-style:normal}
+.tnav{display:flex;gap:4px;background:rgba(255,255,255,.85);border-radius:999px;padding:4px;font:500 14px Geist;box-shadow:0 4px 16px -8px rgba(0,0,0,.2)}
+.tnav span{padding:7px 14px;border-radius:999px}.tnav .on{background:var(--t);color:var(--p)}
+.dgrid{width:1040px;margin:12px auto 0;display:grid;grid-template-columns:1fr 340px;gap:32px;position:relative;z-index:1}
+.dw .poster .ttl{font-size:64px}
+.rail{position:sticky;top:0}
+.dw.Bd .wash{position:absolute;inset:0;background:linear-gradient(180deg,var(--a) 0%,var(--b) 55%,var(--p) 92%)}
+.dw.Bd .poster{background:none;border-radius:0;padding:24px 0 0}
+.dw.Bd .poster .ttl{font-size:92px}
+.dw.Bd .poster .grain,.dw.Bd .poster .meta{display:none}
+.dw.Bd .tnav{background:rgba(255,255,255,.3);box-shadow:none}
+.dw.Bd .tnav .on{background:var(--pk);color:var(--a)}
+.dw.A .glow{position:absolute;left:60px;top:40px;width:700px;height:500px;background:radial-gradient(50% 50% at 30% 40%,var(--a),transparent 70%),radial-gradient(45% 50% at 75% 55%,var(--b),transparent 70%);opacity:.25;filter:blur(40px)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:22px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}
+.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.go{transition:transform .15s}.go:hover{transform:scale(1.02)}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Two ways wya could look</h1>
+<p class="lede">Phase 5, approval gate (b). Same brand (Geist, Instrument Serif, Archivo Expanded posters, sticker pink), same approved structure, two directions. Each is shown on the same four screens so you can compare like for like. Pick one, or tell me what to take from each.</p>
+<div class="keys">
+<div class="key"><span class="tag">A</span><h3>Spotlight</h3><p>The app stays quiet and neutral; the poster is the only colour, with a soft glow behind it. Today's idea, done properly: fewer boxes, more air, one clear button per screen. Feels like a calm, grown-up tool. Closest to Luma.</p></div>
+<div class="key"><span class="tag">B</span><h3>Full bleed</h3><p>The event's colours take over its pages: the poster runs edge to edge and fades into the page, and the main button is printed in the poster's ink. Stickers mark what changed. Feels like a party flyer. Closest to Partiful.</p></div>
+</div></div></header>
+<nav class="scroll" aria-label="Screens"><a href="#s1">Invite</a><a href="#s2">Event, dark</a><a href="#s3">Money</a><a href="#s4">Desktop invite</a><a href="#pick">How to choose</a></nav>
+<main>
+<section class="band" id="s1"><div class="wrap"><h2>1 · The invite, signed out</h2><p class="sub">The first thing a new person sees. The answer comes first (approved structure); the address is locked until you're in.</p><div class="row" id="r1"></div></div></section>
+<section class="band" id="s2"><div class="wrap"><h2>2 · The event, after saying yes, in dark</h2><p class="sub">The answer has shrunk to one status line. Money is a detail row. The iPhone app runs dark, so this one is shown at night.</p><div class="row" id="r2"></div></div></section>
+<section class="band" id="s3"><div class="wrap"><h2>3 · Money</h2><p class="sub">The new tab: two totals, one row per person, the items behind each, and one "Ask for money" button.</p><div class="row" id="r3"></div></div></section>
+<section class="band" id="s4"><div class="wrap"><h2>4 · The invite on a laptop</h2><p class="sub">Poster and details on the left, the RSVP card held in view on the right.</p><div class="stack" id="r4" style="gap:22px;margin-top:18px"></div></div></section>
+<section class="band" id="pick"><div class="wrap"><h2>How to choose</h2>
+<div class="notes">
+<div><h3>Pick A if</h3><p>wya should feel like a trusted tool, money included. Every event looks good because the app stays out of the way; the poster does the talking. Less to build: it's today's look, tightened.</p></div>
+<div><h3>Pick B if</h3><p>wya should feel like an invitation, not an app. The invite is more memorable and shareable, but money screens need to stay calm against it, and every poster colour must keep text readable at the bottom of the fade.</p></div>
+<div><h3>Or mix</h3><p>A common middle: B on the invite and event pages (where the party is), A everywhere else (Home, Money, settings). Say the word and I'll show that.</p></div>
+</div>
+<p class="small">Sample content: a made-up dinner, people and amounts.</p></div></section>
+</main>
+<script>
+{
+const D = {title:["Friday dinner","at Lucio's"], ser:'Bring your appetite', date:'Sat 19 Dec · 7:30 PM', short:'SAT 19 DEC · 7:30PM', venue:"Lucio's", area:'Darlinghurst', host:'Hana'};
+const people = [['H','#F5C04A'],['G','#FF8A80'],['M','#9AD0FF'],['P','#B9F27A'],['N','#E0B3FF']];
+const avs = people.map(([l,c])=>`<span class="av" style="background:${c}">${l}</span>`).join('');
+const sb = `<div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
+const bar = (on)=>`<div class="bar">${['Events','Chats','+','Money','You'].map(t=>t==='+'?'<span><span class="plus">+</span></span>':`<span class="${t===on?'on':''}"><span class="ico"></span>${t}</span>`).join('')}</div>`;
+const poster = (big)=>`<div class="poster"><div class="grain"></div><span class="ser">${D.ser}</span><div class="ttl">${D.title.join('<br>')}</div><div class="meta"><span>${D.short}</span><span>${D.venue}</span></div></div>`;
+const phone = (dir, mode, inner)=>`<div class="phone"><div class="scr ${mode} ${dir}">${sb}${inner}</div></div>`;
+const col = (name, note, html)=>`<div class="col">${html}<b>${name}</b><span>${note}</span></div>`;
+
+// 1 · invite
+const invA = `<div class="in"><div class="glow"></div><div class="stack">
+ <div class="who"><span class="av" style="background:#F5C04A">H</span><span><b style="color:var(--t)">Hana</b> invited you</span></div>
+ ${poster()}
+ <div><div style="font:700 22px/1.15 Geist;letter-spacing:-.03em">${D.title.join(' ')}</div><div class="mut" style="margin-top:3px">${D.date} · ${D.venue}, ${D.area}</div></div>
+ <div class="r"><div class="who"><span class="avs">${avs}</span>6 going</div><span class="mut">2 maybe</span></div>
+ <div class="ans"><div class="btn go">I'm in</div><div class="btn soft">Maybe</div><div class="btn soft">Can't go</div></div>
+ <div class="lock"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> The address shows once you're in.</div>
+ <div class="card"><div class="lbl">From Hana</div><div style="margin-top:4px">Pasta, too much wine, and catching up before everyone disappears for summer.</div></div>
+</div></div>`;
+const invB = `<div class="in"><div class="wash"></div>${poster()}<div class="body stack">
+ <div style="font:600 14px Geist;color:var(--pk)">${D.date}<br>${D.venue}, ${D.area} · hosted by Hana</div>
+ <div class="who" style="color:var(--pk)"><span class="avs">${avs}</span><b>6 going</b> · 2 maybe</div>
+ <div class="ans"><div class="btn go">I'm in</div><div class="btn soft onwash">Maybe</div><div class="btn soft onwash">Can't go</div></div>
+ <div class="lock" style="color:var(--t)"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> The address shows once you're in.</div>
+ <div class="card"><div class="lbl">From Hana</div><div style="margin-top:4px">Pasta, too much wine, and catching up before everyone disappears for summer.</div></div>
+</div><span class="sticker" style="top:64px;right:16px">Hana invited you</span></div>`;
+r1.innerHTML = col('A · Spotlight','Poster in a card with a soft glow; the event colour fills only the I\'m in button.', phone('A','light',invA)) + col('B · Full bleed','The poster is the page; its ink colours the main button. The invite note is a sticker.', phone('B','light',invB));
+
+// 2 · event, dark, answered
+const evRows = `<div class="card stack" style="gap:10px">
+  <div class="r"><div><b>${D.venue}</b><div class="mut">47 Crown St, ${D.area}</div></div><span class="pill" style="background:var(--s2);color:var(--t)">Directions</span></div>
+  <div style="height:1px;background:var(--ol)"></div>
+  <div class="r"><div><b>Deposit for the table</b><div class="mut">$20 each · by Mon 14 Dec</div></div><span class="pill">Pay $20</span></div>
+ </div>`;
+const evA = `<div class="in"><div class="glow"></div><div class="stack">
+ <div class="r"><span class="pill" style="background:var(--s2);color:var(--t)">‹</span><span class="pill" style="background:var(--s2);color:var(--t)">•••</span></div>
+ ${poster()}
+ <div class="status" style="background:var(--s2)"><span><span class="dot" style="background:#34C77B"></span>&nbsp; You're in</span><span class="pill" style="background:var(--s);color:var(--t)">Change</span></div>
+ <div class="tabs"><span class="on">Details</span><span>Chat</span><span>Money</span><span>Photos</span></div>
+ ${evRows}
+ <div class="r"><div class="who"><span class="avs">${avs}</span>6 going</div><span class="chev">›</span></div>
+</div>${bar('Events')}</div>`;
+const evB = `<div class="in"><div class="wash" style="background:linear-gradient(180deg,var(--a) 0%,var(--b) 40%,var(--p) 66%)"></div>${poster()}<div class="body stack">
+ <div class="status" style="background:var(--pk);color:var(--a)"><span>✓ You're in</span><span class="pill" style="background:var(--a);color:var(--pk)">Change</span></div>
+ <div class="tabs" style="background:rgba(0,0,0,.25)"><span class="on">Details</span><span style="color:#fff">Chat</span><span style="color:#fff">Money</span><span style="color:#fff">Photos</span></div>
+ ${evRows}
+ <div class="r"><div class="who"><span class="avs">${avs}</span>6 going</div><span class="chev">›</span></div>
+</div><span class="sticker" style="top:150px;right:18px;background:#C6F432">see you there!</span>${bar('Events')}</div>`;
+r2.innerHTML = col('A · Spotlight','Neutral dark page; colour stays inside the poster and a faint glow.', phone('A','dark',evA)) + col('B · Full bleed','The poster\'s colours run down the page and fade to black; a sticker celebrates the yes.', phone('B','dark',evB));
+
+// 3 · money
+const ppl = [['Hana','H','#F5C04A','you owe','$41.00',[['Taxi home',"Friday dinner",'$21.00'],['Deposit for the table',"Friday dinner",'$20.00']]],['Gus','G','#FF8A80','owes you','$18.00',[['Pizza night bill','Board games','$18.00']]],['Mia','M','#9AD0FF','says she paid','$18.00',[]]];
+const prow = ([n,l,c,dir,amt,items],i)=>`<div class="card" style="padding:12px 14px">
+  <div class="r"><div class="who" style="color:var(--t)"><span class="av" style="background:${c}">${l}</span><div><b>${n}</b> <span class="mut">${dir}</span></div></div><span class="mono" style="font-size:16px">${amt}</span></div>
+  ${items.length?`<div style="margin:8px 0 0 34px" class="stack">${items.map(([a,b,v])=>`<div class="r mut" style="font-size:13px"><span>${a} · ${b}</span><span class="mono">${v}</span></div>`).join('')}</div>`:''}
+  ${i===0?`<div class="btn" style="height:40px;margin-top:10px;background:var(--t);color:var(--p);font-size:14px">Pay Hana</div>`:i===1?`<div class="mut" style="margin:6px 0 0 34px">Remind Gus ›</div>`:`<div class="r" style="margin-top:8px;gap:8px"><div class="btn soft" style="height:38px;flex:1;font-size:14px">Not yet</div><div class="btn" style="height:38px;flex:1.4;font-size:14px;background:var(--t);color:var(--p)">Got it</div></div>`}
+ </div>`;
+const totalsA = `<div class="r" style="gap:10px"><div class="card" style="flex:1"><div class="lbl">You owe</div><div class="bigm" style="margin-top:6px">$41</div></div><div class="card" style="flex:1"><div class="lbl">Owed to you</div><div class="bigm" style="margin-top:6px;color:#1F7A4C">$36</div></div></div>`;
+const monA = `<div class="in"><div class="stack">
+ <div class="r"><div style="font:700 30px Geist;letter-spacing:-.04em">Money</div><span class="pill">Ask for money</span></div>
+ ${totalsA}
+ <div class="lbl">Check your bank</div>${prow(ppl[2],2)}
+ <div class="lbl">People</div>${prow(ppl[0],0)}${prow(ppl[1],1)}
+</div>${bar('Money')}</div>`;
+const monB = `<div class="in" style="padding:50px 16px 16px"><div class="stack">
+ <div class="slab"><div class="r"><span style="font:italic 22px 'Instrument Serif',serif">your money</span><span class="pill" style="background:#0B0B0D;color:#fff">Ask for money</span></div>
+  <div class="r" style="margin-top:12px;align-items:flex-end"><div><div style="font:600 12px Geist;opacity:.75">YOU OWE</div><div class="bigm" style="font-size:40px">$41</div></div><div style="text-align:right"><div style="font:600 12px Geist;opacity:.75">OWED TO YOU</div><div class="bigm" style="font-size:40px">$36</div></div></div></div>
+ <div class="lbl">Check your bank</div>${prow(ppl[2],2)}
+ <div class="lbl">People</div>${prow(ppl[0],0)}${prow(ppl[1],1)}
+</div>${bar('Money')}</div>`;
+r3.innerHTML = col('A · Spotlight','Two quiet totals; colour is kept for meaning (green = coming to you).', phone('A','light',monA)) + col('B · Full bleed','The totals sit on a sticker-pink slab, the app\'s own colour; the rows stay calm.', phone('B','light',monB));
+
+// 4 · desktop
+const dnav = `<div class="top"><span class="logo">wya<i>.</i></span><span class="tnav"><span>Events</span><span>Chats</span><span>Money</span><span>Photos</span><span>Activity</span></span><span class="pill">Sign in</span></div>`;
+const rail = (b)=>`<div class="rail"><div class="card stack" style="padding:20px;box-shadow:0 10px 30px -14px rgba(0,0,0,.3)">
+ <div class="who"><span class="av" style="background:#F5C04A">H</span><span><b style="color:var(--t)">Hana</b> invited you</span></div>
+ <div style="font:700 20px Geist;letter-spacing:-.03em">Are you coming?</div>
+ <div class="btn go" ${b?'':''}>I'm in</div><div class="r" style="gap:8px"><div class="btn soft" style="flex:1">Maybe</div><div class="btn soft" style="flex:1">Can't go</div></div>
+ <div class="lock"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> The address shows once you're in.</div></div></div>`;
+const main = `<div class="stack" style="gap:16px">${poster()}<div><div style="font:700 30px Geist;letter-spacing:-.03em">${D.title.join(' ')}</div><div class="mut" style="font-size:15px">${D.date} · ${D.venue}, ${D.area}</div></div>
+ <div class="who"><span class="avs">${avs}</span><b style="color:var(--t)">6 going</b> · 2 maybe</div>
+ <div class="card"><div class="lbl">From Hana</div><div style="margin-top:4px">Pasta, too much wine, and catching up before everyone disappears for summer.</div></div></div>`;
+const deskA = `<div class="dw A"><div class="glow"></div>${dnav}<div class="dgrid">${main}${rail()}</div></div>`;
+const deskB = `<div class="dw Bd"><div class="wash"></div>${dnav}<div class="dgrid">${main}${rail(1)}</div></div>`;
+const dframe = (name,note,html)=>`<div><div class="desk"><div class="dfit"><div class="dz">${html}</div></div></div><p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${name}</b> · ${note}</p></div>`;
+r4.innerHTML = dframe('A · Spotlight','The same calm page as the phone, wider; the rail card is the only thing that moves.',deskA) + dframe('B · Full bleed','A full-width colour field with a giant title; the rail card floats on it.',deskB);
+document.querySelectorAll('.B .go, .Bd .go').forEach(e=>{e.style.background='var(--pk)';e.style.color='var(--a)'});
+
+const fit = new ResizeObserver(es=>es.forEach(e=>{const z=e.target.querySelector('.dz');const s=e.contentRect.width/1180;z.style.transform=`scale(${s})`;e.target.style.height=(700*s)+'px'}));
+document.querySelectorAll('.dfit').forEach(d=>fit.observe(d));
+}
+</script>
+<a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>

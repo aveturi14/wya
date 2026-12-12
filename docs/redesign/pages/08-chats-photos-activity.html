@@ -1,0 +1,335 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya chats, photos and activity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lede,.sub{max-width:72ch;color:var(--mute);margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b)}
+nav a:focus-visible{outline:2px solid var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:26px 22px;margin-top:20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;width:min(100%,330px)}
+.col>b{font-size:15px}.col>span{font-size:14px;color:var(--mute)}
+.flowline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;font-size:14px;color:var(--mute)}
+.flowline b{color:var(--ink);font-weight:600}
+.signoff{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line);font-size:15px;max-width:80ch}
+.signoff b{color:var(--pink)}
+
+/* device */
+.phone{width:100%;max-width:330px;aspect-ratio:330/690;border-radius:44px;padding:9px;background:#101012;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.scr{height:100%;border-radius:36px;overflow:hidden;position:relative;font-family:Geist,sans-serif;background:var(--p);color:var(--t);font-size:14.5px;line-height:1.4;container-type:inline-size}
+.light{--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;--ol:#E3E3E6}
+.dark{--p:#0B0B0D;--s:#151518;--s2:#1F1F23;--t:#F5F5F7;--t2:#A1A1AA;--ol:#2A2A2F}
+.isl{position:absolute;top:10px;left:50%;translate:-50%;width:92px;height:27px;border-radius:20px;background:#000;z-index:9}
+.sb{position:absolute;top:14px;left:26px;right:24px;display:flex;justify-content:space-between;font:600 13px Geist;z-index:8;color:var(--hd,var(--t))}
+.head{position:relative;padding:54px 16px 20px;color:var(--pk);background:radial-gradient(70% 55% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-56px;height:56px;background:linear-gradient(var(--lead),var(--p));pointer-events:none}
+.ser{font:italic 20px 'Instrument Serif',serif;display:block}
+.ttl{font:900 38px/.92 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 12px;overflow-wrap:anywhere}
+.hmeta{font:600 13.5px/1.45 Geist}
+.body{position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.sticker{position:absolute;font:700 12.5px Geist;padding:6px 11px;border-radius:999px;background:#fff;color:#111;rotate:-6deg;box-shadow:0 4px 10px rgba(0,0,0,.2);z-index:2}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10.5px Geist;color:#111;border:2px solid var(--p);margin-left:-7px}
+.avs{display:inline-flex}.avs .av:first-child{margin-left:0}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2)}
+.who b{color:var(--t)}
+.btn{height:48px;border-radius:999px;display:grid;place-items:center;font:600 15.5px Geist;padding:0 14px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px}
+.go{background:var(--lead);color:var(--pk)}
+.soft{background:var(--s2);color:var(--t)}
+.ink{background:var(--t);color:var(--p)}
+.lock{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--t2)}
+.card{background:var(--s);border-radius:20px;padding:14px}
+.light .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.lbl{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mut{color:var(--t2);font-size:13px}
+.pill{font:600 12.5px Geist;padding:7px 12px;border-radius:999px;background:var(--s2);color:var(--t);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:999px;padding:3px;font:600 12.5px Geist;text-align:center}
+.tabs span{padding:7px 0;border-radius:999px;color:var(--t2)}.tabs .on{background:var(--s);color:var(--t)}
+.status{display:flex;align-items:center;justify-content:space-between;border-radius:999px;padding:5px 5px 5px 16px;font:600 15px Geist;background:var(--lead);color:var(--pk)}
+.status .pill{background:rgba(255,255,255,.35);color:var(--pk)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#34C77B;margin-right:6px}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--s);border-radius:28px 28px 0 0;padding:10px 18px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--ol);margin:0 auto 4px}
+.sheet h3{margin:0;font:700 21px/1.15 Geist;letter-spacing:-.03em}
+.sheet h3 i{font:italic 400 23px 'Instrument Serif',serif}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font:600 12.5px Geist;color:var(--t2)}
+.inp{height:46px;border-radius:12px;background:var(--s2);padding:0 14px;display:flex;align-items:center;font-size:16px;color:var(--t)}
+.inp.ph{color:var(--t2)}.inp.focus{box-shadow:0 0 0 2px var(--t)}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.code span{height:46px;border-radius:10px;background:var(--s2);display:grid;place-items:center;font:500 20px 'Geist Mono',monospace}
+.code .cur{box-shadow:0 0 0 2px var(--t)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist;padding:6px 10px;border-radius:999px;background:var(--s2)}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;height:58px;border-radius:29px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:500 10.5px Geist;color:var(--t2);z-index:4}
+.light .bar{background:rgba(255,255,255,.9);box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}.dark .bar{background:rgba(28,28,32,.92)}
+.bar .on{color:var(--t);font-weight:700}
+.bar .plus{width:42px;height:42px;margin:auto;border-radius:50%;background:var(--t);color:var(--p);display:grid;place-items:center;font-size:22px}
+.ico{display:block;width:19px;height:19px;margin:0 auto 3px;border-radius:6px;border:2px solid currentColor}
+.top{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3}
+.round{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.3);color:var(--pk);display:grid;place-items:center;font:700 15px Geist}
+.top~.head{padding-top:88px}
+
+/* desktop */
+.desk{width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101012;padding:8px}
+.dfit{overflow:hidden;border-radius:10px}.dz{width:1180px;transform-origin:0 0}
+.dw{font-family:Geist,sans-serif;background:var(--p);color:var(--t);height:720px;position:relative;overflow:hidden}
+.dw .dhead{position:absolute;inset:0 0 auto;height:430px;background:radial-gradient(50% 70% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.dw .dhead::after{content:"";position:absolute;left:0;right:0;bottom:-90px;height:90px;background:linear-gradient(var(--lead),var(--p))}
+.tb{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;color:var(--pk)}
+.logo{font:800 22px Geist;letter-spacing:-.04em}.logo i{color:var(--pink);font-style:normal}
+.tnav{display:flex;gap:4px;background:rgba(255,255,255,.3);border-radius:999px;padding:4px;font:500 14px Geist}
+.tnav span{padding:7px 14px;border-radius:999px}.tnav .on{background:var(--pk);color:var(--lead)}
+.dg{position:relative;z-index:1;width:1040px;margin:20px auto 0;display:grid;grid-template-columns:1fr 340px;gap:40px}
+.dg .ttl{font-size:84px;margin:6px 0 16px}
+.dg .ser{font-size:28px}
+.rail .card{padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px -18px rgba(0,0,0,.35)}
+.dcol{display:flex;flex-direction:column;gap:14px}
+
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.tcard{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#FAFAFA;color:#0B0B0D;--p:#FAFAFA}
+.tcard .head{padding:16px 12px 12px}.tcard .head::after{bottom:-36px;height:36px}
+.tcard .ttl{font-size:20px;margin:2px 0 6px}.tcard .ser{font-size:14px}.tcard .hmeta{font-size:11px}
+.tcard .foot{padding:30px 12px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.tcard .go{height:30px;font-size:12px;padding:0 12px}
+.tcard .cr{font:500 11px 'Geist Mono',monospace;color:#55555D}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<style>
+.pg{padding:52px 16px 16px;display:flex;flex-direction:column;gap:12px;height:100%;position:relative}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph h4{margin:0;font:700 26px/1.1 Geist;letter-spacing:-.04em}.ph h4 i{font:italic 400 28px 'Instrument Serif',serif}
+.mini{border-radius:20px;padding:14px;color:var(--pk);background:radial-gradient(60% 60% at 100% 0%,var(--side),transparent 70%),var(--lead);position:relative}
+.mini .ttl{font-size:26px;margin:2px 0 6px}.mini .ser{font-size:16px}
+.glowA{position:absolute;inset:30px -30px auto;height:220px;background:radial-gradient(50% 50% at 30% 40%,var(--lead),transparent 70%),radial-gradient(45% 50% at 75% 55%,var(--side),transparent 70%);opacity:.22;filter:blur(28px);pointer-events:none}
+.steps{display:flex;gap:5px}.steps i{height:4px;flex:1;border-radius:2px;background:var(--ol)}.steps .on{background:var(--t)}
+.sw{display:flex;gap:7px}.sw span{width:30px;height:30px;border-radius:50%;border:2px solid var(--p)}.sw .on{box-shadow:0 0 0 2px var(--t)}
+.list{background:var(--s);border-radius:18px;overflow:hidden}
+.light .list{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--ol);font-size:14px}
+.li:first-child{border-top:0}.li .v{color:var(--t2)}
+.sec{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -4px 2px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act{background:var(--s2);border-radius:16px;padding:10px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:5px}
+.act.main{background:var(--lead);color:var(--pk)}
+.gl{width:20px;height:20px;border-radius:6px;border:2px solid currentColor}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.counts b{display:block;font:500 20px 'Geist Mono',monospace}.counts span{font-size:11.5px;color:var(--t2)}
+.meter{height:6px;border-radius:3px;background:var(--s2);display:flex;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%}
+.share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.share div{background:var(--s2);border-radius:16px;padding:12px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:6px}
+.share .c{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px Geist}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--ol)}.chk.on{background:var(--t);border-color:var(--t)}
+.seg{display:flex;gap:6px;overflow:hidden}.seg span{font:600 12.5px Geist;padding:7px 11px;border-radius:999px;background:var(--s2);white-space:nowrap}.seg .on{background:var(--t);color:var(--p)}
+.tog{width:40px;height:24px;border-radius:12px;background:var(--ol);position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tog.on{background:#34C77B}.tog.on::after{left:19px}
+.anon{font-style:italic;color:var(--t2)}
+.tagx{font:600 10.5px Geist;padding:3px 7px;border-radius:999px;background:var(--s2);color:var(--t2);white-space:nowrap}
+.dw.sp{--p:#FAFAFA}
+.dw .sptop{display:flex;align-items:center;justify-content:space-between;padding:16px 28px}
+.dw .sptop .tnav{background:#fff;box-shadow:0 4px 16px -8px rgba(0,0,0,.2)}.dw .sptop .tnav .on{background:var(--t);color:var(--p)}
+</style><style>
+.greet{font:700 28px/1.05 Geist;letter-spacing:-.04em;margin:0}.greet i{font:italic 400 30px 'Instrument Serif',serif}
+.need{display:flex;gap:10px;align-items:center;background:var(--s);border-radius:16px;padding:11px 12px}
+.light .need{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.need .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 13px Geist;flex:none}
+.need .tx{flex:1;font-size:13.5px;line-height:1.3}.need .tx span{color:var(--t2);font-size:12.5px}
+.evrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ol)}
+.evrow:first-child{border-top:0}
+.thumb{display:inline-block;vertical-align:middle;width:48px;height:48px;border-radius:12px;flex:none;position:relative;overflow:hidden}
+.thumb b{position:absolute;left:5px;bottom:4px;font:900 8.5px/1 Archivo;font-stretch:125%;text-transform:uppercase}
+.evrow .tx{flex:1;font-size:13.5px;line-height:1.3}.evrow .tx span{color:var(--t2);font-size:12.5px}
+.strip{display:flex;gap:6px}.strip span{flex:1;aspect-ratio:1;border-radius:10px}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tot div{background:var(--s);border-radius:18px;padding:12px 14px}
+.light .tot div{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.tot b{display:block;font:500 26px/1.1 'Geist Mono',monospace;letter-spacing:-.03em;margin-top:2px}
+.amt{font:500 15px 'Geist Mono',monospace;white-space:nowrap}
+.ref{font:500 15px 'Geist Mono',monospace;background:var(--s2);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.big{font:500 44px/1 'Geist Mono',monospace;letter-spacing:-.04em;text-align:center}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--t2)}
+.hist div{display:flex;gap:8px;align-items:center}.hist i{width:6px;height:6px;border-radius:50%;background:var(--ol);flex:none}
+.ok{color:#1F7A4C}.dark .ok{color:#34C77B}
+.warn{background:#FFF3D6;color:#7A4E00}.dark .warn{background:#3A2E12;color:#F5C76B}
+.pinkic{background:#FFE3EE;color:#C2185B}.dark .pinkic{background:#3A1424;color:#FF7FB0}
+.greenic{background:#DFF5E8;color:#1F7A4C}.dark .greenic{background:#12301F;color:#5FD99A}
+.dw .side{display:flex;flex-direction:column;gap:12px}
+</style>
+<style>
+.cbar{position:relative;padding:50px 14px 10px;color:var(--t);background:var(--p);display:flex;align-items:center;gap:10px}
+.cbar .round{background:var(--s2);color:var(--t);flex:none}
+.cbar .thumb{width:40px;height:40px;border-radius:11px}
+.cbar .ct{flex:1;min-width:0;text-align:center}.cbar .ct b{font:700 15px/1.2 Geist;letter-spacing:-.02em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbar .ct span{font:500 12px Geist;color:var(--t2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctabs{padding:10px 14px 0}
+.msgs{padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+.m{max-width:78%;padding:8px 12px;border-radius:18px;font-size:13.5px;line-height:1.35}
+.m.them{background:var(--s);align-self:flex-start;border-bottom-left-radius:6px}
+.light .m.them{box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.m.me{background:var(--t);color:var(--p);align-self:flex-end;border-bottom-right-radius:6px}
+.mw{display:flex;gap:6px;align-items:flex-end}.mw .av{margin:0;width:22px;height:22px;font-size:9px}
+.nm{font:600 11px Geist;color:var(--t2);margin:4px 0 -3px 30px}
+.daysep{text-align:center;font:600 11px Geist;color:var(--t2);margin:4px 0}
+.ccard{background:var(--s);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--ol);align-self:stretch;margin-left:28px}
+.opt{position:relative;border-radius:10px;background:var(--s2);padding:8px 10px;display:flex;justify-content:space-between;font-size:13px;overflow:hidden}
+.opt i{position:absolute;inset:0 auto 0 0;background:var(--ol)}.opt span{position:relative}
+.opt.on{box-shadow:inset 0 0 0 2px var(--t)}
+.comp{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:8px;align-items:center;z-index:4}
+.comp .inp{flex:1;height:42px;border-radius:21px;font-size:14px}
+.comp .rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font:700 18px Geist;flex:none}
+.comp .rb.ink{background:var(--t);color:var(--p)}
+.crow{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--ol)}
+.crow:first-child{border-top:0}
+.crow .tx{flex:1;min-width:0;font-size:13.5px;line-height:1.3}.crow .tx span{display:block;color:var(--t2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .meta{text-align:right;font-size:11.5px;color:var(--t2);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--pink);color:#fff;font:700 10.5px/18px Geist;text-align:center;padding:0 5px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.grid3 span{aspect-ratio:1;border-radius:4px}
+.alb{display:flex;flex-direction:column;gap:6px}
+.mosaic{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;aspect-ratio:1.6;border-radius:16px;overflow:hidden}
+.mosaic span:first-child{grid-row:span 2}
+.albs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.albs .mosaic{aspect-ratio:1;grid-template-columns:1fr 1fr}
+.albs .mosaic span:first-child{grid-row:auto;grid-column:span 2}
+.viewer{position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column}
+.viewer .vt{padding:50px 14px 10px;display:flex;justify-content:space-between;align-items:center}
+.viewer .vt .round{background:rgba(255,255,255,.18);color:#fff}
+.viewer .ph{flex:1;margin:0;border-radius:0}
+.viewer .vb{padding:12px 16px 26px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.viewer .pill{background:rgba(255,255,255,.18);color:#fff}
+.arow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--ol);font-size:13.5px;line-height:1.35}
+.arow:first-child{border-top:0}
+.arow .tx{flex:1}.arow .tx span{display:block;color:var(--t2);font-size:12px;margin-top:2px}
+.arow .unread{width:8px;height:8px;border-radius:50%;background:var(--pink);margin-top:6px;flex:none}
+.arow .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:700 12px Geist;flex:none}
+</style>
+<header class="band"><div class="wrap">
+<h1>The rest of the app</h1>
+<p class="lede">Batch 4: the screens not covered by the key-screen batches. They follow every rule you've signed off: full bleed only where the page is the event, calm everywhere else, one filled button, stickers only for news, money never decorated. Sign off each screen, or tell me what to change.</p>
+</div></header>
+<nav class="scroll" aria-label="Screens"><a href="#chats">Chats</a><a href="#etabs">Event tabs</a><a href="#photos">Albums</a><a href="#activity">Activity</a><a href="#desk">Laptop</a><a href="#rules">Rules</a></nav>
+<main>
+<section class="band" id="chats"><div class="wrap"><h2>Chats</h2><p class="sub">Every event has one chat. The list is calm with colour thumbnails; opening a chat shows a small title bar with just the event name and date, so the conversation gets the room.</p>
+<div class="row" id="rchat"></div>
+<div class="signoff">To sign off: <b>C1</b> Chats list · <b>C2</b> event chat, light and dark.</div></div></section>
+<section class="band" id="etabs"><div class="wrap"><h2>The event's Money and Photos tabs</h2><p class="sub">Same plain header as Chat. Money lists what's been asked for at this event and where you stand; Photos is the event's album with one way to add.</p>
+<div class="row" id="rtabs"></div>
+<div class="signoff">To sign off: <b>E1</b> event Money, guest · <b>E2</b> event Money, host · <b>E3</b> event Photos.</div></div></section>
+<section class="band" id="photos"><div class="wrap"><h2>Albums</h2><p class="sub">Reached from Home's Recent photos, You → Albums, or Photos on a laptop. One mosaic per event, newest first. The viewer is black and quiet so photos are the only colour.</p>
+<div class="row" id="ralb"></div>
+<div class="signoff">To sign off: <b>A1</b> albums · <b>A2</b> photo viewer.</div></div></section>
+<section class="band" id="activity"><div class="wrap"><h2>Activity</h2><p class="sub">Opened from the bell. Grouped by today and earlier; each line says who did what and where, and taps through to it. Unread lines carry a pink dot.</p>
+<div class="row" id="ract"></div>
+<div class="signoff">To sign off: <b>AC1</b> activity.</div></div></section>
+<section class="band" id="desk"><div class="wrap"><h2>On a laptop</h2><p class="sub">Chats becomes a two-pane screen, list and conversation. Photos gets its own top-bar tab with a wide grid of albums.</p>
+<div id="rd" style="display:flex;flex-direction:column;gap:24px;margin-top:20px"></div>
+<div class="signoff">To sign off: <b>D7</b> chats on a laptop · <b>D8</b> albums on a laptop.</div></div></section>
+<section class="band" id="rules"><div class="wrap"><h2>Rules these screens add</h2>
+<div class="notes">
+<div><h3>Inside an event, just the name</h3><p>On Chat, Money and Photos the header is a small title bar: back, the event name and date centred, and one action. No poster, so a bad poster never follows you into the chat.</p></div>
+<div><h3>Your messages are ink</h3><p>Your bubbles are black (white at night), everyone else's are plain cards. Event colour stays out of the chat so cards and photos stand out.</p></div>
+<div><h3>Cards in chat are plain</h3><p>Polls, splits and plans in the chat are outlined cards with one action, the same style everywhere, never coloured by the event.</p></div>
+<div><h3>Photos are the only colour</h3><p>Album pages and the viewer stay neutral, black in the viewer, so the photos carry the colour.</p></div>
+</div>
+<p class="small">Sample content: made-up events, people, messages and coloured blocks for photos. With this batch every screen in the app has a design.</p></div></section>
+</main>
+<script>
+{
+const T={sunset:['#FF7A3D','#FF2E7A','#16161A'],violet:['#7B4DFF','#FF6AD5','#FFFFFF'],lime:['#C6F432','#1FB57A','#101012'],ocean:['#2E6BFF','#5BE1E6','#FFFFFF'],peach:['#FFC46B','#FF8A65','#1A1410']};
+const sty=k=>{const[a,b,pk]=T[k];return `--lead:${a};--side:${b};--pk:${pk}`};
+const P=[['H','#F5C04A'],['G','#FF8A80'],['M','#9AD0FF'],['P','#B9F27A'],['N','#E0B3FF'],['A','#9AD0FF']];
+const av=(i,sz=30)=>`<span class="av" style="background:${P[i][1]};width:${sz}px;height:${sz}px;margin:0">${P[i][0]}</span>`;
+const phone=(mode,inner,s='')=>`<div class="phone"><div class="scr ${mode}" style="${s}"><div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>${inner}</div></div>`;
+const col=(id,name,note,html)=>`<div class="col">${html}<b>${id} · ${name}</b><span>${note}</span></div>`;
+const bar=on=>`<div class="bar">${['Events','Chats','+','Money','You'].map(t=>t==='+'?'<span><span class="plus">+</span></span>':`<span class="${t===on?'on':''}"><span class="ico"></span>${t}</span>`).join('')}</div>`;
+const thumb=(k,w,sz=48)=>{const[a,b,pk]=T[k];return `<span class="thumb" style="width:${sz}px;height:${sz}px;background:radial-gradient(70% 70% at 100% 0%,${b},transparent 70%),${a};color:${pk}"><b>${w}</b></span>`};
+const cbar=(tab,right='<span class="round">•••</span>',poster=null)=>`<div class="cbar"><span class="round">‹</span><div class="ct"><b>Friday dinner at Lucio's</b><span>Sat 19 Dec · 7:30 PM</span></div>${right}</div>
+<div class="ctabs"><div class="tabs">${['Details','Chat','Money','Photos'].map(t=>`<span class="${t===tab?'on':''}">${t}</span>`).join('')}</div></div>`;
+const pg=inner=>`<div class="pg" style="gap:12px;padding-bottom:90px;overflow:hidden">${inner}</div>`;
+const lbl=(t,r='')=>`<div class="r"><span class="sec" style="margin:0">${t}</span>${r?`<span class="mut">${r}</span>`:''}</div>`;
+const PH=['#F7B38D','#C9B8FF','#9EC5FF','#D7F089','#FFC9A8','#B7E4D8','#F2A7C3','#A8B8FF','#FFE08A'];
+
+// C1
+const crow=(k,w,t,last,time,n)=>`<div class="crow">${thumb(k,w)}<div class="tx"><b>${t}</b><span>${last}</span></div><div class="meta">${time}${n?`<span class="badge">${n}</span>`:''}</div></div>`;
+const c1=pg(`<p class="greet">Chats</p><div class="inp ph" style="height:40px;font-size:14px">Search chats</div>
+<div>${crow('sunset','Fri',"Friday dinner at Lucio's",'Gus: I can bring the wine 🍷'.replace(' 🍷',''),'9:12','3')}${crow('lime','Hike','Blue Mountains hike','Poll: Which Saturday? · 4 voted','Tue','1')}${crow('violet','Jess','Jess turns thirty','Jess: dress code is "fancy-ish"','Mon','')}${crow('ocean','Board','Board games night','You: thanks all, great night','28 Nov','')}</div>
+<div class="mut" style="text-align:center;margin-top:4px">Chats from past events stay here for 30 days after.</div>`)+bar('Chats');
+// C2
+const c2=`${cbar('Chat')}<div class="msgs"><div class="daysep">Today</div>
+<div class="nm">Gus</div><div class="mw">${av(1,22)}<div class="m them">I can bring the wine</div></div>
+<div class="nm">Mia</div><div class="mw">${av(2,22)}<div class="m them">Is it ok if I'm 15 min late?</div></div>
+<div class="m me">All good! Table's booked for 7:30</div>
+<div class="ccard"><div class="r"><b style="font-size:13.5px">Poll · Dessert after?</b><span class="mut">5 votes</span></div>
+<div class="opt on"><i style="width:60%"></i><span>Gelato on Crown St</span><span>3</span></div><div class="opt"><i style="width:40%"></i><span>Stay for tiramisu</span><span>2</span></div></div>
+<div class="nm">Hana</div><div class="mw">${av(0,22)}<div class="m them">Deposit is up in Money, $20 each by Monday 🙏`.replace(' 🙏','')+`</div></div></div>
+<div class="comp"><span class="rb">+</span><div class="inp ph">Message</div><span class="rb ink">↑</span></div>`;
+rchat.innerHTML=col('C1','Chats list','One row per event: colour thumbnail, last message, time and an unread count in sticker pink.',phone('light',c1))+col('C2','Event chat','A small title bar (name and date, no poster), tabs, then the chat. + opens photo, poll and "ask for money".',phone('light',c2,sty('sunset')))+col('C2','Event chat, dark','',phone('dark',c2,sty('sunset')));
+
+// E1, E2, E3
+const e1=`${cbar('Money')}<div class="pg" style="padding-top:12px;gap:10px">
+<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="r"><div><b>Deposit for the table</b><div class="mut">Asked by Hana · due Mon 14 Dec</div></div><span class="amt">$20.00</span></div>
+<div class="r" style="gap:8px"><span class="mut" style="flex:1">5 of 6 paid</span><span class="pill" style="background:var(--t);color:var(--p)">Pay $20.00</span></div>
+<div class="meter" style="margin:0"><i style="width:83%;background:#34C77B"></i></div></div>
+<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="r"><div><b>Lucio's bill</b><div class="mut">Paid by Hana · $184.50</div></div><span class="pill">Tick yours</span></div><div class="mut">4 of 7 have ticked what they had.</div></div>
+<div class="r" style="gap:8px"><div class="btn soft" style="flex:1;height:42px;font-size:13.5px">Scan a receipt</div><div class="btn soft" style="flex:1;height:42px;font-size:13.5px">Ask for money</div></div></div>`;
+const e2=`${cbar('Money')}<div class="pg" style="padding-top:12px;gap:10px">
+<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="r"><div><b>Deposit for the table</b><div class="mut">You asked · $20.00 each · due Mon</div></div><span class="amt">$100<span class="mut"> / $120</span></span></div>
+<div class="meter" style="margin:0"><i style="width:83%;background:#34C77B"></i><i style="width:8%;background:#F5B544"></i></div>
+<div class="list" style="box-shadow:none;border:1px solid var(--ol)">
+<div class="li"><span style="display:flex;gap:8px;align-items:center">${av(1,26)}<b>Gus</b> <span class="mut">says he paid</span></span><span class="pill" style="background:var(--t);color:var(--p)">Check</span></div>
+<div class="li"><span style="display:flex;gap:8px;align-items:center">${av(4,26)}<b>Noah</b> <span class="mut">not yet</span></span><span class="pill">Remind</span></div>
+<div class="li"><span style="display:flex;gap:8px;align-items:center">${av(2,26)}<b>Mia</b> <span class="mut ok">paid</span></span><span class="mut">✓</span></div></div></div>
+<div class="mut" style="padding:0 2px">You can't delete this event until the deposit is settled or refunded.</div></div>`;
+const e3=`${cbar('Photos','<span class="pill" style="background:var(--t);color:var(--p)">Add</span>')}<div class="pg" style="padding-top:12px;gap:10px">
+<div class="r"><span class="mut">24 photos · from 5 people</span><span class="mut">Save all</span></div>
+<div class="grid3">${PH.concat(PH).slice(0,15).map(c=>`<span style="background:${c}"></span>`).join('')}</div></div>`;
+rtabs.innerHTML=col('E1','Event Money, guest','Each ask is one card with its progress and your one action. Receipt and Ask buttons sit below.',phone('light',e1,sty('sunset')))+col('E2','Event Money, host','The host sees who\'s paid, who says they paid (Check) and who hasn\'t (Remind), per ask.',phone('light',e2,sty('sunset')))+col('E3','Event Photos','A plain grid. Add sits in the header bar, Save all above the grid. Declined guests never see this tab.',phone('light',e3,sty('sunset')));
+
+// A1, A2
+const mos=(cs)=>`<div class="mosaic">${cs.map(c=>`<span style="background:${c}"></span>`).join('')}</div>`;
+const a1=`<div class="pg" style="gap:12px"><div class="ph"><span class="pill">‹</span><h4 style="font-size:20px">Albums</h4><span style="width:34px"></span></div>
+<div class="alb">${mos([PH[0],PH[1],PH[2]])}<div class="r"><span style="display:flex;gap:8px;align-items:center">${thumb('ocean','',20)}<b>Board games night</b></span><span class="mut">32 · 28 Nov</span></div></div>
+<div class="albs"><div class="alb">${mos([PH[3],PH[4],PH[5]])}<span style="font-size:13px"><b>Rooftop party</b><br><span class="mut">18 · 2 Nov</span></span></div><div class="alb">${mos([PH[6],PH[7],PH[8]])}<span style="font-size:13px"><b>Jo's farewell</b><br><span class="mut">41 · 12 Oct</span></span></div></div></div>`;
+const a2=`<div class="viewer"><div class="vt"><span class="round">✕</span><span style="font:600 13px Geist">12 of 32</span><span class="round">•••</span></div>
+<div style="flex:1;background:linear-gradient(160deg,#F7B38D,#C76B98)"></div>
+<div class="vb"><span style="display:flex;gap:8px;align-items:center">${av(1,26)}<span><b>Gus</b><br><span style="opacity:.7">Board games night · 28 Nov</span></span></span><span class="pill">Save</span></div></div>`;
+ralb.innerHTML=col('A1','Albums','Newest event big, the rest in pairs. Each album opens the event\'s Photos tab.',phone('light',a1))+col('A2','Photo viewer','Black, full screen, swipe between photos. Who took it, when, and Save. Only the uploader or host can delete (in •••).',phone('dark',a2));
+
+// AC1
+const act=(ic,cls,t,s,u)=>`<div class="arow"><span class="ic ${cls}">${ic}</span><div class="tx">${t}<span>${s}</span></div>${u?'<span class="unread"></span>':''}</div>`;
+const ac1=`<div class="pg" style="gap:10px"><div class="ph"><span class="pill">‹</span><h4 style="font-size:20px">Activity</h4><span class="pill">Mark all read</span></div>
+${lbl('Today')}<div class="list" style="padding:0 14px">${act('$','warn','<b>Hana</b> asked for $20.00','Deposit · Friday dinner · 9:40',1)}${act(av(1,30),'','<b>Gus</b> said he paid you $15.00','Board games night · 9:12',1)}${act('✓','greenic','<b>Rita</b> joined Friday dinner','8:55',0)}</div>
+${lbl('Earlier')}<div class="list" style="padding:0 14px">${act('◷','pinkic','<b>Friday dinner</b> moved to 7:30 PM','Hana changed the time · Mon',0)}${act(av(2,30),'','<b>Mia</b> added 6 photos','Board games night · 29 Nov',0)}${act('?','','<em style="color:var(--t2)">Someone</em> can\'t make Friday dinner','"Have fun! Next time." · 28 Nov',0)}</div></div>`;
+ract.innerHTML=col('AC1','Activity','Money first in its own colour, then joins, changes and photos. Each line names the event.',phone('light',ac1));
+
+// laptop
+const tnav=on=>`<span class="tnav">${['Events','Chats','Money','Photos','Activity'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</span>`;
+const top=on=>`<div class="sptop"><span class="logo">wya<i>.</i></span>${tnav(on)}${av(5,34)}</div>`;
+const d7=`<div class="dw light sp" style="${sty('sunset')}">${top('Chats')}<div style="display:grid;grid-template-columns:340px 1fr;gap:20px;width:1080px;margin:6px auto 0;height:620px">
+<div class="card" style="padding:6px 16px;overflow:hidden"><div class="inp ph" style="height:40px;font-size:14px;margin:10px 0">Search chats</div>
+${crow('sunset','Fri',"Friday dinner at Lucio's",'Hana: Deposit is up in Money','9:40','')}${crow('lime','Hike','Blue Mountains hike','Poll: Which Saturday?','Tue','1')}${crow('violet','Jess','Jess turns thirty','Jess: dress code is "fancy-ish"','Mon','')}${crow('ocean','Board','Board games night','You: thanks all, great night','28 Nov','')}</div>
+<div class="card" style="padding:0;overflow:hidden;position:relative"><div class="cbar" style="padding:14px 18px;border-bottom:1px solid var(--ol)"><div class="ct" style="text-align:left"><b>Friday dinner at Lucio's</b><span>Sat 19 Dec · 7:30 PM · 7 going</span></div><span class="pill">Open event</span></div>
+<div class="msgs" style="padding:16px 24px"><div class="daysep">Today</div><div class="nm">Gus</div><div class="mw">${av(1,22)}<div class="m them" style="background:var(--s2)">I can bring the wine</div></div><div class="nm">Mia</div><div class="mw">${av(2,22)}<div class="m them" style="background:var(--s2)">Is it ok if I'm 15 min late?</div></div><div class="m me">All good! Table's booked for 7:30</div>
+<div class="ccard" style="max-width:380px"><div class="r"><b style="font-size:13.5px">Poll · Dessert after?</b><span class="mut">5 votes</span></div><div class="opt on"><i style="width:60%"></i><span>Gelato on Crown St</span><span>3</span></div><div class="opt"><i style="width:40%"></i><span>Stay for tiramisu</span><span>2</span></div></div></div>
+<div class="comp" style="left:20px;right:20px;bottom:18px"><span class="rb">+</span><div class="inp ph">Message Friday dinner</div><span class="rb ink">↑</span></div></div></div></div>`;
+const d8=`<div class="dw light sp">${top('Photos')}<div style="width:1040px;margin:10px auto 0;display:flex;flex-direction:column;gap:16px">
+<p class="greet" style="font-size:40px">Photos</p>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px">${[['ocean','Board games night','32 · 28 Nov',0],['peach','Rooftop party','18 · 2 Nov',3],['lime',"Jo's farewell",'41 · 12 Oct',6]].map(([k,t,s,o])=>`<div class="alb">${mos([PH[o],PH[o+1],PH[o+2]])}<div class="r"><span style="display:flex;gap:8px;align-items:center">${thumb(k,'',20)}<b>${t}</b></span><span class="mut">${s}</span></div></div>`).join('')}</div></div></div>`;
+const dframe=(id,name,note,html)=>`<div><div class="desk"><div class="dfit"><div class="dz">${html}</div></div></div><p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${id} · ${name}</b> · ${note}</p></div>`;
+rd.innerHTML=dframe('D7','Chats on a laptop','List and conversation side by side; the plain header links back to the event page.',d7)+dframe('D8','Albums on a laptop','Photos is a top-bar tab on a laptop. Three albums per row, newest first.',d8);
+const fit=new ResizeObserver(es=>es.forEach(e=>{const s=e.contentRect.width/1180;e.target.firstChild.style.transform=`scale(${s})`;e.target.style.height=(720*s)+'px'}));
+document.querySelectorAll('.dfit').forEach(d=>fit.observe(d));
+}
+</script>
+<a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>

@@ -72,6 +72,10 @@ The beta's next job is tests. `docs/flows/` lists every path and which ones have
 - **Where it stands (2026-12-11):** every bug the suites found is fixed (#263, #264, #265, #272, #273, #275, #276, #291), no test is marked expected to fail, and the client is typed from the migrations (#296). Next: the rest of #190 (#192, #193, #195, #196 acceptance items, then #197–#204), and the launch blockers #216 and #217.
 - Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
 
+## The redesign (epic #313): read the handoff first
+
+A full UI/UX redesign (phone and desktop) is designed, signed off by the owner and filed as jobs #314–#327, to build **after the iOS launch**. Before touching any of those jobs, or designing any new screen, read `docs/redesign/README.md` and open `docs/redesign/index.html` in a browser. They hold the decisions and why, the rules every screen follows, the owner's taste, the process to copy, the motion spec (`docs/redesign/MOTION.md`) and a definition of done. Don't guess where a mockup is silent: make a mockup and ask the owner, as the handoff describes.
+
 ## Working with agents
 
 Large jobs here (mapping flows, writing a suite across many areas) are done with several agents in parallel. Do the same:
@@ -88,4 +92,4 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v57.0.0/ before 
 
 ## Where to look
 
-`docs/README.md` (index of every doc), `README.md` (overview and setup), `docs/flows/` (every user path), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. `supabase/` and `website/` each have a `CLAUDE.md` with their own rules. Older plans and handoffs are only in git history; migrations and comments may still name them.
+`docs/README.md` (index of every doc), `docs/redesign/` (the redesign handoff), `README.md` (overview and setup), `docs/flows/` (every user path), `docs/PHASE8.md` (delivery spec), `docs/ACCESS_MATRIX.md` and `CONTRIBUTING.md`. `supabase/` and `website/` each have a `CLAUDE.md` with their own rules. Older plans and handoffs are only in git history; migrations and comments may still name them.

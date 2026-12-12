@@ -1,0 +1,95 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya redesign: motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a;
+--fast:150ms;--base:220ms;--slow:320ms;--out:cubic-bezier(.2,.8,.2,1);--in:cubic-bezier(.5,0,.75,0);--spring:cubic-bezier(.34,1.45,.64,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif}
+.band{padding:clamp(28px,4vw,48px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;letter-spacing:-.03em}
+.lede{color:var(--mute);max-width:72ch;margin:0}
+a{color:inherit;text-decoration-color:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;margin-top:22px}
+.demo{display:flex;flex-direction:column;gap:8px}
+.demo b{font-size:15px}.demo span.n{font-size:14px;color:var(--mute)}
+.stage{position:relative;height:300px;border-radius:28px;background:#FAFAFA;color:#0B0B0D;overflow:hidden;border:6px solid #111;font-family:Geist;font-size:13px}
+button.play{align-self:flex-start;font:600 13px Geist;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b);color:var(--ink);cursor:pointer}
+button.play:focus-visible{outline:2px solid var(--pink)}
+.head{height:120px;padding:16px;color:#16161A;background:radial-gradient(70% 60% at 100% 0%,#FF2E7A,transparent 70%),#FF7A3D;position:relative}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-30px;height:30px;background:linear-gradient(#FF7A3D,#FAFAFA)}
+.ttl{font:900 22px/.95 Archivo;font-stretch:125%;text-transform:uppercase}
+.btn{height:36px;border-radius:999px;display:grid;place-items:center;font:600 13px Geist}
+.go{background:#FF7A3D;color:#16161A}.soft{background:#F0F0F2}.ink{background:#0B0B0D;color:#fff}
+.body{position:relative;z-index:1;padding:14px;display:flex;flex-direction:column;gap:9px}
+.ans{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px;transition:opacity var(--base) var(--out),max-height var(--base) var(--out);max-height:40px;overflow:hidden}
+.status{display:flex;justify-content:space-between;align-items:center;border-radius:999px;background:#FF7A3D;padding:4px 4px 4px 12px;font-weight:600;max-height:0;opacity:0;overflow:hidden;transition:opacity var(--base) var(--out),max-height var(--base) var(--out)}
+.status i{font-style:normal;background:rgba(255,255,255,.4);border-radius:999px;padding:5px 10px;font-size:12px}
+.lock{color:#55555D;transition:opacity var(--base),transform var(--base) var(--out)}
+.addr{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transform:translateY(8px);transition:opacity var(--base) var(--out),transform var(--base) var(--out)}
+.sticker{position:absolute;top:70px;right:12px;background:#C6F432;font:700 11px Geist;padding:5px 9px;border-radius:999px;box-shadow:0 4px 10px rgba(0,0,0,.2);opacity:0;transform:scale(.6) rotate(-12deg)}
+.on .ans{opacity:0;max-height:0}.on .status{max-height:40px;opacity:1}.on .lock{opacity:0}.on .addr{opacity:1;transform:none}
+.on .sticker{animation:pop 420ms var(--spring) 150ms forwards}
+@keyframes pop{to{opacity:1;transform:scale(1) rotate(-6deg)}}
+.conf{position:absolute;inset:0;pointer-events:none}
+.conf i{position:absolute;top:-10px;width:6px;height:10px;border-radius:2px;opacity:0}
+.on .conf i{animation:fall 1600ms cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(300px) rotate(540deg)}}
+.press{width:150px;margin:120px auto 0;transition:transform 240ms var(--spring)}.press:active,.press.down{transform:scale(.97);transition:transform 120ms var(--out)}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45);opacity:0;transition:opacity var(--fast)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:170px;background:#fff;border-radius:22px 22px 0 0;padding:14px;transform:translateY(100%);transition:transform var(--base) var(--in)}
+.sheet .grab{width:34px;height:4px;border-radius:2px;background:#E3E3E6;margin:0 auto 10px}
+.on .dim{opacity:1;transition-duration:var(--base)}.on .sheet{transform:none;transition:transform 380ms var(--spring)}
+.row{display:flex;gap:10px;align-items:center;padding:9px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);opacity:0;transform:translateY(6px)}
+.row i{width:26px;height:26px;border-radius:8px;flex:none}
+.list{padding:12px;display:flex;flex-direction:column;gap:6px}
+.on .row{animation:rise var(--base) var(--out) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.meter{height:8px;border-radius:4px;background:#F0F0F2;overflow:hidden;margin:6px 0}.meter b{display:block;height:100%;width:0;background:#34C77B;transition:width var(--slow) var(--out)}
+.on .meter b{width:83%}
+.amt{font:500 30px 'Geist Mono',monospace;letter-spacing:-.03em;position:relative;height:40px}
+.amt span{position:absolute;left:0;transition:opacity var(--fast)}.amt .b{opacity:0}.on .amt .a{opacity:0}.on .amt .b{opacity:1}
+.chk path{stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset var(--slow) var(--out) 120ms}.on .chk path{stroke-dashoffset:0}
+.tb{display:flex;align-items:center;justify-content:center;flex-direction:column;height:56px;background:#FAFAFA;position:absolute;left:0;right:0;top:0;opacity:0;transition:opacity var(--base)}
+.tb b{font-size:13px}.tb span{font-size:11px;color:#55555D}
+.on .tb{opacity:1}.on .fullh{opacity:0}.fullh{transition:opacity var(--base)}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);background:#F0F0F2;border-radius:999px;padding:3px;font:600 11px Geist;text-align:center}
+.tabs span{position:relative;z-index:1;padding:6px 0}.tabs .pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc(25% - 1.5px);background:#fff;border-radius:999px;transition:transform 300ms var(--spring)}
+.on .tabs .pill{transform:translateX(100%)}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:100px;padding:0 12px}
+.code span{height:34px;border-radius:8px;background:#F0F0F2;display:grid;place-items:center;font:500 15px 'Geist Mono',monospace}
+.on .code{animation:shake var(--slow) linear}.on .code span{box-shadow:0 0 0 2px #C53030 inset}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:10px}.thumbs i{aspect-ratio:1;border-radius:4px}
+.viewer{position:absolute;inset:0;background:#000;opacity:0;transition:opacity var(--base)}
+.big{position:absolute;left:10px;top:10px;width:76px;height:76px;border-radius:4px;background:linear-gradient(160deg,#F7B38D,#C76B98);transition:all var(--base) var(--out)}
+.on .viewer{opacity:1}.on .big{left:0;top:60px;width:100%;height:170px;border-radius:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:1ms!important}.on .sticker{opacity:1;transform:rotate(-6deg)}.on .conf{display:none}.on .row{opacity:1;transform:none}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Motion, live</h1>
+<p class="lede">Demos of the moments in <a href="MOTION.md">MOTION.md</a>, drawn in CSS with the app's own timings (fast 150, base 220, slow 320 ms; springs for touch). Press Play on each. These are proposals, not yet signed off by the owner. With Reduce Motion on in your system, the demos jump straight to the end state, as the app should. <a href="index.html">Back to the redesign hub</a>.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap"><div class="grid" id="g"></div></div></main>
+<script>
+const demos=[
+['M3','Saying yes','Buttons fold into the status line, confetti, the sticker pops 150 ms later, the address unlocks.',
+ `<div class="head"><div style="font:italic 15px 'Instrument Serif'">Bring your appetite</div><div class="ttl">Friday dinner</div></div><span class="sticker">see you there!</span>
+ <div class="body"><div class="ans"><div class="btn go">I'm in</div><div class="btn soft">Maybe</div><div class="btn soft">Can't go</div></div>
+ <div class="status"><span>● You're in</span><i>Change</i></div><div style="position:relative;height:20px"><span class="lock"><svg width="11" height="12" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg> The address shows once you're in.</span><span class="addr"><b>Lucio's</b> · 47 Crown St</span></div></div>
+ <div class="conf">${Array.from({length:22},(_,i)=>`<i style="left:${(i*37)%100}%;background:${['#FF2E7A','#C6F432','#FF7A3D','#7B4DFF','#5BE1E6'][i%5]};animation-delay:${(i%7)*60}ms"></i>`).join('')}</div>`],
+['M1','Press','A quick squeeze down and a softer settle. Hold the button to feel it.','<div class="btn ink press" onpointerdown="this.classList.add(\'down\')" onpointerup="this.classList.remove(\'down\')" onpointerleave="this.classList.remove(\'down\')">Hold me</div>'],
+['M2','Sheet','The page dims; the sheet springs up with no wobble and leaves faster than it came.','<div class="body"><b>Friday dinner</b><span>Tap Play to open the sheet.</span></div><div class="dim"></div><div class="sheet"><div class="grab"></div><b style="font-size:16px">Save your answer</b><div class="btn ink" style="margin-top:60px">Email me a code</div></div>'],
+['M8','Into an event tab','The pill slides; the full-bleed header crossfades to the plain title bar. Nothing coloured shrinks into the bar.',
+ `<div class="head fullh"><div class="ttl">Friday dinner</div></div><div class="tb"><b>Friday dinner at Lucio's</b><span>Sat 19 Dec · 7:30 PM</span></div><div class="body" style="position:absolute;top:140px;left:0;right:0"><div class="tabs"><span class="pill"></span><span>Details</span><span>Chat</span><span>Money</span><span>Photos</span></div></div>`],
+['M9','List entrance','First load only: rows rise 6pt, 50 ms apart, capped at six.',`<div class="list">${['#FF7A3D','#7B4DFF','#C6F432','#2E6BFF','#FFC46B','#FF5A4E','#1C1F4A'].map((c,i)=>`<div class="row" style="animation-delay:${Math.min(i,5)*50}ms"><i style="background:${c}"></i>Event ${i+1}</div>`).join('')}</div>`],
+['M11 · M12','Progress and money','The bar grows once; the amount crossfades. Money never counts up.','<div class="body" style="margin-top:60px"><b>Deposit for the table</b><div class="meter"><b></b></div><span style="color:#55555D">5 of 6 paid</span><div class="amt"><span class="a">$80.00</span><span class="b">$100.00</span></div></div>'],
+['M13','Payment confirmed','The row settles with a drawn check and a success haptic. No confetti.','<div class="body" style="margin-top:90px"><div class="row" style="opacity:1;transform:none;justify-content:space-between"><span><b>Gus</b> · Pizza · $15.00</span><svg class="chk" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#DFF5E8"/><path d="M6 11.5l3.2 3.2L16 8" fill="none" stroke="#1F7A4C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>'],
+['M16','Photo viewer','Grows from the tapped thumbnail over a black scrim.',`<div class="thumbs">${['#F7B38D','#C9B8FF','#9EC5FF','#D7F089','#FFC9A8','#B7E4D8'].map(c=>`<i style="background:${c}"></i>`).join('')}</div><div class="viewer"></div><div class="big"></div>`],
+['M18','Wrong code','One short shake and a red outline, then it clears.','<div class="code">'+'4821390'.split('').map(d=>`<span>${d}</span>`).join('')+'<span>5</span></div>'],
+];
+g.innerHTML=demos.map(([id,t,n,h],i)=>`<div class="demo"><div class="stage" id="s${i}">${h}</div><b>${id} · ${t}</b><span class="n">${n}</span><button class="play" data-i="${i}">Play</button></div>`).join('');
+g.addEventListener('click',e=>{const b=e.target.closest('button.play');if(!b)return;const s=document.getElementById('s'+b.dataset.i);
+ if(s.classList.contains('on')){s.classList.remove('on');b.textContent='Play';return}
+ s.classList.remove('on');void s.offsetWidth;s.classList.add('on');b.textContent='Reset'});
+</script></body></html>

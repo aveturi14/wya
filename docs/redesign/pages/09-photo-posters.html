@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya photo posters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lede,.sub{max-width:72ch;color:var(--mute);margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b)}
+nav a:focus-visible{outline:2px solid var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:26px 22px;margin-top:20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;width:min(100%,330px)}
+.col>b{font-size:15px}.col>span{font-size:14px;color:var(--mute)}
+.flowline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;font-size:14px;color:var(--mute)}
+.flowline b{color:var(--ink);font-weight:600}
+.signoff{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line);font-size:15px;max-width:80ch}
+.signoff b{color:var(--pink)}
+
+/* device */
+.phone{width:100%;max-width:330px;aspect-ratio:330/690;border-radius:44px;padding:9px;background:#101012;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.scr{height:100%;border-radius:36px;overflow:hidden;position:relative;font-family:Geist,sans-serif;background:var(--p);color:var(--t);font-size:14.5px;line-height:1.4;container-type:inline-size}
+.light{--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;--ol:#E3E3E6}
+.dark{--p:#0B0B0D;--s:#151518;--s2:#1F1F23;--t:#F5F5F7;--t2:#A1A1AA;--ol:#2A2A2F}
+.isl{position:absolute;top:10px;left:50%;translate:-50%;width:92px;height:27px;border-radius:20px;background:#000;z-index:9}
+.sb{position:absolute;top:14px;left:26px;right:24px;display:flex;justify-content:space-between;font:600 13px Geist;z-index:8;color:var(--hd,var(--t))}
+.head{position:relative;padding:54px 16px 20px;color:var(--pk);background:radial-gradient(70% 55% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-56px;height:56px;background:linear-gradient(var(--lead),var(--p));pointer-events:none}
+.ser{font:italic 20px 'Instrument Serif',serif;display:block}
+.ttl{font:900 38px/.92 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 12px;overflow-wrap:anywhere}
+.hmeta{font:600 13.5px/1.45 Geist}
+.body{position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.sticker{position:absolute;font:700 12.5px Geist;padding:6px 11px;border-radius:999px;background:#fff;color:#111;rotate:-6deg;box-shadow:0 4px 10px rgba(0,0,0,.2);z-index:2}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10.5px Geist;color:#111;border:2px solid var(--p);margin-left:-7px}
+.avs{display:inline-flex}.avs .av:first-child{margin-left:0}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2)}
+.who b{color:var(--t)}
+.btn{height:48px;border-radius:999px;display:grid;place-items:center;font:600 15.5px Geist;padding:0 14px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px}
+.go{background:var(--lead);color:var(--pk)}
+.soft{background:var(--s2);color:var(--t)}
+.ink{background:var(--t);color:var(--p)}
+.lock{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--t2)}
+.card{background:var(--s);border-radius:20px;padding:14px}
+.light .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.lbl{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mut{color:var(--t2);font-size:13px}
+.pill{font:600 12.5px Geist;padding:7px 12px;border-radius:999px;background:var(--s2);color:var(--t);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:999px;padding:3px;font:600 12.5px Geist;text-align:center}
+.tabs span{padding:7px 0;border-radius:999px;color:var(--t2)}.tabs .on{background:var(--s);color:var(--t)}
+.status{display:flex;align-items:center;justify-content:space-between;border-radius:999px;padding:5px 5px 5px 16px;font:600 15px Geist;background:var(--lead);color:var(--pk)}
+.status .pill{background:rgba(255,255,255,.35);color:var(--pk)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#34C77B;margin-right:6px}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--s);border-radius:28px 28px 0 0;padding:10px 18px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--ol);margin:0 auto 4px}
+.sheet h3{margin:0;font:700 21px/1.15 Geist;letter-spacing:-.03em}
+.sheet h3 i{font:italic 400 23px 'Instrument Serif',serif}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font:600 12.5px Geist;color:var(--t2)}
+.inp{height:46px;border-radius:12px;background:var(--s2);padding:0 14px;display:flex;align-items:center;font-size:16px;color:var(--t)}
+.inp.ph{color:var(--t2)}.inp.focus{box-shadow:0 0 0 2px var(--t)}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.code span{height:46px;border-radius:10px;background:var(--s2);display:grid;place-items:center;font:500 20px 'Geist Mono',monospace}
+.code .cur{box-shadow:0 0 0 2px var(--t)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist;padding:6px 10px;border-radius:999px;background:var(--s2)}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;height:58px;border-radius:29px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:500 10.5px Geist;color:var(--t2);z-index:4}
+.light .bar{background:rgba(255,255,255,.9);box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}.dark .bar{background:rgba(28,28,32,.92)}
+.bar .on{color:var(--t);font-weight:700}
+.bar .plus{width:42px;height:42px;margin:auto;border-radius:50%;background:var(--t);color:var(--p);display:grid;place-items:center;font-size:22px}
+.ico{display:block;width:19px;height:19px;margin:0 auto 3px;border-radius:6px;border:2px solid currentColor}
+.top{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3}
+.round{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.3);color:var(--pk);display:grid;place-items:center;font:700 15px Geist}
+.top~.head{padding-top:88px}
+
+/* desktop */
+.desk{width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101012;padding:8px}
+.dfit{overflow:hidden;border-radius:10px}.dz{width:1180px;transform-origin:0 0}
+.dw{font-family:Geist,sans-serif;background:var(--p);color:var(--t);height:720px;position:relative;overflow:hidden}
+.dw .dhead{position:absolute;inset:0 0 auto;height:430px;background:radial-gradient(50% 70% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.dw .dhead::after{content:"";position:absolute;left:0;right:0;bottom:-90px;height:90px;background:linear-gradient(var(--lead),var(--p))}
+.tb{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;color:var(--pk)}
+.logo{font:800 22px Geist;letter-spacing:-.04em}.logo i{color:var(--pink);font-style:normal}
+.tnav{display:flex;gap:4px;background:rgba(255,255,255,.3);border-radius:999px;padding:4px;font:500 14px Geist}
+.tnav span{padding:7px 14px;border-radius:999px}.tnav .on{background:var(--pk);color:var(--lead)}
+.dg{position:relative;z-index:1;width:1040px;margin:20px auto 0;display:grid;grid-template-columns:1fr 340px;gap:40px}
+.dg .ttl{font-size:84px;margin:6px 0 16px}
+.dg .ser{font-size:28px}
+.rail .card{padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px -18px rgba(0,0,0,.35)}
+.dcol{display:flex;flex-direction:column;gap:14px}
+
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.tcard{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#FAFAFA;color:#0B0B0D;--p:#FAFAFA}
+.tcard .head{padding:16px 12px 12px}.tcard .head::after{bottom:-36px;height:36px}
+.tcard .ttl{font-size:20px;margin:2px 0 6px}.tcard .ser{font-size:14px}.tcard .hmeta{font-size:11px}
+.tcard .foot{padding:30px 12px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.tcard .go{height:30px;font-size:12px;padding:0 12px}
+.tcard .cr{font:500 11px 'Geist Mono',monospace;color:#55555D}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<style>
+.pg{padding:52px 16px 16px;display:flex;flex-direction:column;gap:12px;height:100%;position:relative}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph h4{margin:0;font:700 26px/1.1 Geist;letter-spacing:-.04em}.ph h4 i{font:italic 400 28px 'Instrument Serif',serif}
+.mini{border-radius:20px;padding:14px;color:var(--pk);background:radial-gradient(60% 60% at 100% 0%,var(--side),transparent 70%),var(--lead);position:relative}
+.mini .ttl{font-size:26px;margin:2px 0 6px}.mini .ser{font-size:16px}
+.glowA{position:absolute;inset:30px -30px auto;height:220px;background:radial-gradient(50% 50% at 30% 40%,var(--lead),transparent 70%),radial-gradient(45% 50% at 75% 55%,var(--side),transparent 70%);opacity:.22;filter:blur(28px);pointer-events:none}
+.steps{display:flex;gap:5px}.steps i{height:4px;flex:1;border-radius:2px;background:var(--ol)}.steps .on{background:var(--t)}
+.sw{display:flex;gap:7px}.sw span{width:30px;height:30px;border-radius:50%;border:2px solid var(--p)}.sw .on{box-shadow:0 0 0 2px var(--t)}
+.list{background:var(--s);border-radius:18px;overflow:hidden}
+.light .list{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--ol);font-size:14px}
+.li:first-child{border-top:0}.li .v{color:var(--t2)}
+.sec{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -4px 2px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act{background:var(--s2);border-radius:16px;padding:10px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:5px}
+.act.main{background:var(--lead);color:var(--pk)}
+.gl{width:20px;height:20px;border-radius:6px;border:2px solid currentColor}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.counts b{display:block;font:500 20px 'Geist Mono',monospace}.counts span{font-size:11.5px;color:var(--t2)}
+.meter{height:6px;border-radius:3px;background:var(--s2);display:flex;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%}
+.share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.share div{background:var(--s2);border-radius:16px;padding:12px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:6px}
+.share .c{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px Geist}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--ol)}.chk.on{background:var(--t);border-color:var(--t)}
+.seg{display:flex;gap:6px;overflow:hidden}.seg span{font:600 12.5px Geist;padding:7px 11px;border-radius:999px;background:var(--s2);white-space:nowrap}.seg .on{background:var(--t);color:var(--p)}
+.tog{width:40px;height:24px;border-radius:12px;background:var(--ol);position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tog.on{background:#34C77B}.tog.on::after{left:19px}
+.anon{font-style:italic;color:var(--t2)}
+.tagx{font:600 10.5px Geist;padding:3px 7px;border-radius:999px;background:var(--s2);color:var(--t2);white-space:nowrap}
+.dw.sp{--p:#FAFAFA}
+.dw .sptop{display:flex;align-items:center;justify-content:space-between;padding:16px 28px}
+.dw .sptop .tnav{background:#fff;box-shadow:0 4px 16px -8px rgba(0,0,0,.2)}.dw .sptop .tnav .on{background:var(--t);color:var(--p)}
+</style><style>
+.greet{font:700 28px/1.05 Geist;letter-spacing:-.04em;margin:0}.greet i{font:italic 400 30px 'Instrument Serif',serif}
+.need{display:flex;gap:10px;align-items:center;background:var(--s);border-radius:16px;padding:11px 12px}
+.light .need{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.need .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 13px Geist;flex:none}
+.need .tx{flex:1;font-size:13.5px;line-height:1.3}.need .tx span{color:var(--t2);font-size:12.5px}
+.evrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ol)}
+.evrow:first-child{border-top:0}
+.thumb{display:inline-block;vertical-align:middle;width:48px;height:48px;border-radius:12px;flex:none;position:relative;overflow:hidden}
+.thumb b{position:absolute;left:5px;bottom:4px;font:900 8.5px/1 Archivo;font-stretch:125%;text-transform:uppercase}
+.evrow .tx{flex:1;font-size:13.5px;line-height:1.3}.evrow .tx span{color:var(--t2);font-size:12.5px}
+.strip{display:flex;gap:6px}.strip span{flex:1;aspect-ratio:1;border-radius:10px}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tot div{background:var(--s);border-radius:18px;padding:12px 14px}
+.light .tot div{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.tot b{display:block;font:500 26px/1.1 'Geist Mono',monospace;letter-spacing:-.03em;margin-top:2px}
+.amt{font:500 15px 'Geist Mono',monospace;white-space:nowrap}
+.ref{font:500 15px 'Geist Mono',monospace;background:var(--s2);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.big{font:500 44px/1 'Geist Mono',monospace;letter-spacing:-.04em;text-align:center}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--t2)}
+.hist div{display:flex;gap:8px;align-items:center}.hist i{width:6px;height:6px;border-radius:50%;background:var(--ol);flex:none}
+.ok{color:#1F7A4C}.dark .ok{color:#34C77B}
+.warn{background:#FFF3D6;color:#7A4E00}.dark .warn{background:#3A2E12;color:#F5C76B}
+.pinkic{background:#FFE3EE;color:#C2185B}.dark .pinkic{background:#3A1424;color:#FF7FB0}
+.greenic{background:#DFF5E8;color:#1F7A4C}.dark .greenic{background:#12301F;color:#5FD99A}
+.dw .side{display:flex;flex-direction:column;gap:12px}
+</style>
+<style>
+/* photo poster: blurred copy of the photo as the field, dimmed; the photo itself as a framed card */
+.phead{position:relative;padding:54px 16px 46px;color:#fff;overflow:hidden;isolation:isolate}
+.phead::after{content:"";position:absolute;left:0;right:0;bottom:0;height:38px;background:linear-gradient(transparent,var(--p));z-index:-1}
+.blur{position:absolute;inset:-40px;filter:blur(34px) saturate(1.15);z-index:-3;transform:scale(1.1)}
+.dimp{position:absolute;inset:0;z-index:-2;background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.56) 45%,rgba(0,0,0,.56))}
+.dark .dimp{background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.62) 45%,rgba(0,0,0,.62))}
+.photo{border-radius:18px;aspect-ratio:4/3;box-shadow:0 18px 40px -16px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12) inset;position:relative;overflow:hidden}
+.phead .ser{color:rgba(255,255,255,.9);margin-top:14px}
+.phead .ttl{font-size:32px;margin:2px 0 8px;text-shadow:0 1px 12px rgba(0,0,0,.25)}
+.phead .hmeta{color:rgba(255,255,255,.92)}
+.phead .sticker{z-index:3}
+.ink-go{background:var(--t);color:var(--p)}
+.stress{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:18px}
+.scard{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#FAFAFA;color:#0B0B0D;--p:#FAFAFA;--t:#0B0B0D;--s2:#F0F0F2;--t2:#55555D}
+.scard .phead{padding:14px 12px 30px}.scard .phead::after{height:24px}.scard .photo{border-radius:12px}
+.scard .ttl{font-size:17px;margin:2px 0 4px}.scard .ser{font-size:13px;margin-top:8px}.scard .hmeta{font-size:10.5px}
+.scard .foot{padding:8px 12px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scard .btn{height:30px;font-size:12px;padding:0 12px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
+.cmp>div{background:light-dark(#fff,#17171a);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.cmp h3{margin:0 0 4px;font-size:17px}.cmp p{margin:0;font-size:15px;color:var(--mute)}
+.cmp .tag{font:600 12px Geist;padding:3px 9px;border-radius:999px;display:inline-block;margin-bottom:8px}
+.yes{background:#DFF5E8;color:#1F7A4C}.no{background:#FFE3E3;color:#A12B2B}
+.dw .phead{position:absolute;inset:0 0 auto;height:540px;padding:0}
+.dw .phead::after{height:110px}
+.dw .dg .ttl{color:#fff;text-shadow:0 1px 16px rgba(0,0,0,.3)}
+</style>
+<header class="band"><div class="wrap">
+<h1>When the poster is a photo</h1>
+<p class="lede">Hosts can use their own photo as the poster. A photo can't run edge to edge like the colour themes: a busy, dark or washed-out picture would sit behind the title and fight it. So a photo poster gets its own treatment: the photo as a framed card, a heavily blurred copy of it as the colour field behind, and white type on a gentle shade. Any photo, good or bad, turns into soft colour once blurred.</p>
+</div></header>
+<nav class="scroll" aria-label="Screens"><a href="#how">How it works</a><a href="#screens">The screens</a><a href="#stress">Bad photos</a><a href="#desk">Laptop</a><a href="#rules">Rules</a></nav>
+<main>
+<section class="band" id="how"><div class="wrap"><h2>Three ways to do it</h2><p class="sub">I tried the obvious options against the same bad photos before picking one.</p>
+<div class="cmp">
+<div><span class="tag no">Not this</span><h3>Photo edge to edge</h3><p>Today's poster does this, with a dark shade at the bottom. A busy or bright photo puts clutter directly behind a giant title; the shade has to be so heavy the photo turns muddy. Fails "a bad poster shouldn't make the app look bad".</p></div>
+<div><span class="tag no">Not this</span><h3>Plain page, photo as a card</h3><p>Safe, but the invite loses its moment: it looks like every other screen, and the photo is just an attachment.</p></div>
+<div><span class="tag yes">Proposed</span><h3>Framed photo on its own blur</h3><p>The photo is shown whole, as a card. Behind it, the same photo blurred into soft colour, slightly dimmed, fades into the page. White type always reads; the page still feels like this event's page.</p></div>
+</div></div></section>
+<section class="band" id="screens"><div class="wrap"><h2>The screens</h2><p class="sub">Same layouts you signed off (G1, G7, H3, K1); only the header changes. The main button is ink, not a theme colour, because a theme colour can clash with a photo.</p>
+<div class="row" id="rs"></div>
+<div class="signoff">To sign off: <b>P1</b> invite · <b>P2</b> event, dark · <b>P3</b> it's live · <b>P4</b> Home next up.</div></div></section>
+<section class="band" id="stress"><div class="wrap"><h2>Bad photos</h2><p class="sub">The same invite header with the photos that break edge-to-edge posters: cluttered, almost white, almost black, a blurry phone shot, a screenshot with text on it, and a tall portrait.</p>
+<div class="stress" id="rst"></div>
+<p class="small">White type sits on the blur under a fixed dark shade (40% at the top, 56% where the text is). Measured behind the small date line on each sample above, the worst case is 5.0:1 (the screenshot), above the 4.5:1 bar. A tall photo is cropped to 4:3 in the card; the full photo opens on tap.</p></div></section>
+<section class="band" id="desk"><div class="wrap"><h2>On a laptop</h2><p class="sub">The blurred field spans the window; the framed photo sits beside the title on the left, the answer card stays on the right.</p>
+<div id="rd" style="margin-top:20px"></div>
+<div class="signoff">To sign off: <b>P5</b> invite on a laptop.</div></div></section>
+<section class="band" id="rules"><div class="wrap"><h2>Rules for photo posters</h2>
+<div class="notes">
+<div><h3>The photo is never behind text</h3><p>The photo is a card; text sits only on its blurred copy, with a fixed shade. The poster title is never printed on the photo itself.</p></div>
+<div><h3>Ink buttons on photo events</h3><p>Photo events use ink for the main button and for Invite. Theme colours stay for colour posters only.</p></div>
+<div><h3>Same blur everywhere</h3><p>The blur, shade and fade are fixed values, so every photo event looks equally calm. Thumbnails in lists show the photo itself, cropped square.</p></div>
+<div><h3>Buildable today</h3><p>The app already blurs the cover photo for its glow (expo-image <code>blurRadius</code> in <code>PosterGlow</code>), so this needs no new library.</p></div>
+</div>
+<p class="small">Sample photos are drawn shapes standing in for real pictures. This updates jobs J0, J2, J4, J6 and J7 (#314, #316, #318, #320, #321) once signed off.</p></div></section>
+</main>
+<script>
+{
+const PH={
+ dinner:'radial-gradient(30% 35% at 30% 40%,#ffd9a0,transparent 70%),radial-gradient(25% 30% at 70% 35%,#ffb36b,transparent 70%),radial-gradient(40% 30% at 50% 85%,#7a2f1d,transparent 70%),linear-gradient(160deg,#3a1d14,#8a4a2a 50%,#2a120c)',
+ busy:'radial-gradient(18% 22% at 20% 25%,#f4e04d,transparent 70%),radial-gradient(20% 25% at 75% 30%,#e8467c,transparent 70%),radial-gradient(22% 20% at 40% 75%,#3fbf7f,transparent 70%),radial-gradient(18% 22% at 85% 80%,#3d5afe,transparent 70%),repeating-linear-gradient(45deg,#c24d4d 0 14px,#f0a030 14px 28px,#2b6cb0 28px 42px)',
+ white:'radial-gradient(40% 30% at 50% 40%,#ffffff,transparent 70%),linear-gradient(170deg,#f7f5f0,#ece6da 60%,#ddd5c6)',
+ black:'radial-gradient(6% 6% at 30% 30%,#ffd36b,transparent 70%),radial-gradient(5% 5% at 65% 45%,#ff7a59,transparent 70%),radial-gradient(4% 4% at 80% 25%,#8ad1ff,transparent 70%),linear-gradient(#050507,#121018)',
+ blurry:'radial-gradient(45% 45% at 40% 45%,#c9a38a,transparent 70%),radial-gradient(35% 40% at 70% 60%,#8a7d9e,transparent 70%),linear-gradient(#b49b8b,#6e6271)',
+ shot:'repeating-linear-gradient(#ffffff 0 10px,#e8e8ee 10px 12px),linear-gradient(#fff,#fff)',
+ tall:'radial-gradient(28% 22% at 50% 30%,#f2c6a6,transparent 70%),radial-gradient(45% 35% at 50% 80%,#2f6f8f,transparent 70%),linear-gradient(#9fd3f0,#4a8fb8)',
+ beach:'linear-gradient(#7cc6ee 0 45%,#2b8fc4 45% 62%,#f1dcae 62%)'};
+const P=[['H','#F5C04A'],['G','#FF8A80'],['M','#9AD0FF'],['P','#B9F27A'],['N','#E0B3FF'],['A','#9AD0FF']];
+const avs=`<span class="avs">${P.slice(0,5).map(([l,c])=>`<span class="av" style="background:${c}">${l}</span>`).join('')}</span>`;
+const lock=`<svg width="12" height="13" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const phone=(mode,inner)=>`<div class="phone"><div class="scr ${mode}" style="--hd:#fff"><div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>${inner}</div></div>`;
+const col=(id,name,note,html)=>`<div class="col">${html}<b>${id} · ${name}</b><span>${note}</span></div>`;
+const phead=(ph,{ser='Bring your appetite',title="Friday dinner at Lucio's",meta='Sat 19 Dec · 7:30 PM<br>Lucio\'s, Darlinghurst · by Hana',stk='',top=''}={})=>`<div class="phead">${top}<div class="blur" style="background:${ph}"></div><div class="dimp"></div>${stk}<div class="photo" style="background:${ph}"></div><span class="ser">${ser}</span><div class="ttl">${title}</div><div class="hmeta">${meta}</div></div>`;
+const st=(t,css,bg='#fff')=>`<span class="sticker" style="${css};background:${bg}">${t}</span>`;
+const from=`<div class="card"><div class="lbl">From Hana</div><div style="margin-top:4px">Pasta, too much wine, and catching up before summer.</div></div>`;
+const bar=on=>`<div class="bar">${['Events','Chats','+','Money','You'].map(t=>t==='+'?'<span><span class="plus">+</span></span>':`<span class="${t===on?'on':''}"><span class="ico"></span>${t}</span>`).join('')}</div>`;
+
+const p1=`${phead(PH.dinner,{stk:st('Hana invited you','top:62px;right:24px')})}<div class="body" style="padding-top:6px">
+<div class="who">${avs}<b>6 going</b> · 2 maybe</div>
+<div class="ans"><div class="btn ink-go">I'm in</div><div class="btn soft">Maybe</div><div class="btn soft">Can't go</div></div>
+<div class="lock">${lock} The address shows once you're in.</div>${from}</div>`;
+const p2=`<div class="top" style="top:44px"><span class="round" style="background:rgba(255,255,255,.2);color:#fff">‹</span><span class="round" style="background:rgba(255,255,255,.2);color:#fff">•••</span></div>${phead(PH.dinner,{meta:'Sat 19 Dec · 7:30 PM · by Hana',top:'<div style="height:40px"></div>'})}
+<div class="body" style="padding-top:6px"><div class="status" style="background:var(--s2);color:var(--t)"><span><span class="dot"></span>You're in</span><span class="pill" style="background:var(--s);color:var(--t)">Change</span></div>
+<div class="tabs"><span class="on">Details</span><span>Chat</span><span>Money</span><span>Photos</span></div>
+<div class="card r"><div><b>Lucio's</b><div class="mut">47 Crown St, Darlinghurst</div></div><span class="pill">Directions</span></div></div>`;
+const p3=`${phead(PH.beach,{ser:'Bring a towel',title:'Bondi sunset swim',meta:'Sun 4 Jan · 6 PM · North Bondi',stk:st("it's live!",'top:62px;right:24px','#C6F432')})}<div class="body" style="padding-top:6px">
+<div style="font:700 21px/1.15 Geist;letter-spacing:-.03em">Send it to <span style="font:italic 400 23px 'Instrument Serif',serif">your people</span></div>
+<div class="share"><div><span class="c" style="background:#25D366">W</span>WhatsApp</div><div><span class="c" style="background:#34A6FF">T</span>Text</div><div><span class="c" style="background:var(--t);color:var(--p)">⧉</span>Copy link</div></div></div>`;
+const p4=`<div class="pg" style="gap:12px;padding-bottom:90px;overflow:hidden"><div class="r"><p class="greet">Hey Alex, <i>your week</i></p></div>
+<div class="r"><span class="sec" style="margin:0">Next up</span><span class="mut">Sat · in 7 days</span></div>
+<div style="position:relative;border-radius:20px;overflow:hidden;isolation:isolate;padding:12px;color:#fff;display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center">
+<div class="blur" style="background:${PH.dinner};inset:-30px"></div><div class="dimp"></div>
+<div class="photo" style="background:${PH.dinner};aspect-ratio:1;border-radius:12px"></div>
+<div><span class="ser" style="font-size:15px;color:rgba(255,255,255,.9)">Bring your appetite</span><div class="ttl" style="font-size:19px;margin:2px 0 4px">Friday dinner at Lucio's</div><div class="hmeta" style="font-size:11px;letter-spacing:.04em">SAT 19 DEC · YOU'RE IN</div></div></div>
+<div class="seg"><span class="on">Upcoming</span><span>Hosting</span><span>Invites 1</span><span>Past</span></div>
+<div class="evrow"><span class="thumb" style="background:${PH.beach}"></span><div class="tx"><b>Bondi sunset swim</b><br><span>Sun 4 Jan · 6 PM · invited</span></div><span class="pill">Answer</span></div></div>`+bar('Events');
+rs.innerHTML=col('P1','Invite with a photo','Framed photo on its own blur, white type on the shade, ink I\'m in. The sticker still says who invited you.',phone('light',p1))
+ +col('P2','Event, dark','After yes: same header; the status line is neutral (no theme colour to fill it).',phone('dark',p2))
+ +col('P3',"It's live",'Same treatment right after Create, with the it\'s live sticker.',phone('light',p3))
+ +col('P4','Home next up','On Home the photo poster is a compact card: square photo, blur behind, title beside it. List rows show the photo as the thumbnail.',phone('light',p4));
+
+const S=[['busy','Cluttered and clashing'],['white','Almost white'],['black','Almost black'],['blurry','Blurry phone shot'],['shot','Screenshot with text'],['tall','Tall portrait']];
+rst.innerHTML=S.map(([k,n])=>`<div class="scard">${phead(PH[k],{ser:'Jess turns',title:'Thirty',meta:'Sat 9 Jan · 8 PM'})}<div class="foot"><b>${n}</b><span class="btn ink-go">I'm in</span></div></div>`).join('');
+
+const tnav=`<span class="tnav" style="background:rgba(255,255,255,.18);color:#fff">${['Events','Chats','Money','Photos','Activity'].map((t,i)=>`<span>${t}</span>`).join('')}</span>`;
+const d=`<div class="dw light" style="--t:#0B0B0D;--p:#FAFAFA"><div class="phead"><div class="blur" style="background:${PH.dinner}"></div><div class="dimp"></div></div>
+<div class="tb" style="color:#fff"><span class="logo">wya<i>.</i></span>${tnav}<span class="pill" style="background:#fff;color:#111">Sign in</span></div>
+<div class="dg"><div class="dcol" style="color:#fff;display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:end">
+<div class="photo" style="background:${PH.dinner};aspect-ratio:4/5"></div>
+<div><span class="ser" style="color:rgba(255,255,255,.9)">Bring your appetite</span><div class="ttl" style="font-size:56px">Friday dinner at Lucio's</div><div class="hmeta" style="font-size:15px">Sat 19 Dec · 7:30 PM · Lucio's, Darlinghurst · by Hana</div></div>
+<div style="grid-column:1/-1;margin-top:40px;color:var(--t)"><div class="who">${avs}<b>6 going</b> · 2 maybe</div><div style="margin-top:12px">${from}</div></div></div>
+<div class="rail"><div class="card"><div class="who"><span class="av" style="background:#F5C04A;margin:0">H</span><span><b>Hana</b> invited you</span></div><div style="font:700 21px Geist;letter-spacing:-.03em">Are you coming?</div>
+<div class="btn ink-go">I'm in</div><div class="r" style="gap:8px"><div class="btn soft" style="flex:1">Maybe</div><div class="btn soft" style="flex:1">Can't go</div></div><div class="lock">${lock} The address shows once you're in.</div></div></div></div></div>`;
+rd.innerHTML=`<div class="desk"><div class="dfit"><div class="dz">${d}</div></div></div><p class="sub" style="margin-top:8px"><b style="color:var(--ink)">P5 · Invite on a laptop</b> · Portrait-friendly 4:5 photo beside the title; the blur fills the width and fades before the guest list.</p>`;
+const fit=new ResizeObserver(es=>es.forEach(e=>{const s=e.contentRect.width/1180;e.target.firstChild.style.transform=`scale(${s})`;e.target.style.height=(720*s)+'px'}));
+document.querySelectorAll('.dfit').forEach(x=>fit.observe(x));
+}
+</script>
+<a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>
