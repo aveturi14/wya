@@ -88,7 +88,7 @@ horizontalDrag(rail,x => {
   rail.classList.remove('dragging');
   chooseTab(cancelled ? activeTab : Math.round(tabPosition(x)));
 });
-const sample = new Date(2026,11,18);
+const sample = new Date(2026,11,19);
 function updateEventDate(date){
   $('#event-date').textContent = date.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · 7:30 pm';
 }

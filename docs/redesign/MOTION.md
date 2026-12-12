@@ -10,7 +10,7 @@
 4. **Celebrate the event, never the money.** Confetti and stickers are for joining things. Money settles quietly: a check, a haptic, no confetti, and amounts never count up or bounce. People must trust the numbers.
 5. **Calm screens stay calm.** Home, Money, lists and settings move only for press feedback, first-load entrances and real changes. The poster is the only thing allowed to breathe.
 6. **Reduce Motion is respected everywhere.** Reanimated skips springs and timings when Reduce Motion is on; looping or decorative effects must check `useReducedMotion()` themselves (as `Confetti` and `Sheet` already do). With Reduce Motion: no confetti, no breathing glow, no sticker wobble or pop; transitions become a `fast` crossfade.
-7. **Fast on old phones and on the web.** Animate only `transform` and `opacity` (plus width on progress bars). No blur or shadow animation, no layout-heavy effects on long lists. Keep the Reanimated web gotcha in mind: layout styles go on a plain wrapper `View`, not on the animated one (CLAUDE.md).
+7. **Fast on old phones and on the web.** Animate only `transform` and `opacity` (plus width on progress bars). No blur or shadow animation, no layout-heavy effects on long lists. The glass pill and the calendar's selected day are the one exception to "no blur", and only in the way described under Glass: the blur is a fixed material, the pill moves with `transform`, and the blur amount never animates. Keep the Reanimated web gotcha in mind: layout styles go on a plain wrapper `View`, not on the animated one (CLAUDE.md).
 
 ## Moments
 
@@ -37,9 +37,26 @@
 | M19 | Claim a receipt item | Split a receipt | Ticking or unticking a line immediately updates its check. Your avatar fades in or out on that line while “Your share” crossfades to the recalculated amount over `fast`. Each tap uses the latest selection. [Receipt demo](glass-motion.html#receipt-claims) | Approved as shown |
 | M20 | Email to code and back | Save your answer, sign in | Keep the sheet or page in place. Crossfade the email and code steps over `fast` in both directions. Show the destination address on the code step. “Change email” restores the editable address. Focus the active input and clear the old code when requesting a new one. [Email demo](glass-motion.html#email-code) | Crossfade approved both ways |
 
+## Glass
+
+The tab slider (M8) and the calendar's selected day use a glass finish, after iOS 27's Liquid Glass. Nothing else in the app is glass: not cards, sheets, buttons, the tab bar or money.
+
+- **iPhone (iOS 26 and later):** `GlassView` from `expo-glass-effect`, which is already in the project through `expo-router`. Add it to `package.json` with `npx expo install expo-glass-effect` in the job that first uses it, so the version matches SDK 57. Check `isLiquidGlassAvailable()` before rendering it.
+- **Older iPhones, the web and Reduce Transparency:** a solid pill in `surface` (light) or a 14% white tint on `surfaceAlt` (dark) with a 1px hairline, like the demo's fallback. The web build does not use CSS `backdrop-filter` in the app.
+- **Movement:** the pill moves with `transform` only. Its blur, tint and border never change while it moves.
+- **Contrast:** tab and day labels on the pill keep 4.5:1 in light and dark. Check this on top of a poster, not only on the page colour.
+
 ## Date picker
 
 Use the [approved calendar](glass-motion.html) whenever a person chooses a calendar day. The selected day uses the tab slider’s glass finish in light and dark. Swipe or use the month arrows to browse. The chosen day stays selected until another day is picked. Keep the time control and each field’s existing date limits.
+
+The app replaces the system date picker (`@react-native-community/datetimepicker`) for days only, so it must rebuild what that picker gave for free. These are required, not extras:
+
+- **VoiceOver:** each day reads its full date ("Saturday, 19 December 2026"), says when it's selected and when it's unavailable, and the month title is announced when it changes. The month arrows say "Previous month" and "Next month".
+- **Keyboard (web and iPad keyboards):** arrows move a day left or right and a week up or down, crossing into the next or previous month; Page Up and Page Down change the month; Enter or Space picks the day. Focus is always visible. The [demo](glass-motion.html) works this way.
+- **Targets:** every day and arrow is at least 44pt.
+- **Swipe is optional:** everything swipe does can also be done with the arrows.
+- **Time stays native:** the time control keeps the system picker.
 
 ## Haptics
 

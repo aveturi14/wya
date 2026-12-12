@@ -68,6 +68,19 @@ function mountCalendar(root, selected, label, onPick, initialMonth = selected) {
       $('.days').append(day);
     }
   }
+  // Arrow keys move by a day or a week, across months; Page Up/Down change month.
+  $('.days').addEventListener('keydown', e => {
+    const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+    const months = {PageUp:-1,PageDown:1}[e.key];
+    if (step === undefined && months === undefined) return;
+    const n = Number(document.activeElement?.textContent);
+    if (!n) return;
+    e.preventDefault();
+    const target = months === undefined ? new Date(month.getFullYear(),month.getMonth(),n+step)
+      : new Date(month.getFullYear(),month.getMonth()+months,Math.min(n,new Date(month.getFullYear(),month.getMonth()+months+1,0).getDate()));
+    if (target.getMonth() !== month.getMonth() || target.getFullYear() !== month.getFullYear()) moveMonth(target.getFullYear()*12+target.getMonth() > month.getFullYear()*12+month.getMonth() ? 1 : -1);
+    $('.days').children[target.getDate()-1]?.focus();
+  });
   function showDate(){
     const label = selected ? format(selected,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a day';
     $('#chosen').textContent = label;
