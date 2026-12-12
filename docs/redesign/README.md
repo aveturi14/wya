@@ -53,8 +53,10 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 6 | Visual direction: the mix (full bleed on event pages, calm elsewhere) | Owner picked it over two pure options. Full bleed gives the invite its moment; calm keeps money and lists trustworthy |
 | 7 | Inside an event, Chat / Money / Photos have a **plain title bar** (name and date only) | Owner rejected first a slim bar in the event's colours ("would look terrible with a bad looking event poster"), then a poster thumbnail in the header ("takes away from the premium feel"). Never put the poster or event colour in that header |
 | 8 | Photo posters: the photo is a framed card on a blurred copy of itself; text never sits on the photo; photo events use ink buttons | A photo can't run edge to edge safely: a busy, bright or dark photo fights the title. Tested on six bad photos; worst measured contrast 5.0:1 |
-| 9 | Glass only on the event tab slider and the calendar's selected day, with a solid fallback (MOTION.md, "Glass") | Signed off with the motion spec. A little of iOS 27's Liquid Glass where your thumb is; everything else stays calm and solid |
+| 9 | Glass only on the event tab slider and the calendar's selected day, with a solid fallback (MOTION.md, "Glass") | Signed off with the motion spec. A little glass where your thumb is; everything else stays calm and solid |
 | 10 | One custom calendar for choosing a day (rule 12), keeping VoiceOver, keyboard and 44pt targets; time stays on the system picker | Signed off with the motion spec. One look for every date in the app, without losing what the system picker gave for free |
+| 11 | The glass pill (selected tab and day) gets a 1.5pt ink ring at 55% (MOTION.md, "Glass") | Owner, 12 December 2026, after a design-basics review: the glass alone was 1.0:1 on the light calendar, so the selected day was hard to see. The ring reaches 3:1 and keeps the glass |
+| 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules.
 
@@ -72,7 +74,7 @@ These came out of the sign-off rounds. A screen that breaks one isn't done.
 8. **Money is never decorated.** No event colour, stickers or glow. Amounts in Geist Mono, always with words for direction ("you owe", "owes you"), never a red or green number alone. Every amount names its event and what it was for.
 9. **Only the person paid confirms.** The payer can only say "I've paid".
 10. **A photo is never behind text.** See decision 8.
-11. **Every amount, count and total must add up on screen.** The mockups were checked for this (5 of 6 paid = $100 of $120). Do the same with real data.
+11. **Every amount, count and total must add up on screen.** The mockups were checked for this (4 of 6 paid = $80 of $120; the receipt lines add up to its total). Do the same with real data.
 
 12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines when asking for money or extending the deadline. Voting on proposed times uses the existing choices.
 

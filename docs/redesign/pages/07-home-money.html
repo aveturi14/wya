@@ -131,7 +131,7 @@ nav a:focus-visible{outline:2px solid var(--pink)}
 .share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .share div{background:var(--s2);border-radius:16px;padding:12px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:6px}
 .share .c{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px Geist}
-.chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--ol)}.chk.on{background:var(--t);border-color:var(--t)}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--ol)}.chk.on{background:var(--t);border-color:var(--t)}.chk{position:relative;flex:none}.chk.on::after{content:'';position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--p);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .seg{display:flex;gap:6px;overflow:hidden}.seg span{font:600 12.5px Geist;padding:7px 11px;border-radius:999px;background:var(--s2);white-space:nowrap}.seg .on{background:var(--t);color:var(--p)}
 .tog{width:40px;height:24px;border-radius:12px;background:var(--ol);position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
 .tog.on{background:#34C77B}.tog.on::after{left:19px}
@@ -220,6 +220,7 @@ const scroll=inner=>`<div class="pg" style="gap:12px;padding-bottom:90px;overflo
 // K1, K2
 const k1=scroll(`<div class="r"><p class="greet">Hey Alex, <i>your week</i></p><span class="round" style="background:var(--s2);color:var(--t);position:relative">◔<span style="position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--pink)"></span></span></div>
 <div class="need"><span class="ic warn">$</span><div class="tx"><b>Pay Hana $20</b><br><span>Deposit · Friday dinner · due Mon</span></div><span class="pill" style="background:var(--t);color:var(--p)">Pay</span></div>
+<div class="need"><span class="ic greenic">✓</span><div class="tx"><b>Gus says he paid $15</b><br><span>Pizza · Board games night</span></div><span class="pill">Check</span></div>
 ${lbl('Next up','Sat · in 7 days')}${mini('sunset',"Friday dinner at Lucio's",'Bring your appetite','SAT 19 DEC · 7:30PM · YOU\'RE IN')}
 <div class="seg"><span class="on">Upcoming</span><span>Hosting</span><span>Invites 1</span><span>Past</span></div>
 <div>${evrow('violet','Jess','Jess turns thirty','Sat 9 Jan · 8 PM · invited','<span class="pill">Answer</span>')}${evrow('lime','Hike','Blue Mountains hike','Pick a time · 4 voted','<span class="mut">›</span>')}</div>
@@ -273,10 +274,10 @@ const m5=`${scroll(`<p class="greet">Money</p>`)}<div class="dim"></div><div cla
 <div class="r" style="gap:8px"><div class="field" style="flex:1"><label>Each</label><div class="inp" style="font-family:'Geist Mono'">$20.00</div></div><div class="field" style="flex:1"><label>Due</label><button class="inp" data-pick-date="2026-12-14" data-label="Collection due date">Mon 14 Dec</button></div></div>
 <div class="field"><label>Event</label><div class="inp" style="gap:10px">${thumb('sunset','Fri').replace('48px','28px')}Friday dinner · 7 going</div></div>
 <div class="btn ink">Ask 6 people for $20.00</div></div>`;
-const m6=`<div class="pg" style="gap:10px"><div class="ph"><span class="pill">‹</span><b>Lucio's bill</b><span class="pill">Done</span></div>
+const m6=`<div class="pg" style="gap:10px"><div class="ph"><span class="pill">‹</span><b>Lucio's bill</b><span style="width:30px"></span></div>
 <div class="r"><span class="mut">Paid by Hana · tick what you had</span><span class="amt">$184.50</span></div>
-<div class="list">${[['Margherita','$24.00',1,[0,5]],['Carbonara','$28.50',1,[5]],['Tiramisu (2)','$22.00',0,[1,2]],['House red','$62.00',1,[0,1,2,5]],['Bread','$9.00',1,[0,1,2,3,4,5]]].map(([n,p,on,w])=>`<div class="li"><span class="chk ${on?'on':''}"></span><div style="flex:1"><b>${n}</b><br><span class="avs" style="margin-top:3px">${w.map(i=>`<span class="av" style="background:${P[i][1]};width:18px;height:18px;font-size:8px">${P[i][0]}</span>`).join('')}</span></div><span class="amt">${p}</span></div>`).join('')}</div>
-<div class="card r"><span><span class="mut">Your share</span><br><b class="amt" style="font-size:22px">$52.40</b></span><span class="btn ink" style="height:42px">Confirm my items</span></div></div>`;
+<div class="list">${[['Margherita','$24.00',1,[0,5]],['Carbonara','$28.50',1,[5]],['Tiramisu (2)','$22.00',0,[1,2]],['House red','$62.00',1,[0,1,2,5]],['Garlic bread','$21.00',1,[0,1,2,3,4,5]],['Lasagne','$27.00',0,[0]]].map(([n,p,on,w])=>`<div class="li"><span class="chk ${on?'on':''}"></span><div style="flex:1"><b>${n}</b><br><span class="avs" style="margin-top:3px">${w.map(i=>`<span class="av" style="background:${P[i][1]};width:18px;height:18px;font-size:8px">${P[i][0]}</span>`).join('')}</span></div><span class="amt">${p}</span></div>`).join('')}</div>
+<div class="card r"><span><span class="mut">Your share</span><br><b class="amt" style="font-size:22px">$59.50</b></span><span class="btn ink" style="height:42px">Confirm my items</span></div></div>`;
 rask.innerHTML=col('M5','Ask for money','A deposit before or a bill after, in the same sheet. The button spells out who and how much.',phone('light',m5))+col('M6','Split a receipt','The scanned bill, line by line. Tick what you had; faces show who shares each line; your share updates live.',phone('light',m6));
 
 // Y1, S1

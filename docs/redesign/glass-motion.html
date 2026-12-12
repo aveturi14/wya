@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glass in motion · wya</title>
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#f5f3ef,#171719);--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--muted:light-dark(#635f64,#c2bdc6);--line:light-dark(#d8d4d1,#49474e);--track:light-dark(#d7d5db,#45434b);--lens:light-dark(rgb(255 255 255 / .69),rgb(255 255 255 / .17));--ease:cubic-bezier(.2,.85,.24,1)}
+:root{color-scheme:light dark;--paper:light-dark(#f5f3ef,#171719);--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--muted:light-dark(#635f64,#c2bdc6);--line:light-dark(#d8d4d1,#49474e);--track:light-dark(#d7d5db,#45434b);--lens:light-dark(rgb(255 255 255 / .68),rgb(255 255 255 / .14));--ease:cubic-bezier(.2,.85,.24,1)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Geist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 main{max-width:1050px;margin:auto;padding:24px clamp(12px,4vw,48px) 56px}a{color:inherit;text-underline-offset:4px}header{padding:48px 0 32px}h1,h2,h3,p{margin:0}h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.074em;line-height:1.02}em{font-family:'Instrument Serif',Georgia,serif;font-weight:400}header p,section>p{color:var(--muted);margin-top:8px}.gallery{display:grid;grid-template-columns:1fr 1fr;gap:28px}section{min-width:0}h2{font-size:24px;letter-spacing:-.04em}.surface{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:28px;overflow:hidden;box-shadow:0 10px 25px #211c2909}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #7661cb;outline-offset:-3px}
@@ -13,7 +13,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 .lens{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);transform:translateX(calc(var(--i,0)*100%));transition:transform 320ms cubic-bezier(.23,1.16,.38,1)}
 .lens:before{content:'';position:absolute;inset:0;border-radius:99px;}
 .rail,.days{touch-action:pan-y pinch-zoom;user-select:none}.rail.dragging .lens{transition:none}
-.rail button{font-size:14px;border-radius:99px}.rail button[aria-pressed=true]{font-weight:750}
+.rail button{font-size:14px;border-radius:99px}.rail button[aria-selected=true]{font-weight:750}
 .panel{padding:24px;min-height:155px}.panel h3,.month h3{font-size:22px;letter-spacing:-.045em}.panel p{margin-top:10px;color:var(--muted)}
 footer{margin-top:28px;font-size:14px;color:var(--muted)}
 @keyframes land{from{transform:scale(.84);opacity:.5}}
@@ -34,15 +34,15 @@ footer{margin-top:28px;font-size:14px;color:var(--muted)}
 .price,.total strong{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 .total{display:flex;align-items:center;justify-content:space-between;padding-top:20px}.amount-stack{display:grid;font-size:24px}.amount-stack>*{grid-area:1/1}
 .modes{display:flex;gap:16px;border:0;margin:0;padding:0}.modes legend{font-size:14px;color:var(--muted)}.modes label{display:flex;align-items:center;gap:5px;min-height:44px;cursor:pointer}.modes input{accent-color:var(--ink)}
-.sheet-demo{border-top:1px solid var(--line);padding-top:20px;display:grid}.step{grid-area:1/1;display:flex;flex-direction:column;align-items:stretch;gap:10px}.step label,.step p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}.step[inert]{opacity:0;pointer-events:none}.step input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px;width:100%}.step .digits{letter-spacing:.4em;font-family:ui-monospace,monospace}.step button{align-self:flex-start;border-radius:24px;padding:0 16px;background:var(--ink);color:var(--card);font-weight:650}
+.sheet-demo{border-top:1px solid var(--line);padding-top:20px;display:grid}.step{grid-area:1/1;display:flex;flex-direction:column;align-items:stretch;gap:10px}.step label,.step p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}.step[inert]{opacity:0;pointer-events:none}.step input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px;width:100%}.step .digits{letter-spacing:.4em;font-family:ui-monospace,monospace}.step button{align-self:flex-start;border-radius:24px;padding:0 16px;background:var(--ink);color:var(--card);font-weight:650}.step #change-email{background:none;color:var(--ink);padding:0;text-decoration:underline;text-underline-offset:4px}
 </style><link rel="stylesheet" href="event-tab-glass.css"><link rel="stylesheet" href="calendar.css"></head>
 <body><main><a href="motion.html">← Motion demos</a>
 <header><h1>Glass in <em>motion.</em></h1><p>Try the interactions for Friday dinner.</p></header>
 <div class="gallery"><section><h2>Event tabs</h2><p>Tap a tab or drag the glass slider.</p>
 <div class="surface"><div class="hero details"><small id="event-date"></small><strong>Friday dinner</strong></div>
-<div class="rail" role="group" aria-label="Event tabs"><i class="lens" aria-hidden="true"></i>
-<button aria-pressed="true">Details</button><button aria-pressed="false">Chat</button><button aria-pressed="false">Money</button><button aria-pressed="false">Photos</button></div>
-<div class="panel" aria-live="polite"><h3>At Lucio’s</h3><p>Table for six · 7:30 pm</p></div></div></section>
+<div class="rail" role="tablist" aria-label="Event tabs"><i class="lens" aria-hidden="true"></i>
+<button role="tab" aria-selected="true">Details</button><button role="tab" aria-selected="false" tabindex="-1">Chat</button><button role="tab" aria-selected="false" tabindex="-1">Money</button><button role="tab" aria-selected="false" tabindex="-1">Photos</button></div>
+<div class="panel" role="tabpanel" aria-label="Event tab"><h3>At Lucio’s</h3><p>Table for six · 7:30 pm</p></div></div></section>
 <section><h2>Date picker</h2><p>Swipe between months and pick a night for dinner.</p>
 <div class="surface calendar"></div></section>
 <section id="photo-viewer"><h2>Photo viewer</h2><p>Open the sunset. Pull it down a little and release, then try a longer drag.</p>
@@ -55,9 +55,9 @@ footer{margin-top:28px;font-size:14px;color:var(--muted)}
 <div class="surface receipt"><h3>Lucio’s bill</h3><div id="items"></div><div class="total"><b>Your share</b><div class="amount-stack"><strong id="share" aria-live="polite">$0.00</strong><strong id="previous-share" aria-hidden="true"></strong></div></div></div></section>
 <section id="email-code"><h2>Email to code</h2><p>The approved crossfade runs in both directions. Try it in a practice sign-in. No email is sent.</p>
 <div class="surface email-demo"><fieldset class="modes"><legend>Transition</legend><label><input type="radio" name="swap" value="fade" checked>Crossfade</label><label><input type="radio" name="swap" value="instant">Instant swap</label></fieldset>
-<div class="sheet-demo"><form class="step" id="email-step"><h3>Save your <em>answer</em></h3><label for="practice-email">Email address</label><input type="email" id="practice-email" value="alex@example.com" required><button>Email me a code</button></form>
-<div class="step" id="code-step" inert><h3>Check your <em>email</em></h3><p>Code for <b id="destination"></b></p><label for="practice-code">8-digit code</label><input id="practice-code" class="digits" inputmode="numeric" maxlength="8" placeholder="00000000"><button id="change-email">Change email</button></div></div></div></section></div>
-<footer>Design reference · <a href="https://developer.apple.com/videos/play/meet-with-apple/277/?time=2968">Apple’s iOS 27 Liquid Glass update</a></footer></main>
+<div class="sheet-demo"><form class="step" id="email-step"><h3>Save your <em>answer</em></h3><label for="practice-email">Email address</label><input type="email" id="practice-email" autocomplete="email" value="alex@example.com" required><button>Email me a code</button></form>
+<div class="step" id="code-step" inert><h3>Check your <em>email</em></h3><p>Code for <b id="destination"></b></p><label for="practice-code">8-digit code</label><input id="practice-code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000"><button id="change-email">Change email</button></div></div></div></section></div>
+<footer>wya draws its own glass: fill, shine, ring and depth, no blur. Design reference · <a href="https://www.figma.com/resource-library/glassmorphism/">Figma’s glassmorphism guide</a></footer></main>
 <script src="calendar.js"></script>
 <script>
 const $ = selector => document.querySelector(selector);
@@ -69,13 +69,21 @@ function chooseTab(index) {
   rail.style.setProperty('--i',index);
   if (index === activeTab) return;
   activeTab = index;
-  tabs.forEach((tab,i) => tab.setAttribute('aria-pressed',String(i === index)));
+  tabs.forEach((tab,i) => {tab.setAttribute('aria-selected',String(i === index)); tab.tabIndex = i === index ? 0 : -1;});
   $('.hero').classList.toggle('details',index === 0);
   $('.panel h3').textContent = panels[index][0];
   $('.panel p').textContent = panels[index][1];
   enter($('.panel'),0);
 }
 tabs.forEach((button,index) => button.onclick = () => chooseTab(index));
+rail.addEventListener('keydown',e => {
+  const step = {ArrowLeft:-1,ArrowRight:1}[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const next = (activeTab+step+tabs.length)%tabs.length;
+  chooseTab(next);
+  tabs[next].focus();
+});
 
 function tabPosition(x) {
   const first = tabs[0].getBoundingClientRect();
@@ -185,7 +193,6 @@ dishes.forEach(dish => {
   const row = document.createElement('label');
   row.className = 'claim';
   row.innerHTML = '<input type="checkbox"><span><b>'+dish.name+'</b><small>'+ (dish.others.join(' + ') || 'Unclaimed') +' <span class="me" aria-hidden="true">You</span></small></span><span class="price">'+money(dish.cents)+'</span>';
-  row.querySelector('input').setAttribute('aria-label',dish.name);
   items.append(row);
 });
 items.onchange = () => {
