@@ -1,4 +1,5 @@
-import { inkOn } from './theme';
+// Relative and React Native free, so the unit tests can import this file
+import { contrastRatio, inkOn } from '../lib/contrast.ts';
 
 /**
  * An event's look (Phase 9.3): two colours that mix with grain into its poster,
@@ -44,6 +45,16 @@ export function eventTheme(name: string | null | undefined): EventTheme {
 }
 
 /**
+ * The lead colour (redesign rule): of the theme's two colours, the one with more
+ * contrast against the poster ink. Text and the main button only ever sit on the
+ * lead; the side colour glows in the top corner, where there's no text.
+ */
+export function leadColour(t: EventTheme) {
+  const aFirst = contrastRatio(t.posterInk, t.a) >= contrastRatio(t.posterInk, t.b);
+  return { lead: aFirst ? t.a : t.b, side: aFirst ? t.b : t.a };
+}
+
+/**
  * The poster's mixed gradient as CSS: each colour pools in its own corner over a
  * diagonal blend (the mockups' "mesh").
  */
@@ -61,6 +72,10 @@ export const STICKER_TONES = {
 
 // Text over a cover photo (it sits on a dark shade)
 export const PHOTO_INK = '#FFFFFF';
+
+// The fixed shade over a photo poster's blurred copy (decision 8): lighter at the top,
+// darker where the text sits. Dark mode is a step darker so the fade into the page holds.
+export const PHOTO_SHADE = { light: { top: 0.4, text: 0.56 }, dark: { top: 0.5, text: 0.62 } };
 
 // See-through white pills printed on posters (the countdown on Next up, "add a sticker" in Create)
 export const POSTER_PILL = 'rgba(255, 255, 255, 0.32)';

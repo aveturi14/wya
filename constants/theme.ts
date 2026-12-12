@@ -218,17 +218,5 @@ export type Theme = (typeof Themes)[ThemeName];
 // is the same colour everywhere. Initials use whichever of ink or white reads better.
 export const PERSON_FILLS = ['#F25F5C', '#2E6BFF', '#1FB57A', '#7B4DFF', '#FF8A65', '#3BB4F2', '#C9A227', '#E040A0', '#5B6B7A', '#00A88F', '#9B5CFF', '#FF7A3D'];
 
-function luminance(hex: string) {
-  const n = parseInt(hex.replace('#', ''), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-}
-
-/** Ink or white, whichever has more contrast on a solid colour (for text on event colours and faces). */
-export function inkOn(hex: string) {
-  const l = luminance(hex);
-  return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#0B0B0D' : '#FFFFFF';
-}
+// Kept here so screens keep importing it from the theme; the maths lives in lib/contrast.ts
+export { inkOn } from '@/lib/contrast';

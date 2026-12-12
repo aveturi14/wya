@@ -107,7 +107,7 @@ const useStyles = makeStyles((t) => ({
   sheet: {
     width: '100%', maxWidth: MAX_CONTENT_WIDTH,
     backgroundColor: t.colors.sheet,
-    borderTopLeftRadius: 26, borderTopRightRadius: 26,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28,
     boxShadow: '0px -10px 40px -10px rgba(0, 0, 0, 0.4)',
   },
   handleArea: { paddingTop: 10, paddingHorizontal: Space.lg, gap: Space.md, paddingBottom: Space.sm },

@@ -16,7 +16,7 @@ export default function Button({ title, onPress, variant = 'primary', icon, load
   icon?: keyof typeof Ionicons.glyphMap;
   loading?: boolean;
   disabled?: boolean;
-  // sm: a compact pill in rows · md: 44pt, the default · lg: 52pt for the one big action on a page
+  // sm: a compact pill in rows · md: 48pt, the default (redesign) · lg: 52pt for the one big action on a page
   size?: 'sm' | 'md' | 'lg';
   style?: StyleProp<ViewStyle>;
   // Fill and text in the event's colour (RSVP and pay buttons)
@@ -67,7 +67,7 @@ export default function Button({ title, onPress, variant = 'primary', icon, load
 const useStyles = makeStyles((t) => ({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.sm - 2, borderRadius: Radius.pill },
   sm: { minHeight: 32, paddingVertical: 6, paddingHorizontal: 13 },
-  md: { minHeight: TOUCH, paddingHorizontal: 18 },
+  md: { minHeight: TOUCH + 4, paddingHorizontal: 18 },
   lg: { minHeight: 52, paddingHorizontal: 22 },
   smText: { fontSize: 13 },
   hover: { opacity: 0.88 },
