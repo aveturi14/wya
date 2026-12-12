@@ -14,7 +14,7 @@ Read this whole file before you work on anything in [epic #313](https://github.c
 | 4 Structure | Navigation, screens, flows, decisions ([03-structure](pages/03-structure.html)) | Approved by the owner (gate a) |
 | 5 Visual | Direction ([04-visual-directions](pages/04-visual-directions.html)), then every screen in batches ([05](pages/05-guest.html)–[09](pages/09-photo-posters.html)) | Every screen signed off (gate b) |
 | 6 Build specs | 14 jobs ([10-build-plan](pages/10-build-plan.html)), filed as #314–#327 | Done |
-| Motion | Motion spec ([MOTION.md](MOTION.md), [motion.html](motion.html)) | Written for the handoff; **not yet signed off** |
+| Motion | Motion spec ([MOTION.md](MOTION.md), [motion.html](motion.html)) | Full spec signed off by the owner on 12 December 2026. |
 | 7 Final test | The owner's two testers on the built app, against the tasks on the structure page | After the build |
 
 **When:** the redesign is built **after the iOS launch**. Every job is P2. Don't start a job while launch blockers (#105, #216) are open unless the owner says so.
@@ -62,6 +62,8 @@ These came out of the sign-off rounds. A screen that breaks one isn't done.
 9. **Only the person paid confirms.** The payer can only say "I've paid".
 10. **A photo is never behind text.** See decision 8.
 11. **Every amount, count and total must add up on screen.** The mockups were checked for this (5 of 6 paid = $100 of $120). Do the same with real data.
+
+12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines when asking for money or extending the deadline. Voting on proposed times uses the existing choices.
 
 ## How the work was done: the process to copy
 
