@@ -57,16 +57,22 @@ function mountCalendar(root, selected, label, onPick, initialMonth = selected) {
       day.textContent = n;
       day.setAttribute('aria-label',format(date,{dateStyle:'full'}));
       day.setAttribute('aria-pressed',String(selected !== null && +date === +selected));
+      day.tabIndex = -1;
       if(n===1) day.style.gridColumnStart = (date.getDay()+6)%7+1;
       day.onclick = () => {
         $('.days [aria-pressed=true]')?.setAttribute('aria-pressed','false');
         day.setAttribute('aria-pressed','true');
+        rove(day);
         selected = date;
         showDate();
         onPick(selected);
       };
       $('.days').append(day);
     }
+    rove($('.days [aria-pressed=true]') || $('.days button'));
+  }
+  function rove(day) {
+    for (const b of $('.days').children) b.tabIndex = b === day ? 0 : -1;
   }
   // Arrow keys move by a day or a week, across months; Page Up/Down change month.
   $('.days').addEventListener('keydown', e => {
@@ -79,7 +85,8 @@ function mountCalendar(root, selected, label, onPick, initialMonth = selected) {
     const target = months === undefined ? new Date(month.getFullYear(),month.getMonth(),n+step)
       : new Date(month.getFullYear(),month.getMonth()+months,Math.min(n,new Date(month.getFullYear(),month.getMonth()+months+1,0).getDate()));
     if (target.getMonth() !== month.getMonth() || target.getFullYear() !== month.getFullYear()) moveMonth(target.getFullYear()*12+target.getMonth() > month.getFullYear()*12+month.getMonth() ? 1 : -1);
-    $('.days').children[target.getDate()-1]?.focus();
+    const next = $('.days').children[target.getDate()-1];
+    if (next) { rove(next); next.focus(); }
   });
   function showDate(){
     const label = selected ? format(selected,{weekday:'short',day:'numeric',month:'short',year:'numeric'}) : 'Choose a day';

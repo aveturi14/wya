@@ -1,21 +1,20 @@
 .tabs .on,.tabs .pill,.rail .lens:before,.days button[aria-pressed=true]:before {
   --glass-fill: var(--lens, color-mix(in srgb, var(--s, white) 68%, transparent));
   background:linear-gradient(155deg,var(--glass-glint,#ffffff59),transparent 45%),var(--glass-fill);
-  border:1px solid var(--glass-edge,#ffffff8c);
+  /* 55% ink ring: the selected tab and day reach 3:1 against what's around them (glass alone was 1.0–1.7:1) */
+  border:1.5px solid color-mix(in srgb, var(--t, var(--ink, #1d1b20)) 55%, transparent);
   box-shadow:var(--glass-shadow,inset 0 1px 1px #ffffffe0,inset 0 -2px 2px #564b702b,0 2px 4px #24212b25);
   backdrop-filter:blur(8px);
 }
 .dark .tabs,.calendar.dark .days {
   --lens:rgb(255 255 255 / 14%);
   --glass-glint:#ffffff10;
-  --glass-edge:#ffffff0a;
   --glass-shadow:inset 0 1px 0 #ffffff12,0 1px 3px #0003;
 }
 @media(prefers-color-scheme:dark){
   .rail,.calendar:not(.light) .days {
     --track:#27272c;
     --glass-glint:#ffffff10;
-    --glass-edge:#ffffff0a;
     --glass-shadow:inset 0 1px 0 #ffffff12,0 1px 3px #0003;
   }
 }

@@ -26,7 +26,7 @@
 | M8 | Into an event's tabs | Details → Chat / Money / Photos | The glass pill follows a horizontal drag and settles on the nearest tab on release. Tapping selects a tab directly. See the [gesture demo](glass-motion.html). The full-bleed header crossfades into the plain title bar over `base` (no colour animates, no poster shrinks into the bar: decision 7). Content crossfades | Slider approved in light and dark |
 | M9 | List entrances | Home rows, Chats, Money people, Who's coming, Activity | First load only: each row fades in and rises 6pt, `stagger` 50 ms, capped at 6 rows (rows after the sixth appear with the sixth). Never on pull-to-refresh, tab return or live updates | Token exists; apply consistently |
 | M10 | Live updates | A new chat message, a new guest, a new photo | New item fades in and rises 8pt (`fast`). Removed items fade out (`fast`). Nothing else on the screen moves except the gap closing | *New* |
-| M11 | Progress | "5 of 6 paid" bars, Who's coming bar | Width grows from 0 on first appearance (`slow`, ease-out); later changes animate between values (`base`) | *New* |
+| M11 | Progress | "4 of 6 paid" bars, Who's coming bar | Width grows from 0 on first appearance (`slow`, ease-out); later changes animate between values (`base`) | *New* |
 | M12 | Money changes | Totals, person amounts | Old value fades out, new fades in (`fast`). **Never count up, never bounce, never flash red or green** | *New* |
 | M13 | Payment confirmed | "Yes, it's in" (M4 screen), the payer's view when confirmed | Sheet closes; the row's status changes to settled with a check that draws its stroke (`slow`) and a success haptic. No confetti | *New* |
 | M14 | It's live | Create → H3 | Create's preview card grows into the full-bleed field (`slow`, ease-out) where the platform supports a shared transition; otherwise a `base` crossfade. Reduce Motion uses a `fast` crossfade. Then the sticker and share tiles appear as in the [demo](glass-motion.html#live-reveal) | Poster expansion approved |
@@ -42,9 +42,10 @@
 The tab slider (M8) and the calendar's selected day use a glass finish, after iOS 27's Liquid Glass. Nothing else in the app is glass: not cards, sheets, buttons, the tab bar or money.
 
 - **iPhone (iOS 26 and later):** `GlassView` from `expo-glass-effect`, which is already in the project through `expo-router`. Add it to `package.json` with `npx expo install expo-glass-effect` in the job that first uses it, so the version matches SDK 57. Check `isLiquidGlassAvailable()` before rendering it.
-- **Older iPhones, the web and Reduce Transparency:** a solid pill in `surface` (light) or a 14% white tint on `surfaceAlt` (dark) with a 1px hairline, like the demo's fallback. The web build does not use CSS `backdrop-filter` in the app.
+- **Older iPhones, the web and Reduce Transparency:** a solid pill in `surface` (light) or a 14% white tint on `surfaceAlt` (dark) with the same ink ring as the glass (below), like the demo's fallback. The web build does not use CSS `backdrop-filter` in the app.
 - **Movement:** the pill moves with `transform` only. Its blur, tint and border never change while it moves.
 - **Contrast:** tab and day labels on the pill keep 4.5:1 in light and dark. Check this on top of a poster, not only on the page colour.
+- **Ring:** the pill has a 1.5pt ring in `text` at 55% opacity, glass or not, so the selected tab or day shows at 3:1 or better against the track or card around it (light 3.4:1 at worst, dark 4.0:1). Glass alone measured 1.0–1.7:1. Added 12 December 2026 after a design-basics review (decision 11).
 
 ## Date picker
 
