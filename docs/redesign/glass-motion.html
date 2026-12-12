@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass in motion · wya</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f5f3ef,#171719);--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--muted:light-dark(#635f64,#c2bdc6);--line:light-dark(#d8d4d1,#49474e);--track:light-dark(#d7d5db,#45434b);--lens:light-dark(rgb(255 255 255 / .69),rgb(255 255 255 / .17));--ease:cubic-bezier(.2,.85,.24,1)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Geist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:24px clamp(12px,4vw,48px) 56px}a{color:inherit;text-underline-offset:4px}header{padding:48px 0 32px}h1,h2,h3,p{margin:0}h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.074em;line-height:1.02}em{font-family:'Instrument Serif',Georgia,serif;font-weight:400}header p,section>p{color:var(--muted);margin-top:8px}.gallery{display:grid;grid-template-columns:1fr 1fr;gap:28px}section{min-width:0}h2{font-size:24px;letter-spacing:-.04em}.surface{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:28px;overflow:hidden;box-shadow:0 10px 25px #211c2909}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid #7661cb;outline-offset:-3px}
+.hero{position:relative;height:185px;display:grid;align-content:end;padding:24px;color:var(--ink);isolation:isolate}.hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--card),transparent 38%),radial-gradient(ellipse at top right,#f498b1,transparent 64%),#ffb16c;transition:opacity 220ms}.hero.details{color:#231b19}.hero:not(.details):before{opacity:0}.hero strong{font-size:32px;letter-spacing:-.055em}.hero small{font-weight:650}
+.rail{margin:4px 14px;position:relative;display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(115deg,transparent,#ffffff24),var(--track);border-radius:99px;padding:4px;isolation:isolate}
+.lens{position:absolute;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);transform:translateX(calc(var(--i,0)*100%));transition:transform 320ms cubic-bezier(.23,1.16,.38,1)}
+.lens:before{content:'';position:absolute;inset:0;border-radius:99px;}
+.rail,.days{touch-action:pan-y pinch-zoom;user-select:none}.rail.dragging .lens{transition:none}
+.rail button{font-size:14px;border-radius:99px}.rail button[aria-pressed=true]{font-weight:750}
+.panel{padding:24px;min-height:155px}.panel h3,.month h3{font-size:22px;letter-spacing:-.045em}.panel p{margin-top:10px;color:var(--muted)}
+footer{margin-top:28px;font-size:14px;color:var(--muted)}
+@keyframes land{from{transform:scale(.84);opacity:.5}}
+@media(max-width:740px){.gallery{grid-template-columns:1fr}header{padding:32px 0 24px}}
+@media(prefers-reduced-motion:reduce){*,*:before{transition:none!important;animation:none!important}}
+
+
+.landscape{background:radial-gradient(circle at 67% 31%,#fff2be 0 5%,transparent 5.5%),linear-gradient(158deg,transparent 62%,#394d5e 62.3% 69%,transparent 69.4%),linear-gradient(18deg,#293645 18%,transparent 18.4%),linear-gradient(#776c98,#ffb48d 48%,#d5a4a4 49%,#677b95 70%,#344956);background-size:cover;background-position:center}
+.album{padding:24px}.album button{width:100%;aspect-ratio:1.65;border-radius:16px;display:block}.album p{margin:12px 0 0;color:var(--muted)}
+.viewer{position:fixed;inset:0;margin:auto;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:transparent;color:#fff;overflow:hidden}.viewer[open]{display:grid;place-items:center}.viewer::backdrop{background:rgb(0 0 0 / var(--scrim,.95))}.viewer.settling::backdrop{transition:background-color 150ms ease-out}.viewer button{position:absolute;top:max(18px,env(safe-area-inset-top));right:20px;background:#232328;border-radius:30px;padding:0 18px;z-index:1}.view-photo{width:min(94vw,820px,130dvh);aspect-ratio:1.65;touch-action:none;user-select:none;cursor:grab}.view-photo:active{cursor:grabbing}
+.reveal{padding:20px}.scene{height:248px;position:relative;overflow:hidden;border-radius:16px;background:var(--paper);isolation:isolate}.poster{position:absolute;inset:0 0 auto;height:70%;padding:20px;color:#21181b;background:radial-gradient(ellipse at top right,#ff4180,transparent 63%),#ff955b;display:grid;align-content:center;transform-origin:top left}.poster strong{font-size:clamp(32px,4vw,50px);letter-spacing:-.065em;line-height:1}.poster i{font:italic 19px Georgia}.preview{inset:26px 18% auto;height:58%;border-radius:16px}.preview strong{font-size:32px}.shares{position:absolute;bottom:12px;left:12px;right:12px;display:flex;gap:6px}.shares span{flex:1;text-align:center;padding:10px 2px;background:var(--card);border-radius:12px;font-size:13px}.stamp{position:absolute;right:12px;top:12px;transform:rotate(-6deg);color:#192006;background:#cff26a;border-radius:18px;padding:3px 10px;font-weight:750}.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.choices button{border:1px solid var(--line);border-radius:22px;padding:0 14px}.choices button:active{background:var(--paper)}.scene [hidden]{display:none}
+
+.receipt,.email-demo{padding:clamp(16px,3vw,26px)}
+.receipt h3,.step h3{font-size:24px;letter-spacing:-.045em}
+.claim{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;min-height:68px;border-bottom:1px solid var(--line);cursor:pointer}
+.claim input{accent-color:var(--ink);width:19px;height:19px}.claim small{display:block;color:var(--muted)}
+.claim .me{display:inline-grid;place-items:center;margin-left:5px;border-radius:50%;height:24px;width:24px;background:var(--ink);color:var(--card);font-size:10px;font-weight:700;opacity:0;transition:opacity 150ms}.claim:has(input:checked) .me{opacity:1}
+.price,.total strong{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.total{display:flex;align-items:center;justify-content:space-between;padding-top:20px}.amount-stack{display:grid;font-size:24px}.amount-stack>*{grid-area:1/1}
+.modes{display:flex;gap:16px;border:0;margin:0;padding:0}.modes legend{font-size:14px;color:var(--muted)}.modes label{display:flex;align-items:center;gap:5px;min-height:44px;cursor:pointer}.modes input{accent-color:var(--ink)}
+.sheet-demo{border-top:1px solid var(--line);padding-top:20px;display:grid}.step{grid-area:1/1;display:flex;flex-direction:column;align-items:stretch;gap:10px}.step label,.step p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}.step[inert]{opacity:0;pointer-events:none}.step input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 12px;width:100%}.step .digits{letter-spacing:.4em;font-family:ui-monospace,monospace}.step button{align-self:flex-start;border-radius:24px;padding:0 16px;background:var(--ink);color:var(--card);font-weight:650}
+</style><link rel="stylesheet" href="event-tab-glass.css"><link rel="stylesheet" href="calendar.css"></head>
+<body><main><a href="motion.html">← Motion demos</a>
+<header><h1>Glass in <em>motion.</em></h1><p>Try the interactions for Friday dinner.</p></header>
+<div class="gallery"><section><h2>Event tabs</h2><p>Tap a tab or drag the glass slider.</p>
+<div class="surface"><div class="hero details"><small id="event-date"></small><strong>Friday dinner</strong></div>
+<div class="rail" role="group" aria-label="Event tabs"><i class="lens" aria-hidden="true"></i>
+<button aria-pressed="true">Details</button><button aria-pressed="false">Chat</button><button aria-pressed="false">Money</button><button aria-pressed="false">Photos</button></div>
+<div class="panel" aria-live="polite"><h3>At Lucio’s</h3><p>Table for six · 7:30 pm</p></div></div></section>
+<section><h2>Date picker</h2><p>Swipe between months and pick a night for dinner.</p>
+<div class="surface calendar"></div></section>
+<section id="photo-viewer"><h2>Photo viewer</h2><p>Open the sunset. Pull it down a little and release, then try a longer drag.</p>
+<div class="surface album"><button class="landscape" id="thumbnail" aria-label="Open the sunset from Friday dinner"></button><p>Friday dinner · Sunset by the water</p></div>
+<dialog class="viewer" aria-label="Sunset photo viewer"><button id="close-viewer" autofocus>Close</button><div class="landscape view-photo" role="img" aria-label="An illustrated sunset over the water"></div></dialog></section>
+<section id="live-reveal"><h2>It’s live</h2><p>Play the approved poster expansion or compare the crossfade fallback.</p>
+<div class="surface reveal"><div class="scene"><div class="poster preview"><i>Bring your appetite</i><strong>Friday dinner</strong></div><div class="poster full" hidden><i>Bring your appetite</i><strong>Friday dinner</strong></div><span class="stamp" hidden>it’s live!</span><div class="shares" hidden><span>WhatsApp</span><span>Text</span><span>Copy link</span></div></div>
+<div class="choices"><button data-reveal="expand">Play expansion</button><button data-reveal="fade">Play crossfade</button></div></div></section>
+<section id="receipt-claims"><h2>Split a receipt</h2><p>Tick what you shared. Untick an item to take it off your share.</p>
+<div class="surface receipt"><h3>Lucio’s bill</h3><div id="items"></div><div class="total"><b>Your share</b><div class="amount-stack"><strong id="share" aria-live="polite">$0.00</strong><strong id="previous-share" aria-hidden="true"></strong></div></div></div></section>
+<section id="email-code"><h2>Email to code</h2><p>The approved crossfade runs in both directions. Try it in a practice sign-in. No email is sent.</p>
+<div class="surface email-demo"><fieldset class="modes"><legend>Transition</legend><label><input type="radio" name="swap" value="fade" checked>Crossfade</label><label><input type="radio" name="swap" value="instant">Instant swap</label></fieldset>
+<div class="sheet-demo"><form class="step" id="email-step"><h3>Save your <em>answer</em></h3><label for="practice-email">Email address</label><input type="email" id="practice-email" value="alex@example.com" required><button>Email me a code</button></form>
+<div class="step" id="code-step" inert><h3>Check your <em>email</em></h3><p>Code for <b id="destination"></b></p><label for="practice-code">8-digit code</label><input id="practice-code" class="digits" inputmode="numeric" maxlength="8" placeholder="00000000"><button id="change-email">Change email</button></div></div></div></section></div>
+<footer>Design reference · <a href="https://developer.apple.com/videos/play/meet-with-apple/277/?time=2968">Apple’s iOS 27 Liquid Glass update</a></footer></main>
+<script src="calendar.js"></script>
+<script>
+const $ = selector => document.querySelector(selector);
+const panels = [['At Lucio’s','Table for six · 7:30 pm'],['Event chat','Hana · I’ve booked us a table by the window.'],['Dinner deposit','You owe Hana $20.00 for the table.'],['Event photos','Photos from dinner will appear here.']];
+const tabs = [...document.querySelectorAll('.rail button')];
+const rail = $('.rail');
+let activeTab = 0;
+function chooseTab(index) {
+  rail.style.setProperty('--i',index);
+  if (index === activeTab) return;
+  activeTab = index;
+  tabs.forEach((tab,i) => tab.setAttribute('aria-pressed',String(i === index)));
+  $('.hero').classList.toggle('details',index === 0);
+  $('.panel h3').textContent = panels[index][0];
+  $('.panel p').textContent = panels[index][1];
+  enter($('.panel'),0);
+}
+tabs.forEach((button,index) => button.onclick = () => chooseTab(index));
+
+function tabPosition(x) {
+  const first = tabs[0].getBoundingClientRect();
+  return Math.max(0,Math.min(tabs.length-1,(x-first.left)/first.width-.5));
+}
+horizontalDrag(rail,x => {
+  rail.classList.add('dragging');
+  rail.style.setProperty('--i',tabPosition(x));
+},(x,dx,cancelled) => {
+  rail.classList.remove('dragging');
+  chooseTab(cancelled ? activeTab : Math.round(tabPosition(x)));
+});
+const sample = new Date(2026,11,19);
+function updateEventDate(date){
+  $('#event-date').textContent = date.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · 7:30 pm';
+}
+mountCalendar($('.calendar'),sample,'Event date',updateEventDate);
+updateEventDate(sample);
+const viewer = $('.viewer');
+const photo = $('.view-photo');
+let pull = null;
+function resetPhoto(){
+  pull = null;
+  viewer.classList.remove('settling');
+  photo.getAnimations().forEach(a=>a.cancel());
+  photo.style.transform = '';
+  viewer.style.removeProperty('--scrim');
+}
+$('#thumbnail').onclick = () => {
+  resetPhoto();
+  viewer.showModal();
+  const thumb = $('#thumbnail').getBoundingClientRect();
+  const full = photo.getBoundingClientRect();
+  const from = 'translate('+(thumb.left-full.left)+'px,'+(thumb.top-full.top)+'px) scale('+(thumb.width/full.width)+')';
+  photo.animate(calm.matches ? [{opacity:0},{opacity:1}] : [{transform:from,transformOrigin:'top left'},{transform:'none',transformOrigin:'top left'}],{duration:calm.matches?150:220,easing:'ease-out'});
+};
+$('#close-viewer').onclick = () => viewer.close();
+viewer.onclose = resetPhoto;
+photo.onpointerdown = e => {
+  if (!e.isPrimary || e.button !== 0) return;
+  photo.getAnimations().forEach(a=>a.cancel());
+  viewer.classList.remove('settling');
+  pull = {id:e.pointerId,y:e.clientY};
+  photo.setPointerCapture(e.pointerId);
+};
+photo.onpointermove = e => {
+  if (pull?.id !== e.pointerId) return;
+  const dy = Math.max(0,e.clientY-pull.y);
+  photo.style.transform = 'translateY('+dy+'px)';
+  viewer.style.setProperty('--scrim',Math.max(.12,.95-dy/viewer.clientHeight*1.8));
+};
+async function releasePhoto(e){
+  if (pull?.id !== e.pointerId) return;
+  const dismiss = e.type==='pointerup' && e.clientY-pull.y >= Math.min(110,viewer.clientHeight*.18);
+  const from = photo.style.transform || 'none';
+  pull = null;
+  viewer.classList.add('settling');
+  viewer.style.setProperty('--scrim',dismiss ? 0 : .95);
+  if (dismiss){
+    const animation = photo.animate(calm.matches ? [{opacity:1},{opacity:0}] : [{transform:from,opacity:1},{transform:'translateY(75vh)',opacity:0}],{duration:150,easing:'ease-in',fill:'forwards'});
+    try { await animation.finished; } catch { return; }
+    animation.cancel();
+    viewer.close();
+    return;
+  }
+  photo.style.transform = '';
+  if (!calm.matches) photo.animate([{transform:from},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,1.18,.35,1)'});
+}
+for (const type of ['pointerup','pointercancel','lostpointercapture']) photo.addEventListener(type,releasePhoto);
+
+const scene = $('.scene');
+const preview = $('.preview'), full = $('.full'), stamp = $('.stamp'), shares = $('.shares');
+let replay = 0;
+async function playReveal(mode){
+  const run = ++replay;
+  scene.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  preview.hidden = false;
+  full.hidden = stamp.hidden = shares.hidden = true;
+  await new Promise(resolve=>setTimeout(resolve,260));
+  if (run !== replay) return;
+  full.hidden = false;
+  const start = preview.getBoundingClientRect(), end = full.getBoundingClientRect();
+  const expand = mode === 'expand' && !calm.matches;
+  const duration = calm.matches ? 150 : expand ? 320 : 220;
+  const options = {duration,easing:'cubic-bezier(.2,.8,.2,1)'};
+  const from = 'translate('+(start.x-end.x)+'px,'+(start.y-end.y)+'px) scale('+(start.width/end.width)+','+(start.height/end.height)+')';
+  if (expand) preview.hidden = true;
+  else preview.animate([{opacity:1},{opacity:0}],options);
+  const motion = full.animate(expand ? [{transform:from,borderRadius:'16px'},{transform:'none',borderRadius:'0'}] : [{opacity:0},{opacity:1}],options);
+  try { await motion.finished; } catch { return; }
+  if (run !== replay) return;
+  preview.hidden = true;
+  stamp.hidden = shares.hidden = false;
+  stamp.animate(calm.matches ? [{opacity:0},{opacity:1}] : [{opacity:0,transform:'rotate(-12deg) scale(.65)'},{opacity:1,transform:'rotate(-6deg) scale(1)'}],options);
+  [...shares.children].forEach((tile,i)=>tile.animate([{opacity:0},{opacity:1}],{duration:150,delay:calm.matches?0:50*i,fill:'backwards'}));
+}
+document.querySelectorAll('[data-reveal]').forEach(button=>button.onclick=()=>playReveal(button.dataset.reveal));
+
+const dishes = [
+  {name:'Burrata', cents:2400, others:['Hana']},
+  {name:'Margherita', cents:3000, others:['Hana','Gus']},
+  {name:'Tiramisu', cents:1200, others:[]}
+];
+const money = cents => '$'+(cents/100).toFixed(2);
+const items = $('#items');
+dishes.forEach(dish => {
+  const row = document.createElement('label');
+  row.className = 'claim';
+  row.innerHTML = '<input type="checkbox"><span><b>'+dish.name+'</b><small>'+ (dish.others.join(' + ') || 'Unclaimed') +' <span class="me" aria-hidden="true">You</span></small></span><span class="price">'+money(dish.cents)+'</span>';
+  row.querySelector('input').setAttribute('aria-label',dish.name);
+  items.append(row);
+});
+items.onchange = () => {
+  let cents = 0;
+  [...items.children].forEach((row,i) => {
+    const dish = dishes[i], claimed = row.querySelector('input').checked;
+    if (claimed) cents += dish.cents/(dish.others.length+1);
+    row.querySelector('small').firstChild.textContent = dish.others.join(' + ') || (claimed ? '' : 'Unclaimed ');
+  });
+  const share = $('#share'), old = $('#previous-share');
+  for (const el of [share,old]) el.getAnimations().forEach(animation=>animation.cancel());
+  old.textContent = share.textContent;
+  share.textContent = money(cents);
+  old.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'});
+  share.animate([{opacity:0},{opacity:1}],150);
+};
+const emailStep = $('#email-step'), codeStep = $('#code-step');
+function switchStep(from,to,focusTarget){
+  for (const step of [from,to]) step.getAnimations().forEach(animation=>animation.cancel());
+  from.inert = true;
+  to.inert = false;
+  if ($('input[name=swap]:checked').value === 'fade') {
+    from.animate([{opacity:1},{opacity:0}],150);
+    to.animate([{opacity:0},{opacity:1}],150);
+  }
+  focusTarget.focus({preventScroll:true});
+}
+emailStep.onsubmit = event => {
+  event.preventDefault();
+  $('#destination').textContent = $('#practice-email').value;
+  $('#practice-code').value = '';
+  switchStep(emailStep,codeStep,$('#practice-code'));
+};
+$('#change-email').onclick = () => switchStep(codeStep,emailStep,$('#practice-email'));
+</script></body></html>

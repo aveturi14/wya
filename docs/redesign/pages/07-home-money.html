@@ -105,7 +105,7 @@ nav a:focus-visible{outline:2px solid var(--pink)}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
 .notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
 .small{font-size:13px;color:var(--mute);margin-top:14px}
-</style></head><body>
+</style><link rel="stylesheet" href="../event-tab-glass.css"><link rel="stylesheet" href="../calendar.css"><script defer src="../calendar.js"></script></head><body>
 <style>
 .pg{padding:52px 16px 16px;display:flex;flex-direction:column;gap:12px;height:100%;position:relative}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -270,7 +270,7 @@ rpay.innerHTML=col('M3','Pay page','Amount, reason, PayID and reference to copy,
 const m5=`${scroll(`<p class="greet">Money</p>`)}<div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Ask for <i>money</i></h3>
 <div class="seg"><span class="on">Before: a deposit</span><span>After: a bill</span></div>
 <div class="field"><label>For</label><div class="inp">Deposit for the table</div></div>
-<div class="r" style="gap:8px"><div class="field" style="flex:1"><label>Each</label><div class="inp" style="font-family:'Geist Mono'">$20.00</div></div><div class="field" style="flex:1"><label>Due</label><div class="inp">Mon 14 Dec</div></div></div>
+<div class="r" style="gap:8px"><div class="field" style="flex:1"><label>Each</label><div class="inp" style="font-family:'Geist Mono'">$20.00</div></div><div class="field" style="flex:1"><label>Due</label><button class="inp" data-pick-date="2026-12-14" data-label="Collection due date">Mon 14 Dec</button></div></div>
 <div class="field"><label>Event</label><div class="inp" style="gap:10px">${thumb('sunset','Fri').replace('48px','28px')}Friday dinner · 7 going</div></div>
 <div class="btn ink">Ask 6 people for $20.00</div></div>`;
 const m6=`<div class="pg" style="gap:10px"><div class="ph"><span class="pill">‹</span><b>Lucio's bill</b><span class="pill">Done</span></div>

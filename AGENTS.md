@@ -76,6 +76,8 @@ The beta's next job is tests. `docs/flows/` lists every path and which ones have
 
 A full UI/UX redesign (phone and desktop) is designed, signed off by the owner and filed as jobs #314–#327, to build **after the iOS launch**. Before touching any of those jobs, or designing any new screen, read `docs/redesign/README.md` and open `docs/redesign/index.html` in a browser. They hold the decisions and why, the rules every screen follows, the owner's taste, the process to copy, the motion spec (`docs/redesign/MOTION.md`) and a definition of done. Don't guess where a mockup is silent: make a mockup and ask the owner, as the handoff describes.
 
+- **Where it stands (2026-12-12):** design is finished and signed off, motion included. PR #331 (the signed-off motion and interactive demos) is open for the owner to merge. Nothing gets built until the launch blockers are closed and the owner says go; then J0 (#314) first. The handoff's "Pick up here" has the detail.
+
 ## Working with agents
 
 Large jobs here (mapping flows, writing a suite across many areas) are done with several agents in parallel. Do the same:

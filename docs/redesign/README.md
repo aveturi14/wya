@@ -14,8 +14,17 @@ Read this whole file before you work on anything in [epic #313](https://github.c
 | 4 Structure | Navigation, screens, flows, decisions ([03-structure](pages/03-structure.html)) | Approved by the owner (gate a) |
 | 5 Visual | Direction ([04-visual-directions](pages/04-visual-directions.html)), then every screen in batches ([05](pages/05-guest.html)–[09](pages/09-photo-posters.html)) | Every screen signed off (gate b) |
 | 6 Build specs | 14 jobs ([10-build-plan](pages/10-build-plan.html)), filed as #314–#327 | Done |
-| Motion | Motion spec ([MOTION.md](MOTION.md), [motion.html](motion.html)) | Written for the handoff; **not yet signed off** |
+| Motion | Motion spec ([MOTION.md](MOTION.md)), gallery ([motion.html](motion.html)), interactive demos ([glass-motion.html](glass-motion.html)) | Full spec, glass, calendar and the demo previews signed off by the owner on 12 December 2026 |
 | 7 Final test | The owner's two testers on the built app, against the tasks on the structure page | After the build |
+
+### Pick up here
+
+Last updated 12 December 2026, at the end of the design work.
+
+- **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off. Nothing is waiting on a design decision.
+- **One PR is open: [#331](https://github.com/aveturi14/wya/pull/331)** (branch `docs/330-motion-signoff`, closes #330). It adds the signed-off motion, the interactive demos (`glass-motion.html`, `calendar.js`, `calendar.css`, `event-tab-glass.css`), the Glass and calendar rules in MOTION.md and fresh previews. Review is done and its fixes are in. It's waiting for green checks and the owner's merge. Agents never merge it. Until it merges, `main` has the older motion page: read this branch.
+- **Next:** nothing to build until the iOS launch blockers (#105, #216) are closed and the owner says go. Then start with J0 (#314), alone, and follow the build order below. Phase 7 (the owner's two testers) comes after the build.
+- **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
 **When:** the redesign is built **after the iOS launch**. Every job is P2. Don't start a job while launch blockers (#105, #216) are open unless the owner says so.
 
@@ -44,6 +53,8 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 6 | Visual direction: the mix (full bleed on event pages, calm elsewhere) | Owner picked it over two pure options. Full bleed gives the invite its moment; calm keeps money and lists trustworthy |
 | 7 | Inside an event, Chat / Money / Photos have a **plain title bar** (name and date only) | Owner rejected first a slim bar in the event's colours ("would look terrible with a bad looking event poster"), then a poster thumbnail in the header ("takes away from the premium feel"). Never put the poster or event colour in that header |
 | 8 | Photo posters: the photo is a framed card on a blurred copy of itself; text never sits on the photo; photo events use ink buttons | A photo can't run edge to edge safely: a busy, bright or dark photo fights the title. Tested on six bad photos; worst measured contrast 5.0:1 |
+| 9 | Glass only on the event tab slider and the calendar's selected day, with a solid fallback (MOTION.md, "Glass") | Signed off with the motion spec. A little of iOS 27's Liquid Glass where your thumb is; everything else stays calm and solid |
+| 10 | One custom calendar for choosing a day (rule 12), keeping VoiceOver, keyboard and 44pt targets; time stays on the system picker | Signed off with the motion spec. One look for every date in the app, without losing what the system picker gave for free |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules.
 
@@ -62,6 +73,8 @@ These came out of the sign-off rounds. A screen that breaks one isn't done.
 9. **Only the person paid confirms.** The payer can only say "I've paid".
 10. **A photo is never behind text.** See decision 8.
 11. **Every amount, count and total must add up on screen.** The mockups were checked for this (5 of 6 paid = $100 of $120). Do the same with real data.
+
+12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines when asking for money or extending the deadline. Voting on proposed times uses the existing choices.
 
 ## How the work was done: the process to copy
 
@@ -128,6 +141,8 @@ node docs/redesign/tools/check-page.mjs docs/redesign/pages/your-page.html
 node docs/redesign/tools/theme-contrast.mjs
 ```
 
+If a viewer shows a page without its scripts (the calendar comes up blank), serve the folder instead: `python3 -m http.server 8090 --directory docs/redesign` and open `http://localhost:8090`.
+
 `check-page.mjs` renders the page at 390px and 1280px, fails on horizontal overflow or page errors, and writes full-page screenshots to your system's temp folder (`wya-redesign-check/`; the script prints each path). Look at the screenshots yourself before showing anyone. `theme-contrast.mjs` prints each event theme's lead colour and its contrast with the poster ink.
 
 Mockup conventions: sample content is made up (Hana, Gus, Mia, `alex@example.com`, Lucio's); no real people, no receipts, no third-party screenshots (the repo is public). Screens are drawn with HTML and CSS, icons as inline SVG, never emoji. Every screen gets an ID and a caption, and every page ends with the rules it adds.
@@ -145,7 +160,9 @@ The build plan's order keeps parallel lanes off each other's files: J0 alone fir
 | File | What |
 |---|---|
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
-| [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move, with live demos |
+| [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
+| [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
+| `previews/` | Signed-off screenshots of the demos, phone and desktop, light and dark |
 | `pages/01`–`04` | Diagnosis, benchmark, structure, visual directions |
 | `pages/05`–`09` | Signed-off screens: guest, host, Home and Money, chats/photos/activity, photo posters |
 | `pages/10-build-plan.html` | The 14 jobs, build order, measurements |

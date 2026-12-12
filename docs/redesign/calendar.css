@@ -1,0 +1,19 @@
+.calendar{padding:clamp(8px,2vw,22px)}
+@scope (.calendar){
+.month,.selection{display:flex;align-items:center;justify-content:space-between;gap:8px}.month{padding:4px 4px 16px}.month button{border-radius:50%;width:44px;background:var(--paper);font-size:22px}.week,.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.week{font-size:12px;font-weight:650;color:var(--muted);padding-bottom:6px}.days{min-height:264px;grid-auto-rows:44px;align-content:start}.days button{position:relative;isolation:isolate;font-variant-numeric:tabular-nums}.days button[aria-pressed=true]{font-weight:750}.days button[aria-pressed=true]:before{content:'';position:absolute;width:40px;height:40px;top:2px;left:50%;margin-left:-20px;z-index:-1;border-radius:50%;animation:land 220ms var(--ease)}
+.selection{border-top:1px solid var(--line);padding:14px 4px 0}.selection span{color:var(--muted);font-size:14px}
+}
+.calendar .days{touch-action:pan-y pinch-zoom;user-select:none}
+.calendar button{background:transparent;color:inherit;border:0;font:inherit;min-height:44px;cursor:pointer}
+.calendar .month button{background:var(--paper);font-size:22px}
+.calendar .days [aria-pressed=true]{font-weight:750}
+.calendar button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+dialog.calendar{width:min(380px,94vw);box-sizing:border-box;border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);font:16px/1.45 Geist,system-ui,sans-serif}
+dialog.calendar::backdrop{background:#0007}
+dialog.calendar h3{margin:0}
+dialog.calendar.light{color-scheme:light}
+dialog.calendar.dark{color-scheme:dark}
+dialog.calendar{--card:light-dark(#fffdfa,#242426);--ink:light-dark(#1d1b20,#faf8f4);--line:light-dark(#d8d4d1,#49474e);--muted:light-dark(#635f64,#c2bdc6);--paper:light-dark(#f5f3ef,#171719);--lens:light-dark(#ffffffb0,#ffffff2b);--ease:ease-out}
+button[data-pick-date]{font-family:inherit;border:0;cursor:pointer}
+@keyframes land{from{transform:scale(.84);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.calendar .days button:before{animation:none}}
