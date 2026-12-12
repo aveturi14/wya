@@ -274,8 +274,6 @@ const c2=`${cbar('Chat')}<div class="msgs"><div class="daysep">Today</div>
 <div class="opt on"><i style="width:60%"></i><span>Gelato on Crown St</span><span>3</span></div><div class="opt"><i style="width:40%"></i><span>Stay for tiramisu</span><span>2</span></div></div>
 <div class="nm">Hana</div><div class="mw">${av(0,22)}<div class="m them">Deposit is up in Money, $20 each by Monday 🙏`.replace(' 🙏','')+`</div></div></div>
 <div class="comp"><span class="rb">+</span><div class="inp ph">Message</div><span class="rb ink">↑</span></div>`;
-const busy=`<span class="thumb" style="width:40px;height:40px;border-radius:11px;background:radial-gradient(40% 50% at 30% 30%,#d9d36a,transparent),radial-gradient(50% 60% at 75% 70%,#7a3e8f,transparent),conic-gradient(from 40deg,#8a5a2b,#3f7f5c,#c24d4d,#4b5fae,#8a5a2b)"></span>`;
-const c2b=c2.replace(cbar('Chat'),cbar('Chat',undefined,busy)).replace("Friday dinner at Lucio's</b>","Friday dinner at Lucio's</b>");
 rchat.innerHTML=col('C1','Chats list','One row per event: colour thumbnail, last message, time and an unread count in sticker pink.',phone('light',c1))+col('C2','Event chat','A small title bar (name and date, no poster), tabs, then the chat. + opens photo, poll and "ask for money".',phone('light',c2,sty('sunset')))+col('C2','Event chat, dark','',phone('dark',c2,sty('sunset')));
 
 // E1, E2, E3
