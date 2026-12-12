@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya guest screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lede,.sub{max-width:72ch;color:var(--mute);margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b)}
+nav a:focus-visible{outline:2px solid var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:26px 22px;margin-top:20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;width:min(100%,330px)}
+.col>b{font-size:15px}.col>span{font-size:14px;color:var(--mute)}
+.flowline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;font-size:14px;color:var(--mute)}
+.flowline b{color:var(--ink);font-weight:600}
+.signoff{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line);font-size:15px;max-width:80ch}
+.signoff b{color:var(--pink)}
+
+/* device */
+.phone{width:100%;max-width:330px;aspect-ratio:330/690;border-radius:44px;padding:9px;background:#101012;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.scr{height:100%;border-radius:36px;overflow:hidden;position:relative;font-family:Geist,sans-serif;background:var(--p);color:var(--t);font-size:14.5px;line-height:1.4;container-type:inline-size}
+.light{--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;--ol:#E3E3E6}
+.dark{--p:#0B0B0D;--s:#151518;--s2:#1F1F23;--t:#F5F5F7;--t2:#A1A1AA;--ol:#2A2A2F}
+.isl{position:absolute;top:10px;left:50%;translate:-50%;width:92px;height:27px;border-radius:20px;background:#000;z-index:9}
+.sb{position:absolute;top:14px;left:26px;right:24px;display:flex;justify-content:space-between;font:600 13px Geist;z-index:8;color:var(--hd,var(--t))}
+.head{position:relative;padding:54px 16px 20px;color:var(--pk);background:radial-gradient(70% 55% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-56px;height:56px;background:linear-gradient(var(--lead),var(--p));pointer-events:none}
+.ser{font:italic 20px 'Instrument Serif',serif;display:block}
+.ttl{font:900 38px/.92 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 12px;overflow-wrap:anywhere}
+.hmeta{font:600 13.5px/1.45 Geist}
+.body{position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.sticker{position:absolute;font:700 12.5px Geist;padding:6px 11px;border-radius:999px;background:#fff;color:#111;rotate:-6deg;box-shadow:0 4px 10px rgba(0,0,0,.2);z-index:2}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10.5px Geist;color:#111;border:2px solid var(--p);margin-left:-7px}
+.avs{display:inline-flex}.avs .av:first-child{margin-left:0}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2)}
+.who b{color:var(--t)}
+.btn{height:48px;border-radius:999px;display:grid;place-items:center;font:600 15.5px Geist;padding:0 14px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px}
+.go{background:var(--lead);color:var(--pk)}
+.soft{background:var(--s2);color:var(--t)}
+.ink{background:var(--t);color:var(--p)}
+.lock{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--t2)}
+.card{background:var(--s);border-radius:20px;padding:14px}
+.light .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.lbl{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mut{color:var(--t2);font-size:13px}
+.pill{font:600 12.5px Geist;padding:7px 12px;border-radius:999px;background:var(--s2);color:var(--t);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:999px;padding:3px;font:600 12.5px Geist;text-align:center}
+.tabs span{padding:7px 0;border-radius:999px;color:var(--t2)}.tabs .on{background:var(--s);color:var(--t)}
+.status{display:flex;align-items:center;justify-content:space-between;border-radius:999px;padding:5px 5px 5px 16px;font:600 15px Geist;background:var(--lead);color:var(--pk)}
+.status .pill{background:rgba(255,255,255,.35);color:var(--pk)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#34C77B;margin-right:6px}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--s);border-radius:28px 28px 0 0;padding:10px 18px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--ol);margin:0 auto 4px}
+.sheet h3{margin:0;font:700 21px/1.15 Geist;letter-spacing:-.03em}
+.sheet h3 i{font:italic 400 23px 'Instrument Serif',serif}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font:600 12.5px Geist;color:var(--t2)}
+.inp{height:46px;border-radius:12px;background:var(--s2);padding:0 14px;display:flex;align-items:center;font-size:16px;color:var(--t)}
+.inp.ph{color:var(--t2)}.inp.focus{box-shadow:0 0 0 2px var(--t)}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.code span{height:46px;border-radius:10px;background:var(--s2);display:grid;place-items:center;font:500 20px 'Geist Mono',monospace}
+.code .cur{box-shadow:0 0 0 2px var(--t)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist;padding:6px 10px;border-radius:999px;background:var(--s2)}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;height:58px;border-radius:29px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:500 10.5px Geist;color:var(--t2);z-index:4}
+.light .bar{background:rgba(255,255,255,.9);box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}.dark .bar{background:rgba(28,28,32,.92)}
+.bar .on{color:var(--t);font-weight:700}
+.bar .plus{width:42px;height:42px;margin:auto;border-radius:50%;background:var(--t);color:var(--p);display:grid;place-items:center;font-size:22px}
+.ico{display:block;width:19px;height:19px;margin:0 auto 3px;border-radius:6px;border:2px solid currentColor}
+.top{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3}
+.round{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.3);color:var(--pk);display:grid;place-items:center;font:700 15px Geist}
+.top~.head{padding-top:88px}
+
+/* desktop */
+.desk{width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101012;padding:8px}
+.dfit{overflow:hidden;border-radius:10px}.dz{width:1180px;transform-origin:0 0}
+.dw{font-family:Geist,sans-serif;background:var(--p);color:var(--t);height:720px;position:relative;overflow:hidden}
+.dw .dhead{position:absolute;inset:0 0 auto;height:430px;background:radial-gradient(50% 70% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.dw .dhead::after{content:"";position:absolute;left:0;right:0;bottom:-90px;height:90px;background:linear-gradient(var(--lead),var(--p))}
+.tb{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;color:var(--pk)}
+.logo{font:800 22px Geist;letter-spacing:-.04em}.logo i{color:var(--pink);font-style:normal}
+.tnav{display:flex;gap:4px;background:rgba(255,255,255,.3);border-radius:999px;padding:4px;font:500 14px Geist}
+.tnav span{padding:7px 14px;border-radius:999px}.tnav .on{background:var(--pk);color:var(--lead)}
+.dg{position:relative;z-index:1;width:1040px;margin:20px auto 0;display:grid;grid-template-columns:1fr 340px;gap:40px}
+.dg .ttl{font-size:84px;margin:6px 0 16px}
+.dg .ser{font-size:28px}
+.rail .card{padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px -18px rgba(0,0,0,.35)}
+.dcol{display:flex;flex-direction:column;gap:14px}
+
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.tcard{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#FAFAFA;color:#0B0B0D;--p:#FAFAFA}
+.tcard .head{padding:16px 12px 12px}.tcard .head::after{bottom:-36px;height:36px}
+.tcard .ttl{font-size:20px;margin:2px 0 6px}.tcard .ser{font-size:14px}.tcard .hmeta{font-size:11px}
+.tcard .foot{padding:30px 12px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.tcard .go{height:30px;font-size:12px;padding:0 12px}
+.tcard .cr{font:500 11px 'Geist Mono',monospace;color:#55555D}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>The guest path, screen by screen</h1>
+<p class="lede">Key screens, batch 1 of 3, in the direction you picked: the invite and event pages go full bleed, sheets and everything around them stay calm. Each is shown in the order a guest meets it, on phone first and then on a laptop. Sign off each screen, or tell me what to change.</p>
+</div></header>
+<nav class="scroll" aria-label="Screens"><a href="#yes">Saying yes</a><a href="#no">Saying no</a><a href="#event">The event</a><a href="#desk">Laptop</a><a href="#themes">All seven colours</a><a href="#rules">Rules</a></nav>
+<main>
+<section class="band" id="yes"><div class="wrap"><h2>Saying yes</h2><p class="sub">The answer comes first. Name and email are asked only to save it, and the code arrives by email (it autofills on iPhone).</p>
+<div class="flowline"><b>G1</b> invite → tap I'm in → <b>G2</b> save your answer → <b>G3</b> enter the code → <b>G4</b> you're in</div>
+<div class="row" id="ryes"></div>
+<div class="signoff">To sign off: <b>G1</b> invite · <b>G2</b> save your answer · <b>G3</b> code · <b>G4</b> you're in. Maybe follows the same path as I'm in.</div></div></section>
+<section class="band" id="no"><div class="wrap"><h2>Saying no</h2><p class="sub">No account. Name and note are optional; one tap on Send is enough, with your name or as "Someone".</p>
+<div class="flowline"><b>G1</b> invite → tap Can't go → <b>G5</b> let Hana know → <b>G6</b> done</div>
+<div class="row" id="rno"></div>
+<div class="signoff">To sign off: <b>G5</b> let the host know · <b>G6</b> after saying no.</div></div></section>
+<section class="band" id="event"><div class="wrap"><h2>The event, once you're in</h2><p class="sub">Full scroll of the guest's event page, light and dark. The answer is one line; the address is unlocked; money is a row with Pay.</p>
+<div class="row" id="rev"></div>
+<div class="signoff">To sign off: <b>G7</b> event page, guest, light and dark.</div></div></section>
+<section class="band" id="desk"><div class="wrap"><h2>On a laptop</h2><p class="sub">Same full-bleed header across the window; the answer card stays in view on the right.</p>
+<div id="rdesk" style="display:flex;flex-direction:column;gap:24px;margin-top:20px"></div>
+<div class="signoff">To sign off: <b>D1</b> invite on a laptop · <b>D2</b> event on a laptop, after yes.</div></div></section>
+<section class="band" id="themes"><div class="wrap"><h2>All seven colours stay readable</h2><p class="sub">In the first draft, small white text sat on the lighter second colour of Violet and Ocean (2.5:1 and 1.6:1, too faint). The fix: text always sits on whichever of the two colours contrasts better with the poster's ink (the lead); the other colour only glows in the top corner, where no text goes. Ratios below are poster ink on the lead colour; 4.5:1 is the bar for small text.</p>
+<div class="themes" id="rth"></div></div></section>
+<section class="band" id="rules"><div class="wrap"><h2>Rules these screens set</h2>
+<div class="notes">
+<div><h3>Full bleed has a floor</h3><p>The colour header ends in a fade before any card or button. Buttons and cards always sit on the page colour, so they look the same on every event.</p></div>
+<div><h3>One filled button</h3><p>Each screen has one filled button: in the event's lead colour on event pages, in ink (black or white) everywhere else. The rest are soft grey.</p></div>
+<div><h3>Stickers mean news</h3><p>A sticker appears only for something that just happened to you: invited you, see you there. Never decoration, at most one per screen.</p></div>
+<div><h3>Sheets stay calm</h3><p>Anything that asks you to type (name, email, code, note) is a plain white sheet, so forms never compete with the poster.</p></div>
+</div>
+<p class="small">Sample content: a made-up dinner, people and email address. Batches 2 (host: event page, Create, It's live, Manage) and 3 (Home, Money) come next.</p></div></section>
+</main>
+<script>
+{
+const TH = {
+ sunset:['Sunset','#FF7A3D','#FF2E7A','#16161A'], violet:['Violet','#7B4DFF','#FF6AD5','#FFFFFF'], ocean:['Ocean','#2E6BFF','#5BE1E6','#FFFFFF'],
+ lime:['Lime','#C6F432','#1FB57A','#101012'], peach:['Peach','#FFC46B','#FF8A65','#1A1410'], tomato:['Tomato','#FF5A4E','#FFB347','#1A0F0D'], midnight:['Midnight','#1C1F4A','#7A5CFF','#FFFFFF']};
+const lum = h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr = (a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>p-q);return (y+.05)/(x+.05)};
+const vars = k=>{const [,a,b,pk]=TH[k];const lead=cr(pk,a)>=cr(pk,b)?a:b, side=lead===a?b:a;return {style:`--lead:${lead};--side:${side};--pk:${pk};--hd:${pk}`,lead,pk,ratio:cr(pk,lead)}};
+const S = vars('sunset').style;
+const P = [['H','#F5C04A'],['G','#FF8A80'],['M','#9AD0FF'],['P','#B9F27A'],['N','#E0B3FF']];
+const avs = `<span class="avs">${P.map(([l,c])=>`<span class="av" style="background:${c}">${l}</span>`).join('')}</span>`;
+const lock = `<svg width="12" height="13" viewBox="0 0 13 14" aria-hidden="true"><rect x="1" y="6" width="11" height="7.5" rx="2" fill="currentColor"/><path d="M3.5 6V4.2a3 3 0 0 1 6 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+const phone = (mode,inner,style=S)=>`<div class="phone"><div class="scr ${mode}" style="${style}"><div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>${inner}</div></div>`;
+const col = (id,name,note,html)=>`<div class="col">${html}<b>${id} · ${name}</b><span>${note}</span></div>`;
+const head = (meta,sticker)=>`<div class="head">${sticker||''}<span class="ser">Bring your appetite</span><div class="ttl">Friday dinner at Lucio's</div><div class="hmeta">${meta}</div></div>`;
+const from = `<div class="card"><div class="lbl">From Hana</div><div style="margin-top:4px">Pasta, too much wine, and catching up before everyone disappears for summer.</div></div>`;
+const st = (t,css,bg='#fff')=>`<span class="sticker" style="${css};background:${bg}">${t}</span>`;
+const invite = (extra='')=>`${head('Sat 19 Dec · 7:30 PM<br>Lucio\'s, Darlinghurst · by Hana', st('Hana invited you','top:46px;right:14px'))}
+<div class="body"><div class="who">${avs}<b>6 going</b> · 2 maybe</div>
+<div class="ans"><div class="btn go">I'm in</div><div class="btn soft">Maybe</div><div class="btn soft">Can't go</div></div>
+<div class="lock">${lock} The address shows once you're in.</div>${from}</div>${extra}`;
+
+const g2 = invite(`<div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Save your <i>answer</i></h3>
+<div class="mut" style="font-size:14px">You're in for Friday dinner. Tell Hana who you are; we'll email you a code, no password.</div>
+<div class="field"><label>Your name</label><div class="inp">Alex Rivera</div></div>
+<div class="field"><label>Email</label><div class="inp focus">alex@example.com</div></div>
+<div class="btn ink">Email me a code</div><div class="mut" style="text-align:center">Already used wya? Same email, same account.</div></div>`);
+const g3 = invite(`<div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Check your <i>email</i></h3>
+<div class="mut" style="font-size:14px">We sent an 8-digit code to <b style="color:var(--t)">alex@example.com</b>.</div>
+<div class="code">${'48213'.split('').map(d=>`<span>${d}</span>`).join('')}<span class="cur"></span><span></span><span></span></div>
+<div class="r mut"><span>From Mail, it fills itself in on iPhone.</span></div>
+<div class="btn ink" style="opacity:.45">Confirm</div><div class="r mut" style="justify-content:center;gap:18px"><span>Resend in 0:42</span><span>Change email</span></div></div>`);
+const g4 = `${head('Sat 19 Dec · 7:30 PM<br>Lucio\'s, Darlinghurst · by Hana', st('see you there!','top:118px;right:14px','#C6F432'))}
+<div class="body"><div class="status"><span><span class="dot"></span>You're in</span><span class="pill">Change</span></div>
+<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="r"><div><b>Lucio's</b><div class="mut">47 Crown St, Darlinghurst</div></div><span class="pill">Directions</span></div>
+<div class="mut" style="font-size:12.5px">Address unlocked · added to your Events</div></div>
+<div class="who">${avs}<b>7 going</b> · you and 6 others</div></div>`;
+ryes.innerHTML = [
+ col('G1','Invite','Header in the lead colour fades into the page; I\'m in is the only filled button. The sticker says who invited you.',phone('light',invite())),
+ col('G2','Save your answer','A calm sheet over the invite. The heading says what happens: your answer is saved, no password.',phone('light',g2)),
+ col('G3','Code','Eight boxes, autofill from Mail, resend timer and a way to fix a typo in the email.',phone('light',g3)),
+ col('G4','You\'re in','Lands back on the event, already answered. The address unlocks with a moment of celebration.',phone('light',g4)),
+].join('');
+
+const g5 = invite(`<div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Let Hana <i>know?</i></h3>
+<div class="mut" style="font-size:14px">No account needed. Both are optional.</div>
+<div class="field"><label>Your name</label><div class="inp ph">So Hana knows who</div></div>
+<div class="field"><label>A note</label><div class="inp ph" style="height:64px;align-items:flex-start;padding-top:12px">Have fun! Next time.</div></div>
+<div class="btn ink">Send</div><div class="mut" style="text-align:center">Without a name, Hana sees "Someone can't make it".</div></div>`);
+const g6 = `${head('Sat 19 Dec · 7:30 PM<br>Lucio\'s, Darlinghurst · by Hana')}
+<div class="body"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:20px">
+<div style="font:700 19px Geist;letter-spacing:-.02em">Hana knows you can't make it</div><div class="mut">Thanks for letting her know.</div></div>
+<div class="r"><span class="mut">Changed your mind?</span><span class="pill">I'm in after all</span></div>
+<div class="card" style="background:var(--s2);box-shadow:none"><div style="font:600 14.5px Geist">Plans that actually happen</div><div class="mut" style="margin-top:2px">wya is free. Make your own event in a minute.</div><div class="pill" style="display:inline-block;margin-top:10px;background:var(--t);color:var(--p)">Make an event</div></div></div>`;
+rno.innerHTML = [
+ col('G5','Let the host know','Two optional fields and Send. No email, no code. Nothing else about the event unlocks.',phone('light',g5)),
+ col('G6','After saying no','A kind confirmation, an easy way back to I\'m in, and a soft invitation to try wya. Guest list and address stay hidden.',phone('light',g6)),
+].join('');
+
+const evp = (mode)=>`<div class="top"><span class="round">‹</span><span class="round">•••</span></div>${head('Sat 19 Dec · 7:30 PM · by Hana')}
+<div class="body"><div class="status"><span><span class="dot"></span>You're in</span><span class="pill">Change</span></div>
+<div class="tabs"><span class="on">Details</span><span>Chat</span><span>Money</span><span>Photos</span></div>
+<div class="card" style="display:flex;flex-direction:column;gap:12px">
+<div class="r"><div><b>Lucio's</b><div class="mut">47 Crown St, Darlinghurst</div></div><span class="pill">Directions</span></div><div style="height:1px;background:var(--ol)"></div>
+<div class="r"><div><b>Deposit for the table</b><div class="mut">$20 each · by Mon 14 Dec</div></div><span class="pill" style="background:var(--t);color:var(--p)">Pay $20</span></div></div>
+<div class="r"><div class="who">${avs}<b>7 going</b> · 2 maybe</div><span class="mut">›</span></div>${from}</div>
+<div class="bar">${['Events','Chats','+','Money','You'].map(t=>t==='+'?'<span><span class="plus">+</span></span>':`<span class="${t==='Events'?'on':''}"><span class="ico"></span>${t}</span>`).join('')}</div>`;
+rev.innerHTML = [col('G7','Event, light','One status line, then tabs. Pay is ink, not the event colour: money buttons look the same on every event.',phone('light',evp())), col('G7','Event, dark','The same page at night: the header fades into near-black instead of white.',phone('dark',evp()))].join('');
+
+// desktop
+const tb = (right)=>`<div class="tb"><span class="logo">wya<i>.</i></span><span class="tnav"><span class="on">Events</span><span>Chats</span><span>Money</span><span>Photos</span><span>Activity</span></span>${right}</div>`;
+const dleft = `<div class="dcol" style="color:var(--pk)"><span class="ser">Bring your appetite</span><div class="ttl">Friday dinner at Lucio's</div><div class="hmeta" style="font-size:16px">Sat 19 Dec · 7:30 PM · Lucio's, Darlinghurst · hosted by Hana</div>
+<div style="height:40px"></div><div class="who" style="color:var(--t2)">${avs}<b>6 going</b> · 2 maybe</div>${from}</div>`;
+const d1 = `<div class="dw light" style="${S}"><div class="dhead"></div>${tb('<span class="pill" style="background:var(--pk);color:var(--lead)">Sign in</span>')}<div class="dg">${dleft}
+<div class="rail"><div class="card"><div class="who"><span class="av" style="background:#F5C04A;margin:0">H</span><span><b>Hana</b> invited you</span></div><div style="font:700 21px Geist;letter-spacing:-.03em">Are you coming?</div>
+<div class="btn go">I'm in</div><div class="r" style="gap:8px"><div class="btn soft" style="flex:1">Maybe</div><div class="btn soft" style="flex:1">Can't go</div></div><div class="lock">${lock} The address shows once you're in.</div></div></div></div></div>`;
+const d2 = `<div class="dw light" style="${S}"><div class="dhead"></div>${tb('<span class="av" style="background:#9AD0FF;width:34px;height:34px;font-size:13px;margin:0">A</span>')}<div class="dg">
+<div class="dcol" style="color:var(--pk)"><span class="ser">Bring your appetite</span><div class="ttl">Friday dinner at Lucio's</div><div class="hmeta" style="font-size:16px">Sat 19 Dec · 7:30 PM · hosted by Hana</div><div style="height:30px"></div>
+<div class="tabs" style="max-width:520px"><span class="on">Details</span><span>Chat</span><span>Money</span><span>Photos</span></div>
+<div class="card" style="color:var(--t);display:flex;flex-direction:column;gap:12px"><div class="r"><div><b>Lucio's</b><div class="mut">47 Crown St, Darlinghurst</div></div><span class="pill">Directions</span></div></div>${from}</div>
+<div class="rail"><div class="card"><div class="status"><span><span class="dot"></span>You're in</span><span class="pill">Change</span></div>
+<div class="r"><div><b>Deposit for the table</b><div class="mut">$20 each · by Mon 14 Dec</div></div></div><div class="btn ink">Pay Hana $20</div>
+<div style="height:1px;background:var(--ol)"></div><div class="who">${avs}<b>7 going</b></div><div class="mut">Add to calendar · Share</div></div></div></div></div>`;
+const dframe = (id,name,note,html)=>`<div><div class="desk"><div class="dfit"><div class="dz">${html}</div></div></div><p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${id} · ${name}</b> · ${note}</p></div>`;
+rdesk.innerHTML = dframe('D1','Invite on a laptop','The colour field spans the window; title huge on the left, the answer card on the right. Choosing opens the same sheets as on the phone, as a centred dialog.',d1) + dframe('D2','Event on a laptop, after yes','The rail now holds what you act on: your answer, what you owe for this event, who\'s going.',d2);
+const fit = new ResizeObserver(es=>es.forEach(e=>{const s=e.contentRect.width/1180;e.target.firstChild.style.transform=`scale(${s})`;e.target.style.height=(720*s)+'px'}));
+document.querySelectorAll('.dfit').forEach(d=>fit.observe(d));
+
+// themes
+rth.innerHTML = Object.keys(TH).map(k=>{const v=vars(k);const ok=v.ratio>=4.5;return `<div class="tcard" style="${v.style}"><div class="head"><span class="ser">Jess turns</span><div class="ttl">Thirty</div><div class="hmeta">Sat 9 Jan · 8 PM</div></div><div class="foot"><span><b>${TH[k][0]}</b><br><span class="cr">${v.ratio.toFixed(1)}:1 ${ok?'pass':'large text only'}</span></span><span class="btn go">I'm in</span></div></div>`}).join('');
+}
+</script>
+<a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>

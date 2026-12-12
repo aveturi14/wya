@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya redesign structure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f3,#0c0c0d);--card:light-dark(#fff,#18181a);--ink:light-dark(#111,#f3f3f3);--mute:light-dark(#5d5d63,#a0a0a8);--line:light-dark(#e4e2de,#2a2a2e);--pink:#ff3e8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#0c0c0d;color:#f3f3f3;padding:48px 20px 36px}
+header>div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;max-width:22ch}
+h1 i,h2 i{font-family:'Instrument Serif',serif;font-weight:400}h1 i{color:var(--pink)}
+.lede{color:#b9b9c0;max-width:74ch;margin:0 0 10px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:28px}
+.big div{border-top:2px solid #333;padding-top:12px}.big b{display:block;font-size:20px;color:#fff;margin-bottom:4px}.big span{color:#b9b9c0;font-size:15px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+nav a:hover,nav a:focus-visible{border-color:var(--pink)}
+main{padding:0 20px 80px}section{padding-top:44px}h2{font-size:30px;line-height:1.1;margin:0 0 10px}
+p.sub{color:var(--mute);max-width:74ch;margin:0 0 18px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+svg.bar{max-width:420px}svg.shell{max-width:900px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+.job h3{margin:0 0 12px;font-size:20px}
+.lab{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 6px}.lab span{text-transform:none;letter-spacing:0;font-family:'Geist Mono',monospace;margin-left:8px;color:var(--ink)}
+.lab.hot{color:var(--pink)}
+.flow{width:100%;height:auto;display:block;color:var(--ink)}
+.job .note{margin:12px 0 0;font-size:15px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px}
+code{font-family:'Geist Mono',monospace;font-size:13px}
+.ch{font-weight:600;white-space:nowrap}.tag{font-size:13px;color:var(--mute)}
+.decs{display:grid;gap:12px}
+.dec{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--pink);border-radius:14px;padding:16px 18px}
+.dec h3{margin:2px 0 6px;font-size:18px}.dec p{margin:4px 0;max-width:82ch}.dec .alt{color:var(--mute);font-size:15px}
+.num{font:600 14px 'Geist Mono',monospace;color:var(--pink)}
+ul.plain{margin:0;padding-left:20px;max-width:80ch}ul.plain li{margin:4px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('table.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div>
+<h1>The new shape of wya, <i>before the look</i></h1>
+<p class="lede">Phase 4 structure, for approval (gate a). This is what goes where and in what order, for phone and desktop. Colours, type and polish come in Phase 5. Each change points back to a root cause (RC) from the diagnosis or a pattern (B) from the benchmark.</p>
+<div class="big">
+<div><b>Answer first</b><span>A guest's first tap is I'm in, Maybe or Can't go. The email comes after, to save it.</span></div>
+<div><b>Money gets a tab</b><span>One place, two totals, one row per person, one "Ask for money" button.</span></div>
+<div><b>One of everything</b><span>One I'm in, one Invite, one sign-in model, one desktop layout.</span></div>
+<div><b>Behaviour mostly unchanged</b><span>Almost all of this is screens and order. Two exceptions, listed below.</span></div>
+</div>
+</div></header>
+<nav aria-label="Sections"><a href="#decide">Decide</a><a href="#nav">Navigation</a><a href="#pages">Event page</a><a href="#jobs">Core jobs</a><a href="#map">Screen map</a><a href="#backend">What needs the backend</a><a href="#test">Final test</a></nav>
+<main>
+<section id="decide"><h2>Approved, with your five decisions</h2><p class="sub">Structure approved on 12 Dec 2026 (gate a). Decision 1 differs from my recommendation and adds one backend change.</p>
+<div class="decs"><div class="dec"><span class="num">D1</span><h3>&quot;Can&#x27;t go&quot; needs no account</h3><p>Decided: no email, no code. A name is optional. Tapping Can&#x27;t go asks &quot;Want to tell the host who you are?&quot; (name and note, both optional), then done. The decliner sees nothing beyond the invite preview. The host&#x27;s list shows &quot;Sam (not signed in) can&#x27;t make it&quot;, or &quot;Someone&quot; with no name. Needs a new database function and a cap per link (see backend).</p></div><div class="dec"><span class="num">D2</span><h3>Money replaces Photos in the phone tab bar</h3><p>Decided, and albums stay one tap away: a &quot;Recent photos&quot; strip on Home (only when there are photos) opens every album; You gets an Albums row; each event keeps its Photos tab; desktop keeps Photos in the top bar.</p></div><div class="dec"><span class="num">D3</span><h3>Email code is the main sign-in</h3><p>Decided. After signing out: Sign in → email (pre-filled with the last one used on this device) → Email me a code → type it. Passwords keep working for whoever set one. Losing the email means losing the account; Sign in with Apple could cover that later, out of scope now.</p></div><div class="dec"><span class="num">D4</span><h3>The event&#x27;s &quot;Bills&quot; tab becomes &quot;Money&quot;</h3><p>Decided.</p></div><div class="dec"><span class="num">D5</span><h3>Came to / Hosted stats hidden on You</h3><p>Decided.</p></div></div></section>
+
+<section id="nav"><h2>Navigation</h2><p class="sub">Phone keeps the floating bar; desktop gets one shell for every page.</p>
+<div class="two">
+<figure><svg viewBox="0 0 380 64" role="img" aria-label="Phone tab bar today: Events, Chats, plus, Photos, You" class="bar">
+<rect x="4" y="6" width="372" height="52" rx="26" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="41.2" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">Events</text>
+<text x="115.6" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">Chats</text>
+<circle cx="190.0" cy="32.0" r="17" fill="currentColor"/><text x="190.0" y="38.0" text-anchor="middle" font-size="20" fill="var(--bg)">+</text>
+<text x="264.4" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">Photos</text>
+<text x="338.8" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">You</text>
+</svg><figcaption><b>Today.</b> Money has no home; Your dues hides under You.</figcaption></figure>
+<figure><svg viewBox="0 0 380 64" role="img" aria-label="Proposed phone tab bar: Events, Chats, plus, Money, You" class="bar">
+<rect x="4" y="6" width="372" height="52" rx="26" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="41.2" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">Events</text>
+<text x="115.6" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">Chats</text>
+<circle cx="190.0" cy="32.0" r="17" fill="currentColor"/><text x="190.0" y="38.0" text-anchor="middle" font-size="20" fill="var(--bg)">+</text>
+<text x="264.4" y="37.0" text-anchor="middle" font-size="13" font-weight="700" fill="#ff3e8a">Money</text>
+<text x="338.8" y="37.0" text-anchor="middle" font-size="13" font-weight="400" fill="currentColor">You</text>
+</svg><figcaption><b>Proposed.</b> Money replaces Photos. Albums: a Recent photos strip on Home, an Albums row in You, and each event's Photos tab.</figcaption></figure>
+</div>
+<figure><svg viewBox="0 0 760 330" role="img" aria-label="Proposed desktop shell: top bar with Events, Chats, Money and Activity, a New event button and your avatar; a main column and a sticky side rail, same width on every page" class="shell">
+<rect x="1" y="1" width="758" height="328" rx="14" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
+<text x="24" y="36" font-size="15" font-weight="800" fill="currentColor">wya.</text>
+<rect x="225" y="18" width="320" height="28" rx="14" fill="none" stroke="currentColor"/>
+<text x="385" y="37" text-anchor="middle" font-size="12" fill="currentColor">Events · Chats · Money · Photos · Activity</text>
+<rect x="600" y="18" width="96" height="28" rx="14" fill="currentColor"/><text x="648" y="37" text-anchor="middle" font-size="12" fill="var(--bg)">+ New event</text>
+<circle cx="722" cy="32" r="13" fill="none" stroke="currentColor"/><text x="722" y="36" text-anchor="middle" font-size="10" fill="currentColor">You</text>
+<rect x="120" y="70" width="330" height="236" rx="12" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
+<text x="285" y="182" text-anchor="middle" font-size="13" fill="currentColor">Main column</text>
+<text x="285" y="200" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">poster + details · list · form</text>
+<rect x="470" y="70" width="170" height="130" rx="12" fill="#ff3e8a" fill-opacity=".12" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="555" y="126" text-anchor="middle" font-size="13" fill="currentColor">Side rail (sticky)</text>
+<text x="555" y="144" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">RSVP · totals · preview</text>
+<line x1="120" y1="318" x2="640" y2="318" stroke="currentColor" opacity=".5"/>
+<text x="380" y="314" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">one fixed width (about 1040px), same left edge on every page</text>
+</svg><figcaption><b>Desktop shell.</b> One width and one left edge for every page. The side rail holds the one thing you act on: the RSVP card on an invite or event, the totals on Money, the live poster on Create, Latest on Home.</figcaption></figure></section>
+
+<section id="pages"><h2>Event page, block by block</h2><p class="sub">The most-used screen, in reading order. Pink marks what changes or causes trouble.</p>
+<div class="four">
+<figure><svg viewBox="0 0 280 476" role="img" aria-label="Guest event page today, 12 blocks" class="stack">
+<text x="10" y="20" font-size="13" font-weight="600" fill="currentColor">Guest, today</text>
+<rect x="10" y="32" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="51" font-size="12" fill="currentColor">Poster</text>
+<rect x="10" y="68" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="87" font-size="12" fill="currentColor">Title · date · host</text>
+<rect x="10" y="104" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="123" font-size="12" fill="currentColor">I&#x27;m in · Maybe · Can&#x27;t go</text>
+<rect x="10" y="140" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="159" font-size="12" fill="currentColor">Add a note for the host</text>
+<rect x="10" y="176" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="195" font-size="12" fill="currentColor">Stop direct invites from Hana</text>
+<rect x="10" y="212" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="231" font-size="12" fill="currentColor">Collection card + &quot;I&#x27;m in, $20&quot;</text>
+<rect x="10" y="248" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="267" font-size="12" fill="currentColor">Going count</text>
+<rect x="10" y="284" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="303" font-size="12" fill="currentColor">Tabs: Details · Chat · Bills · Photos</text>
+<rect x="10" y="320" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="339" font-size="12" fill="currentColor">Where · when</text>
+<rect x="10" y="356" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="375" font-size="12" fill="currentColor">From Hana</text>
+<rect x="10" y="392" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="411" font-size="12" fill="currentColor">Who&#x27;s going</text>
+<rect x="10" y="428" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="447" font-size="12" fill="currentColor">Invite people</text>
+</svg><figcaption>Two "I'm in"s and a mute button around the answer.</figcaption></figure>
+<figure><svg viewBox="0 0 280 368" role="img" aria-label="Guest event page proposed, 9 blocks" class="stack">
+<text x="10" y="20" font-size="13" font-weight="600" fill="currentColor">Guest, proposed</text>
+<rect x="10" y="32" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="51" font-size="12" fill="currentColor">Poster</text>
+<rect x="10" y="68" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="87" font-size="12" fill="currentColor">Title · date · host</text>
+<rect x="10" y="104" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="123" font-size="12" fill="currentColor">You&#x27;re in · Change   (one line once answered)</text>
+<rect x="10" y="140" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="159" font-size="12" fill="currentColor">Tabs: Details · Chat · Money · Photos</text>
+<rect x="10" y="176" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="195" font-size="12" fill="currentColor">Where · when (address once you&#x27;re in)</text>
+<rect x="10" y="212" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="231" font-size="12" fill="currentColor">Deposit $20 each · Pay   (a detail row)</text>
+<rect x="10" y="248" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="267" font-size="12" fill="currentColor">From Hana</text>
+<rect x="10" y="284" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="303" font-size="12" fill="currentColor">Who&#x27;s going (avatars)</text>
+<rect x="10" y="320" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="339" font-size="12" fill="currentColor">••• menu: note for host, stop invites, share</text>
+</svg><figcaption>One answer, shown as a status once given. Money is a detail row with Pay. Pattern B3, B4.</figcaption></figure>
+<figure><svg viewBox="0 0 280 404" role="img" aria-label="Host event page today, 10 blocks" class="stack">
+<text x="10" y="20" font-size="13" font-weight="600" fill="currentColor">Host, today</text>
+<rect x="10" y="32" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="51" font-size="12" fill="currentColor">Share icon (invite)</text>
+<rect x="10" y="68" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="87" font-size="12" fill="currentColor">Poster</text>
+<rect x="10" y="104" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="123" font-size="12" fill="currentColor">Title · date</text>
+<rect x="10" y="140" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="159" font-size="12" fill="currentColor">Invite · Remind · Edit</text>
+<rect x="10" y="176" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="195" font-size="12" fill="currentColor">Invited · in · maybe · waiting</text>
+<rect x="10" y="212" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="231" font-size="12" fill="currentColor">Tabs: Details · Chat · Bills · Photos</text>
+<rect x="10" y="248" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="267" font-size="12" fill="currentColor">Collect money</text>
+<rect x="10" y="284" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="303" font-size="12" fill="currentColor">Where · when</text>
+<rect x="10" y="320" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="339" font-size="12" fill="currentColor">Guest list</text>
+<rect x="10" y="356" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="375" font-size="12" fill="currentColor">Invite people</text>
+</svg><figcaption>Three ways to invite.</figcaption></figure>
+<figure><svg viewBox="0 0 280 332" role="img" aria-label="Host event page proposed, 8 blocks" class="stack">
+<text x="10" y="20" font-size="13" font-weight="600" fill="currentColor">Host, proposed</text>
+<rect x="10" y="32" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="51" font-size="12" fill="currentColor">Poster</text>
+<rect x="10" y="68" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="87" font-size="12" fill="currentColor">Title · date</text>
+<rect x="10" y="104" width="260" height="30" rx="8" fill="#ff3e8a" fill-opacity="0.14" stroke="#ff3e8a" stroke-width="1.8"/>
+<text x="22" y="123" font-size="12" fill="currentColor">Invite · Remind · Manage</text>
+<rect x="10" y="140" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="159" font-size="12" fill="currentColor">Who&#x27;s going: 5 in · 2 maybe · 3 waiting</text>
+<rect x="10" y="176" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="195" font-size="12" fill="currentColor">Tabs: Details · Chat · Money · Photos</text>
+<rect x="10" y="212" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="231" font-size="12" fill="currentColor">Where · when</text>
+<rect x="10" y="248" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="267" font-size="12" fill="currentColor">Asking to join (only when someone is)</text>
+<rect x="10" y="284" width="260" height="30" rx="8" fill="none" fill-opacity="0" stroke="currentColor" stroke-width="1"/>
+<text x="22" y="303" font-size="12" fill="currentColor">(Collect money moves into Money tab)</text>
+</svg><figcaption>One Invite; Manage holds edit, access settings and delete. Pattern B8.</figcaption></figure>
+</div></section>
+
+<section id="jobs"><h2>The three core jobs, today and proposed</h2><p class="sub">Minimum path, counted the same way as in the diagnosis. Dashed boxes are steps outside wya.</p>
+<div class="job"><h3>Job 1 · Guest: invite → I'm in</h3>
+<div class="lab">Today <span>4 taps · 3 fields · 2 decisions</span></div><svg viewBox="0 0 1090 174" role="img" aria-label="Job 1 today" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">START</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Invite</text>
+<text x="20" y="59" font-size="12.5" fill="currentColor">link</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">Continue with</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">email to RSVP</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Name, email</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">Email me a code</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">LEAVE WYA</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Open email,</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">find the code</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">Type code</text>
+<text x="756" y="59" font-size="12.5" fill="currentColor">Continue</text>
+<line x1="899" y1="41.0" x2="926" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="930" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="940" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="940" y="44" font-size="12.5" fill="currentColor">Event page</text>
+<text x="940" y="59" font-size="12.5" fill="currentColor">tap I&#x27;m in</text>
+<path d="M1005.0,74 V87 H85.0 V99" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="10" y="102" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="20" y="118" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="20" y="136" font-size="12.5" fill="currentColor">Going</text>
+</svg>
+<div class="lab hot">Proposed <span>3 taps · 3 fields · 1 decision</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Job 1 proposed" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">START</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Invite</text>
+<text x="20" y="59" font-size="12.5" fill="currentColor">link</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">I&#x27;m in</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">(answer first)</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Name, email</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">Save my answer</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">LEAVE WYA</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Open email,</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">find the code</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">Type code</text>
+<text x="756" y="59" font-size="12.5" fill="currentColor">(autofills on iPhone)</text>
+<line x1="899" y1="41.0" x2="926" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="930" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="940" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="940" y="44" font-size="12.5" fill="currentColor">Event page</text>
+<text x="940" y="59" font-size="12.5" fill="currentColor">&quot;You&#x27;re in&quot;</text>
+</svg><div class="lab hot">Proposed, can't go <span>1 tap · 0 required fields · no email</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Can&#x27;t go proposed: one tap, optional name and note, done" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">START</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Invite</text>
+<text x="20" y="59" font-size="12.5" fill="currentColor">link</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">Can&#x27;t go</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Name, note</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">(both optional)</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Done, host</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">told</text>
+</svg>
+<p class="note">The tap saving is small; the real change is order. The answer comes first and is the reason to give an email ("Save my answer"), and the second decision disappears. A guest already signed in answers in one tap on the invite. Coming back on a new device: Sign in → email → code, no password reset (AUTH-E38 fixed). The iPhone code field already has one-time-code autofill. Pattern B1, B2.</p></div><div class="job"><h3>Job 2 · Host: create → invite</h3>
+<div class="lab">Today <span>6 taps · 5 screens · ~23 options passed</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Job 2 today" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Tap +</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">Poster: name,</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">look, serif line…</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">When &amp; where</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">Next</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Who can get in</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">Create event</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">Event page</text>
+<text x="756" y="59" font-size="12.5" fill="currentColor">find Invite</text>
+<line x1="899" y1="41.0" x2="926" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="930" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="940" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="940" y="44" font-size="12.5" fill="currentColor">WhatsApp /</text>
+<text x="940" y="59" font-size="12.5" fill="currentColor">Text / Link</text>
+</svg>
+<div class="lab hot">Proposed <span>5 taps · 4 screens · ~9 options passed</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Job 2 proposed" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Tap +</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TYPE</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">Name, when,</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">where · Next</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Make it yours</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">(optional) Create</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">It&#x27;s live:</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">Invite</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">WhatsApp /</text>
+<text x="756" y="59" font-size="12.5" fill="currentColor">Text / Link</text>
+</svg>
+<p class="note">Step 1 asks only what guests need (name, when, where). The look is picked for you and styled on step 2, with the poster preview beside the form on desktop. Access settings leave Create for Manage, with today's defaults. Create ends on "It's live" with Invite as the main button. Pattern B7, B8.</p></div><div class="job"><h3>Job 3 · Anyone: what I owe → settle</h3>
+<div class="lab">Today <span>3 taps per debt · money in 4 places</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Job 3 today" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">SEE</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Home: Needs you</text>
+<text x="20" y="59" font-size="12.5" fill="currentColor">or You → dues</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">SEE</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">3 kinds of row,</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">totals disagree</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Pay on one</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">debt</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Copy all</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">LEAVE WYA</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">Bank app:</text>
+<text x="756" y="59" font-size="12.5" fill="currentColor">PayID transfer</text>
+<line x1="899" y1="41.0" x2="926" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="930" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="940" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="940" y="44" font-size="12.5" fill="currentColor">I&#x27;ve paid</text>
+</svg>
+<div class="lab hot">Proposed <span>3 taps per debt · money in 1 place</span></div><svg viewBox="0 0 1090 82" role="img" aria-label="Job 3 proposed" class="flow">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="10" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="20" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">SEE</text>
+<text x="20" y="44" font-size="12.5" fill="currentColor">Money tab:</text>
+<text x="20" y="59" font-size="12.5" fill="currentColor">You owe $41</text>
+<line x1="163" y1="41.0" x2="190" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="194" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="204" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="204" y="44" font-size="12.5" fill="currentColor">Hana $41</text>
+<text x="204" y="59" font-size="12.5" fill="currentColor">(taxi + deposit)</text>
+<line x1="347" y1="41.0" x2="374" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="378" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3"/>
+<text x="388" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">TAP</text>
+<text x="388" y="44" font-size="12.5" fill="currentColor">Pay one item</text>
+<text x="388" y="59" font-size="12.5" fill="currentColor">Copy all</text>
+<line x1="531" y1="41.0" x2="558" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="562" y="10" width="150" height="62" rx="12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="572" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">LEAVE WYA</text>
+<text x="572" y="44" font-size="12.5" fill="currentColor">Bank app:</text>
+<text x="572" y="59" font-size="12.5" fill="currentColor">PayID transfer</text>
+<line x1="715" y1="41.0" x2="742" y2="41.0" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="746" y="10" width="150" height="62" rx="12" fill="none" stroke="#ff3e8a" stroke-width="2.2"/>
+<text x="756" y="26" font-size="9.5" letter-spacing=".08em" fill="currentColor" opacity=".6">DONE</text>
+<text x="756" y="44" font-size="12.5" fill="currentColor">I&#x27;ve paid</text>
+</svg>
+<p class="note">Taps per debt stay the same: the pay page already works. What changes is finding it: one Money tab, two totals that count collections too, and one row per person with the items behind it. Paying two debts to Hana in one transfer would change how payments are recorded, so it's left out (see "Not in this redesign"). Pattern B5, B6.</p></div></section>
+
+<section id="map"><h2>Screen map</h2><p class="sub">Every route today and what happens to it. Nothing is deleted; hidden things stay in the code until a removal issue is signed off.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Route</th><th>Screen</th><th>Change</th><th>What</th><th>Why</th></tr></thead><tbody><tr><td><code>/invite/[code]</code></td><td>Invite link</td><td><span class="ch">Change</span></td><td>Answer first; name and email after, as &quot;Save my answer&quot;. Signed-in guests answer in one tap. Desktop: poster left, sticky RSVP card right.</td><td class="tag">RC1 · B1 B2 B10</td></tr><tr><td><code>/event/[id]</code></td><td>Event page</td><td><span class="ch">Change</span></td><td>Guest: answer becomes a status line; money is a detail row; mute and note go in •••. Host: one Invite in an action row; Collect money moves to the Money tab. Tab &quot;Bills&quot; renamed &quot;Money&quot; (decision 4).</td><td class="tag">RC3 RC4 · B3 B4 B8</td></tr><tr><td><code>/event/edit/[id]</code></td><td>Edit</td><td><span class="ch">Becomes Manage</span></td><td>Edit details, Who can get in (guest limit, link expiry and uses, approval, guest sharing), Delete.</td><td class="tag">B8</td></tr><tr><td><code>/create</code></td><td>Create</td><td><span class="ch">Change</span></td><td>Step 1 name, when, where. Step 2 look and extras (optional). Access step removed. New &quot;It&#x27;s live&quot; step with Invite. Desktop: form left, live poster right. &quot;Just collecting money?&quot; moves to Money → Ask for money.</td><td class="tag">Job 2 · B7 B8 D3</td></tr><tr><td><code>/dues</code></td><td>Your dues</td><td><span class="ch">Becomes the Money tab</span></td><td>Two totals that include collections. One row per person, items behind it. Check your bank (confirmations) on top. One &quot;Ask for money&quot; button: collect before booking, split a cost, add a bill.</td><td class="tag">RC2 · B5 B6 D4</td></tr><tr><td><code>/home</code></td><td>Events tab</td><td><span class="ch">Change</span></td><td>Needs you keeps invites and one money line (&quot;You owe $41 · 2 people&quot;) linking to Money. The Collecting section moves to Money. An invite shows once (no extra RSVP chip).</td><td class="tag">RC2 RC3</td></tr><tr><td><code>/photos</code></td><td>Photos tab</td><td><span class="ch">Moves</span></td><td>Off the phone tab bar. Reached from a &quot;Recent photos&quot; strip on Home, an Albums row in You, each event&#x27;s Photos tab, and the desktop top bar (decision 2).</td><td class="tag">Feature verdict</td></tr><tr><td><code>/account</code></td><td>You</td><td><span class="ch">Change</span></td><td>Loses Your dues (now a tab) and the Came to / Hosted stats (hidden, decision 5). Gains Albums. Keeps Get paid, Profile, Appearance, Download, Delete.</td><td class="tag">RC5</td></tr><tr><td><code>/login</code></td><td>Sign in</td><td><span class="ch">Change</span></td><td>Email me a code is the main way in; password stays as &quot;Use a password instead&quot; (decision 3).</td><td class="tag">AUTH-E38 · RC1</td></tr><tr><td><code>/register</code></td><td>Create account</td><td><span class="ch">Merges</span></td><td>Into the code sign-up: name, email, code. Password can be added later in Profile.</td><td class="tag">RC1</td></tr><tr><td><code>/welcome</code></td><td>Welcome</td><td><span class="ch">Look only</span></td><td>Desktop gets a real layout instead of a bottom-stacked phone column.</td><td class="tag">D2</td></tr><tr><td><code>/chats, /activity</code></td><td>Chats, Activity</td><td><span class="ch">Look only</span></td><td>Fit the shared desktop shell.</td><td class="tag">D1</td></tr><tr><td><code>/pay/[id], /receipt/[id], /collect/[id], /c/[code]</code></td><td>Pay, bill, collection</td><td><span class="ch">Look only</span></td><td>Already work; restyled to match. Reached from Money and the event.</td><td class="tag"></td></tr><tr><td><code>/forgot, /reset-password</code></td><td>Password reset</td><td><span class="ch">Keep</span></td><td>Only for people who use a password.</td><td class="tag"></td></tr><tr><td><code>(unknown address)</code></td><td>Not found</td><td><span class="ch">Fix</span></td><td>Show &quot;page not found&quot; signed out too, not Welcome.</td><td class="tag">Finding</td></tr><tr><td><code>Guest list</code></td><td>&quot;No track record yet&quot;</td><td><span class="ch">Hide</span></td><td>Leftover from switched-off pledges.</td><td class="tag">RC5</td></tr></tbody></table></div></section>
+
+<section id="backend"><h2>What needs the backend</h2><p class="sub">Agreed rule: open decisions #308 and #98 get their look changed only. Checked against the code:</p>
+<ul class="plain">
+<li><b>Can't go without an account (decision 1):</b> needs a migration. A new function callable signed out, e.g. <code>decline_invite(code, name, note)</code>, writes to its own table (not <code>rsvps</code>, which needs an account), capped per invite link, with a check in <code>rls_check.py</code> that it reveals nothing beyond the preview. The host's guest list reads it. Own issue, built with the guest PR.</li>
+<li><b>Answer first:</b> client only. After the code step the app calls <code>accept_invite</code>, then sets the chosen status (guests may already update <code>rsvps.status</code>). On approval-only events the answer is held as "Asking to join", as today.</li>
+<li><b>Code sign-in on the Sign in screen:</b> client only; <code>send-code</code> already signs in existing accounts.</li>
+<li><b>Money totals that include collections:</b> needs a migration to <code>get_my_dues</code>, which leaves collections out today (<code>o.kind &lt;&gt; 'collect'</code>). This is the bug from the diagnosis; it should be its own fix before the redesign.</li>
+<li><b>Moving access settings out of Create:</b> client only; <code>create_event</code> already has defaults, and Manage uses the existing <code>set_invite_limits</code>.</li>
+</ul>
+<h3 style="margin-top:22px">Not in this redesign</h3>
+<ul class="plain">
+<li>Paying several debts to one person in one transfer: each debt has its own reference and confirmation, so combining them changes how payments are recorded.</li>
+<li>Netting debts between people, anything in #98 (deadlines, refunds) or #308 (open-event times) beyond their look.</li>
+<li>Tablet layouts and Android.</li>
+</ul></section>
+
+<section id="test"><h2>Final test, written now</h2><p class="sub">For your two testers after the build. A failed task sends that screen back before it ships.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>As</th><th>Task</th><th>Pass mark</th></tr></thead><tbody><tr><td>Guest</td><td>Open an invite link on your phone (signed out) and say you&#x27;re coming.</td><td>Unaided, under 60 seconds including the email code; first tap is an answer.</td></tr><tr><td>Guest</td><td>You can&#x27;t make another event. Tell the host.</td><td>Unaided, 2 taps or fewer, no email asked.</td></tr><tr><td>Guest</td><td>On a laptop, sign back in and find the address of the event you said yes to.</td><td>Unaided, no password reset.</td></tr><tr><td>Host</td><td>Make a dinner for Friday at a real address and send it to the group chat.</td><td>Unaided, under 2 minutes, no settings opened.</td></tr><tr><td>Host</td><td>Collect $20 each before booking.</td><td>Finds &quot;Ask for money&quot; without help.</td></tr><tr><td>Anyone</td><td>How much do you owe in total, and to whom?</td><td>Correct answer within 2 taps from opening the app.</td></tr><tr><td>Anyone</td><td>Pay Hana for the taxi and mark it paid.</td><td>Unaided; says it&#x27;s done only once &quot;I&#x27;ve paid&quot; is tapped.</td></tr></tbody></table></div>
+<p class="sub" style="margin-top:14px">After approval: Phase 5, the visual direction (two options to pick from), then each key screen for phone and desktop for your sign-off: invite, event page (guest and host), Home, Create, and Money.</p></section>
+</main><a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>

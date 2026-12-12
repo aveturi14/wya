@@ -80,7 +80,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - **An event with money on it can't be deleted** (`events_block_delete_with_money`: owed, excuse_pending, paid or disputed debts refuse the delete; test mode plus a `@wya.test` host is exempt). The edit screen checks first for the message; `delete_event` then deletes atomically before returning album files for cleanup. Private deleted-album ownership keeps the former host's storage permission after the event is gone. Deleted event identifiers stay reserved even after the former host account is removed.
    - **Email queue** (`private.email_outbox`, filled by the `notifications_enqueue_email` trigger): `claim_emails` and `mark_email` are callable by the service role only. Rules, caps (3 per person per hour, 5 attempts) and opt-out (`profiles.email_reminders`) live in the database. **Nothing sends yet**: the sender needs a credential (#100, #154).
    - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
-3. **Design system, never raw hex values in screens:**
+3. **Design system, never raw hex values in screens.** The signed-off redesign (epic #313) changes some of this (Money tab, plain in-event title bars, photo posters): its rules and motion spec are in `docs/redesign/README.md` and `docs/redesign/MOTION.md`; follow them in any redesign job.
    - `constants/theme.ts` ("Poster, in the spotlight"): the app is quiet and neutral (near-black or near-white pages, solid cards, a text-coloured pill for the main action, sticker pink as the accent). Colour comes from each event's poster and its glow. Light and dark share every role name, shape, size and font.
    - Fonts: **Geist** (display and body), **Geist Mono** (dates, money, references), **Instrument Serif** italic (accent lines) via `@expo-google-fonts`; **Archivo Expanded** (poster titles) is bundled in `assets/fonts`. The website and `make-brand-images.py` still use Bricolage Grotesque.
    - Styles: `const useStyles = makeStyles((t) => ({ … }))` from `hooks/useTheme.tsx`, then `const styles = useStyles()` in the component. Use `theme.type.*`, `Space`, `Radius`, `Fonts`.
@@ -123,7 +123,7 @@ components/collect/        CollectForm (the Collect money sheet), CollectCard (+
 lib/collections.ts         collection types, RPC wrappers, useCollection (live), useMyCollections (Needs you)
 lib/links.ts               webUrl(), whatsappUrl(), smsUrl() for hand-offs
 components/ui/TabScreen    the shared tab page: notch strip, safe-area + floating-bar padding, keyboard
-constants/                 theme.ts, eventThemes.ts
+constants/                 theme.ts, eventThemes.ts, motion.ts (shared timings; see docs/redesign/MOTION.md)
 hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread, usePageTitle, useTabBarSpace (bar height/offset/padding)
 lib/                       supabase client (SecureStore session storage, GET-only retry), types, upload, alert, …
 lib/database.types.ts      GENERATED from the migrations (`supabase gen types`); the client is createClient<Database>. Never edit by hand; CI fails if stale

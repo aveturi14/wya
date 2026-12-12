@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya redesign diagnosis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;800&family=Geist+Mono&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f3,#0c0c0d);--card:light-dark(#fff,#18181a);--ink:light-dark(#111,#f3f3f3);--mute:light-dark(#5d5d63,#a0a0a8);--line:light-dark(#e4e2de,#2a2a2e);--pink:#ff3e8a;--s4:#e5484d;--s3:#f76b15;--s2:#c9a400;--s1:#8d8d94}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+header{background:#0c0c0d;color:#f3f3f3;padding:48px 20px 36px}
+header>div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;max-width:20ch}
+h1 i,h2 i{font-family:'Instrument Serif',serif;font-weight:400}
+h1 i{color:var(--pink)}
+.lede{color:#b9b9c0;max-width:70ch;margin:0 0 10px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:28px}
+.big div{border-top:2px solid #333;padding-top:12px}
+.big b{display:block;font:600 40px/1 'Geist Mono',monospace;color:#fff}.big span{color:#b9b9c0;font-size:15px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px 20px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+nav a:hover,nav a:focus-visible{border-color:var(--pink)}
+main{padding:0 20px 80px}
+section{padding-top:44px}h2{font-size:30px;line-height:1.1;margin:0 0 10px}h3{font-size:19px;margin:0 0 6px}
+p.sub{color:var(--mute);max-width:72ch;margin:0 0 18px}
+.causes{display:grid;gap:14px}
+.cause{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.cause p{margin:0 0 8px;max-width:68ch}.cause .ev{font-size:14px;color:var(--mute)}
+.cause img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.num{font:600 14px 'Geist Mono',monospace;color:var(--pink)}
+@media(max-width:700px){.cause{grid-template-columns:1fr}.cause img{max-width:240px}}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:14px;overflow:hidden}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px}
+td.n{font-family:'Geist Mono',monospace;text-align:right;white-space:nowrap}
+.sev{display:inline-block;font:600 13px 'Geist Mono',monospace;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.s4{background:var(--s4)}.s3{background:var(--s3)}.s2{background:var(--s2);color:#111}.s1{background:var(--s1)}
+.tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.pers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pers div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.pers p{margin:6px 0 0;font-size:15px}
+.steps{display:grid;gap:14px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.job ol{margin:8px 0 0;padding-left:20px;font-size:15px}.job li{margin:3px 0}
+.job .k{display:flex;flex-wrap:wrap;gap:18px;margin-top:10px}
+.job .k b{font:600 24px 'Geist Mono',monospace}.job .k span{display:block;font-size:13px;color:var(--mute)}
+.v{font-weight:600;white-space:nowrap}.v.keep{color:light-dark(#127a3a,#4cc38a)}.v.demote{color:var(--s3)}.v.merge{color:light-dark(#2753c8,#7aa2ff)}.v.cut{color:var(--s4)}
+.note{font-size:14px;color:var(--mute);max-width:72ch}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div>
+<h1>wya isn't ugly. It's <i>three apps</i> sharing one screen.</h1>
+<p class="lede">Phase 2 diagnosis, for phone (app and browser) and desktop. The look mostly works: the poster-led invite is the strongest screen in the app. The confusion comes from structure. A guest has to make an account before they can answer. Money is three separate features that use different words and don't agree on totals. And the event page tries to show everything to everyone at once.</p>
+<p class="lede">Evidence: walkthroughs on the real build (local data), the screen atlas, and the code. Every finding is tagged <b>heuristic</b> (a usability rule broken, severity 0–4) or <b>opinion</b>. Convention evidence from other apps comes in Phase 3.</p>
+<div class="big">
+<div><b>4 taps · 3 fields</b><span>and two trips to the email app before a new guest can say "I'm in"</span></div>
+<div><b>3</b><span>money features (collect, split, bill) with their own words, screens and totals</span></div>
+<div><b>$41 vs $21</b><span>what Home asks a guest to pay vs what Your dues says they owe</span></div>
+<div><b>3</b><span>ways to invite people on the host's event page, and no prompt to do it after creating</span></div>
+</div>
+</div></header>
+<nav aria-label="Sections"><a href="#causes">Root causes</a><a href="#people">Who it's for</a><a href="#jobs">Core jobs, counted</a><a href="#findings">All findings</a><a href="#desktop">Desktop</a><a href="#features">Feature verdicts</a><a href="#fine">What's fine</a><a href="#next">Next</a></nav>
+<main>
+
+<section id="causes"><h2>Five root causes</h2><p class="sub">Most of the 22 findings below trace back to one of these. Fix the cause and several findings go away together.</p>
+<div class="causes">
+<div class="cause"><div><span class="num">1 · Guest</span><h3>You have to make an account before you can answer</h3>
+<p>The invite's only action is "Continue with email to RSVP". It opens a name and email form, emails an 8-digit code, and only after the code does the guest reach the event page where "I'm in / Maybe / Can't go" lives. Saying no costs the same as saying yes.</p>
+<p>Coming back is worse: the Sign in screen is password-only, so a guest who joined by code can't sign in there (already recorded as <code>AUTH-E38</code>).</p>
+<p class="ev">Heuristics broken: user control and freedom, flexibility and efficiency. Severity 4.</p></div><img src="img/006.jpg" alt="Invite after tapping continue: name and email form, Email me a code to RSVP" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">2 · Money</span><h3>Money is three features that don't know about each other</h3>
+<p><b>Collections</b> ("Collecting", "I'm in, $20"), <b>splits</b> ("You owe Hana") and <b>bills</b> ("What did you have? Pick", "You'll owe ≈ $0.00") each have their own cards, words and screens. Home's Needs you lists the $20 deposit and the $21 taxi. Your dues says "You owe $21.00", because <code>get_my_dues</code> leaves collections out (<code>o.kind &lt;&gt; 'collect'</code>), although <code>docs/flows/dues.md</code> lists them as a kind of debt.</p>
+<p>The one place that adds it all up, Your dues, is reachable only from the You tab and the Bills tab.</p>
+<p class="ev">Heuristics broken: consistency, visibility of system status, match with the real world. Severity 4: it's money, and a wrong total reads as a bug.</p></div><img src="img/034.jpg" alt="Guest Home with two pay items, a pick-items item and a collecting section" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">3 · Words</span><h3>Same words for different things, different words for the same thing</h3>
+<p>On the guest's event page, "I'm in" answers the invite and "I'm in, $20" commits money, one card apart. On Home, one invite shows as "Are you coming? Answer" and as an "RSVP" chip. The host sees "Guest list", the guest sees "Who's going". The Events tab is titled "Your week". Money uses collect, collecting, split, bill, dues, owe, get paid and PayID.</p>
+<p class="ev">Heuristic broken: consistency and standards. Severity 3 overall, 4 for the two "I'm in"s.</p></div><img src="img/043.jpg" alt="Guest event page with I'm in for the RSVP and I'm in $20 for the collection" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">4 · Event page</span><h3>The event page shows everything to everyone, all at once</h3>
+<p>For a guest who hasn't answered: poster, title, RSVP buttons, add a note, "Stop direct invites from Hana", a collection with a pay button, the attendee count, four tabs, address, description, guest list and invite people. For the host: three invite controls (the share icon, "Invite" and "Invite people"), Remind with nobody invited, a collection card, and a Bills tab with three ways to add a bill.</p>
+<p class="ev">Heuristics broken: aesthetic and minimalist design, recognition rather than recall. Severity 3.</p></div><img src="img/019.jpg" alt="Host Bills tab with upload, type it in and a slash command, dues summary and a bill card" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">5 · Leftovers</span><h3>Switched-off features still show through</h3>
+<p>Every guest in the host's guest list reads "No track record yet". That's the legacy pledge reliability line (<code>components/GuestList.tsx:139</code>), for a feature the beta has switched off. The You tab says "Came to – · Hosted 1" for a host with four events. It looks like a scoring system nobody explained.</p>
+<p class="ev">Heuristic broken: match with the real world. Severity 3 (it makes people wonder whether they're being rated).</p></div><img src="img/031.jpg" alt="Guest list sheet with No track record yet under every name" loading="lazy"></div>
+</div></section>
+
+<section id="people"><h2>Who it's for, in order</h2><p class="sub">Agreed in the grilling: the guest first, because guests outnumber hosts and the invite is wya's first impression.</p>
+<div class="pers">
+<div><h3>1 · The invited guest</h3><p>Opens a link from a group chat, on a phone browser, signed out, never heard of wya. Wants to know what, when and who's going, and to say yes or no in seconds. Won't install anything or make an account just to answer.</p></div>
+<div><h3>2 · The host</h3><p>Has an idea and a group chat. Wants the plan out and people answering, then to know who's coming and to get money back without chasing. Will tolerate a few steps, but not settings they don't understand.</p></div>
+<div><h3>3 · Someone who owes or is owed</h3><p>Either side of a debt after the event. Wants one number per person and one obvious way to settle it. Opens wya days later from a notification or Home.</p></div>
+</div></section>
+
+<section id="jobs"><h2>Core jobs, counted</h2><p class="sub">The baseline the redesign has to beat. Counted on the real web build at phone size, with the minimum path (skipping every optional field). Steps outside wya, like reading the email or using the bank app, are counted separately.</p>
+<div class="steps">
+<div class="job"><h3>Job 1 · Guest: invite link → "I'm in"</h3>
+<ol><li>Invite: tap "Continue with email to RSVP"</li><li>Type name, type email, tap "Email me a code to RSVP"</li><li><b>Leave wya:</b> open email, find the code</li><li>Type the 8-digit code, tap Continue</li><li>Event page: tap "I'm in"</li></ol>
+<div class="k"><div><b>4</b><span>taps</span></div><div><b>3</b><span>fields typed</span></div><div><b>2</b><span>app switches</span></div><div><b>2</b><span>screens</span></div><div><b>2</b><span>decisions (which button; then the answer)</span></div></div>
+<p class="note">The answer comes last. Declining costs the same as accepting. A returning guest on a new device hits AUTH-E38 and needs Forgot password, an emailed link and a new password.</p></div>
+<div class="job"><h3>Job 2 · Host: create an event → invite people</h3>
+<ol><li>Tap +</li><li>Step 1, the poster: type a name, tap Next (look, sticker, photo, serif line and plan are optional)</li><li>Step 2, when and where: pick the start, type the address, tap Next</li><li>Step 3, who can get in: tap Create event (guest limit, link expiry, link uses, approval and guest sharing are optional)</li><li>Event page: tap Invite (nothing prompts it)</li><li>Invite sheet: tap WhatsApp, Text or Link</li></ol>
+<div class="k"><div><b>6</b><span>taps</span></div><div><b>3</b><span>fields typed</span></div><div><b>5</b><span>screens</span></div><div><b>~23</b><span>optional controls passed on the way</span></div></div>
+<p class="note">The tap count is fine. The cost is attention: the styling comes before when and where, step 3 is access-control language, and after Create the invite has to be found.</p></div>
+<div class="job"><h3>Job 3 · Guest: see what I owe → settle it</h3>
+<ol><li>Home, Needs you: tap Pay on one debt</li><li>Pay page: tap Copy all</li><li><b>Leave wya:</b> bank app, Pay → PayID, paste, check the name, amount, description, send (about 6 steps)</li><li>Back in wya: tap "I've paid"; the debt counts once the payee confirms</li></ol>
+<div class="k"><div><b>3</b><span>taps in wya, per debt</span></div><div><b>2</b><span>screens</span></div><div><b>2</b><span>app switches</span></div><div><b>×3</b><span>kinds of debt, each started somewhere else</span></div></div>
+<p class="note">One debt is lean. The problem is the whole picture: debts are spread across Needs you, the Collecting section, the Bills tab and Your dues, and they don't add up the same everywhere. A bill share also needs ticking items first.</p></div>
+</div></section>
+
+<section id="findings"><h2>All findings, ranked</h2><p class="sub">Severity 4 = blocks or misleads on a core job; 3 = major confusion; 2 = friction; 1 = cosmetic. IDs like <code>AUTH-E38</code> point to <code>docs/flows/</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Sev</th><th>Finding</th><th>Where</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><span class="sev s4">4</span></td><td>A guest must make an account (name, email, emailed code) before answering; "Can't go" costs the same as "I'm in".</td><td>Invite</td><td class="tag">heuristic · walkthrough</td></tr>
+<tr><td><span class="sev s4">4</span></td><td>Sign in is password-only; guests who joined by code can't sign back in there.</td><td>Sign in</td><td class="tag">heuristic · AUTH-E38</td></tr>
+<tr><td><span class="sev s4">4</span></td><td>"I'm in" (RSVP) and "I'm in, $20" (commit money) one card apart.</td><td>Event, guest</td><td class="tag">heuristic · atlas 043</td></tr>
+<tr><td><span class="sev s4">4</span></td><td>Home asks a guest to pay $20 + $21; Your dues says $21. Dues leaves collections out, unlike its flow doc.</td><td>Home, Dues</td><td class="tag">heuristic · atlas 034, 040 · code</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>Three money features (collect, split, bill) with separate words, cards and entry points.</td><td>Everywhere</td><td class="tag">heuristic</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>Your dues, the only full money picture, is reachable only from You and the Bills tab.</td><td>Navigation</td><td class="tag">heuristic · code</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>"Continue with email to RSVP": the action is about email, the outcome is jargon, and the answer isn't on the invite.</td><td>Invite</td><td class="tag">heuristic · atlas 005</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>Three invite controls on the host's event page; nothing prompts inviting after Create.</td><td>Event, host</td><td class="tag">heuristic · walkthrough</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>"No track record yet" under every guest: a switched-off pledge feature showing through.</td><td>Guest list</td><td class="tag">heuristic · atlas 031 · code</td></tr>
+<tr><td><span class="sev s3">3</span></td><td>The guest event page puts money (a collection with a pay button) above where and when.</td><td>Event, guest</td><td class="tag">heuristic · atlas 043</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>One invite shown twice on Home: "Are you coming? Answer" and an "RSVP" chip.</td><td>Home</td><td class="tag">heuristic · atlas 010</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>Invite sheet: "Pick people" greyed out for new hosts, the WhatsApp label cut to "What…", and a footer ("Nobody is invited until you tap Invite") that contradicts the link buttons.</td><td>Invite sheet</td><td class="tag">heuristic · walkthrough</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>Create asks for the poster's look first, and step 3 is access-control language (link uses, expiry, approval).</td><td>Create</td><td class="tag">opinion</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>"Stop direct invites from Hana" shown before the guest has even answered.</td><td>Event, guest</td><td class="tag">heuristic · atlas 043</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>Bills tab: three ways to add a bill, "Open the bill" twice (one with a lock), "0 of 0 confirmed".</td><td>Bills</td><td class="tag">heuristic · atlas 019</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>An open event says "Time TBD · Hosting" on Home with no prompt to pick the time. Look only: behaviour waits on #308.</td><td>Home, host</td><td class="tag">heuristic · atlas 010</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>Naming drift: Guest list / Who's going, Events / Your week, Collect / Collecting / Get paid / dues / bills.</td><td>Everywhere</td><td class="tag">heuristic</td></tr>
+<tr><td><span class="sev s2">2</span></td><td>Remind is offered when nobody is invited.</td><td>Event, host</td><td class="tag">heuristic · walkthrough</td></tr>
+<tr><td><span class="sev s1">1</span></td><td>"Came to – · Hosted 1" for a host with four events: unclear what counts.</td><td>You</td><td class="tag">opinion · atlas 014</td></tr>
+<tr><td><span class="sev s1">1</span></td><td>Signed out, an unknown address goes to Welcome, not "page not found".</td><td>Routing</td><td class="tag">heuristic · atlas 009</td></tr>
+<tr><td><span class="sev s1">1</span></td><td>Badges pile up fast (bell 9+, Chats 6 within minutes on a busy event).</td><td>Tab bar</td><td class="tag">opinion</td></tr>
+<tr><td><span class="sev s1">?</span></td><td>iPhone: back from an event opened by a link led to a spinner that didn't clear. Unconfirmed: may come from opening screens by link during capture.</td><td>iOS</td><td class="tag">needs a repro</td></tr>
+</tbody></table></div></section>
+
+<section id="desktop"><h2>Desktop: <i>half-built</i></h2><p class="sub">Captured at 1440×900, signed out and signed in (16 screens). Added after we agreed to design phone and desktop together. Some screens have a real desktop layout; the rest are the phone column floating in a wide, empty page.</p>
+<div class="causes">
+<div class="cause"><div><span class="num">Works</span><h3>The event page and Home have real desktop layouts</h3>
+<p>The event page puts the poster large on the left and the details on the right; Home has a wide hero and a "Latest" side column; the top bar (Events · Chats · Photos · Activity, then New event and your avatar) is clear. Keep these as the starting point.</p>
+<p class="ev">Event chat is the weak spot: the message box sits at the bottom of the window, far from the tabs and the messages.</p></div><img src="img/d11.jpg" alt="Host event page on desktop: poster left, details right" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">D1 · Grid</span><h3>No shared page grid: three different layouts</h3>
+<p>Home and Photos run full width and left-aligned. The event page is a two-column split. Chats, You, Your dues, Activity and Create are a narrow centred column. Moving between tabs, the title jumps from the left edge to the middle of the page.</p>
+<p class="ev">Heuristic broken: consistency and standards. Severity 2.</p></div><img src="img/d16.jpg" alt="Photos on desktop: title on the far left, empty state centred" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">D2 · First impression</span><h3>The invite and the welcome page are a phone layout on a laptop</h3>
+<p>A guest who opens the link on a laptop gets a narrow column with a short poster and a lot of blank page. The welcome page stacks everything at the bottom of the screen, leaving the top half empty. These are the first screens a new person sees.</p>
+<p class="ev">Opinion, backed by the persona: the guest is our main user. Severity 2.</p></div><img src="img/d01.jpg" alt="Invite link on desktop: narrow centred column" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">D3 · Create</span><h3>Create doesn't use the space for a live preview</h3>
+<p>On desktop, Create is the phone form in a column. The poster preview scrolls out of view as soon as you type below it, though there's room to keep it beside the form.</p>
+<p class="ev">Opinion. Severity 2.</p></div><img src="img/d14.jpg" alt="Create event on desktop: single narrow column" loading="lazy"></div>
+
+<div class="cause"><div><span class="num">D4 · Money</span><h3>Your dues is the smallest page on the biggest screen</h3>
+<p>The money summary, which we want to make the home for money, is a narrow strip at the top of an empty page. The You page also says "Hosted 0" for a host with two upcoming events.</p>
+<p class="ev">Heuristic: aesthetic and minimalist design (wasted space hides the hierarchy). Severity 1–2.</p></div><img src="img/d22.jpg" alt="Your dues on desktop: narrow strip on a wide empty page" loading="lazy"></div>
+</div>
+<p class="note">Most root causes above apply on desktop too: the same sign-up-before-answering invite, the same three money features, and the "Collect money" row shown to guests.</p></section>
+
+<section id="features"><h2>Feature verdicts</h2><p class="sub">Proposals for the Phase 4 structure, not decisions. Agreed rule: hidden-but-kept is the default; removing anything needs its own issue and your OK.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Feature</th><th>Verdict</th><th>Why</th></tr></thead><tbody>
+<tr><td>Invite, RSVP, event page</td><td><span class="v keep">Core</span></td><td>Job 1. Move the answer onto the invite itself.</td></tr>
+<tr><td>Invite link, direct invites, past people, circles</td><td><span class="v merge">Merge</span></td><td>One "Invite" entry point per event instead of three; circles inside it.</td></tr>
+<tr><td>Guest limit, link expiry, link uses, approval, guest sharing</td><td><span class="v demote">Demote</span></td><td>Out of the create flow, into the event's settings. Defaults cover most events.</td></tr>
+<tr><td>Poster look, stickers, serif line</td><td><span class="v keep">Keep</span>, later in create</td><td>The identity people remember. Auto-pick a look; style after the essentials.</td></tr>
+<tr><td>Open events (Find a time)</td><td><span class="v keep">Keep</span></td><td>Look only; behaviour waits on #308.</td></tr>
+<tr><td>Chat</td><td><span class="v keep">Support</span></td><td>Where the group lives. Keep the per-event chat.</td></tr>
+<tr><td>Chats tab</td><td><span class="v merge">Merge?</span></td><td>Every chat belongs to an event. Decide in Phase 4 whether a top-level tab earns its place.</td></tr>
+<tr><td>Polls, plan cards</td><td><span class="v keep">Support</span></td><td>Live inside chat; no extra entry points.</td></tr>
+<tr><td>Slash commands (/bill and others)</td><td><span class="v demote">Demote</span></td><td>A shortcut for regulars, not one of the main three ways to add a bill.</td></tr>
+<tr><td>Photos tab (all albums)</td><td><span class="v merge">Merge?</span></td><td>An event's photos stay; whether the global tab stays is a Phase 4 question.</td></tr>
+<tr><td>Collections, splits, bills</td><td><span class="v merge">Merge</span></td><td>One money model to the user: "who owes whom, for what". Three ways in, one list out.</td></tr>
+<tr><td>Your dues</td><td><span class="v keep">Promote</span></td><td>Should be the single money home, with totals that include collections.</td></tr>
+<tr><td>Pay page, PayID, "I've paid", confirm</td><td><span class="v keep">Core</span></td><td>Job 3; already lean.</td></tr>
+<tr><td>Activity (bell)</td><td><span class="v keep">Keep</span></td><td>Fine; tame the badge counts.</td></tr>
+<tr><td>Stop direct invites</td><td><span class="v demote">Demote</span></td><td>Move to a menu, out of the RSVP area.</td></tr>
+<tr><td>Track record / reliability text</td><td><span class="v cut">Cut</span></td><td>Part of the switched-off pledge feature; hide it from the beta.</td></tr>
+<tr><td>Came to / Hosted stats</td><td><span class="v demote">Demote</span></td><td>Unclear meaning; drop or explain.</td></tr>
+</tbody></table></div></section>
+
+<section id="fine"><h2>What's fine, and should survive</h2><p class="sub">So the redesign doesn't throw out what works.</p>
+<div class="pers">
+<div><h3>The poster</h3><p>The invite's first screen is bold, clear and personal. Who invited you, what, when and the locked address read in one glance.</p></div>
+<div><h3>The pay page</h3><p>Clear amount, copy-paste PayID, numbered steps, a name check against scams, and an honest line that wya never holds the money.</p></div>
+<div><h3>Both themes</h3><p>Light (web) and dark (iPhone) both hold up. The look needs tightening, not replacing.</p></div>
+</div></section>
+
+<section id="next"><h2>Next</h2>
+<p class="sub"><b>Phase 3, benchmark:</b> tear down how Partiful and Luma handle invite → RSVP, and how Cash App and Monzo handle owe → pay, from the catalogue, on phone and on the web. Each pattern will be tied to a finding above, as convention evidence.</p>
+<p class="sub"><b>Issues worth opening</b> (they're bugs, not redesign): Your dues leaving out collections, or its doc being wrong; the "No track record yet" leftover; the cut-off WhatsApp label; and the iPhone spinner once it's reproduced. Opening them posts to the public repo, so that waits for your OK.</p>
+</section>
+</main><a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>

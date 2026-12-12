@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya home and money screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#0e0e10);--ink:light-dark(#111,#f2f2f4);--mute:light-dark(#5a5a62,#a3a3ab);--line:light-dark(#dddbd6,#2a2a2e);--pink:#ff2e7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.lede,.sub{max-width:72ch;color:var(--mute);margin:0}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:light-dark(#fff,#18181b)}
+nav a:focus-visible{outline:2px solid var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:26px 22px;margin-top:20px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:8px;width:min(100%,330px)}
+.col>b{font-size:15px}.col>span{font-size:14px;color:var(--mute)}
+.flowline{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;font-size:14px;color:var(--mute)}
+.flowline b{color:var(--ink);font-weight:600}
+.signoff{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line);font-size:15px;max-width:80ch}
+.signoff b{color:var(--pink)}
+
+/* device */
+.phone{width:100%;max-width:330px;aspect-ratio:330/690;border-radius:44px;padding:9px;background:#101012;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.scr{height:100%;border-radius:36px;overflow:hidden;position:relative;font-family:Geist,sans-serif;background:var(--p);color:var(--t);font-size:14.5px;line-height:1.4;container-type:inline-size}
+.light{--p:#FAFAFA;--s:#fff;--s2:#F0F0F2;--t:#0B0B0D;--t2:#55555D;--ol:#E3E3E6}
+.dark{--p:#0B0B0D;--s:#151518;--s2:#1F1F23;--t:#F5F5F7;--t2:#A1A1AA;--ol:#2A2A2F}
+.isl{position:absolute;top:10px;left:50%;translate:-50%;width:92px;height:27px;border-radius:20px;background:#000;z-index:9}
+.sb{position:absolute;top:14px;left:26px;right:24px;display:flex;justify-content:space-between;font:600 13px Geist;z-index:8;color:var(--hd,var(--t))}
+.head{position:relative;padding:54px 16px 20px;color:var(--pk);background:radial-gradient(70% 55% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.head::after{content:"";position:absolute;left:0;right:0;bottom:-56px;height:56px;background:linear-gradient(var(--lead),var(--p));pointer-events:none}
+.ser{font:italic 20px 'Instrument Serif',serif;display:block}
+.ttl{font:900 38px/.92 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.02em;margin:4px 0 12px;overflow-wrap:anywhere}
+.hmeta{font:600 13.5px/1.45 Geist}
+.body{position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.sticker{position:absolute;font:700 12.5px Geist;padding:6px 11px;border-radius:999px;background:#fff;color:#111;rotate:-6deg;box-shadow:0 4px 10px rgba(0,0,0,.2);z-index:2}
+.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:600 10.5px Geist;color:#111;border:2px solid var(--p);margin-left:-7px}
+.avs{display:inline-flex}.avs .av:first-child{margin-left:0}
+.who{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t2)}
+.who b{color:var(--t)}
+.btn{height:48px;border-radius:999px;display:grid;place-items:center;font:600 15.5px Geist;padding:0 14px;white-space:nowrap}
+.ans{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:7px}
+.go{background:var(--lead);color:var(--pk)}
+.soft{background:var(--s2);color:var(--t)}
+.ink{background:var(--t);color:var(--p)}
+.lock{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--t2)}
+.card{background:var(--s);border-radius:20px;padding:14px}
+.light .card{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.lbl{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mut{color:var(--t2);font-size:13px}
+.pill{font:600 12.5px Geist;padding:7px 12px;border-radius:999px;background:var(--s2);color:var(--t);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-radius:999px;padding:3px;font:600 12.5px Geist;text-align:center}
+.tabs span{padding:7px 0;border-radius:999px;color:var(--t2)}.tabs .on{background:var(--s);color:var(--t)}
+.status{display:flex;align-items:center;justify-content:space-between;border-radius:999px;padding:5px 5px 5px 16px;font:600 15px Geist;background:var(--lead);color:var(--pk)}
+.status .pill{background:rgba(255,255,255,.35);color:var(--pk)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:#34C77B;margin-right:6px}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--s);border-radius:28px 28px 0 0;padding:10px 18px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--ol);margin:0 auto 4px}
+.sheet h3{margin:0;font:700 21px/1.15 Geist;letter-spacing:-.03em}
+.sheet h3 i{font:italic 400 23px 'Instrument Serif',serif}
+.field{display:flex;flex-direction:column;gap:5px}.field label{font:600 12.5px Geist;color:var(--t2)}
+.inp{height:46px;border-radius:12px;background:var(--s2);padding:0 14px;display:flex;align-items:center;font-size:16px;color:var(--t)}
+.inp.ph{color:var(--t2)}.inp.focus{box-shadow:0 0 0 2px var(--t)}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.code span{height:46px;border-radius:10px;background:var(--s2);display:grid;place-items:center;font:500 20px 'Geist Mono',monospace}
+.code .cur{box-shadow:0 0 0 2px var(--t)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Geist;padding:6px 10px;border-radius:999px;background:var(--s2)}
+.bar{position:absolute;left:12px;right:12px;bottom:12px;height:58px;border-radius:29px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:500 10.5px Geist;color:var(--t2);z-index:4}
+.light .bar{background:rgba(255,255,255,.9);box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}.dark .bar{background:rgba(28,28,32,.92)}
+.bar .on{color:var(--t);font-weight:700}
+.bar .plus{width:42px;height:42px;margin:auto;border-radius:50%;background:var(--t);color:var(--p);display:grid;place-items:center;font-size:22px}
+.ico{display:block;width:19px;height:19px;margin:0 auto 3px;border-radius:6px;border:2px solid currentColor}
+.top{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3}
+.round{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.3);color:var(--pk);display:grid;place-items:center;font:700 15px Geist}
+.top~.head{padding-top:88px}
+
+/* desktop */
+.desk{width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#101012;padding:8px}
+.dfit{overflow:hidden;border-radius:10px}.dz{width:1180px;transform-origin:0 0}
+.dw{font-family:Geist,sans-serif;background:var(--p);color:var(--t);height:720px;position:relative;overflow:hidden}
+.dw .dhead{position:absolute;inset:0 0 auto;height:430px;background:radial-gradient(50% 70% at 100% 0%,var(--side),transparent 70%),var(--lead)}
+.dw .dhead::after{content:"";position:absolute;left:0;right:0;bottom:-90px;height:90px;background:linear-gradient(var(--lead),var(--p))}
+.tb{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 28px;color:var(--pk)}
+.logo{font:800 22px Geist;letter-spacing:-.04em}.logo i{color:var(--pink);font-style:normal}
+.tnav{display:flex;gap:4px;background:rgba(255,255,255,.3);border-radius:999px;padding:4px;font:500 14px Geist}
+.tnav span{padding:7px 14px;border-radius:999px}.tnav .on{background:var(--pk);color:var(--lead)}
+.dg{position:relative;z-index:1;width:1040px;margin:20px auto 0;display:grid;grid-template-columns:1fr 340px;gap:40px}
+.dg .ttl{font-size:84px;margin:6px 0 16px}
+.dg .ser{font-size:28px}
+.rail .card{padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px -18px rgba(0,0,0,.35)}
+.dcol{display:flex;flex-direction:column;gap:14px}
+
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.tcard{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#FAFAFA;color:#0B0B0D;--p:#FAFAFA}
+.tcard .head{padding:16px 12px 12px}.tcard .head::after{bottom:-36px;height:36px}
+.tcard .ttl{font-size:20px;margin:2px 0 6px}.tcard .ser{font-size:14px}.tcard .hmeta{font-size:11px}
+.tcard .foot{padding:30px 12px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.tcard .go{height:30px;font-size:12px;padding:0 12px}
+.tcard .cr{font:500 11px 'Geist Mono',monospace;color:#55555D}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.notes div{border-top:2px solid var(--ink);padding-top:10px}.notes h3{margin:0 0 4px;font-size:17px}.notes p{margin:0;font-size:15px;color:var(--mute)}
+.small{font-size:13px;color:var(--mute);margin-top:14px}
+</style></head><body>
+<style>
+.pg{padding:52px 16px 16px;display:flex;flex-direction:column;gap:12px;height:100%;position:relative}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph h4{margin:0;font:700 26px/1.1 Geist;letter-spacing:-.04em}.ph h4 i{font:italic 400 28px 'Instrument Serif',serif}
+.mini{border-radius:20px;padding:14px;color:var(--pk);background:radial-gradient(60% 60% at 100% 0%,var(--side),transparent 70%),var(--lead);position:relative}
+.mini .ttl{font-size:26px;margin:2px 0 6px}.mini .ser{font-size:16px}
+.glowA{position:absolute;inset:30px -30px auto;height:220px;background:radial-gradient(50% 50% at 30% 40%,var(--lead),transparent 70%),radial-gradient(45% 50% at 75% 55%,var(--side),transparent 70%);opacity:.22;filter:blur(28px);pointer-events:none}
+.steps{display:flex;gap:5px}.steps i{height:4px;flex:1;border-radius:2px;background:var(--ol)}.steps .on{background:var(--t)}
+.sw{display:flex;gap:7px}.sw span{width:30px;height:30px;border-radius:50%;border:2px solid var(--p)}.sw .on{box-shadow:0 0 0 2px var(--t)}
+.list{background:var(--s);border-radius:18px;overflow:hidden}
+.light .list{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--ol);font-size:14px}
+.li:first-child{border-top:0}.li .v{color:var(--t2)}
+.sec{font:600 11.5px Geist;color:var(--t2);text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -4px 2px}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act{background:var(--s2);border-radius:16px;padding:10px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:5px}
+.act.main{background:var(--lead);color:var(--pk)}
+.gl{width:20px;height:20px;border-radius:6px;border:2px solid currentColor}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.counts b{display:block;font:500 20px 'Geist Mono',monospace}.counts span{font-size:11.5px;color:var(--t2)}
+.meter{height:6px;border-radius:3px;background:var(--s2);display:flex;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%}
+.share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.share div{background:var(--s2);border-radius:16px;padding:12px 4px;text-align:center;font:600 12.5px Geist;display:flex;flex-direction:column;align-items:center;gap:6px}
+.share .c{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 13px Geist}
+.chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--ol)}.chk.on{background:var(--t);border-color:var(--t)}
+.seg{display:flex;gap:6px;overflow:hidden}.seg span{font:600 12.5px Geist;padding:7px 11px;border-radius:999px;background:var(--s2);white-space:nowrap}.seg .on{background:var(--t);color:var(--p)}
+.tog{width:40px;height:24px;border-radius:12px;background:var(--ol);position:relative;flex:none}.tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tog.on{background:#34C77B}.tog.on::after{left:19px}
+.anon{font-style:italic;color:var(--t2)}
+.tagx{font:600 10.5px Geist;padding:3px 7px;border-radius:999px;background:var(--s2);color:var(--t2);white-space:nowrap}
+.dw.sp{--p:#FAFAFA}
+.dw .sptop{display:flex;align-items:center;justify-content:space-between;padding:16px 28px}
+.dw .sptop .tnav{background:#fff;box-shadow:0 4px 16px -8px rgba(0,0,0,.2)}.dw .sptop .tnav .on{background:var(--t);color:var(--p)}
+</style>
+<style>
+.greet{font:700 28px/1.05 Geist;letter-spacing:-.04em;margin:0}.greet i{font:italic 400 30px 'Instrument Serif',serif}
+.need{display:flex;gap:10px;align-items:center;background:var(--s);border-radius:16px;padding:11px 12px}
+.light .need{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.need .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 13px Geist;flex:none}
+.need .tx{flex:1;font-size:13.5px;line-height:1.3}.need .tx span{color:var(--t2);font-size:12.5px}
+.evrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ol)}
+.evrow:first-child{border-top:0}
+.thumb{display:inline-block;vertical-align:middle;width:48px;height:48px;border-radius:12px;flex:none;position:relative;overflow:hidden}
+.thumb b{position:absolute;left:5px;bottom:4px;font:900 8.5px/1 Archivo;font-stretch:125%;text-transform:uppercase}
+.evrow .tx{flex:1;font-size:13.5px;line-height:1.3}.evrow .tx span{color:var(--t2);font-size:12.5px}
+.strip{display:flex;gap:6px}.strip span{flex:1;aspect-ratio:1;border-radius:10px}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tot div{background:var(--s);border-radius:18px;padding:12px 14px}
+.light .tot div{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px -10px rgba(0,0,0,.14)}
+.tot b{display:block;font:500 26px/1.1 'Geist Mono',monospace;letter-spacing:-.03em;margin-top:2px}
+.amt{font:500 15px 'Geist Mono',monospace;white-space:nowrap}
+.ref{font:500 15px 'Geist Mono',monospace;background:var(--s2);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.big{font:500 44px/1 'Geist Mono',monospace;letter-spacing:-.04em;text-align:center}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--t2)}
+.hist div{display:flex;gap:8px;align-items:center}.hist i{width:6px;height:6px;border-radius:50%;background:var(--ol);flex:none}
+.ok{color:#1F7A4C}.dark .ok{color:#34C77B}
+.warn{background:#FFF3D6;color:#7A4E00}.dark .warn{background:#3A2E12;color:#F5C76B}
+.pinkic{background:#FFE3EE;color:#C2185B}.dark .pinkic{background:#3A1424;color:#FF7FB0}
+.greenic{background:#DFF5E8;color:#1F7A4C}.dark .greenic{background:#12301F;color:#5FD99A}
+.dw .side{display:flex;flex-direction:column;gap:12px}
+</style>
+<header class="band"><div class="wrap">
+<h1>Home, Money and You</h1>
+<p class="lede">Key screens, batch 3 of 3. These are the everyday screens, so they all use the calm Spotlight style: neutral pages, the poster only as a card or thumbnail, one ink button per screen. Money gets the plainest treatment of all: big numbers, clear names, nothing decorative. Sign off each screen, or tell me what to change.</p>
+</div></header>
+<nav class="scroll" aria-label="Screens"><a href="#home">Home</a><a href="#money">Money</a><a href="#pay">Paying</a><a href="#ask">Asking</a><a href="#you">You and sign-in</a><a href="#desk">Laptop</a><a href="#rules">Rules</a></nav>
+<main>
+<section class="band" id="home"><div class="wrap"><h2>Home</h2><p class="sub">What's next, what needs you, then everything else. The next event is the one poster on the page; the rest are rows with a colour thumbnail. Recent photos keep albums one tap away now that Photos has left the tab bar.</p>
+<div class="row" id="rhome"></div>
+<div class="signoff">To sign off: <b>K1</b> Home, light and dark · <b>K2</b> Home with nothing planned.</div></div></section>
+<section class="band" id="money"><div class="wrap"><h2>Money</h2><p class="sub">The new tab. Two totals, then what needs you (pay or confirm), then each person you're square or not square with. Every amount says what it was for.</p>
+<div class="row" id="rmoney"></div>
+<div class="signoff">To sign off: <b>M1</b> Money tab · <b>M2</b> one person.</div></div></section>
+<section class="band" id="pay"><div class="wrap"><h2>Paying and being paid</h2><p class="sub">wya never moves money. You pay by PayID in your bank app, tell wya you've paid, and only the person being paid can confirm it.</p>
+<div class="flowline"><b>M3</b> pay Hana → bank app → I've paid → <b>M4</b> Hana confirms → settled</div>
+<div class="row" id="rpay"></div>
+<div class="signoff">To sign off: <b>M3</b> pay page · <b>M4</b> confirm a payment.</div></div></section>
+<section class="band" id="ask"><div class="wrap"><h2>Asking for money</h2><p class="sub">One sheet for both jobs: collecting before a booking (a deposit) or splitting after (a bill). Opened from + , from the event's Money tab, or from Money.</p>
+<div class="row" id="rask"></div>
+<div class="signoff">To sign off: <b>M5</b> ask for money · <b>M6</b> split a receipt.</div></div></section>
+<section class="band" id="you"><div class="wrap"><h2>You, and signing back in</h2><p class="sub">You holds your PayID, your albums and settings; the Came to / Hosted numbers are gone. Signing back in uses the same email code as saying yes, with your last email filled in.</p>
+<div class="row" id="ryou"></div>
+<div class="signoff">To sign off: <b>Y1</b> You · <b>S1</b> sign in with a code.</div></div></section>
+<section class="band" id="desk"><div class="wrap"><h2>On a laptop</h2><p class="sub">Home keeps a side column for what needs you; Money shows totals and people side by side with the selected person's history.</p>
+<div id="rd" style="display:flex;flex-direction:column;gap:24px;margin-top:20px"></div>
+<div class="signoff">To sign off: <b>D5</b> Home on a laptop · <b>D6</b> Money on a laptop.</div></div></section>
+<section class="band" id="rules"><div class="wrap"><h2>Rules these screens add</h2>
+<div class="notes">
+<div><h3>One poster per page</h3><p>Home shows a full poster only for the next event. Everything else is a row with a small colour thumbnail, so the page never turns into a wall of posters.</p></div>
+<div><h3>Money is never decorated</h3><p>No event colours, stickers or glow on money. Amounts are in Geist Mono, always with a sign of direction: "you owe" or "owes you", never a red or green number alone.</p></div>
+<div><h3>Every amount has a reason</h3><p>Each debt names its event and what it was for ("Deposit for the table · Friday dinner"), so nobody pays a number they can't place.</p></div>
+<div><h3>Only the person paid confirms</h3><p>The payer can only say "I've paid". The confirm buttons appear only for the person receiving the money, and the history records both.</p></div>
+</div>
+<p class="small">Sample content: made-up events, people, amounts and PayID. That completes the key screens; next comes turning the signed-off screens into build specs.</p></div></section>
+</main>
+<script>
+{
+const T={sunset:['#FF7A3D','#FF2E7A','#16161A'],violet:['#7B4DFF','#FF6AD5','#FFFFFF'],lime:['#C6F432','#1FB57A','#101012'],ocean:['#2E6BFF','#5BE1E6','#FFFFFF'],peach:['#FFC46B','#FF8A65','#1A1410']};
+const sty=k=>{const[a,b,pk]=T[k];return `--lead:${a};--side:${b};--pk:${pk}`};
+const P=[['H','#F5C04A','Hana'],['G','#FF8A80','Gus'],['M','#9AD0FF','Mia'],['P','#B9F27A','Priya'],['N','#E0B3FF','Noah'],['A','#9AD0FF','Alex']];
+const av=(i,sz=30)=>`<span class="av" style="background:${P[i][1]};width:${sz}px;height:${sz}px;margin:0">${P[i][0]}</span>`;
+const phone=(mode,inner)=>`<div class="phone"><div class="scr ${mode}"><div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>${inner}</div></div>`;
+const col=(id,name,note,html)=>`<div class="col">${html}<b>${id} · ${name}</b><span>${note}</span></div>`;
+const bar=on=>`<div class="bar">${['Events','Chats','+','Money','You'].map(t=>t==='+'?'<span><span class="plus">+</span></span>':`<span class="${t===on?'on':''}"><span class="ico"></span>${t}</span>`).join('')}</div>`;
+const mini=(k,t,ser,meta)=>`<div style="position:relative"><div class="glowA" style="inset:0 -20px;height:100%;${sty(k)}"></div><div class="mini" style="${sty(k)}"><span class="ser">${ser}</span><div class="ttl">${t}</div><div class="hmeta" style="font-size:11px;letter-spacing:.04em">${meta}</div></div></div>`;
+const thumb=(k,w)=>{const[a,b,pk]=T[k];return `<span class="thumb" style="background:radial-gradient(70% 70% at 100% 0%,${b},transparent 70%),${a};color:${pk}"><b>${w}</b></span>`};
+const evrow=(k,w,t,s,r)=>`<div class="evrow">${thumb(k,w)}<div class="tx"><b>${t}</b><br><span>${s}</span></div>${r}</div>`;
+const lbl=(t,r='')=>`<div class="r"><span class="sec" style="margin:0">${t}</span>${r?`<span class="mut">${r}</span>`:''}</div>`;
+const scroll=inner=>`<div class="pg" style="gap:12px;padding-bottom:90px;overflow:hidden">${inner}</div>`;
+
+// K1, K2
+const k1=scroll(`<div class="r"><p class="greet">Hey Alex, <i>your week</i></p><span class="round" style="background:var(--s2);color:var(--t);position:relative">◔<span style="position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:var(--pink)"></span></span></div>
+<div class="need"><span class="ic warn">$</span><div class="tx"><b>Pay Hana $20</b><br><span>Deposit · Friday dinner · due Mon</span></div><span class="pill" style="background:var(--t);color:var(--p)">Pay</span></div>
+${lbl('Next up','Sat · in 7 days')}${mini('sunset',"Friday dinner at Lucio's",'Bring your appetite','SAT 19 DEC · 7:30PM · YOU\'RE IN')}
+<div class="seg"><span class="on">Upcoming</span><span>Hosting</span><span>Invites 1</span><span>Past</span></div>
+<div>${evrow('violet','Jess','Jess turns thirty','Sat 9 Jan · 8 PM · invited','<span class="pill">Answer</span>')}${evrow('lime','Hike','Blue Mountains hike','Pick a time · 4 voted','<span class="mut">›</span>')}</div>
+${lbl('Recent photos','See all')}<div class="strip">${['#F7B38D','#C9B8FF','#9EC5FF','#D7F089'].map(c=>`<span style="background:${c}"></span>`).join('')}</div>`)+bar('Events');
+const k2=scroll(`<div class="r"><p class="greet">Hey Alex, <i>nothing planned</i></p><span class="round" style="background:var(--s2);color:var(--t)">◔</span></div>
+<div style="position:relative;margin-top:30px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center"><div class="glowA" style="${sty('peach')};inset:-20px 0;height:200px"></div>
+<div style="position:relative;font:900 30px/.95 Archivo;font-stretch:125%;text-transform:uppercase">Plans that<br>actually happen</div>
+<div class="mut" style="position:relative;max-width:240px">Make an event, send the link, and see who's in.</div>
+<div class="btn ink" style="position:relative;padding:0 26px">Plan something</div></div>
+${lbl('Past','')}<div>${evrow('ocean','Board','Board games night','Fri 28 Nov · 12 came','<span class="mut">›</span>')}</div>`)+bar('Events');
+rhome.innerHTML=col('K1','Home','Needs you sits above the poster, because a payment or answer is more urgent than looking. Filters replace separate sections.',phone('light',k1))+col('K1','Home, dark','The same page at night; the poster glows softly against near-black.',phone('dark',k1))+col('K2','Nothing planned','One clear way to start, plus past events so the page is never blank.',phone('light',k2));
+
+// M1, M2
+const m1=scroll(`<p class="greet">Money</p>
+<div class="tot"><div><span class="mut">You owe</span><b>$20.00</b></div><div><span class="mut">Owed to you</span><b class="ok">$45.00</b></div></div>
+${lbl('Needs you')}
+<div class="need"><span class="ic warn">$</span><div class="tx"><b>Pay Hana $20.00</b><br><span>Deposit · Friday dinner · due Mon</span></div><span class="pill" style="background:var(--t);color:var(--p)">Pay</span></div>
+<div class="need"><span class="ic greenic">✓</span><div class="tx"><b>Gus says he paid $15.00</b><br><span>Pizza · Board games night</span></div><span class="pill">Check</span></div>
+${lbl('People')}<div class="list">
+<div class="li">${'<span style="display:flex;gap:10px;align-items:center">'+av(0)+'<span><b>Hana</b><br><span class="mut">1 open</span></span></span>'}<span style="text-align:right"><span class="amt">$20.00</span><br><span class="mut">you owe</span></span></div>
+<div class="li">${'<span style="display:flex;gap:10px;align-items:center">'+av(1)+'<span><b>Gus</b><br><span class="mut">1 waiting for you</span></span></span>'}<span style="text-align:right"><span class="amt ok">$15.00</span><br><span class="mut">owes you</span></span></div>
+<div class="li">${'<span style="display:flex;gap:10px;align-items:center">'+av(2)+'<span><b>Mia</b><br><span class="mut">1 open</span></span></span>'}<span style="text-align:right"><span class="amt ok">$30.00</span><br><span class="mut">owes you</span></span></div>
+</div>`)+bar('Money');
+const m2=`<div class="pg" style="gap:12px"><div class="ph"><span class="pill">‹</span><span style="display:flex;gap:8px;align-items:center">${av(2,26)}<b>Mia</b></span><span class="pill">Remind</span></div>
+<div class="card" style="text-align:center;padding:18px"><span class="mut">Mia owes you</span><div class="big ok" style="margin-top:6px">$30.00</div></div>
+${lbl('Open')}<div class="list"><div class="li"><span>${thumb('sunset','Fri')}</span><div style="flex:1"><b>Your share of the bill</b><br><span class="mut">Friday dinner · from the receipt</span></div><span class="amt">$30.00</span></div></div>
+${lbl('Settled')}<div class="list"><div class="li"><span>${thumb('ocean','Board')}</span><div style="flex:1"><b>Pizza</b><br><span class="mut">Board games night · paid 29 Nov</span></div><span class="amt" style="color:var(--t2)">$12.50</span></div></div>
+<div class="hist" style="margin-top:4px"><div><i></i>You asked Mia for $30.00 · Sat 20 Dec</div><div><i></i>Mia paid $12.50, you confirmed · 29 Nov</div></div></div>`;
+rmoney.innerHTML=col('M1','Money tab','Totals in mono, needs you first, then people. Green only ever sits next to the words "owed to you".',phone('light',m1))+col('M2','One person','Everything between you and Mia, open and settled, each with its event and reason.',phone('light',m2));
+
+// M3, M4
+const m3=`<div class="pg" style="gap:12px"><div class="ph"><span class="pill">‹</span><b>Pay Hana</b><span style="width:34px"></span></div>
+<div class="card" style="text-align:center;padding:18px;display:flex;flex-direction:column;gap:6px;align-items:center">${av(0,40)}<div class="big">$20.00</div><span class="mut">Deposit for the table · Friday dinner</span></div>
+${lbl('In your bank app, pay by PayID')}
+<div class="ref"><span><span class="mut" style="font-family:Geist;font-size:12px">PayID</span><br>hana@example.com</span><span class="pill">Copy</span></div>
+<div class="ref"><span><span class="mut" style="font-family:Geist;font-size:12px">Reference</span><br>WYA-3F9A21</span><span class="pill">Copy</span></div>
+<div class="mut">The reference lets Hana match your payment.</div>
+<div style="flex:1"></div><div class="btn ink">I've paid Hana</div><div class="mut" style="text-align:center">Hana confirms once it's in her account.</div></div>`;
+const m4=`${scroll(`<p class="greet">Money</p><div class="tot"><div><span class="mut">You owe</span><b>$20.00</b></div><div><span class="mut">Owed to you</span><b class="ok">$45.00</b></div></div>`)}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+<div style="display:flex;gap:10px;align-items:center">${av(1,40)}<div><h3 style="font-size:19px">Did Gus pay you?</h3><span class="mut">He says he paid on Sat 20 Dec</span></div></div>
+<div class="card" style="background:var(--s2);box-shadow:none"><div class="r"><span>Pizza · Board games night</span><span class="amt">$15.00</span></div><div class="mut" style="margin-top:4px">Reference WYA-8C21D0</div></div>
+<div class="mut">Check your bank for $15.00 from Gus before you confirm.</div>
+<div class="r" style="gap:8px"><div class="btn soft" style="flex:1">Not yet</div><div class="btn ink" style="flex:1.4">Yes, it's in</div></div>
+<div class="mut" style="text-align:center">"Not yet" tells Gus, and the debt stays open.</div></div>`;
+rpay.innerHTML=col('M3','Pay page','Amount, reason, PayID and reference to copy, then one button. No event colour: money looks the same everywhere.',phone('light',m3))+col('M4','Confirm a payment','Only the person paid sees this. Two answers, both safe: "Not yet" tells the payer, it doesn\'t accuse.',phone('light',m4));
+
+// M5, M6
+const m5=`${scroll(`<p class="greet">Money</p>`)}<div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Ask for <i>money</i></h3>
+<div class="seg"><span class="on">Before: a deposit</span><span>After: a bill</span></div>
+<div class="field"><label>For</label><div class="inp">Deposit for the table</div></div>
+<div class="r" style="gap:8px"><div class="field" style="flex:1"><label>Each</label><div class="inp" style="font-family:'Geist Mono'">$20.00</div></div><div class="field" style="flex:1"><label>Due</label><div class="inp">Mon 14 Dec</div></div></div>
+<div class="field"><label>Event</label><div class="inp" style="gap:10px">${thumb('sunset','Fri').replace('48px','28px')}Friday dinner · 7 going</div></div>
+<div class="btn ink">Ask 6 people for $20.00</div></div>`;
+const m6=`<div class="pg" style="gap:10px"><div class="ph"><span class="pill">‹</span><b>Lucio's bill</b><span class="pill">Done</span></div>
+<div class="r"><span class="mut">Paid by Hana · tick what you had</span><span class="amt">$184.50</span></div>
+<div class="list">${[['Margherita','$24.00',1,[0,5]],['Carbonara','$28.50',1,[5]],['Tiramisu (2)','$22.00',0,[1,2]],['House red','$62.00',1,[0,1,2,5]],['Bread','$9.00',1,[0,1,2,3,4,5]]].map(([n,p,on,w])=>`<div class="li"><span class="chk ${on?'on':''}"></span><div style="flex:1"><b>${n}</b><br><span class="avs" style="margin-top:3px">${w.map(i=>`<span class="av" style="background:${P[i][1]};width:18px;height:18px;font-size:8px">${P[i][0]}</span>`).join('')}</span></div><span class="amt">${p}</span></div>`).join('')}</div>
+<div class="card r"><span><span class="mut">Your share</span><br><b class="amt" style="font-size:22px">$52.40</b></span><span class="btn ink" style="height:42px">Confirm my items</span></div></div>`;
+rask.innerHTML=col('M5','Ask for money','A deposit before or a bill after, in the same sheet. The button spells out who and how much.',phone('light',m5))+col('M6','Split a receipt','The scanned bill, line by line. Tick what you had; faces show who shares each line; your share updates live.',phone('light',m6));
+
+// Y1, S1
+const y1=scroll(`<div style="display:flex;gap:12px;align-items:center">${av(5,56)}<div><p class="greet" style="font-size:24px">Alex Rivera</p><span class="mut">alex@example.com</span></div></div>
+<div class="list"><div class="li"><span><b>Get paid by PayID</b><br><span class="mut">alex@example.com</span></span><span class="v">Edit ›</span></div></div>
+<div class="list"><div class="li"><span style="display:flex;gap:10px;align-items:center"><span class="avs">${['#F7B38D','#C9B8FF','#9EC5FF'].map(c=>`<span style="width:30px;height:30px;border-radius:8px;background:${c};margin-left:-8px;border:2px solid var(--s);display:inline-block"></span>`).join('')}</span><b>Albums</b></span><span class="v">6 ›</span></div>
+<div class="li"><span>Your groups</span><span class="v">2 ›</span></div><div class="li"><span>Activity</span><span class="v">›</span></div></div>
+<div class="list"><div class="li"><span>Appearance</span><span class="v">System ›</span></div><div class="li"><span>Email reminders</span><span class="tog on"></span></div><div class="li"><span>Password</span><span class="v">Not set ›</span></div></div>
+<div class="list"><div class="li"><span>Sign out</span></div><div class="li"><span style="color:#C53030">Delete account</span></div></div>`)+bar('You');
+const s1=`<div class="pg" style="gap:14px;padding-top:90px"><div style="position:relative"><div class="glowA" style="${sty('sunset')};inset:-60px -20px;height:220px"></div>
+<div class="logo" style="position:relative;font-size:30px">wya<i>.</i></div></div>
+<p class="greet" style="position:relative">Welcome <i>back</i></p><span class="mut" style="margin-top:-8px">We'll email you a code. No password needed.</span>
+<div class="field"><label>Email</label><div class="inp focus">alex@example.com</div><span class="mut">Last used on this phone</span></div>
+<div class="btn ink">Email me a code</div>
+<div style="flex:1"></div><div class="mut" style="text-align:center">Set a password in You? <b style="color:var(--t)">Use it instead</b></div>
+<div class="mut" style="text-align:center">New here? Same button: we'll make your account.</div></div>`;
+ryou.innerHTML=col('Y1','You','PayID first (it\'s how you get paid), then albums and groups, then settings. No attendance stats.',phone('light',y1))+col('S1','Sign in with a code','Email filled in from last time, one button. Passwords stay as an option for those who set one.',phone('light',s1));
+
+// laptop
+const tnav=on=>`<span class="tnav">${['Events','Chats','Money','Photos','Activity'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</span>`;
+const top=on=>`<div class="sptop"><span class="logo">wya<i>.</i></span>${tnav(on)}${av(5,34)}</div>`;
+const d5=`<div class="dw light sp">${top('Events')}<div class="dg" style="grid-template-columns:1fr 340px"><div class="dcol">
+<p class="greet" style="font-size:40px">Hey Alex, <i style="font-size:44px">your week</i></p>
+<div class="r"><span class="sec" style="margin:0">Next up</span><span class="mut">Sat · in 7 days</span></div>
+<div style="position:relative"><div class="glowA" style="${sty('sunset')};inset:-10px -30px;height:auto;bottom:-10px"></div><div class="mini" style="${sty('sunset')};padding:24px;display:grid;grid-template-columns:1fr auto;align-items:end"><div><span class="ser" style="font-size:22px">Bring your appetite</span><div class="ttl" style="font-size:46px">Friday dinner at Lucio's</div><div class="hmeta" style="font-size:12px;letter-spacing:.04em">SAT 19 DEC · 7:30PM · YOU'RE IN</div></div><span class="pill" style="background:var(--pk);color:var(--lead)">Open</span></div></div>
+<div class="seg"><span class="on">Upcoming</span><span>Hosting</span><span>Invites 1</span><span>Past</span></div>
+<div class="card" style="padding:6px 16px">${evrow('violet','Jess','Jess turns thirty','Sat 9 Jan · 8 PM · invited','<span class="pill">Answer</span>')}${evrow('lime','Hike','Blue Mountains hike','Pick a time · 4 voted','<span class="mut">›</span>')}</div></div>
+<div class="side"><span class="sec">Needs you</span>
+<div class="need"><span class="ic warn">$</span><div class="tx"><b>Pay Hana $20</b><br><span>Deposit · due Mon</span></div><span class="pill" style="background:var(--t);color:var(--p)">Pay</span></div>
+<div class="need"><span class="ic greenic">✓</span><div class="tx"><b>Gus says he paid $15</b><br><span>Board games night</span></div><span class="pill">Check</span></div>
+<span class="sec" style="margin-top:8px">Recent photos</span><div class="strip">${['#F7B38D','#C9B8FF','#9EC5FF'].map(c=>`<span style="background:${c}"></span>`).join('')}</div>
+<div class="btn ink" style="margin-top:8px">Plan something</div></div></div></div>`;
+const d6=`<div class="dw light sp">${top('Money')}<div class="dg" style="grid-template-columns:380px 1fr"><div class="dcol">
+<p class="greet" style="font-size:40px">Money</p><div class="tot"><div><span class="mut">You owe</span><b>$20.00</b></div><div><span class="mut">Owed to you</span><b class="ok">$45.00</b></div></div>
+<div class="list">${[[0,'Hana','$20.00','you owe',''],[1,'Gus','$15.00','owes you','ok'],[2,'Mia','$30.00','owes you','ok']].map(([i,n,a,w,c],j)=>`<div class="li" style="${j==2?'background:var(--s2)':''}"><span style="display:flex;gap:10px;align-items:center">${av(i)}<b>${n}</b></span><span style="text-align:right"><span class="amt ${c}">${a}</span><br><span class="mut">${w}</span></span></div>`).join('')}</div>
+<div class="btn ink">Ask for money</div></div>
+<div class="dcol"><div class="card" style="padding:22px;display:flex;flex-direction:column;gap:14px"><div class="r"><span style="display:flex;gap:10px;align-items:center">${av(2,40)}<span><b style="font-size:18px">Mia</b><br><span class="mut">owes you</span></span></span><span class="big ok" style="font-size:36px">$30.00</span></div>
+<div class="list" style="box-shadow:none;border:1px solid var(--ol)"><div class="li"><span>${thumb('sunset','Fri')}</span><div style="flex:1"><b>Your share of the bill</b><br><span class="mut">Friday dinner · from the receipt</span></div><span class="amt">$30.00</span></div><div class="li"><span>${thumb('ocean','Board')}</span><div style="flex:1"><b>Pizza</b><br><span class="mut">Board games night · paid 29 Nov</span></div><span class="amt" style="color:var(--t2)">$12.50</span></div></div>
+<div class="hist"><div><i></i>You asked Mia for $30.00 · Sat 20 Dec</div><div><i></i>Mia paid $12.50, you confirmed · 29 Nov</div></div>
+<div class="r" style="justify-content:flex-end;gap:8px"><span class="btn soft">Remind Mia</span></div></div></div></div></div>`;
+const dframe=(id,name,note,html)=>`<div><div class="desk"><div class="dfit"><div class="dz">${html}</div></div></div><p class="sub" style="margin-top:8px"><b style="color:var(--ink)">${id} · ${name}</b> · ${note}</p></div>`;
+rd.innerHTML=dframe('D5','Home on a laptop','The next poster wide across the main column; Needs you and photos in the side column, always in view.',d5)+dframe('D6','Money on a laptop','People on the left, the selected person\'s open and settled items on the right. No more tiny dues panel.',d6);
+const fit=new ResizeObserver(es=>es.forEach(e=>{const s=e.contentRect.width/1180;e.target.firstChild.style.transform=`scale(${s})`;e.target.style.height=(720*s)+'px'}));
+document.querySelectorAll('.dfit').forEach(d=>fit.observe(d));
+}
+</script>
+<a class="backhub" href="../index.html" style="position:fixed;right:14px;bottom:14px;z-index:50;font:600 13px Geist,system-ui,sans-serif;padding:9px 14px;border-radius:999px;background:#111;color:#fff;text-decoration:none">All redesign pages</a></body></html>
