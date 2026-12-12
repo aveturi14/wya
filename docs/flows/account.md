@@ -118,8 +118,9 @@ flowchart TD
   wipe --> ACCE20[["ACC-E20: Waiting collection requests are removed; approved, declined and withdrawn ones stay as the record"]]:::sys
   wipe --> files[["Service role removes my files, only paths in my own folder"]]:::sys
   files -->|"some files fail"| ACCE17["ACC-E17: Logged and left behind; no retry"]:::err
-  files --> out[["signOut"]]:::sys
+  files --> out[["Sign out on this device only"]]:::sys
   out --> welcome
+  out -.->|"was: a server sign-out for the deleted user failed, the button spun forever"| ACCE39["ACC-E39: Fixed in #311"]:::err
 
   ex -->|"offline"| ACCE10
   plat -.->|"web: link revoked right after the click"| ACCE35["ACC-E35: Some browsers may drop the download"]:::err
@@ -244,3 +245,4 @@ flowchart TD
 | ACC-E36 | Avatar upload offline | "Can't reach wya" | none |
 | ACC-E37 | Code-only guest on the You tab | No password section; email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
 | ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile: plain words (#294); PayID: raw words. Delete: "Sign in first." | none |
+| ACC-E39 | Sign-out after a successful delete | Signs out on this device only and the button stops spinning (fixed in #311: the deleted user's `infinity` ban made Auth answer 500, so the session stayed) | `DeleteAccount.test.tsx` ("ACC-H4: … signs out on this device only", "ACC-E39: the button stops spinning"); `delete_account.py` ("signing out afterwards doesn't break Auth") |

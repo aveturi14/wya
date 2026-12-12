@@ -20,7 +20,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 14 / 11 | 7 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 19 / 36 | 25 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 8 / 22 | 15 |
-| [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 10 / 38 | 32 |
+| [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 10 / 39 | 32 |
 | [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 18 / 30 | 20 |
 
 **Completeness check (2026-12-10).** Every screen, component, hook and `lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
@@ -68,7 +68,7 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 Read from the code, not run. Reproduce each one before fixing it, then fix it in its own PR with a test. "Decide" rows wait for the owner's answer: don't change code before it.
 
-**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), and the decimal comma in bill and collection amounts (#302, issue #291).
+**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), and ACC-E39, the sign-out after Delete account (#311).
 
 **Found in the full pass (2026-12-10), no issues opened yet.** Each ID links to its row, which has the file and line.
 

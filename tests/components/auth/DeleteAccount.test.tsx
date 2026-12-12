@@ -1,4 +1,4 @@
-// Download my data and Delete account (docs/flows/account.md ACC-H4, ACC-H5, ACC-E10, E13 to E16, E30).
+// Download my data and Delete account (docs/flows/account.md ACC-H4, ACC-H5, ACC-E10, E13 to E16, E30, E39).
 import DeleteAccount from '@/components/DeleteAccount';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
@@ -6,14 +6,18 @@ import { Share } from 'react-native';
 const mockRpc = jest.fn();
 const mockInvoke = jest.fn();
 jest.mock('@/lib/supabase', () => ({
-  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), functions: { invoke: (...a: unknown[]) => mockInvoke(...a) } },
+  supabase: {
+    rpc: (...a: unknown[]) => mockRpc(...a),
+    functions: { invoke: (...a: unknown[]) => mockInvoke(...a) },
+    auth: { signOut: (...a: unknown[]) => mockSignOut(...a) },
+  },
 }));
 const mockShowAlert = jest.fn();
 const mockConfirm = jest.fn();
 jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a), confirmAction: (...a: unknown[]) => mockConfirm(...a) }));
-const mockSignOut = jest.fn(async () => {});
+const mockSignOut = jest.fn(async (..._a: unknown[]) => ({ error: null }));
 let mockUser: object | null = { id: 'u1' };
-jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser, signOut: mockSignOut }) }));
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 
 beforeEach(() => {
   [mockRpc, mockInvoke, mockShowAlert, mockConfirm, mockSignOut].forEach((m) => m.mockReset());
@@ -58,13 +62,24 @@ test('asks first, with what is removed, and does nothing on No', async () => {
   expect(mockInvoke).not.toHaveBeenCalled();
 });
 
-test('ACC-H4: confirmed, it calls delete-account and signs out', async () => {
+test('ACC-H4: confirmed, it calls delete-account and signs out on this device only (#311)', async () => {
   mockConfirm.mockResolvedValue(true);
   mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
   render(<DeleteAccount />);
   fireEvent.press(screen.getByText('Delete account'));
   await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
   expect(mockInvoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+  // A global sign-out asks the server about the deleted user, which failed and kept the session
+  expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+});
+
+test('ACC-E39: the button stops spinning after the delete (#311)', async () => {
+  mockConfirm.mockResolvedValue(true);
+  mockInvoke.mockResolvedValue({ data: { deleted: true }, error: null });
+  render(<DeleteAccount />);
+  fireEvent.press(screen.getByText('Delete account'));
+  await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+  await waitFor(() => expect(screen.getByText('Delete account')).toBeTruthy());
 });
 
 test.each([
