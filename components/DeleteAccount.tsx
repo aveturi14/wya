@@ -8,7 +8,7 @@ import { Platform, Share } from 'react-native';
 
 /** In-app account deletion (the App Store requires it). The rules live in delete_my_account. */
 export default function DeleteAccount() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
 
   const download = async () => {
@@ -36,7 +36,10 @@ export default function DeleteAccount() {
       showAlert("Couldn't delete your account", reason?.message ?? friendlyError(error));
       return;
     }
-    await signOut();
+    // Local only: the account and its sessions are already gone, and a server sign-out for a
+    // deleted user can fail and keep the session (#311)
+    await supabase.auth.signOut({ scope: 'local' });
+    setBusy(false);
   };
 
   return (
