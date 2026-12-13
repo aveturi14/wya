@@ -22,5 +22,5 @@ Typecheck and lint passed on each lane. Lint reported warnings. All changed flow
 ## Before marking ready
 
 - Review current CI and recheck overlapping changes to the event page, account and tests when the branches land. The combined checkout was for testing.
-- Review the refreshed comparison images in the draft PRs. Signed-out previews use counts for guest privacy. Create keeps the existing tab-switch path. J7 and J8 own the full Home and Money redesigns.
+- Review the refreshed comparison images in the draft PRs. Signed-out previews use counts for guest privacy. Create keeps the existing tab-switch path. J4 owns the redesigned event Details screen used after invite acceptance. Verify the answer-to-status collapse and address transition there. J7 and J8 own the full Home and Money redesigns.
 - Verify on a physical iPhone with VoiceOver and Reduce Motion, check the haptics and record the new motion. Use two real email inboxes for the invite journey. Keep the jobs open for those checks and independent review.

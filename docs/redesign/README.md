@@ -62,7 +62,6 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 10 | One custom calendar for choosing a day (rule 12), keeping VoiceOver, keyboard and 44pt targets; time stays on the system picker | Signed off with the motion spec. One look for every date in the app, without losing what the system picker gave for free |
 | 11 | The glass pill (selected tab and day) gets a 1.5pt ink ring at 55% (MOTION.md, "Glass") | Owner, 12 December 2026, after a design-basics review: the glass alone was 1.0:1 on the light calendar, so the selected day was hard to see. The ring reaches 3:1 and keeps the glass |
 | 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
-
 | 13 | Hosts can add an optional public invite note in Create or Edit | Anyone with an open invite link can read the note before deciding. The app keeps the event description separate. |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. Four simplifications found after sign-off are open in #334; record each answer here when it's made.
