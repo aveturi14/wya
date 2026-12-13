@@ -1,21 +1,26 @@
 # Round 2 handoff · 13 December 2026
 
-J0 merged in #337. Four drafts are open under [epic #313](https://github.com/aveturi14/wya/issues/313). Continue on the existing branches. No shared database migration, deployment or merge was performed. Open [the signed-off HTML](index.html) in a browser and read [the design rules](README.md), [motion](MOTION.md) and [the simplification plan](../simplify/PLAN.md) first.
+J0 merged in #337. The four Round 2 jobs remain in draft under [epic #313](https://github.com/aveturi14/wya/issues/313). Use the existing branches for follow-ups. See the [approved HTML](index.html), [design rules](README.md), [motion](MOTION.md) and [simplification plan](../simplify/PLAN.md).
 
-## Where to resume
+## Verification
 
-1. **J2 · #316 · [draft #343](https://github.com/aveturi14/wya/pull/343) · codex/316-j2-invite**. Guests choose an answer before email verification. The earlier component run had 16 failures in four suites. Browser tests passed 8/9 with email stubbed. The welcome query persisted after arrival. Fixtures and URL cleanup changed afterwards. Rerun tests/components/invite, tests/components/auth/invite.test.tsx and tests/components/event/InviteScreen.test.tsx, then invite, guest and signed-out browser tests. Verify cancel, retry, approval, stopped links and one-time arrival against G1–G4, D1, P1 and P5. Check auth and invite flow coverage. Anonymous decline belongs to J3.
-2. **J6 · #320 · [draft #341](https://github.com/aveturi14/wya/pull/341) · codex/320-j6-create**. Two-step Create, calendar, poster, live confirmation and invites. Earlier component run passed 973 with two failures. The focused EventForm run passed 42/45 with two sticker failures and one crossfade failure. Retest after the final edits, including a single Next button, Cancel, Edit end date, publish, link copy and direct invites. Run create.spec.ts and host.spec.ts. Compare H1–H4, D3, P3 and M14.
-3. **J9 · #323 · [draft #342](https://github.com/aveturi14/wya/pull/342) · codex/323-j9-pay**. PayID, recipient confirmation, disputes and payment status. Typecheck and lint had zero errors, 157 unit and 959 component tests passed. Earlier browser run passed 6/7 including both new payment cases. Run money.spec.ts alone first after a login timeout, then pay.spec.ts and collect.spec.ts. Verify loading, retry, stale responses and recipient permissions. Compare M3 and M13. Render the account and dues diagrams.
-4. **J1 · #315 · [draft #340](https://github.com/aveturi14/wya/pull/340) · codex/315-j1-navigation**. Navigation and legacy links. Before this documentation update typecheck and lint had zero errors, 157 unit, 968 component and eight browser tests passed and five diagrams rendered. Recheck signed-out /dues, event links with ?tab=bills, Photos and the Home, Money and You tabs after integration. J7 and J8 own the full Home and Money screens.
+| Job | Draft and branch | Unit | Component | Chromium |
+|---|---|---:|---:|---:|
+| J1 · #315 · Navigation | [#340](https://github.com/aveturi14/wya/pull/340) · `codex/315-j1-navigation` | 157 | 968 | 8 |
+| J2 · #316 · Invite | [#343](https://github.com/aveturi14/wya/pull/343) · `codex/316-j2-invite` | 158 | 1,000 | 9 |
+| J6 · #320 · Create | [#341](https://github.com/aveturi14/wya/pull/341) · `codex/320-j6-create` | 157 | 984 | 2 |
+| J9 · #323 · Payment | [#342](https://github.com/aveturi14/wya/pull/342) · `codex/323-j9-pay` | 157 | 963 | 7 |
 
-## Two decisions to preserve
+Typecheck and lint passed on each lane. Lint reported warnings. All changed flow diagrams rendered. The combined checkout passed 158 unit tests, 1,086 component tests and 18 Chromium checks, including signed-out `/dues`, legacy event `?tab=bills`, the public note, and recipient-only settlement. The invite browser test stubbed email and verified that reloading the event no longer repeats the arrival. The phone and desktop comparisons use Chromium at 390px and 1280px in both themes. The payment mockup is phone-sized.
 
-- **J2 and J6 public note is approved and still unbuilt.** Add a separate optional field on Create and Edit labelled “Visible to anyone with the invite”. Coordinate one nullable invite_note field, a backwards-compatible versioned invite preview, grants, generated types and tests. Hide the card when empty. Test signed-out previews and old links. Never fill it from the private description, guest notes or address. Keep guest names private. Current previews provide the poster line and RSVP counts.
-- **J6 database approval covers disposable local testing only.** The initial 20261213044750_direct_invites.sql ran twice on a disposable stack, types were generated and the access check passed. The final conflict handling and extra tests came later. Apply the final file twice on a fresh disposable local stack, regenerate and compare lib/database.types.ts and run python3 -I supabase/tests/rls_check.py. Verify duplicate requests cannot create duplicate notifications, plus permission checks. Existing invite calls remain for older clients. Coordinate migration availability before rollout. Ask before applying elsewhere or applying any new migration.
+## Public invite note and migration order
+
+- Create step 2 and Edit show the optional field “Visible to anyone with the invite”. Blank input saves as null. Open invite previews show the note when filled in, alongside the poster and RSVP counts. The description, address, guest notes and guest names stay private.
+- J6 owns the database changes. `20261213120000_public_invite_note.sql` adds the nullable field and `get_invite_preview_v2`. Previously shared codes work in both versions. J2 falls back to v1 when v2 is unavailable and displays the note once the migration is in place. J6 also owns `20261213044750_direct_invites.sql`. Both files ran twice on a disposable local stack, generated types matched, and the full database suite passed. It checked that concurrent invites send one notification and that pending requesters cannot invite.
+- Approval covered disposable local testing only. Coordinate the two migration files before rolling out J6. Shared databases still require owner approval.
 
 ## Before marking ready
 
-- Check current CI and recheck overlapping changes in app/event/[id].tsx, account and shared tests as branches land. Preserve each job's changes. Agents must never merge.
-- On each final branch run npm run typecheck, npm run lint, npm test and npm run test:components -- --runInBand. Follow [testing instructions](../TESTING.md) for npm run test:e2e. Use a dedicated disposable local stack because the runner can reset data. Run database suites one at a time. Render changed [flow diagrams](../flows/README.md) and check coverage rows.
-- Screenshots in the drafts are intermediate comparisons. Refresh at 390 and 1280 in both themes after fixes. Simulator smoke checks reached the three answers, Create fields and calendar. Physical iPhone, VoiceOver, haptics, motion and full HTML comparison remain open. Keep the issues open until verified.
+- Review current CI and recheck overlapping changes to the event page, account and tests when the branches land. The combined checkout was for testing.
+- Review the refreshed comparison images in the draft PRs. Signed-out previews use counts for guest privacy. Create keeps the existing tab-switch path. J7 and J8 own the full Home and Money redesigns.
+- Verify on a physical iPhone with VoiceOver and Reduce Motion, check the haptics and record the new motion. Use two real email inboxes for the invite journey. Keep the jobs open for those checks and independent review.
