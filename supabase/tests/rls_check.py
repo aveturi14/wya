@@ -205,6 +205,40 @@ check("can read the event chat", status == 200 and len(rows) > 0, (status, rows)
 # ---------------------------------------------------------------------------
 print("Host")
 host = login("host@wya.test")
+
+note_event = str(uuid.uuid4())
+note_args = {"p_event_id": note_event, "p_link": {"requires_approval": False}}
+try:
+    status, body = rpc("create_event", {"p_event": {
+        "id": note_event, "title": "Public note test", "date": "2099-03-01T10:00:00Z",
+        "address": "Private address", "description": "Private description", "notes": "Guest notes",
+        "invite_note": "\tBring a plate. \n",
+    }}, host)
+    check("the host creates an event with a public invite note", status == 200 and body == note_event, (status, body))
+    status, code = rpc("get_invite_code", {"p_event_id": note_event}, host)
+    check("the host can copy its invite link", status == 200 and isinstance(code, str), (status, code))
+    status, legacy = rpc("get_invite_preview", {"p_code": code})
+    status_v2, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("existing invite codes still work in both previews", status == status_v2 == 200 and legacy and preview
+          and preview[0] == {**legacy[0], "invite_note": "Bring a plate."}, (status, status_v2, legacy, preview))
+    check("the new preview keeps private fields and guest names out", preview and
+          not {"address", "description", "notes", "guest_names", "guests", "faces"} & preview[0].keys(), preview)
+    status, rows = get("events", query=f"id=eq.{note_event}&select=invite_note")
+    check("logged-out visitors can't read the note directly from events", denied(status), (status, rows))
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": "Tampered"}}, guest)
+    check("only the host can edit the public note", denied(status), (status, body))
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": "Use the side gate."}}, host)
+    check("the host can edit the public note", status in (200, 204), (status, body))
+    status, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("the invite shows the edited note", status == 200 and preview and preview[0]["invite_note"] == "Use the side gate.", preview)
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": None}}, host)
+    check("the host can clear the public note", status in (200, 204), (status, body))
+    status, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("clearing the note never falls back to a private field", status == 200 and preview and preview[0]["invite_note"] is None, preview)
+    status, rows = rpc("get_invite_preview_v2", {"p_code": "not-a-code"})
+    check("an invalid invite code reveals no note", status == 200 and rows == [], (status, rows))
+finally:
+    rpc("delete_event", {"p_event_id": note_event}, host)
 status, rows = get("rsvps", host, f"event_id=eq.{SEED_EVENT}&select=user_id")
 check("sees guests' RSVPs for their event", status == 200 and GUEST_ID in [r["user_id"] for r in rows], rows)
 status, rows = get("event_invites", host, f"event_id=eq.{SEED_EVENT}")

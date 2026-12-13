@@ -14,7 +14,7 @@ test('an event link sends you to sign in, then back', async ({ page }) => {
 });
 
 test('an invite shows the preview but never the address', async ({ page }) => {
-  const preview = page.waitForResponse((r) => r.url().includes('/rpc/get_invite_preview'));
+  const preview = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/rpc/get_invite_preview_v2'));
   await page.goto('/invite/seedinvite');
   const body = await (await preview).text();
   expect(body).toContain('Seed Dinner Party');
