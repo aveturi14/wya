@@ -7,6 +7,9 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+// The web hover for filled things (buttons, tiles): a touch lighter
+export const HOVER_DIM = { opacity: 0.88 };
+
 // On the web, role "button" renders a real <button>, and a <button> can't hold another
 // one (a tappable row with its own Mark button). Pressables inside another one skip the
 // default role there; the outer one already announces as a button.
