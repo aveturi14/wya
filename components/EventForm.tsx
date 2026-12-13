@@ -7,7 +7,6 @@ import Chip from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import PressableScale from '@/components/ui/PressableScale';
-import { MAX_WIDE_CONTENT_WIDTH } from '@/components/ui/Screen';
 import TabScreen from '@/components/ui/TabScreen';
 import TextField from '@/components/ui/TextField';
 import { EVENT_THEME_NAMES, EventThemeName, EventThemes, posterGradient } from '@/constants/eventThemes';
@@ -417,7 +416,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   return (
     // Create is a tab (floating bar below); edit is pushed on top (has onBack, no bar)
     <TabScreen keyboardAvoiding withTabBar={!onBack} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-      maxWidth={wide ? MAX_WIDE_CONTENT_WIDTH : undefined}>
+      maxWidth={wide ? 1040 + Space.lg * 2 : undefined}>
       {!wide && <View style={styles.topRow}>{backButton}{dots}{nextButton}</View>}
       {!creating && <Text style={theme.type.title} accessibilityRole="header">{heading}</Text>}
       {!creating && !!subheading && <Text style={theme.type.caption}>{subheading}</Text>}
