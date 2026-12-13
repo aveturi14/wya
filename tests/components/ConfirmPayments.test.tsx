@@ -81,6 +81,7 @@ test("Yes, it's in confirms, reloads, settles the row with a success haptic and 
   expect(screen.queryByText("Yes, it's in")).toBeNull();
   expect(screen.getByText("Gary's $30.00 is settled")).toBeTruthy();
   expect(screen.getByLabelText('Settled')).toBeTruthy();
+  expect(screen.queryByText('Check')).toBeNull();
 });
 
 test('M13 settled feedback stays with the event that was confirmed', async () => {
@@ -118,4 +119,15 @@ test('a failure shows a friendly message, keeps the sheet open and does not sett
   expect(mockSuccess).not.toHaveBeenCalled();
   expect(screen.getByText("Yes, it's in")).toBeTruthy();
   expect(screen.queryByText(/is settled/)).toBeNull();
+});
+
+test('closes a stale check when the payment report changes during a refresh', () => {
+  mockObligations = [reported];
+  const view = render(<ConfirmPayments />);
+  open();
+  mockObligations = [{ ...reported, paid_at: '2026-12-11T12:00:00Z' }];
+  view.rerender(<ConfirmPayments />);
+  expect(screen.queryByText("Yes, it's in")).toBeNull();
+  expect(screen.getByText('Check')).toBeTruthy();
+  expect(mockRpc).not.toHaveBeenCalled();
 });

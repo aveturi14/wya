@@ -120,6 +120,8 @@ test('payment instructions read failure is distinct from no PayID and can retry'
   expect(screen.queryByText('Ask Ava for their PayID.')).toBeNull();
   mockRpc.mockResolvedValueOnce({ data: [{ host_name: 'Ava Payer', provider: 'payid', payid: '+61412345678', reference: 'WYA-TEST01' }], error: null });
   fireEvent.press(screen.getByText('Try again'));
+  expect(screen.getByText('Loading payment details…')).toBeTruthy();
+  expect(screen.queryByText('Try again')).toBeNull();
   expect(await screen.findByText('Reference')).toBeTruthy();
   view.unmount();
 });
@@ -130,4 +132,19 @@ test('COL-E17 failed report gives a friendly error and allows retry', async () =
   expect(screen.getByText(/hasn.t received your payment/)).toBeTruthy(); fireEvent.press(screen.getByText("I've paid Ava"));
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Couldn't save that", expect.stringContaining('Check your connection')));
   expect(onChange).not.toHaveBeenCalled(); expect(screen.getByText("I've paid Ava")).toBeEnabled();
+});
+
+test('a late PayID response cannot replace the instructions for a different payment', async () => {
+  let finishFirst!: () => void;
+  mockRpc.mockImplementationOnce(() => new Promise((resolve) => {
+    finishFirst = () => resolve({ data: [{ payid: 'first@wya.test', reference: 'WYA-FIRST' }], error: null });
+  }));
+  mockRpc.mockResolvedValueOnce({ data: [{ payid: 'second@wya.test', reference: 'WYA-SECOND' }], error: null });
+  const onChange = jest.fn();
+  const view = render(<PayIdCard obligation={obligation} onChange={onChange} />);
+  view.rerender(<PayIdCard obligation={{ ...obligation, id: 'second' }} onChange={onChange} />);
+  await screen.findByText('second@wya.test');
+  await act(async () => { finishFirst(); });
+  expect(screen.getByText('second@wya.test')).toBeTruthy();
+  expect(screen.queryByText('first@wya.test')).toBeNull();
 });

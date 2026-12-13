@@ -4,7 +4,6 @@ import SettledCheck from '@/components/dues/SettledCheck';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Money from '@/components/ui/Money';
-import PressableScale from '@/components/ui/PressableScale';
 import Sheet from '@/components/ui/Sheet';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
@@ -37,44 +36,50 @@ export default function ConfirmPayments({ eventId, onChange }: { eventId?: strin
   const [open, setOpen] = useState(false);
   // Rows settled in this visit stay put with their check, instead of vanishing
   const [settled, setSettled] = useState<Obligation[]>([]);
-  const waiting = obligations.filter((o) => isWaitingForMe(o) && (!eventId || o.event_id === eventId));
+  const waiting = obligations.filter((o) =>
+    isWaitingForMe(o) && (!eventId || o.event_id === eventId) && !settled.some((payment) => payment.id === o.id));
+  const selectedReport = waiting.find((o) => o.id === selected?.id && o.paid_at === selected?.paid_at);
   const shownSettled = settled.filter((o) => !eventId || o.event_id === eventId);
 
-  if (waiting.length === 0 && shownSettled.length === 0) return null;
+  if (waiting.length === 0 && shownSettled.length === 0 && !selected) return null;
   return (
-    <View style={{ gap: Space.sm }}>
-      <Text style={theme.type.label} accessibilityRole="header">Needs you</Text>
-      {waiting.map((o) => (
-        <Card key={o.id} onPress={() => { setSelected(o); setOpen(true); }} padded={false} accessibilityLabel={`${otherName(o)} says they paid ${billMoney(o.amount_cents)}. Check your bank`}>
-          <View style={styles.row}>
-            <View style={styles.icon}><Ionicons name="checkmark" size={16} color={theme.colors.successText} /></View>
-            <View style={styles.text}>
-              <Text style={theme.type.value} numberOfLines={2}>{otherName(o)} says they paid {billMoney(o.amount_cents)}</Text>
-              <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
-            </View>
-            <View style={styles.check}><Text style={theme.type.caption}>Check</Text></View>
-          </View>
-        </Card>
-      ))}
-      {shownSettled.map((o) => (
-        <Card key={o.id} padded={false}>
-          <View style={styles.row}>
-            <SettledCheck size={32} />
-            <View style={styles.text}>
-              <Text style={theme.type.value} numberOfLines={2}>{otherName(o)}'s {billMoney(o.amount_cents)} is settled</Text>
-              <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
-            </View>
-          </View>
-        </Card>
-      ))}
+    <>
+      {(waiting.length > 0 || shownSettled.length > 0) && (
+        <View style={{ gap: Space.sm }}>
+          <Text style={theme.type.label} accessibilityRole="header">Needs you</Text>
+          {waiting.map((o) => (
+            <Card key={o.id} onPress={() => { setSelected(o); setOpen(true); }} padded={false} accessibilityLabel={`${otherName(o)} says they paid ${billMoney(o.amount_cents)}. Check your bank`}>
+              <View style={styles.row}>
+                <View style={styles.icon}><Ionicons name="checkmark" size={16} color={theme.colors.successText} /></View>
+                <View style={styles.text}>
+                  <Text style={theme.type.value} numberOfLines={2}>{otherName(o)} says they paid {billMoney(o.amount_cents)}</Text>
+                  <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
+                </View>
+                <View style={styles.check}><Text style={theme.type.caption}>Check</Text></View>
+              </View>
+            </Card>
+          ))}
+          {shownSettled.map((o) => (
+            <Card key={o.id} padded={false}>
+              <View style={styles.row}>
+                <SettledCheck size={32} />
+                <View style={styles.text}>
+                  <Text style={theme.type.value} numberOfLines={2}>{otherName(o)}'s {billMoney(o.amount_cents)} is settled</Text>
+                  <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
+                </View>
+              </View>
+            </Card>
+          ))}
+        </View>
+      )}
       <ConfirmPaymentSheet
-        obligation={selected}
-        visible={open}
+        obligation={selectedReport ?? selected}
+        visible={open && !!selectedReport}
         onClose={() => setOpen(false)}
         onConfirmed={(o) => { setSettled((s) => [...s, o]); reload(); onChange?.(); }}
         onDisputed={() => { reload(); onChange?.(); }}
       />
-    </View>
+    </>
   );
 }
 
@@ -92,12 +97,13 @@ export function ConfirmPaymentSheet({ obligation, visible, onClose, onConfirmed,
   const { theme } = useTheme();
   const styles = useStyles();
   const [busy, setBusy] = useState<'confirm_received' | 'dispute_payment' | null>(null);
-  if (!obligation) return null;
+  if (!obligation || !isWaitingForMe(obligation)) return null;
   const o = obligation;
   const who = otherName(o);
   const day = shortDay(o.paid_at);
 
   const answer = async (fn: 'confirm_received' | 'dispute_payment') => {
+    if (!visible || busy) return;
     setBusy(fn);
     const { error } = await supabase.rpc(fn, { p_obligation_id: o.id });
     setBusy(null);

@@ -27,7 +27,7 @@ type Instructions = { host_name: string | null; provider: ProviderId | null; pay
  * PayID comes from get_payment_instructions, which only answers the payer, and only while
  * they owe.
  */
-export default function PayIdCard({ obligation, onChange }: { obligation: Obligation; onChange: () => void }) {
+export default function PayIdCard({ obligation, onChange }: { obligation: Obligation; onChange: () => void | Promise<void> }) {
   const { theme } = useTheme();
   const styles = useStyles();
   const [result, setResult] = useState<{ key: string; info: Instructions | null; error: boolean } | null>(null);
@@ -36,7 +36,7 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
   const who = otherName(obligation);
   const disputed = obligation.status === 'disputed';
 
-  const key = `${obligation.id}:${obligation.status}`;
+  const key = `${obligation.id}:${obligation.status}:${attempt}`;
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -48,7 +48,7 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
       }
     })();
     return () => { current = false; };
-  }, [key, attempt, obligation.id]);
+  }, [key, obligation.id]);
   const settledResult = result?.key === key ? result : null;
   const info = settledResult?.info ?? null;
 
@@ -57,9 +57,9 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
   const claim = async () => {
     setBusy(true);
     const { error } = await supabase.rpc('claim_paid', { p_obligation_id: obligation.id });
+    if (error) showAlert("Couldn't save that", friendlyError(error));
+    else await onChange();
     setBusy(false);
-    if (error) { showAlert("Couldn't save that", friendlyError(error)); return; }
-    onChange();
   };
 
   return (
@@ -100,7 +100,7 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
         <Text style={theme.type.bodySecondary}>Ask {who} for their PayID.</Text>
       )}
 
-      <View style={styles.group}>
+      <View style={[styles.group, styles.actions]}>
         <Button title={`I've paid ${who}`} size="lg" loading={busy} onPress={claim} />
         <Text style={[theme.type.caption, styles.centre]}>
           {who} confirms once it arrives, and it counts then. wya never holds the money.
@@ -143,7 +143,8 @@ function CopyRow({ label, accessibleLabel, value, copyValue }: { label: string; 
 }
 
 const useStyles = makeStyles((t) => ({
-  page: { gap: Space.lg },
+  page: { flexGrow: 1, gap: Space.lg },
+  actions: { marginTop: 'auto' },
   fetching: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: Space.md },
   amount: { alignItems: 'center', gap: Space.sm, paddingVertical: Space.lg },
   centre: { textAlign: 'center' },

@@ -2,23 +2,32 @@ import { useAuth } from '@/hooks/useAuth';
 import { Obligation } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 /** Every debt you're part of: as a guest (you owe) or as a host (owed to you). */
 export function useObligations() {
   const { user } = useAuth();
-  const [obligations, setObligations] = useState<Obligation[]>([]);
-  // False until the first load finishes, so pages can tell "nothing owed" from "not loaded yet"
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const userId = user?.id;
+  const [result, setResult] = useState<{ userId: string; obligations: Obligation[]; error: unknown }>();
+  const request = useRef(0);
+
   const reload = useCallback(async () => {
-    if (!user) return;
-    const { data, error: loadError } = await supabase.rpc('get_my_obligations');
-    if (loadError) { setError(loadError); setLoaded(true); return; }
-    setObligations((data ?? []) as Obligation[]);
-    setError(null);
-    setLoaded(true);
-  }, [user]);
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
-  return { obligations, loaded, error, reload };
+    if (!userId) return;
+    const id = ++request.current;
+    const { data, error } = await supabase.rpc('get_my_obligations');
+    if (id !== request.current) return;
+    setResult((previous) => ({
+      userId,
+      obligations: error && previous?.userId === userId ? previous.obligations : (data ?? []) as Obligation[],
+      error,
+    }));
+  }, [userId]);
+
+  useFocusEffect(useCallback(() => {
+    void reload();
+    return () => { request.current++; };
+  }, [reload]));
+
+  const current = result?.userId === userId ? result : undefined;
+  return { obligations: current?.obligations ?? [], loaded: !!current, error: current?.error ?? null, reload };
 }

@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import IconButton from '@/components/ui/IconButton';
 import TabScreen from '@/components/ui/TabScreen';
 import { Space } from '@/constants/theme';
+import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
@@ -25,6 +26,7 @@ export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useTheme();
   const styles = useStyles();
+  const { isWide } = useLayout();
   const router = useRouter();
   const { obligations, loaded, error, reload } = useObligations();
   const debt = obligations.find((o) => o.id === id && o.role === 'guest');
@@ -56,7 +58,7 @@ export default function PayScreen() {
   }
 
   const page = (
-    <TabScreen withTabBar={false} contentContainerStyle={styles.content}>
+    <TabScreen withTabBar={false} contentContainerStyle={[styles.content, !isWide && styles.fill]}>
       <View style={styles.header}>
         <IconButton icon="chevron-back" label="Back" onPress={goBack} />
         <Text style={[theme.type.heading, styles.title]} numberOfLines={1} accessibilityRole="header">
@@ -77,6 +79,7 @@ export default function PayScreen() {
 
 const useStyles = makeStyles(() => ({
   content: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg },
+  fill: { flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   title: { flex: 1, textAlign: 'center' },
   // Same width as the back button, so the title sits in the middle
