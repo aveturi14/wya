@@ -95,7 +95,7 @@ test('a person let in pays the organiser by PayID; the organiser confirms, then 
   await expect(visible(sidPage, olive.email).first()).toBeVisible();
   await expect(visible(sidPage, /If it doesn't, don't pay\./)).toBeVisible();
   const reported = sidPage.waitForResponse((r) => r.url().includes('/rpc/claim_paid'));
-  await sidPage.getByRole('button', { name: /I've paid$/ }).filter({ visible: true }).click();
+  await sidPage.getByRole('button', { name: /I've paid Olive$/ }).filter({ visible: true }).click();
   expect((await reported).ok()).toBe(true);
   await expect(visible(sidPage, 'Waiting for Olive')).toBeVisible();
 

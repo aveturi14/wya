@@ -10,12 +10,15 @@ export function useObligations() {
   const [obligations, setObligations] = useState<Obligation[]>([]);
   // False until the first load finishes, so pages can tell "nothing owed" from "not loaded yet"
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const reload = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.rpc('get_my_obligations');
+    const { data, error: loadError } = await supabase.rpc('get_my_obligations');
+    if (loadError) { setError(loadError); setLoaded(true); return; }
     setObligations((data ?? []) as Obligation[]);
+    setError(null);
     setLoaded(true);
   }, [user]);
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
-  return { obligations, loaded, reload };
+  return { obligations, loaded, error, reload };
 }

@@ -1,4 +1,4 @@
-import GetPaidCard, { useMyPayid } from '@/components/pledges/GetPaidCard';
+import GetPaidCard, { useMyPayid } from '@/components/dues/GetPaidCard';
 import Button from '@/components/ui/Button';
 import PressableScale from '@/components/ui/PressableScale';
 import Sheet from '@/components/ui/Sheet';

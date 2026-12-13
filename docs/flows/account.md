@@ -4,7 +4,7 @@ The You tab: profile, photo, changing the sign-in email, PayID, Your dues, appea
 
 Who can reach it: only signed-in people. Signed out, `/account` (and `/account?payid=1`) goes to Welcome and the target is forgotten ([auth.md](auth.md) AUTH-E24). A code-only guest account sees the same tab; differences are in section 6.
 
-Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/pledges/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_host_record`, `get_reliability`, `get_my_dues` (`lib/dues.ts`). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
+Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/dues/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_host_record`, `get_reliability`, `get_my_dues` (`lib/dues.ts`). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -64,7 +64,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx Get paid row, ?payid=1 from offerPayidSetup; components/pledges/GetPaidCard.tsx
+  %% src: account.tsx Get paid row, ?payid=1 from offerPayidSetup; components/dues/GetPaidCard.tsx
   P1(["You tab: Get paid"]) --> card
   P2(["A payid_required or needs_payid refusal: Add PayID"]) -->|"/account?payid=1"| card
   card["Get paid sheet: mobile, email or ABN"] -->|"Save"| sp[["set_payid: normalised, mobile to +61, ABN checksum"]]:::sys

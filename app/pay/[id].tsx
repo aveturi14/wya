@@ -1,6 +1,8 @@
 import { WithTopBar } from '@/components/nav/AppTabBar';
 import PayIdCard from '@/components/collect/PayIdCard';
-import PayCard from '@/components/pledges/PayCard';
+import PayCard from '@/components/dues/PayCard';
+import PayStatus from '@/components/dues/PayStatus';
+import { otherName } from '@/components/dues/payText';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import IconButton from '@/components/ui/IconButton';
@@ -8,30 +10,34 @@ import TabScreen from '@/components/ui/TabScreen';
 import { Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useTheme } from '@/hooks/useTheme';
-import { formatMoney } from '@/lib/pledges';
+import { makeStyles, useTheme } from '@/hooks/useTheme';
+import { billMoney } from '@/lib/receipts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 /**
- * https://wya.expo.app/pay/<debt id>: one place to pay someone back, linked from
+ * https://wya.expo.app/pay/<debt id>: one place to pay someone back (M3), linked from
  * bills, Needs you and Activity. Needs sign-in as the person who owes (logged-out
  * visitors sign in and come back here). Every debt is paid by PayID, straight to
- * the person owed, and counts once they confirm it.
+ * the person owed, and counts once they confirm it: this page can only report a payment.
  */
 export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
-  const { obligations, loaded, reload } = useObligations();
+  const { obligations, loaded, error, reload } = useObligations();
   const debt = obligations.find((o) => o.id === id && o.role === 'guest');
-  const who = debt?.other_name?.split(' ')[0] ?? 'them';
-  usePageTitle(debt ? `Pay ${who} ${formatMoney(debt.amount_cents)}` : 'Pay');
+  const who = debt ? otherName(debt) : 'them';
+  usePageTitle(debt ? `Pay ${who} ${billMoney(debt.amount_cents)}` : 'Pay');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'));
 
+  const payable = debt && (debt.status === 'owed' || debt.status === 'disputed' || debt.status === 'excuse_pending');
   let body;
-  if (!loaded) {
-    body = <View style={{ paddingVertical: Space.xxxl, alignItems: 'center' }}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></View>;
+  if (error) {
+    body = <EmptyState icon="cloud-offline-outline" title="Couldn't load this payment" body="Check your connection and try again." action={<Button title="Try again" onPress={reload} />} />;
+  } else if (!loaded) {
+    body = <View style={styles.loading}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></View>;
   } else if (!debt) {
     body = (
       <EmptyState
@@ -41,30 +47,23 @@ export default function PayScreen() {
         action={<Button title="Go home" onPress={() => router.replace('/(tabs)/home')} />}
       />
     );
-  } else if (debt.status === 'paid') {
-    // Says paid and confirmed are different things (rule 3): only "confirmed" means it arrived
-    body = debt.refunded_at
-      ? <EmptyState icon="return-down-back-outline" title="Refunded" body={`${who} sent your ${formatMoney(debt.amount_cents)} back.`} />
-      : debt.confirmed_at || debt.paid_via === 'wallet'
-        ? <EmptyState icon="checkmark-circle-outline" title="Confirmed" body={`${who} got your ${formatMoney(debt.amount_cents)} for ${debt.description ?? debt.event_title}.`} />
-        : <EmptyState icon="time-outline" title={`Waiting for ${who}`} body={`You told ${who} you've paid ${formatMoney(debt.amount_cents)}. It counts once ${who} confirms it arrived.`} />;
-  } else if (debt.status === 'waived') {
-    body = <EmptyState icon="heart-outline" title="Nothing owed" body={`${who} let you off ${formatMoney(debt.amount_cents)}.`} />;
+  } else if (!payable) {
+    body = <PayStatus obligation={debt} />;
   } else if (debt.kind === 'collect') {
-    body = <PayIdCard obligation={debt} onChange={reload} />;
+    body = <PayIdCard key={debt.id} obligation={debt} onChange={reload} />;
   } else {
-    body = <PayCard obligation={debt} onChange={reload} />;
+    body = <PayCard key={debt.id} obligation={debt} onChange={reload} />;
   }
 
   const page = (
-    <TabScreen withTabBar={false} contentContainerStyle={{ paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg }}>
-      <View style={{ alignSelf: 'flex-start' }}><IconButton icon="chevron-back" label="Back" onPress={goBack} /></View>
-      {debt && (
-        <View style={{ gap: Space.xs }}>
-          <Text style={theme.type.label}>{debt.kind === 'split' ? 'Split' : debt.kind === 'collect' ? 'Collection' : 'Pledge'} · {debt.kind === 'collect' ? debt.description ?? debt.event_title : debt.event_title}</Text>
-          <Text style={theme.type.caption}>Paid by PayID from your bank, straight to {who}. wya never holds the money.</Text>
-        </View>
-      )}
+    <TabScreen withTabBar={false} contentContainerStyle={styles.content}>
+      <View style={styles.header}>
+        <IconButton icon="chevron-back" label="Back" onPress={goBack} />
+        <Text style={[theme.type.heading, styles.title]} numberOfLines={1} accessibilityRole="header">
+          {debt ? (payable ? `Pay ${who}` : `Payment to ${who}`) : 'Pay'}
+        </Text>
+        <View style={styles.balance} />
+      </View>
       {body}
       {debt?.collection_id
         ? <Button title="See the collection" variant="ghost" onPress={() => router.push(`/collect/${debt.collection_id}`)} style={{ alignSelf: 'flex-start' }} />
@@ -75,3 +74,12 @@ export default function PayScreen() {
   // Desktop keeps the rail, like event pages and Activity
   return <WithTopBar>{page}</WithTopBar>;
 }
+
+const useStyles = makeStyles(() => ({
+  content: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  title: { flex: 1, textAlign: 'center' },
+  // Same width as the back button, so the title sits in the middle
+  balance: { width: 44 },
+  loading: { paddingVertical: Space.xxxl, alignItems: 'center' },
+}));

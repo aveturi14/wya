@@ -32,7 +32,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/components/ui/TabScreen', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock('@/components/ChangeEmail', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/DeleteAccount', () => ({ __esModule: true, default: () => null }));
-jest.mock('@/components/pledges/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: null, reload: jest.fn() }) }));
+jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: null, reload: jest.fn() }) }));
 jest.mock('@/components/pledges/Reliability', () => ({
   OwesFlag: () => null,
   useReliability: () => ({ attended: 3, counted: 4, open_debts: 0 }),

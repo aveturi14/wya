@@ -5,7 +5,7 @@ import CollectForm from '@/components/collect/CollectForm';
 
 const mockCreate = jest.fn(); const mockReload = jest.fn(); const mockAlert = jest.fn();
 let mockPayid: string | null = '+61412345678';
-jest.mock('@/components/pledges/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) }));
+jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) }));
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), createCollection: (...args: unknown[]) => mockCreate(...args) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/alert', () => ({ showAlert: (...args: unknown[]) => mockAlert(...args) }));

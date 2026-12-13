@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import GetPaidCard from '@/components/pledges/GetPaidCard';
+import GetPaidCard from '@/components/dues/GetPaidCard';
 import PayIdCard from '@/components/collect/PayIdCard';
 import { collectObligation as obligation } from '@/tests/components/support/fixtures';
 
@@ -72,33 +72,62 @@ test('ACC-E25 failed PayID read shows the add form (current behaviour)', async (
   await screen.findByLabelText('Your PayID'); expect(mockAlert).not.toHaveBeenCalled();
 });
 
-test('PAY-H4 / COL-H2 payment card gets private instructions and copies raw PayID or all details', async () => {
+test('PAY-H4 / COL-H2 / M3 payment card shows amount and reason, gets private instructions and copies the raw PayID or the reference', async () => {
   mockRpc.mockResolvedValue({ data: [{ host_name: 'Ava Payer', provider: 'payid', payid: '+61412345678', reference: 'WYA-TEST01' }], error: null });
-  render(<PayIdCard obligation={obligation} onChange={jest.fn()} />); await screen.findByText('Copy all');
+  render(<PayIdCard obligation={obligation} onChange={jest.fn()} />); await screen.findByText('Reference');
   expect(mockRpc).toHaveBeenCalledWith('get_payment_instructions', { p_obligation_id: obligation.id });
+  expect(screen.getByText('$12.34')).toBeTruthy(); expect(screen.getByText('Dinner')).toBeTruthy();
+  expect(screen.getByText('In your bank app, pay by PayID')).toBeTruthy(); expect(screen.getByText('0412 345 678')).toBeTruthy();
   jest.useFakeTimers();
   try {
   fireEvent.press(screen.getByLabelText("Copy Ava's PayID")); await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('+61412345678'));
-  fireEvent.press(screen.getByLabelText('Copy Description')); await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('WYA-TEST01'));
-  fireEvent.press(screen.getByText('Copy all'));
-  await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('PayID: +61412345678\nAmount: $12.34\nDescription: WYA-TEST01'));
+  fireEvent.press(screen.getByLabelText('Copy reference')); await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('WYA-TEST01'));
+  await waitFor(() => expect(screen.getAllByText('Copied')).toHaveLength(2)); // each row says so for itself
   expect(screen.getByText(/Check your bank shows/)).toBeTruthy();
+  expect(screen.getByText('The reference lets Ava match your payment.')).toBeTruthy();
   act(() => { jest.runOnlyPendingTimers(); });
+  expect(screen.queryByText('Copied')).toBeNull();
   } finally { jest.useRealTimers(); }
+});
+
+test('M3 a copy the browser refuses says so instead of showing Copied', async () => {
+  mockRpc.mockResolvedValue({ data: [{ host_name: 'Ava Payer', provider: 'payid', payid: '+61412345678', reference: 'WYA-TEST01' }], error: null });
+  mockCopy.mockRejectedValue(new Error('denied'));
+  render(<PayIdCard obligation={obligation} onChange={jest.fn()} />); await screen.findByText('Reference');
+  fireEvent.press(screen.getByLabelText('Copy reference'));
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Couldn't copy", expect.any(String)));
+  expect(screen.queryByText('Copied')).toBeNull();
+});
+
+test('only the payer reports: the card has I\'ve paid and no confirm or dispute action', async () => {
+  render(<PayIdCard obligation={obligation} onChange={jest.fn()} />); await screen.findByText('Ask Ava for their PayID.');
+  expect(screen.getByText("I've paid Ava")).toBeTruthy();
+  expect(screen.queryByText(/Yes, it's in|Not yet|Got it|Not received/)).toBeNull();
 });
 
 test('PAY-E2 missing PayID still allows a payment report and does not confirm receipt', async () => {
   const onChange = jest.fn(); render(<PayIdCard obligation={obligation} onChange={onChange} />);
-  await screen.findByText('Ask Ava for their PayID.'); fireEvent.press(screen.getByText("I've paid"));
+  await screen.findByText('Ask Ava for their PayID.'); fireEvent.press(screen.getByText("I've paid Ava"));
   await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
   expect(mockRpc).toHaveBeenCalledWith('claim_paid', { p_obligation_id: obligation.id });
   expect(mockRpc).not.toHaveBeenCalledWith('confirm_received', expect.anything());
 });
 
+test('payment instructions read failure is distinct from no PayID and can retry', async () => {
+  mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+  const view = render(<PayIdCard obligation={obligation} onChange={jest.fn()} />);
+  await screen.findByText("Couldn't load payment details. Check your connection and try again.");
+  expect(screen.queryByText('Ask Ava for their PayID.')).toBeNull();
+  mockRpc.mockResolvedValueOnce({ data: [{ host_name: 'Ava Payer', provider: 'payid', payid: '+61412345678', reference: 'WYA-TEST01' }], error: null });
+  fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('Reference')).toBeTruthy();
+  view.unmount();
+});
+
 test('COL-E17 failed report gives a friendly error and allows retry', async () => {
   mockRpc.mockImplementation((name: string) => Promise.resolve(name === 'claim_paid' ? { error: { message: 'Failed to fetch' } } : { data: null }));
   const onChange = jest.fn(); render(<PayIdCard obligation={{ ...obligation, status: 'disputed' }} onChange={onChange} />);
-  expect(screen.getByText(/hasn.t received your payment/)).toBeTruthy(); fireEvent.press(screen.getByText("I've paid"));
+  expect(screen.getByText(/hasn.t received your payment/)).toBeTruthy(); fireEvent.press(screen.getByText("I've paid Ava"));
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Couldn't save that", expect.stringContaining('Check your connection')));
-  expect(onChange).not.toHaveBeenCalled(); expect(screen.getByText("I've paid")).toBeEnabled();
+  expect(onChange).not.toHaveBeenCalled(); expect(screen.getByText("I've paid Ava")).toBeEnabled();
 });
