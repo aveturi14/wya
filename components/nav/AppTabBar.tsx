@@ -17,19 +17,21 @@ type IconName = keyof typeof Ionicons.glyphMap;
 // The props Tabs passes to a custom tab bar (the type itself isn't exported publicly)
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-// Order matters: this is the order in the bottom bar
+// Order matters: this is the order in the bottom bar. Photos isn't here: it keeps its route
+// and is reached from Home (Recent photos) and You (Albums) on phones (decision 2).
 export const TABS: { name: string; label: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'home', label: 'Events', icon: 'calendar-clear-outline', iconActive: 'calendar-clear' },
   { name: 'chats', label: 'Chats', icon: 'chatbubble-outline', iconActive: 'chatbubble' },
   { name: 'create', label: 'New event', icon: 'add', iconActive: 'add' },
-  { name: 'photos', label: 'Photos', icon: 'images-outline', iconActive: 'images' },
+  { name: 'money', label: 'Money', icon: 'wallet-outline', iconActive: 'wallet' },
   { name: 'account', label: 'You', icon: 'person-outline', iconActive: 'person' },
 ];
 
-// The desktop top bar's centre pill: Activity joins it (on phones it's the bell on Events)
+// The desktop top bar's centre pill: Photos and Activity join it (on phones Activity is the bell on Events)
 const TOP_ITEMS: { name: string; label: string; icon: IconName; href: string }[] = [
   { name: 'home', label: 'Events', icon: 'calendar-clear-outline', href: '/(tabs)/home' },
   { name: 'chats', label: 'Chats', icon: 'chatbubble-outline', href: '/(tabs)/chats' },
+  { name: 'money', label: 'Money', icon: 'wallet-outline', href: '/(tabs)/money' },
   { name: 'photos', label: 'Photos', icon: 'images-outline', href: '/(tabs)/photos' },
   { name: 'activity', label: 'Activity', icon: 'notifications-outline', href: '/activity' },
 ];
@@ -109,7 +111,7 @@ function BottomBar({ active, onPress, badgeFor }: BarProps) {
 }
 
 /**
- * The desktop top bar outside the tab navigator (event pages, Activity, dues), so the
+ * The desktop top bar outside the tab navigator (event pages, Activity), so the
  * app keeps its navigation on wide screens wherever you are. Wrap the page in it: the
  * bar floats over the top and the page gets the room under it.
  */
@@ -141,7 +143,7 @@ function useBadges() {
   return (name: string) => (name === 'chats' ? chats : name === 'activity' ? activity : undefined);
 }
 
-/** Logo on the left, Events · Chats · Photos · Activity in a pill in the middle, New event and you on the right. */
+/** Logo on the left, Events · Chats · Money · Photos · Activity in a pill in the middle, New event and you on the right. */
 function TopBar({ active, onPress, badgeFor }: BarProps) {
   const { theme } = useTheme();
   const { profile, user } = useAuth();

@@ -82,7 +82,7 @@ export default function EventScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   // Chats links straight to an event's chat (?tab=chat), Activity to its album (?tab=photos); bills (8.18) have ?tab=bills
-  const [tab, setTab] = useState<'details' | 'chat' | 'bills' | 'photos'>(initialTab === 'chat' || initialTab === 'photos' || initialTab === 'bills' ? initialTab : 'details');
+  const [tab, setTab] = useState<'details' | 'chat' | 'bills' | 'photos'>(initialTab === 'chat' || initialTab === 'photos' || initialTab === 'bills' ? initialTab : initialTab === 'money' ? 'bills' : 'details');
   const { album, urls: photoUrls, reload: reloadAlbum, error: albumError } = useAlbum(id, tab === 'photos');
   const [additionalDetails, setAdditionalDetails] = useState('');
   const [venueViewer, setVenueViewer] = useState<number | null>(null); // index into event.venue_images
@@ -585,8 +585,9 @@ export default function EventScreen() {
       options={[
         { value: 'details', label: 'Details' },
         { value: 'chat', label: 'Chat' },
-        // Bills are for everyone on the event; the chat stays for talking
-        ...(onBills ? [{ value: 'bills' as const, label: 'Bills' }] : []),
+        // Money (was Bills, decision 4) is for everyone on the event; the chat stays for talking.
+        // The value stays 'bills' so ?tab=bills links and /bill keep working.
+        ...(onBills ? [{ value: 'bills' as const, label: 'Money' }] : []),
         { value: 'photos', label: album?.photos.length ? `Photos ${album.photos.length}` : 'Photos' },
       ]}
       value={tab}
