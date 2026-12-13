@@ -161,6 +161,8 @@ References came from the owner's `ui-catalogue` library (a separate local repo w
 
 The build plan's order keeps parallel lanes off each other's files: J0 alone first; then J1, J6, J9, J2; then J4, J7, J8, J11, J3; then J5, J10, J12, J13. One writer per file, one lane at a time on the local Supabase stack, subagents on Sonnet for Claude (AGENTS.md, "Working with agents"). The coordinator checks every agent's screenshots against the design pages before trusting a report.
 
+J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and shared pieces live in `components/ui/`, `constants/eventThemes.ts` and `constants/motion.ts` (`CLAUDE.md` lists them). Later jobs compose them instead of drawing their own.
+
 ## Files here
 
 | File | What |
