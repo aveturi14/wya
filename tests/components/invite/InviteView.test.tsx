@@ -10,7 +10,7 @@ jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, wi
 const preview = (over: Partial<InvitePreview> = {}): InvitePreview => ({
   event_id: 'e1', title: "Friday dinner at Lucio's", date: '2026-12-19T19:30:00', host_name: 'Hana Host', cover_image: null, theme: 'sunset',
   requires_approval: false, link_status: 'open', poster_line: 'Bring your appetite', stickers: null, venue_name: "Lucio's, Darlinghurst", kind: 'fixed',
-  going_count: 6, maybe_count: 2, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
+  invite_note: null, going_count: 6, maybe_count: 2, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
 });
 
 beforeEach(() => { mockWide = false; });
@@ -29,6 +29,11 @@ describe('on a phone (G1, P1)', () => {
     fireEvent.press(screen.getByText('Maybe'));
     fireEvent.press(screen.getByText("Can't go"));
     expect(onAnswer.mock.calls.map((c) => c[0])).toEqual(['going', 'maybe', 'not_going']);
+  });
+
+  test.each([null, '   '])('an empty invite note (%p) leaves no card', (invite_note) => {
+    render(<InviteView preview={preview({ invite_note })} onAnswer={jest.fn()} />);
+    expect(screen.queryByText('From Hana')).toBeNull();
   });
 
   test('an open event says Time TBD, and nobody answered yet means no counts line', () => {
@@ -92,8 +97,9 @@ describe('on a laptop (D1, P5)', () => {
   });
 
   test('a photo poster puts the photo beside the title (P5)', () => {
-    render(<InviteView preview={preview({ cover_image: 'https://example.test/p.jpg' })} onAnswer={jest.fn()} />);
+    render(<InviteView preview={preview({ cover_image: 'https://example.test/p.jpg', invite_note: 'Bring a dessert.' })} onAnswer={jest.fn()} />);
     expect(screen.getByTestId('poster-photo')).toBeTruthy();
     expect(screen.getByText('Are you coming?')).toBeTruthy();
+    expect(screen.getByText('Bring a dessert.')).toBeTruthy();
   });
 });

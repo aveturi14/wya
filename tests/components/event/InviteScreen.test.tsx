@@ -22,12 +22,12 @@ jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 const preview = (over: object = {}) => ({
   event_id: 'e1', title: 'Sunday dinner', date: '2026-12-20T19:00:00', host_name: 'Hannah Host', cover_image: null, theme: 'sunset',
   requires_approval: false, link_status: 'open', poster_line: null, stickers: null, venue_name: 'The Corner Pub', kind: 'fixed',
-  going_count: 0, maybe_count: 0, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
+  invite_note: null, going_count: 0, maybe_count: 0, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
 });
 let previewResult: { data?: object[] | null; error?: object | null };
 let acceptResult: { data?: string | null; error?: { code?: string; message: string } | null };
 let myRsvp: string | null;
-let saveResult: { error: { hint?: string; message: string } | null };
+let saveResult: { error: { code?: string; hint?: string; message: string } | null };
 let saved: Record<string, unknown>[];
 
 beforeEach(() => {
@@ -35,9 +35,9 @@ beforeEach(() => {
   mockSession = null; myRsvp = 'invited'; saveResult = { error: null }; saved = [];
   previewResult = { data: [preview()] };
   acceptResult = { data: 'e1' };
-  mockRpc.mockImplementation(async (fn: string) => (fn === 'get_invite_preview' ? previewResult : acceptResult));
-  mockFrom.mockImplementation(() => ({
-    select: () => query({ data: myRsvp ? { status: myRsvp } : null }),
+  mockRpc.mockImplementation(async (fn: string) => (fn === 'get_invite_preview_v2' ? previewResult : acceptResult));
+  mockFrom.mockImplementation((table: string) => ({
+    select: () => query({ data: table === 'events' ? { host_id: 'u-host' } : myRsvp ? { status: myRsvp } : null }),
     update: (values: Record<string, unknown>) => { saved.push(values); return query(saveResult); },
   }));
 });
@@ -52,7 +52,7 @@ describe('a signed-out visitor', () => {
     expect(screen.getByText(/invited you/)).toBeTruthy();
     expect(screen.getByText(/4 going/)).toBeTruthy();
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview', { p_code: 'abc123' });
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v2', { p_code: 'abc123' });
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
   });
 
@@ -185,7 +185,7 @@ describe('a signed-in person', () => {
     myRsvp = 'invited';
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
     expect(saved).toEqual([{ status: 'yes' }]);
     expect(screen.queryByPlaceholderText('Alex Rivera')).toBeNull(); // no sign-in sheet for someone signed in
@@ -203,7 +203,7 @@ describe('a signed-in person', () => {
   test('a save that fails says so and stays on the invite for another go', async () => {
     signedIn();
     myRsvp = 'invited';
-    saveResult = { error: { message: 'boom' } };
+    saveResult = { error: { code: 'P0001', message: 'boom' } };
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
     await waitFor(() => expect(require('@/lib/alert').showAlert).toHaveBeenCalledWith("Couldn't save your answer", expect.any(String)));
@@ -219,14 +219,14 @@ describe('a signed-in person', () => {
     expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
     acceptResult = { data: 'e1' };
     fireEvent.press(screen.getByText('Try again'));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(saved).toEqual([{ status: 'yes' }]);
   });
 
   test('a late join response after leaving the invite does not navigate or save', async () => {
     signedIn(); myRsvp = null;
     let finish!: (result: { data: string; error: null }) => void;
-    mockRpc.mockImplementation((fn: string) => fn === 'get_invite_preview' ? Promise.resolve(previewResult) : new Promise((resolve) => { finish = resolve; }));
+    mockRpc.mockImplementation((fn: string) => fn === 'get_invite_preview_v2' ? Promise.resolve(previewResult) : new Promise((resolve) => { finish = resolve; }));
     const view = render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
     await waitFor(() => expect(finish).toBeDefined());
@@ -245,6 +245,7 @@ describe('a signed-in person', () => {
     expect(saved).toEqual([]);
     view.unmount();
     mockReplace.mockReset(); myRsvp = null; // the host has no RSVP row
+    mockSession = { user: { id: 'u-host' } };
     render(<InviteScreen />);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(saved).toEqual([]);

@@ -2,6 +2,7 @@ import PopSticker from '@/components/invite/PopSticker';
 import { Avatar } from '@/components/ui/Avatar';
 import AnswerButtons, { Answer } from '@/components/ui/AnswerButtons';
 import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 import PosterField from '@/components/ui/PosterField';
 import PressableScale from '@/components/ui/PressableScale';
 import { eventLead, PHOTO_INK } from '@/constants/eventThemes';
@@ -21,6 +22,7 @@ export type InvitePreview = {
   // Phase 9.3: 'full' once the guest limit is reached
   requires_approval: boolean; link_status: 'open' | 'expired' | 'used_up' | 'full';
   poster_line: string | null; stickers: string[] | null; venue_name: string | null; kind: 'fixed' | 'open';
+  invite_note: string | null;
   going_count: number; maybe_count: number; deposit_mode: 'none' | 'pledge'; deposit_cents: number; cutoff_hours: number;
 };
 
@@ -56,15 +58,22 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
       <Text style={[theme.type.caption, { flex: 1 }]}>{lock}</Text>
     </View>
   );
+  const note = preview.invite_note?.trim();
+  const noteCard = !!note && (
+    <Card style={{ gap: Space.xs }}>
+      <Text style={theme.type.caption}>From {hostFirst}</Text>
+      <Text style={theme.type.body}>{note}</Text>
+    </Card>
+  );
   // Counts only: names and addresses stay behind the answer (get_invite_preview never returns them)
-  const counts = (onField: boolean) => (preview.going_count > 0 || preview.maybe_count > 0) && (
-    <Text style={[theme.type.caption, onField && { color: ink }]}>
-      <Text style={{ color: onField ? ink : theme.colors.text, fontFamily: Fonts.bodySemiBold }}>{preview.going_count} going</Text>
+  const counts = (preview.going_count > 0 || preview.maybe_count > 0) && (
+    <Text style={theme.type.caption}>
+      <Text style={{ color: theme.colors.text, fontFamily: Fonts.bodySemiBold }}>{preview.going_count} going</Text>
       {` · ${preview.maybe_count} maybe`}
     </Text>
   );
 
-  const field = (extra: { top?: ReactNode; endInset?: number; children?: ReactNode }) => (
+  const field = (extra: { top?: ReactNode; endInset?: number }) => (
     <PosterField
       theme={preview.theme}
       imageUrl={preview.cover_image}
@@ -81,9 +90,10 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
       <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }} showsVerticalScrollIndicator={false}>
         {field({})}
         <View style={styles.body}>
-          {counts(false)}
+          {counts}
           {answers}
           {notes}
+          {noteCard}
           {onSignIn && <Button title="I already have an account" variant="ghost" onPress={onSignIn} />}
         </View>
       </ScrollView>
@@ -107,8 +117,13 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
               )}
             </View>
           ),
-          children: counts(true) || undefined,
         })}
+        {(counts || noteCard) && (
+          <View style={{ alignSelf: 'center', width: row, paddingRight: RAIL + 40, gap: Space.md }}>
+            {counts}
+            {noteCard}
+          </View>
+        )}
         {/* The answer card hangs over the field's right edge (D1, P5) and stays in view as the page scrolls (web) */}
         <View pointerEvents="box-none" style={styles.railLayer}>
           <View pointerEvents="box-none" style={{ width: row, alignItems: 'flex-end' }}>

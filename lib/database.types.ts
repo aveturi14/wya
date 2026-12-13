@@ -895,6 +895,11 @@ isOneToOne: false
               "cover_image": string,"cutoff_hours": number,"date": string,"deposit_cents": number,"deposit_mode": string,"event_id": string,"going_count": number,"host_name": string,"kind": string,"link_status": string,"maybe_count": number,"poster_line": string,"requires_approval": boolean,"stickers": (string)[],"theme": string,"title": string,"venue_name": string
             }[]
                            },
+"get_invite_preview_v2":
+{ Args: { "p_code": string }; Returns: {
+              "cover_image": string,"cutoff_hours": number,"date": string,"deposit_cents": number,"deposit_mode": string,"event_id": string,"going_count": number,"host_name": string,"invite_note": string,"kind": string,"link_status": string,"maybe_count": number,"poster_line": string,"requires_approval": boolean,"stickers": (string)[],"theme": string,"title": string,"venue_name": string
+            }[]
+                           },
 "get_my_albums":
 { Args: Record<PropertyKey, never>; Returns: {
               "cover_image": string,"event_id": string,"is_open": boolean,"photo_count": number,"starts_at": string,"theme": string,"thumb_paths": (string)[],"title": string

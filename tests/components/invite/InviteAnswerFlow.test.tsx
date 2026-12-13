@@ -7,7 +7,19 @@ import { query } from '@/tests/components/support/query';
 
 jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
-jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
+jest.mock('@/components/ui/Sheet', () => {
+  const { Pressable } = require('react-native');
+  const MockSheet = require('@/tests/components/support/sheet').default;
+  return function InviteTestSheet(props: { visible: boolean; onClose: () => void }) {
+    if (!props.visible) return null;
+    return (
+      <>
+        <MockSheet {...props} />
+        <Pressable accessibilityLabel="Close" onPress={props.onClose} />
+      </>
+    );
+  };
+});
 jest.mock('@/lib/alert', () => ({ showAlert: jest.fn() }));
 const mockRpc = jest.fn();
 const mockFrom = jest.fn();
@@ -30,23 +42,24 @@ jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 const preview = (over: object = {}) => ({
   event_id: 'e1', title: 'Sunday dinner', date: '2026-12-20T19:00:00', host_name: 'Hannah Host', cover_image: null, theme: 'sunset',
   requires_approval: false, link_status: 'open', poster_line: null, stickers: null, venue_name: 'The Corner Pub', kind: 'fixed',
-  going_count: 0, maybe_count: 0, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
+  invite_note: null, going_count: 0, maybe_count: 0, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, ...over,
 });
 let previewRow: object;
+let hostId: string | null;
 let rsvpAfterAccept: string | null; // what accept_invite leaves: 'invited', or 'requested' on an approval link
 let writes: { table: string; values: Record<string, unknown>; filters: unknown[][] }[];
 let saveResult: { error: { hint?: string; message: string } | null };
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockInvoke, mockVerify, mockReplace].forEach((m) => m.mockReset());
-  mockSession = null; previewRow = preview(); rsvpAfterAccept = null; writes = []; saveResult = { error: null };
+  mockSession = null; previewRow = preview(); rsvpAfterAccept = null; hostId = null; writes = []; saveResult = { error: null };
   mockRpc.mockImplementation(async (fn: string) => {
-    if (fn === 'get_invite_preview') return { data: [previewRow] };
+    if (fn === 'get_invite_preview_v2') return { data: [previewRow] };
     rsvpAfterAccept = previewRow && (previewRow as { requires_approval?: boolean }).requires_approval ? 'requested' : 'invited';
     return { data: 'e1' };
   });
   mockFrom.mockImplementation((table: string) => ({
-    select: () => query({ data: rsvpAfterAccept ? { status: rsvpAfterAccept } : null }),
+    select: () => query({ data: table === 'events' ? { host_id: hostId } : rsvpAfterAccept ? { status: rsvpAfterAccept } : null }),
     update: (values: Record<string, unknown>) => { const filters: unknown[][] = []; writes.push({ table, values, filters }); return query(saveResult, filters); },
   }));
   mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
@@ -74,7 +87,7 @@ async function answerAndVerify(button: string) {
 describe('a signed-out visitor who answers first', () => {
   test("I'm in survives the code: accept_invite, then the answer is saved on their own RSVP, and the event opens with the celebration", async () => {
     await answerAndVerify("I'm in");
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(mockRpc).toHaveBeenCalledWith('accept_invite', { p_code: 'abc123' });
     expect(writes).toHaveLength(1);
     expect(writes[0].table).toBe('rsvps');
@@ -110,6 +123,22 @@ describe('a signed-out visitor who answers first', () => {
     await waitFor(() => expect(writes.map((w) => w.values)).toEqual([{ status: 'maybe' }]));
   });
 
+  test('closing the save sheet discards the answer before signing in separately', async () => {
+    const view = render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
+    fireEvent.changeText(screen.getByPlaceholderText('Alex Rivera'), 'Alex');
+    fireEvent.press(screen.getByLabelText('Close'));
+    fireEvent.press(screen.getByText('Maybe'));
+    expect(screen.getByPlaceholderText('Alex Rivera')).toHaveProp('value', '');
+    fireEvent.press(screen.getByLabelText('Close'));
+
+    mockSession = { user: { id: 'u-alex' } };
+    await act(async () => { view.rerender(<InviteScreen />); });
+    expect(await screen.findByText("I'm in")).toBeTruthy();
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+    expect(writes).toEqual([]);
+  });
+
   test('a wrong code leaves them on the invite with the answer kept, and nothing joined', async () => {
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
@@ -139,10 +168,18 @@ describe('a signed-out visitor who answers first', () => {
     expect(require('@/lib/alert').showAlert).toHaveBeenCalledWith('This event is full', expect.stringContaining('Maybe'));
   });
 
+  test('the host goes to their event without writing an RSVP', async () => {
+    hostId = 'u-alex';
+    await answerAndVerify("I'm in");
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+    expect(writes).toEqual([]);
+  });
+
   test('they were already on the event: the new answer replaces the old one, since they just chose it', async () => {
     rsvpAfterAccept = 'no';
     await answerAndVerify("I'm in");
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
     expect(writes.map((w) => w.values)).toEqual([{ status: 'yes' }]);
   });

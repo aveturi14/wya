@@ -28,11 +28,11 @@ jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ session: mockSession, lo
 const preview = {
   event_id: 'e1', title: 'Seed Dinner Party', date: '2027-01-15T08:00:00Z', host_name: 'Hannah Host', cover_image: null, theme: 'sunset',
   requires_approval: false, link_status: 'open', poster_line: 'come hungry', stickers: null, venue_name: null, kind: 'fixed',
-  going_count: 3, maybe_count: 1, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24,
+  invite_note: null, going_count: 3, maybe_count: 1, deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24,
 };
 // rpc answers by function name
 const answer = (p: object | null, accept: object = { data: 'e1', error: null }, previewError: object | null = null) => {
-  mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview' ? { data: p ? [p] : [], error: previewError } : accept);
+  mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v2' ? { data: p ? [p] : [], error: previewError } : accept);
 };
 
 beforeEach(() => {
@@ -49,8 +49,30 @@ describe('signed out', () => {
     expect(screen.getByText(/by Hannah Host/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview', { p_code: 'seedinvite' });
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v2', { p_code: 'seedinvite' });
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+  });
+
+  test('the signed-out preview shows only the trimmed public note', async () => {
+    answer({
+      ...preview, invite_note: '  Bring a dessert.  ', description: 'Private description',
+      address: 'Private street address', guest_notes: 'Private guest notes',
+    });
+    render(<InviteScreen />);
+    expect(await screen.findByText('Bring a dessert.', { normalizer: (value) => value })).toBeTruthy();
+    expect(screen.getByText('From Hannah')).toBeTruthy();
+    expect(screen.queryByText(/Private/)).toBeNull();
+  });
+
+  test('an older database still opens the invite when the versioned function is absent', async () => {
+    mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v2'
+      ? { data: null, error: { code: 'PGRST202' } }
+      : { data: [{ ...preview, description: 'Private description' }], error: null });
+    render(<InviteScreen />);
+    expect(await screen.findByText("I'm in")).toBeTruthy();
+    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['get_invite_preview_v2', 'get_invite_preview']);
+    expect(screen.queryByText('From Hannah')).toBeNull();
+    expect(screen.queryByText('Private description')).toBeNull();
   });
 
   test('INV-H4: an approval link says the host approves, and saving the answer asks to join', async () => {
@@ -105,6 +127,7 @@ describe('signed out', () => {
     render(<InviteScreen />);
     expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
     expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
     answer(preview);
     fireEvent.press(screen.getByText('Try again'));
     expect(await screen.findByText("I'm in")).toBeTruthy();
@@ -122,7 +145,7 @@ describe('signed in', () => {
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
     fireEvent.press(await screen.findByText("I'm in"));
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/event/e1'));
     expect(mockRpc).toHaveBeenCalledWith('accept_invite', { p_code: 'seedinvite' });
     expect(mockUpdate).toHaveBeenCalledWith({ status: 'yes' });
   });

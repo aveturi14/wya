@@ -13,7 +13,7 @@ const STAY = 4000; // the sticker is news, so it leaves after a few seconds
 /**
  * M3, the part after the code: a guest who just said "I'm in" arrives on the event with a
  * success haptic, a confetti burst in the event's colours and a "see you there!" sticker that
- * pops in 150 ms later. It fires once, when it mounts (the page clears `?welcome=yes` so a
+ * pops in 150 ms later. It fires once, when it mounts (the event takes the arrival state once, so a
  * reload doesn't repeat it). Confetti already stays away with Reduce Motion; the sticker then just appears.
  * (The status line and the address reveal come from the page itself, which already shows
  * the answered state.)

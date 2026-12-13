@@ -11,6 +11,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
+import { markInviteArrival } from '@/lib/inviteArrival';
 import { supabase } from '@/lib/supabase';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -60,6 +61,7 @@ export default function InviteScreen() {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const answerRef = useRef<Answer | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetKey, setSheetKey] = useState(0);
   // For the signed-in person: which account the membership was read for, whether they're on the event, and whether it waits for their answer
   const [checkedFor, setCheckedFor] = useState<string | null>(null);
   const [isMember, setIsMember] = useState(false);
@@ -88,10 +90,16 @@ export default function InviteScreen() {
     let current = true;
     setLoading(true); setPreview(null);
     const load = async () => {
-      const { data, error } = await supabase.rpc('get_invite_preview', { p_code: code });
+      const latest = await supabase.rpc('get_invite_preview_v2', { p_code: code });
       if (!current) return;
-      setOffline(!!error);
-      setPreview((data?.[0] ?? null) as InvitePreview | null);
+      const legacy = latest.error?.code === 'PGRST202'
+        ? await supabase.rpc('get_invite_preview', { p_code: code })
+        : null;
+      if (!current) return;
+      const legacyRow = legacy?.data?.[0];
+      const row = legacy ? (legacyRow && { ...legacyRow, invite_note: null }) : latest.data?.[0];
+      setOffline(!!(legacy ? legacy.error : latest.error));
+      setPreview((row ?? null) as InvitePreview | null);
       setLoading(false);
     };
     load();
@@ -117,7 +125,8 @@ export default function InviteScreen() {
       router.replace(`/event/${eventId}`);
       return;
     }
-    router.replace(`/event/${eventId}${a === 'going' ? '?welcome=yes' : ''}`);
+    if (a === 'going') markInviteArrival(eventId, uid);
+    router.replace(`/event/${eventId}`);
   };
 
   // Someone not on the event yet has chosen: only now does the link get used (accept_invite), then the answer is saved
@@ -155,7 +164,7 @@ export default function InviteScreen() {
       const held = answerRef.current;
       if (member) {
         // They chose before signing in: that answer is the one to save
-        if (held) { setFinishing(true); await saveAnswer(preview.event_id, held, userId, alive, false); return; }
+        if (held && !m.host) { setFinishing(true); await saveAnswer(preview.event_id, held, userId, alive, false); return; }
         // Unanswered: the invite waits for one tap. The host, or someone who has answered: straight to the event (a stopped link doesn't matter)
         if (!m.host && m.status === 'invited') { setWaitingForAnswer(true); return; }
         router.replace(`/event/${preview.event_id}`);
@@ -181,6 +190,7 @@ export default function InviteScreen() {
     if (userId && !isMember) { joinAndSave(a, code, userId, alive); return; }
     answerRef.current = a;
     setAnswer(a);
+    if (!sheetOpen) setSheetKey((key) => key + 1);
     setSheetOpen(true);
   };
 
@@ -250,8 +260,9 @@ export default function InviteScreen() {
       {/* No password: a session appearing runs the check above, which joins and saves the answer (#96) */}
       {!session && answer && (
         <SaveAnswerSheet
+          key={sheetKey}
           visible={sheetOpen}
-          onClose={() => setSheetOpen(false)}
+          onClose={() => { answerRef.current = null; setSheetOpen(false); }}
           answer={answer}
           eventTitle={preview.title}
           hostFirst={hostFirst}

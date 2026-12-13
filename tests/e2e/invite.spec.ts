@@ -49,8 +49,10 @@ test('a signed-out visitor answers first, saves it with a code, and lands on the
   await expect(page.getByText('see you there!')).toBeVisible({ timeout: 10_000 });
   expect(calls).toEqual(['accept_invite', 'save answer']);
   expect(JSON.parse(saved)).toEqual({ status: 'yes' });
-  // The one-time flag is gone from the address, so a reload doesn't celebrate again
   await expect(page).not.toHaveURL(/welcome=/);
+  await page.reload();
+  await expect(page.getByText(SEED_ADDRESS).first()).toBeVisible();
+  await expect(page.getByText('see you there!')).toHaveCount(0);
 });
 
 test('someone already signed in answers the invite with one tap', async ({ page }) => {

@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these).
 
 | Role | Opens `/invite/<code>` | Shares the link (icon or Invite people) |
 |---|---|---|
-| Signed out | Poster, host's name, Going and Maybe counts, approval note; never the address or names | n/a |
+| Signed out | Poster, host's name, Going and Maybe counts, approval status and optional public invite note | n/a |
 | Signed-in stranger (no RSVP row) | Joins at once: `invited`, or `requested` on an approval link | no |
 | Code-only guest (no password) | Same as any signed-in person: the session from the emailed code is enough | as their RSVP allows |
 | Host | Goes straight to the event (even if the preview says full) | always |
@@ -25,8 +25,12 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview (works signed out, never returns the address)
-  O(["Opens /invite/code, any device, signed in or out"]) --> pv[["get_invite_preview code"]]:::sys
+  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview_v2 (works signed out and omits private fields)
+  O(["Opens /invite/code, any device, signed in or out"]) -->|"load preview"| pv[["get_invite_preview_v2 code"]]:::sys
+  pv -->|"v2 is missing"| legacy[["get_invite_preview code; no public note"]]:::sys
+  legacy -->|"row"| st
+  legacy -->|"no row"| INVE2
+  legacy -->|"error"| INVE1
   pv -->|"network or PostgREST error"| INVE1["INV-E1: Couldn't open the invite. Try again"]:::err
   INVE1 -->|"Try again"| pv
   pv -->|"no row: wrong code or event deleted"| INVE2["INV-E2: This invite doesn't work. Ask the host for a new one"]:::err
@@ -51,15 +55,17 @@ flowchart TD
   stopped -->|"yes"| mine
   INVE2 -->|"Go home"| home(("Home, or Welcome when signed out"))
 
-  signed -->|"no, open link"| poster["Poster, host, counts and three answers; address stays hidden"]
+  signed -->|"no, open link"| poster["Poster, host, counts, three answers and the public note when filled in"]
   poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
+  held -->|"cancel"| poster
   held -->|"Email me a code"| code["Name, email and code: see auth.md section 4"]
   poster -->|"I already have an account"| login["Login, returnTo this invite"]
   code -->|"session appears"| membership{"Already on event?"}
   login -->|"signed in, back here; answer still held if chosen"| membership
-  already --> login
+  already -->|"sign in"| login
   membership -->|"yes, requested"| waiting
-  membership -->|"yes, otherwise"| save["Save held answer on own RSVP, then event"]
+  membership -->|"host"| event
+  membership -->|"guest with a held answer"| save["Save held answer on own RSVP, then event"]
   membership -->|"no, no held answer"| poster
   membership -->|"no, held answer"| accept[["accept_invite code"]]:::sys
   poster -->|"signed-in member taps an answer"| save
@@ -249,7 +255,7 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| INV-H1 | Signed-out visitor opens a good link | Poster, counts, no address | `rls_check.py` ("invite preview shows the event title", "…hides the address", "…counts guests without naming them") |
+| INV-H1 | Signed-out visitor opens a good link | Poster, counts and optional public invite note on open links | `InviteView.test.tsx` (shows a note and hides an empty one); `rls_check.py` (v1 and v2, note visibility and private fields) |
 | INV-H2 | Chooses an answer, then signs in (code or password) | Link used only after choice; own RSVP gets answer; event opens | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/e2e/invite.spec.ts`; `rls_check.py` ("accepting the invite returns the event id") |
 | INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | none directly (every test helper re-accepts, `phase8/_harness.py`) |
 | INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event") |

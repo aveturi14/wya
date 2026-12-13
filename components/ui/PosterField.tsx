@@ -73,7 +73,8 @@ export function PhotoPosterField({ imageUrl, ...words }: PosterWords & { imageUr
   const { isWide } = useLayout();
   const inset = useTopInset();
   const shade = PHOTO_SHADE[theme.isDark ? 'dark' : 'light'];
-  const photo = <ExpoImage testID="poster-photo" source={{ uri: imageUrl }} style={[styles.photo, isWide ? styles.photoWide : styles.photoPhone]} contentFit="cover" accessibilityIgnoresInvertColors />;
+  const hasAnswerRail = isWide && !!words.endInset;
+  const photo = <ExpoImage testID="poster-photo" source={{ uri: imageUrl }} style={[styles.photo, isWide ? styles.photoWide : styles.photoPhone, hasAnswerRail && styles.invitePhoto]} contentFit="cover" accessibilityIgnoresInvertColors />;
   return (
     <View testID="poster-field" style={[styles.field, styles.photoField, { paddingTop: inset + Space.md, paddingBottom: Space.xxxl }]}>
       <View pointerEvents="none" style={styles.clip}>
@@ -83,10 +84,16 @@ export function PhotoPosterField({ imageUrl, ...words }: PosterWords & { imageUr
         <View testID="poster-fade" style={[styles.photoFade, gradient(`linear-gradient(transparent, ${theme.colors.background})`)]} />
       </View>
       {isWide ? (
-        <View style={[styles.wideRow, !!words.endInset && { paddingRight: words.endInset }]}>
-          <View style={styles.wideWords}><Words ink={PHOTO_INK} wide words={{ ...words, endInset: 0 }} /></View>
-          {photo}
-        </View>
+        <>
+          {hasAnswerRail && <View style={styles.words}>{words.top}</View>}
+          <View style={[styles.wideRow, hasAnswerRail && { paddingRight: words.endInset, gap: 28 }]}>
+            {hasAnswerRail && photo}
+            <View style={styles.wideWords}>
+              <Words ink={PHOTO_INK} wide words={{ ...words, top: hasAnswerRail ? undefined : words.top, endInset: 0 }} />
+            </View>
+            {!hasAnswerRail && photo}
+          </View>
+        </>
       ) : (
         <Words ink={PHOTO_INK} words={words} photo={photo} />
       )}
@@ -138,6 +145,7 @@ const useStyles = makeStyles((t) => ({
   photo: { borderRadius: Radius.lg, boxShadow: PHOTO_FRAME.shadow, borderWidth: 1, borderColor: PHOTO_FRAME.edge },
   photoPhone: { width: '100%', aspectRatio: 4 / 3, marginBottom: Space.md, marginTop: Space.xl },
   photoWide: { width: 300, aspectRatio: 4 / 5 },
+  invitePhoto: { width: 260 },
   accent: { ...t.type.accent, fontSize: 20, lineHeight: 24 },
   accentWide: { fontSize: 28, lineHeight: 32 },
   title: { ...t.type.poster, fontSize: 38, lineHeight: 36, letterSpacing: -0.8, marginTop: 4, marginBottom: Space.md },

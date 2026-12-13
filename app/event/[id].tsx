@@ -45,6 +45,7 @@ import { confirmAction, showAlert } from '@/lib/alert';
 import { billTotal, parseBillText } from '@/lib/billText';
 import { commandsFor, ParsedCommand, parseCommand, suggestCommands } from '@/lib/commands';
 import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
+import { takeInviteArrival } from '@/lib/inviteArrival';
 import { haptics } from '@/lib/haptics';
 import { CollectionStatus, isLive } from '@/lib/collections';
 import { canMarkAttendance, formatMoney, isOpen, isOpenDebtError, isPastCutoff, isPledgeDebt, isPledgeEvent } from '@/lib/pledges';
@@ -64,23 +65,17 @@ import { ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, Platform, ScrollView, Share, Text, View } from 'react-native';
 
 export default function EventScreen() {
-  const { id, tab: initialTab, welcome } = useLocalSearchParams<{ id: string; tab?: string; welcome?: string }>();
-  // Arriving from the invite after saying I'm in (M3): celebrate once, then drop the flag so a reload doesn't repeat it
-  const [arriving] = useState(welcome === 'yes');
+  const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const { user } = useAuth();
+  const userId = user?.id;
+  const [arrival, setArrival] = useState<{ eventId: string; userId: string }>();
+  useEffect(() => {
+    if (id && userId && takeInviteArrival(id, userId)) setArrival({ eventId: id, userId });
+  }, [id, userId]);
+  const arriving = !!arrival && arrival.eventId === id && arrival.userId === userId;
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  useEffect(() => {
-    if (!welcome) return;
-    router.setParams({ welcome: undefined });
-    // Expo Router 57 leaves an undefined one-time param in the web address bar.
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('welcome');
-      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-    }
-  }, [welcome, router]);
   const { isWide, contentWidth, height: windowHeight } = useLayout();
   // Desktop: the poster column is a share of the window, and the poster keeps its 4:5 shape
   const posterColumn = clamp(contentWidth * 0.38, 340, 520);
