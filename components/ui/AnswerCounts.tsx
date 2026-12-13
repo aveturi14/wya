@@ -32,7 +32,8 @@ export default function AnswerCounts({ counts }: { counts: Counts }) {
       <View style={styles.meter}>
         <Part share={share(counts.going)} color={c.success} />
         <Part share={share(counts.maybe)} color={c.warning} />
-        <Part share={share(counts.waiting)} color={c.lineStrong} />
+        {/* Muted grey, not a hairline grey, so waiting stays apart from the empty "can't" track */}
+        <Part share={share(counts.waiting)} color={c.textMuted} />
       </View>
     </View>
   );
@@ -40,19 +41,19 @@ export default function AnswerCounts({ counts }: { counts: Counts }) {
 
 // M11: grows from 0 on first appearance (slow), later changes move between values (base)
 function Part({ share, color }: { share: number; color: string }) {
-  const w = useSharedValue(0);
-  const first = useRef(true);
+  const width = useSharedValue(0);
+  const firstShow = useRef(true);
   useEffect(() => {
-    w.value = withTiming(share, { duration: first.current ? Motion.slow : Motion.base, easing: Easing.out(Easing.quad) });
-    first.current = false;
-  }, [share, w]);
-  const style = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
-  return <Animated.View style={[{ height: '100%', backgroundColor: color }, style]} />;
+    width.set(withTiming(share, { duration: firstShow.current ? Motion.slow : Motion.base, easing: Easing.out(Easing.quad) }));
+    firstShow.current = false;
+  }, [share, width]);
+  const style = useAnimatedStyle(() => ({ width: `${width.get() * 100}%` }));
+  return <Animated.View testID="answer-bar-part" style={[{ height: '100%', backgroundColor: color }, style]} />;
 }
 
 const useStyles = makeStyles((t) => ({
   counts: { flexDirection: 'row', gap: Space.xs },
   count: { flex: 1, alignItems: 'center' },
-  number: { fontFamily: Fonts.mono, fontSize: 20, lineHeight: 24, color: t.colors.text, fontVariant: ['tabular-nums'] },
+  number: { ...t.type.money, fontFamily: Fonts.mono, fontSize: 20, lineHeight: 24 },
   meter: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt, marginTop: Space.sm },
 }));

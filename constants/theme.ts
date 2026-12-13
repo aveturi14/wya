@@ -48,6 +48,9 @@ export type Colors = {
   lineStrong: string; // outline buttons and unticked boxes
   bar: string; // the floating tab bar and desktop top bar (translucent)
   barEdge: string;
+  // Glass (MOTION.md, decisions 11 and 12): the pill's see-through fill and its 55% ink ring
+  glassFill: string;
+  glassRing: string;
 };
 
 const STICKER_PINK = '#FF2E7A';
@@ -84,6 +87,8 @@ const light: Colors = {
   lineStrong: '#C9C9CF',
   bar: 'rgba(255, 255, 255, 0.86)',
   barEdge: 'rgba(0, 0, 0, 0.06)',
+  glassFill: 'rgba(255, 255, 255, 0.68)',
+  glassRing: 'rgba(11, 11, 13, 0.55)',
 };
 
 const dark: Colors = {
@@ -119,6 +124,8 @@ const dark: Colors = {
   lineStrong: '#38383F',
   bar: 'rgba(28, 28, 32, 0.86)',
   barEdge: 'rgba(255, 255, 255, 0.06)',
+  glassFill: 'rgba(255, 255, 255, 0.14)',
+  glassRing: 'rgba(245, 245, 247, 0.55)',
 };
 
 // Names match the exports of @expo-google-fonts/* (and assets/fonts), loaded in app/_layout.tsx

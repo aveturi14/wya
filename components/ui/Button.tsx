@@ -2,7 +2,7 @@ import { Radius, Space, TOUCH } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleProp, Text, ViewStyle } from 'react-native';
-import PressableScale from './PressableScale';
+import PressableScale, { HOVER_DIM } from './PressableScale';
 
 // primary: the text colour as a pill (white in dark, black in light) · soft: a grey chip ·
 // line: a hairline outline · danger: outlined in red · ghost: text only.
@@ -70,6 +70,6 @@ const useStyles = makeStyles((t) => ({
   md: { minHeight: TOUCH + 4, paddingHorizontal: 18 },
   lg: { minHeight: 52, paddingHorizontal: 22 },
   smText: { fontSize: 13 },
-  hover: { opacity: 0.88 },
+  hover: HOVER_DIM,
   ghostHover: { backgroundColor: t.colors.surfaceAlt },
 }));

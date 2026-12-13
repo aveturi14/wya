@@ -1,4 +1,4 @@
-// Colour contrast maths (WCAG 2.2). Pure, so the unit tests can import it without React Native.
+// Colour contrast maths (WCAG 2.2), kept free of React Native
 
 function luminance(hex: string) {
   const n = parseInt(hex.replace('#', ''), 16);
@@ -21,9 +21,3 @@ export function inkOn(hex: string) {
   return contrastRatio(hex, '#000000') >= contrastRatio(hex, '#FFFFFF') ? '#0B0B0D' : '#FFFFFF';
 }
 
-/** A colour with black laid over it at `alpha` (0–1): what a dark shade turns a photo into. */
-export function shadeOver(hex: string, alpha: number) {
-  const n = parseInt(hex.replace('#', ''), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - alpha)));
-  return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-}

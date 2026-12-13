@@ -1,20 +1,27 @@
 // Redesign J0 (#314): the shared pieces. UI kit pieces sit below the flow level, so tests are named by piece.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { EventThemes, leadColour } from '@/constants/eventThemes';
-import { Themes } from '@/constants/theme';
+import { addMonths, format, startOfDay } from 'date-fns';
+import { EventThemes, leadColour, POSTER_FADE } from '@/constants/eventThemes';
+import { Themes, TOUCH } from '@/constants/theme';
 import ActionTiles from '@/components/ui/ActionTiles';
 import AmountTotal from '@/components/ui/AmountTotal';
 import AnswerButtons from '@/components/ui/AnswerButtons';
 import AnswerCounts from '@/components/ui/AnswerCounts';
 import DayPicker from '@/components/ui/DayPicker';
-import EventTabs from '@/components/ui/EventTabs';
+import EventTabs, { nearestTab, TAB_HEIGHT, TAB_SLOP } from '@/components/ui/EventTabs';
 import EventThumb from '@/components/ui/EventThumb';
 import GlassPill from '@/components/ui/GlassPill';
 import PosterField from '@/components/ui/PosterField';
 import StatusLine from '@/components/ui/StatusLine';
 import TitleBar from '@/components/ui/TitleBar';
+import { haptics } from '@/lib/haptics';
 import { TestTheme } from './theme';
+
+// Phone or desktop layout, per test
+let mockWide = false;
+jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390, height: 800, contentWidth: 0 }) }));
+afterEach(() => { mockWide = false; jest.restoreAllMocks(); });
 
 afterEach(async () => { await act(async () => {}); });
 
@@ -155,5 +162,89 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     expect(screen.getByLabelText('Sunday, 31 January 2027')).not.toBeSelected();
     fireEvent.press(screen.getByLabelText('Previous month'));
     expect(screen.getByLabelText('Saturday, 19 December 2026')).toBeSelected();
+  });
+
+  test('EventTabs: a dragged pill settles on the nearest tab, never past either end', () => {
+    expect(nearestTab(0, 88, 4)).toBe(0);
+    expect(nearestTab(40, 88, 4)).toBe(0);
+    expect(nearestTab(50, 88, 4)).toBe(1);
+    expect(nearestTab(300, 88, 4)).toBe(3);
+    expect(nearestTab(900, 88, 4)).toBe(3);
+    expect(nearestTab(-20, 88, 4)).toBe(0);
+    expect(nearestTab(50, 0, 4)).toBe(0); // before the track has a width
+  });
+
+  test('EventTabs: each tab is a 44pt target', () => {
+    expect(TAB_HEIGHT + TAB_SLOP * 2).toBeGreaterThanOrEqual(TOUCH);
+    render(<EventTabs options={[{ value: 'a', label: 'Details' }, { value: 'b', label: 'Chat' }]} value="a" onChange={jest.fn()} />, { wrapper: wrap });
+    const tab = screen.getByRole('tab', { name: 'Chat' });
+    expect(tab.props.hitSlop).toEqual({ top: TAB_SLOP, bottom: TAB_SLOP });
+  });
+
+  test.each([[false, POSTER_FADE.phone], [true, POSTER_FADE.desktop]])('PosterField fades into the page (wide %s: %ipt)', (wide, fade) => {
+    mockWide = wide;
+    render(<PosterField theme="sunset" title="Picnic" />, { wrapper: wrap });
+    expect(flat(screen.getByTestId('poster-fade').props.style)).toEqual(expect.objectContaining({ height: fade, bottom: -fade }));
+    expect(flat(screen.getByTestId('poster-field').props.style).marginBottom).toBe(fade);
+  });
+
+  test.each([[false, 4 / 3], [true, 4 / 5]])('PhotoPosterField frames the photo (wide %s) and fades over 38', (wide, ratio) => {
+    mockWide = wide;
+    render(<PosterField theme="sunset" imageUrl="https://example.test/p.jpg" title="Picnic" />, { wrapper: wrap });
+    expect(flat(screen.getByTestId('poster-photo').props.style)).toEqual(expect.objectContaining({ aspectRatio: ratio, borderRadius: 18 }));
+    expect(flat(screen.getByTestId('poster-fade').props.style).height).toBe(POSTER_FADE.photo);
+  });
+
+  test('only answers and tabs buzz: tiles, Change and calendar days stay quiet', () => {
+    const tap = jest.spyOn(haptics, 'tap').mockImplementation(() => {});
+    const select = jest.spyOn(haptics, 'select').mockImplementation(() => {});
+    render(<>
+      <ActionTiles tiles={[{ label: 'Remind', onPress: jest.fn() }]} />
+      <StatusLine answer="going" onChange={jest.fn()} />
+      <DayPicker value={new Date(2026, 11, 19)} onChange={jest.fn()} />
+    </>, { wrapper: wrap });
+    fireEvent.press(screen.getByLabelText('Remind'));
+    fireEvent.press(screen.getByLabelText("Change your answer: You're in"));
+    fireEvent.press(screen.getByLabelText('Monday, 21 December 2026'));
+    expect(tap).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    render(<AnswerButtons theme="sunset" onAnswer={jest.fn()} />, { wrapper: wrap });
+    fireEvent.press(screen.getByRole('button', { name: "I'm in" }));
+    expect(tap).toHaveBeenCalledTimes(1);
+  });
+
+  test('AnswerCounts keeps waiting apart from the empty track', () => {
+    render(<AnswerCounts counts={{ going: 1, maybe: 1, waiting: 1, notGoing: 1 }} />, { wrapper: wrap });
+    const parts = screen.getAllByTestId('answer-bar-part', { includeHiddenElements: true });
+    expect(flat(parts[2].props.style).backgroundColor).toBe(c.textMuted);
+  });
+
+  test('DayPicker opens on the first day it can pick and keeps one day in the tab order', () => {
+    const first = startOfDay(addMonths(new Date(), 3));
+    render(<DayPicker value={null} onChange={jest.fn()} min={first} />, { wrapper: wrap });
+    expect(screen.getByRole('header', { name: format(first, 'MMMM yyyy') })).toBeTruthy();
+    const day = screen.getByLabelText(format(first, 'EEEE, d MMMM yyyy'));
+    expect(day.props.tabIndex).toBe(0);
+    expect(screen.getAllByRole('button').filter((b) => b.props.tabIndex === 0)).toHaveLength(1);
+  });
+
+  test('DayPicker keyboard moves stop at the limits instead of landing on a day it cannot pick', () => {
+    const preventDefault = jest.fn();
+    render(<DayPicker value={new Date(2026, 11, 12)} onChange={jest.fn()} min={new Date(2026, 11, 12)} max={new Date(2026, 11, 20)} />, { wrapper: wrap });
+    const grid = screen.UNSAFE_getByProps({ role: 'group' });
+    fireEvent(grid, 'keyDown', { key: 'ArrowLeft', preventDefault });
+    expect(screen.getByLabelText('Saturday, 12 December 2026').props.tabIndex).toBe(0);
+    fireEvent(grid, 'keyDown', { key: 'PageDown', preventDefault });
+    expect(screen.getByLabelText('Sunday, 20 December 2026').props.tabIndex).toBe(0);
+    expect(screen.getByRole('header', { name: 'December 2026' })).toBeTruthy();
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
+
+  test('DayPicker months whose days are all out of range leave the arrows reachable', () => {
+    render(<DayPicker value={new Date(2026, 11, 19)} onChange={jest.fn()} max={new Date(2026, 11, 31)} />, { wrapper: wrap });
+    fireEvent.press(screen.getByLabelText('Next month'));
+    expect(screen.getByLabelText('Friday, 1 January 2027')).toBeDisabled();
+    expect(screen.getAllByRole('button').filter((b) => b.props.tabIndex === 0)).toHaveLength(0);
+    expect(screen.getByLabelText('Previous month')).toBeTruthy();
   });
 });

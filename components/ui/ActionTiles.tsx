@@ -1,10 +1,10 @@
-import { eventTheme, leadColour } from '@/constants/eventThemes';
-import { Fonts, Space, TOUCH } from '@/constants/theme';
+import { eventLead, StoredTheme } from '@/constants/eventThemes';
+import { Space, TOUCH } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import PressableScale from './PressableScale';
+import PressableScale, { HOVER_DIM } from './PressableScale';
 
 export type Tile = {
   label: string; // full words, never cut short ("Copy link", not "Cop…")
@@ -17,22 +17,23 @@ export type Tile = {
 /**
  * A row of big labelled tiles: the host's Invite · Remind · Manage (H5) and the
  * share row WhatsApp · Text · Copy link (H3, H4). Big targets, full labels.
+ * No haptic: MOTION.md keeps them to answers, swatches and tabs.
  */
-export default function ActionTiles({ tiles, theme: name }: { tiles: Tile[]; theme?: string | null }) {
+export default function ActionTiles({ tiles, theme: name }: { tiles: Tile[]; theme?: StoredTheme }) {
   const { theme } = useTheme();
   const styles = useStyles();
-  const t = eventTheme(name);
-  const lead = leadColour(t).lead;
+  const { lead, ink } = eventLead(name);
   return (
     <View style={styles.row}>
       {tiles.map((tile) => {
-        const fg = tile.main ? t.posterInk : theme.colors.text;
+        const fg = tile.main ? ink : theme.colors.text;
         return (
           <PressableScale
             key={tile.label}
             onPress={tile.onPress}
+            haptic={false}
             style={[styles.tile, { backgroundColor: tile.main ? lead : theme.colors.surfaceAlt }]}
-            hoverStyle={styles.hover}
+            hoverStyle={HOVER_DIM}
             accessibilityLabel={tile.label}
           >
             {tile.art ?? (tile.icon && <Ionicons name={tile.icon} size={20} color={fg} />)}
@@ -44,9 +45,8 @@ export default function ActionTiles({ tiles, theme: name }: { tiles: Tile[]; the
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', gap: Space.sm },
   tile: { flex: 1, minHeight: TOUCH + 20, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 5 },
-  label: { fontFamily: Fonts.bodySemiBold, fontSize: 12.5 },
-  hover: { opacity: 0.88 },
+  label: { ...t.type.button, fontSize: 12.5 },
 }));

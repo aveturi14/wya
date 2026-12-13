@@ -1,41 +1,38 @@
-import { eventTheme, leadColour } from '@/constants/eventThemes';
-import { Fonts } from '@/constants/theme';
+import { eventLead, StoredTheme } from '@/constants/eventThemes';
+import { makeStyles } from '@/hooks/useTheme';
 import { gradient } from '@/lib/gradient';
 import { Image as ExpoImage } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { fitTitle } from './Poster';
+
+const SIZE = 48;
 
 /**
  * An event as a row thumbnail (rule 7: one poster per page, the rest are rows): 48pt,
  * radius 12, the lead colour with the side colour in the corner and the first word of
  * the name. A photo event shows its photo, cropped square. Decorative: the row says the name.
  */
-export default function EventThumb({ title, theme: name, imageUrl, size = 48 }: {
-  title: string;
-  theme: string | null | undefined;
-  imageUrl?: string | null;
-  size?: number;
-}) {
-  const t = eventTheme(name);
-  const { lead, side } = leadColour(t);
-  const word = title.trim().split(/\s+/)[0] ?? '';
-  const fit = fitTitle(word, size - 10, size * 0.4, size * 0.2, 6);
-  const box = { width: size, height: size, borderRadius: Math.round(size / 4) };
+export default function EventThumb({ title, theme: name, imageUrl }: { title: string; theme: StoredTheme; imageUrl?: string | null }) {
+  const styles = useStyles();
   if (imageUrl) {
-    return <ExpoImage source={{ uri: imageUrl }} style={box} contentFit="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
+    return <ExpoImage source={{ uri: imageUrl }} style={styles.box} contentFit="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
   }
+  const { lead, side, ink } = eventLead(name);
+  const word = title.trim().split(/\s+/)[0] ?? '';
+  const fit = fitTitle(word, SIZE - 10, SIZE * 0.4, SIZE * 0.2, 6);
   return (
     <View
-      style={[box, styles.box, { backgroundColor: lead }, gradient(`radial-gradient(70% 70% at 100% 0%, ${side}, transparent 70%)`)]}
+      style={[styles.box, styles.colour, { backgroundColor: lead }, gradient(`radial-gradient(70% 70% at 100% 0%, ${side}, transparent 70%)`)]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Text style={[styles.word, { color: t.posterInk, fontSize: fit.size }]} numberOfLines={1} ellipsizeMode="clip">{word}</Text>
+      <Text style={[styles.word, { color: ink, fontSize: fit.size, lineHeight: Math.round(fit.size * 1.1) }]} numberOfLines={1} ellipsizeMode="clip">{word}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  box: { overflow: 'hidden', justifyContent: 'flex-end', padding: 5 },
-  word: { fontFamily: Fonts.poster, textTransform: 'uppercase', includeFontPadding: false } as object,
-});
+const useStyles = makeStyles((t) => ({
+  box: { width: SIZE, height: SIZE, borderRadius: SIZE / 4 },
+  colour: { overflow: 'hidden', justifyContent: 'flex-end', padding: 5 },
+  word: { ...t.type.poster, letterSpacing: 0, includeFontPadding: false } as object,
+}));
