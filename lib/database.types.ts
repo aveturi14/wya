@@ -968,6 +968,9 @@ isOneToOne: false
 "go_ahead_anyway":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"invite_people":
+{ Args: { "p_event_id": string,"p_user_ids": (string)[] }; Returns: Json
+                           },
 "join_collection":
 { Args: { "p_id": string }; Returns: string
                            },

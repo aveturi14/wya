@@ -782,7 +782,6 @@ export default function EventScreen() {
           existing={[event.host_id, ...guests.map((g) => g.user_id)]}
           visible={sheet === 'invite'}
           onClose={() => setSheet(null)}
-          onShareLink={inviteCode ? shareInvite : undefined}
         />
       )}
       {isGoing && (

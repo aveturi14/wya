@@ -1,3 +1,4 @@
+import ActionTiles from '@/components/ui/ActionTiles';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -5,12 +6,14 @@ import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import Sheet from '@/components/ui/Sheet';
 import TextField from '@/components/ui/TextField';
 import { Fonts, Space } from '@/constants/theme';
+import { useAuth } from '@/hooks/useAuth';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { haptics } from '@/lib/haptics';
 import { smsUrl, webUrl, whatsappUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -28,18 +31,20 @@ const REASONS: Record<string, string> = {
 /**
  * "Invite your people" (8.8), as a sheet over the event: pick from people you've been
  * to events with (and your circles), or hand a message to WhatsApp / your messages
- * app. Every invite is a proposal that runs only when you tap Invite; anything sent
- * outside wya is sent by you, from your phone.
+ * app. Nobody is invited until you tap the button, which makes one call
+ * (`invite_people`: the database re-checks who may be invited); anything sent outside
+ * wya is sent by you, from your phone, with the link from `get_invite_code`.
  */
-export default function InvitePeople({ eventId, existing, visible, onClose, onShareLink }: {
+export default function InvitePeople({ eventId, existing, visible, onClose }: {
   eventId: string;
   existing: string[];
   visible: boolean;
   onClose: () => void;
-  onShareLink?: () => void; // the event's invite link, shared the usual way
 }) {
   const { theme } = useTheme();
+  const { user } = useAuth();
   const styles = useStyles();
+  const [copied, setCopied] = useState(false);
   const [people, setPeople] = useState<Person[] | null>(null);
   const [circles, setCircles] = useState<Circle[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -65,10 +70,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose, onSh
 
   const invite = async () => {
     setBusy(true);
-    const { data: action, error } = await supabase.rpc('propose_action', {
-      p_kind: 'invite_people', p_event_id: eventId, p_payload: { user_ids: [...picked] }, p_ttl_seconds: 600,
-    });
-    const run = error ? { data: null, error } : await supabase.rpc('approve_action', { p_action_id: action });
+    const run = await supabase.rpc('invite_people', { p_event_id: eventId, p_user_ids: [...picked] });
     setBusy(false);
     if (run.error) { showAlert('Could not invite', run.error.message); return; }
     const result = run.data as { invited: string[]; skipped: { user_id: string; reason: string }[] };
@@ -90,20 +92,35 @@ export default function InvitePeople({ eventId, existing, visible, onClose, onSh
     load();
   };
 
-  // WhatsApp or a text: wya prepares the message and link; the person chooses the chat and sends it
-  const handOff = async (channel: 'whatsapp' | 'sms') => {
-    const { data: action, error } = await supabase.rpc('propose_action', { p_kind: 'share_link', p_event_id: eventId, p_payload: { channel } });
-    const run = error ? { data: null, error } : await supabase.rpc('approve_action', { p_action_id: action });
-    if (run.error) { showAlert('Could not share', run.error.message); return; }
-    const { text, url } = run.data as { text: string; url: string };
-    const message = `${text}: ${webUrl(url)}`;
+  // WhatsApp, a text or Copy link: wya prepares the message and link; the person chooses the chat and sends it.
+  // The link comes from get_invite_code, which applies the same "may this person invite?" rule.
+  const handOff = async (channel: 'whatsapp' | 'sms' | 'other') => {
+    const [{ data: code, error }, { data: event }, { data: me }] = await Promise.all([
+      supabase.rpc('get_invite_code', { p_event_id: eventId }),
+      supabase.from('events').select('title').eq('id', eventId).maybeSingle(),
+      user ? supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    if (error || !code) { showAlert('Could not share', error?.message ?? "You can't share the link for this event."); return; }
+    const inviter = me?.full_name ? `${me.full_name.split(' ')[0]} invited you` : "You're invited";
+    const message = `${inviter} to ${event?.title ?? 'an event'}: ${webUrl(`invite/${code}`)}`;
     try {
-      await Linking.openURL(channel === 'whatsapp' ? whatsappUrl(message) : smsUrl(message));
-      await supabase.rpc('mark_action_executed', { p_action_id: action! });
+      if (channel === 'other') {
+        await Clipboard.setStringAsync(message);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        await Linking.openURL(channel === 'whatsapp' ? whatsappUrl(message) : smsUrl(message));
+      }
     } catch {
-      showAlert('Could not open it', channel === 'whatsapp' ? 'Is WhatsApp installed?' : 'This device has no messages app.');
+      showAlert(
+        channel === 'other' ? 'Could not copy it' : 'Could not open it',
+        channel === 'other' ? 'Copy the link from the event page instead.' : channel === 'whatsapp' ? 'Is WhatsApp installed?' : 'This device has no messages app.',
+      );
     }
   };
+
+  // First names, in the order they appear in the list, for the button
+  const pickedNames = (people ?? []).filter((p) => picked.has(p.user_id)).map((p) => p.full_name?.split(' ')[0] ?? 'Someone');
 
   // Circles add their members to the picked set (minus anyone already on the event)
   const pickCircle = (ci: Circle) => setPicked((prev) => new Set([...prev, ...ci.members.filter((m) => !existing.includes(m))]));
@@ -115,16 +132,17 @@ export default function InvitePeople({ eventId, existing, visible, onClose, onSh
       title={<Text style={theme.type.heading}>Invite <Text style={styles.serif}>your people</Text></Text>}
       footer={
         <>
-          <Button title={picked.size ? `Invite ${picked.size} ${picked.size === 1 ? 'person' : 'people'}` : 'Pick people to invite'} disabled={!picked.size} loading={busy} onPress={invite} />
-          <View style={styles.handoffs}>
-            <Button title="WhatsApp" icon="logo-whatsapp" variant="soft" style={{ flex: 1 }} onPress={() => handOff('whatsapp')} />
-            <Button title="Text" icon="chatbubble-outline" variant="soft" style={{ flex: 1 }} onPress={() => handOff('sms')} />
-            {onShareLink && <Button title="Link" icon="link-outline" variant="soft" style={{ flex: 1 }} onPress={onShareLink} />}
-          </View>
-          <Text style={[theme.type.caption, { textAlign: 'center' }]}>They'll get it in Activity. Nobody is invited until you tap Invite.</Text>
+          <Button title={inviteLabel(pickedNames)} disabled={!picked.size} loading={busy} onPress={invite} />
+          <Text style={[theme.type.caption, { textAlign: 'center' }]}>They'll get it in Activity. Nobody is invited until you tap the button.</Text>
         </>
       }
     >
+      <ActionTiles tiles={[
+        { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={SHARE_COLOURS.whatsapp} icon="logo-whatsapp" /> },
+        { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={SHARE_COLOURS.text} icon="chatbubble" /> },
+        { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('other'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
+      ]} />
+      {people !== null && people.length > 0 && <Text style={theme.type.label}>People you've been out with</Text>}
       {circles.length > 0 && (
         <View style={styles.circleRow}>
           {circles.map((ci) => <Chip key={ci.id} label={ci.name} count={ci.members.length} onPress={() => pickCircle(ci)} />)}
@@ -160,6 +178,27 @@ export default function InvitePeople({ eventId, existing, visible, onClose, onSh
   );
 }
 
+/** "Invite Gus and Mia": the button says exactly who gets invited. */
+export function inviteLabel(names: string[]) {
+  if (names.length === 0) return 'Pick people to invite';
+  if (names.length === 1) return `Invite ${names[0]}`;
+  if (names.length === 2) return `Invite ${names[0]} and ${names[1]}`;
+  if (names.length === 3) return `Invite ${names[0]}, ${names[1]} and ${names[2]}`;
+  return `Invite ${names[0]}, ${names[1]} and ${names.length - 2} others`;
+}
+
+// WhatsApp and Text keep their brand colours on the share circles (the mockup's H3, H4); Copy link is ink
+export const SHARE_COLOURS = { whatsapp: '#25D366', text: '#34A6FF' };
+
+/** The round icon on a share tile. */
+export function Circle({ bg, fg = '#FFFFFF', icon }: { bg: string; fg?: string; icon: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={19} color={fg} />
+    </View>
+  );
+}
+
 /** A square tick box: filled with the text colour when on. */
 export function Tick({ on, color }: { on: boolean; color?: string }) {
   const { theme } = useTheme();
@@ -176,7 +215,6 @@ export function Tick({ on, color }: { on: boolean; color?: string }) {
 
 const useStyles = makeStyles((t) => ({
   serif: { fontFamily: Fonts.serif, fontSize: 22 },
-  handoffs: { flexDirection: 'row', gap: Space.sm },
   circleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   saveCircle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
 }));
