@@ -16,7 +16,7 @@ Typecheck and lint passed on each lane. Lint reported warnings. All changed flow
 ## Public invite note and migration order
 
 - Create step 2 and Edit show the optional field “Visible to anyone with the invite”. Blank input saves as null. Open invite previews show the note when filled in, alongside the poster and RSVP counts. The description, address, guest notes and guest names stay private.
-- J6 owns the database changes. `20261213120000_public_invite_note.sql` adds the nullable field and `get_invite_preview_v2`. Previously shared codes work in both versions. J2 falls back to v1 when v2 is unavailable and displays the note once the migration is in place. J6 also owns `20261213044750_direct_invites.sql`. Both files ran twice on a disposable local stack, generated types matched, and the full database suite passed. It checked that concurrent invites send one notification and that pending requesters cannot invite.
+- J2 and J6 carry the same `20261213120000_public_invite_note.sql` file so both draft branches can pass the database checks on a fresh schema. It adds one nullable field and `get_invite_preview_v2`. Previously shared codes work in both versions. J2 falls back to v1 when v2 is unavailable. J6 also owns `20261213044750_direct_invites.sql`. Both files ran twice on a disposable local stack, generated types matched, and the full database suite passed. It checked that concurrent invites send one notification and that pending requesters cannot invite.
 - Approval covered disposable local testing only. Coordinate the two migration files before rolling out J6. Shared databases still require owner approval.
 
 ## Before marking ready
