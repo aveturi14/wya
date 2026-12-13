@@ -19,6 +19,7 @@ export type PosterWords = {
   sticker?: ReactNode; // at most one, and only for news (rule 5)
   top?: ReactNode; // back and ••• over the field
   children?: ReactNode; // anything else that is part of the event
+  endInset?: number; // room kept clear on the right, for a card that sits over the field (the desktop invite's answer card)
 };
 
 type Props = PosterWords & { theme: StoredTheme; imageUrl?: string | null };
@@ -82,8 +83,8 @@ export function PhotoPosterField({ imageUrl, ...words }: PosterWords & { imageUr
         <View testID="poster-fade" style={[styles.photoFade, gradient(`linear-gradient(transparent, ${theme.colors.background})`)]} />
       </View>
       {isWide ? (
-        <View style={styles.wideRow}>
-          <View style={styles.wideWords}><Words ink={PHOTO_INK} wide words={words} /></View>
+        <View style={[styles.wideRow, !!words.endInset && { paddingRight: words.endInset }]}>
+          <View style={styles.wideWords}><Words ink={PHOTO_INK} wide words={{ ...words, endInset: 0 }} /></View>
           {photo}
         </View>
       ) : (
@@ -93,28 +94,30 @@ export function PhotoPosterField({ imageUrl, ...words }: PosterWords & { imageUr
   );
 }
 
-function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, children } }: { ink: string; wide?: boolean; photo?: ReactNode; words: PosterWords }) {
+function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, children, endInset } }: { ink: string; wide?: boolean; photo?: ReactNode; words: PosterWords }) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
   // Long names shrink to fit (as posters always have), within two lines' height at full size
   const max = wide ? 84 : 38;
-  const fit = fitTitle(title, width, max * 0.88 * 2, max, wide ? 44 : 22);
+  // The words keep clear of a card on the right; top and sticker still reach the edge
+  const keepClear = wide && endInset ? { marginRight: endInset } : null;
+  const fit = fitTitle(title, width - (endInset && wide ? endInset : 0), max * 0.88 * 2, max, wide ? 44 : 22);
   return (
     <View style={styles.words} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {top}
       {sticker && <View style={styles.sticker}>{sticker}</View>}
       {photo}
-      {!!accent && <Text style={[styles.accent, wide && styles.accentWide, { color: ink }]} numberOfLines={1}>{accent}</Text>}
+      {!!accent && <Text style={[styles.accent, wide && styles.accentWide, keepClear, { color: ink }]} numberOfLines={1}>{accent}</Text>}
       {/* Fitted first; an ellipsis only if even the smallest size runs past three lines */}
       <Text
-        style={[styles.title, { color: ink }, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * -0.02 }]}
+        style={[styles.title, keepClear, { color: ink }, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * -0.02 }]}
         numberOfLines={3}
         accessibilityRole="header"
         accessibilityLabel={title}
       >
         {width > 0 ? fit.lines.join('\n') : title}
       </Text>
-      {!!meta && <Text style={[styles.meta, wide && styles.metaWide, { color: ink }]}>{meta}</Text>}
+      {!!meta && <Text style={[styles.meta, wide && styles.metaWide, keepClear, { color: ink }]}>{meta}</Text>}
       {children}
     </View>
   );

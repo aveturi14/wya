@@ -1,5 +1,6 @@
 import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
+import { WIDE_BREAKPOINT } from '@/hooks/useLayout';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { ReactNode, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
@@ -15,7 +16,8 @@ import { MAX_CONTENT_WIDTH } from './Screen';
  * With Reduce Motion on it fades instead of sliding. On wide screens it's a centred
  * column, the same width as the app's pages.
  */
-export default function Sheet({ visible, onClose, title, subtitle, children, footer, scroll = true, height, contentStyle }: {
+export default function Sheet({ visible, onClose, title, subtitle, children, footer, scroll = true, height, contentStyle, centeredOnWide }: {
+  centeredOnWide?: boolean; // laptop-sized windows: a centred dialog instead of a docked sheet (the signed-off D1 sheets)
   visible: boolean;
   onClose: () => void;
   title?: ReactNode;
@@ -29,7 +31,8 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   const { theme } = useTheme();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { height: screen } = useWindowDimensions();
+  const { height: screen, width: windowWidth } = useWindowDimensions();
+  const centred = !!centeredOnWide && windowWidth >= WIDE_BREAKPOINT;
   const reduceMotion = useReducedMotion();
   // Stay mounted while the closing animation runs
   const [mounted, setMounted] = useState(visible);
@@ -76,9 +79,9 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
         <Animated.View style={[styles.scrim, scrimStyle]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
         </Animated.View>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.dock} pointerEvents="box-none">
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.dock, centred && { justifyContent: 'center' }]} pointerEvents="box-none">
           <Animated.View
-            style={[styles.sheet, { maxHeight: screen * 0.9, paddingBottom: Math.max(insets.bottom, Space.lg) }, height != null && { height }, sheetStyle]}
+            style={[styles.sheet, { maxHeight: screen * 0.9, paddingBottom: Math.max(insets.bottom, Space.lg) }, centred && styles.dialog, height != null && { height }, sheetStyle]}
             accessibilityViewIsModal
           >
             <GestureDetector gesture={pan}>
@@ -110,6 +113,7 @@ const useStyles = makeStyles((t) => ({
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     boxShadow: '0px -10px 40px -10px rgba(0, 0, 0, 0.4)',
   },
+  dialog: { maxWidth: 480, borderRadius: 28, boxShadow: '0px 24px 60px -20px rgba(0, 0, 0, 0.5)' },
   handleArea: { paddingTop: 10, paddingHorizontal: Space.lg, gap: Space.md, paddingBottom: Space.sm },
   grab: { alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: t.colors.chipStrong },
   head: { gap: 2 },

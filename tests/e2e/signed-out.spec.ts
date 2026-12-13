@@ -21,7 +21,8 @@ test('an invite shows the preview but never the address', async ({ page }) => {
   expect(body).not.toContain(ADDRESS); // on the network, not just the screen
   await expect(page.getByText('Hannah Host')).toBeVisible(); // the poster splits the title into words
   await expect(page.getByText("The address shows once you're in.")).toBeVisible();
-  await expect(page.getByText(/Continue with email to (RSVP|ask to join)/)).toBeVisible();
+  // Answer first (J2): the three answers are there, with no sign-up in the way
+  await expect(page.getByRole('button', { name: "I'm in", exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText(ADDRESS)).toHaveCount(0);
 });
 

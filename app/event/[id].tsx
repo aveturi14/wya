@@ -7,6 +7,7 @@ import CollectForm from '@/components/collect/CollectForm';
 import EventChat from '@/components/event/EventChat';
 import EventHero, { EventPoster, EventTitle, QuietCounts } from '@/components/event/EventHero';
 import HostTools from '@/components/event/HostTools';
+import ArrivalCelebration from '@/components/event/ArrivalCelebration';
 import RsvpBar from '@/components/event/RsvpBar';
 import SplitWhoSheet from '@/components/event/SplitWhoSheet';
 import GuestList, { Guest } from '@/components/GuestList';
@@ -63,11 +64,23 @@ import { ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, Platform, ScrollView, Share, Text, View } from 'react-native';
 
 export default function EventScreen() {
-  const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
+  const { id, tab: initialTab, welcome } = useLocalSearchParams<{ id: string; tab?: string; welcome?: string }>();
+  // Arriving from the invite after saying I'm in (M3): celebrate once, then drop the flag so a reload doesn't repeat it
+  const [arriving] = useState(welcome === 'yes');
   const { user } = useAuth();
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
+  useEffect(() => {
+    if (!welcome) return;
+    router.setParams({ welcome: undefined });
+    // Expo Router 57 leaves an undefined one-time param in the web address bar.
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('welcome');
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [welcome, router]);
   const { isWide, contentWidth, height: windowHeight } = useLayout();
   // Desktop: the poster column is a share of the window, and the poster keeps its 4:5 shape
   const posterColumn = clamp(contentWidth * 0.38, 340, 520);
@@ -844,6 +857,7 @@ export default function EventScreen() {
         </View>
         {sheets}
         <Confetti burstKey={confetti} colors={[t.a, t.b]} />
+        {arriving && <ArrivalCelebration colors={[t.a, t.b]} />}
       </Screen>
     );
   }
@@ -872,6 +886,7 @@ export default function EventScreen() {
       )}
       {sheets}
       <Confetti burstKey={confetti} colors={[t.a, t.b]} />
+      {arriving && <ArrivalCelebration colors={[t.a, t.b]} />}
     </Screen>
   );
 }

@@ -6,9 +6,19 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 const mockRpc = jest.fn();
 let mockMyRsvp: { status: string } | null = null;
 // rsvps lookup after joining: from('rsvps').select().eq().eq().maybeSingle()
+const mockUpdate = jest.fn();
 jest.mock('@/lib/supabase', () => ({
-  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => require('@/tests/components/support/query').query({ data: mockMyRsvp, error: null }) },
+  supabase: {
+    rpc: (...a: unknown[]) => mockRpc(...a),
+    from: () => ({
+      select: () => require('@/tests/components/support/query').query({ data: mockMyRsvp, error: null }),
+      update: (v: unknown) => { mockUpdate(v); return require('@/tests/components/support/query').query({ error: null }); },
+    }),
+    functions: { invoke: jest.fn() },
+    auth: { verifyOtp: jest.fn() },
+  },
 }));
+jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ code: 'seedinvite' }), useFocusEffect: jest.fn() }));
 let mockSession: object | null = null;
@@ -31,30 +41,31 @@ beforeEach(() => {
 });
 
 describe('signed out', () => {
-  test('INV-H1: a good link shows the host, counts and RSVP, never the address, and joins nothing', async () => {
+  test('INV-H1: a good link shows the host, counts and the three answers, never the address, and joins nothing', async () => {
     answer(preview);
     render(<InviteScreen />);
-    expect(await screen.findByText('Continue with email to RSVP')).toBeTruthy();
-    expect(screen.getByText(' invited you')).toBeTruthy();
-    expect(screen.getByText('Hannah Host')).toBeTruthy();
+    expect(await screen.findByText("I'm in")).toBeTruthy();
+    expect(screen.getByText('Hannah invited you')).toBeTruthy();
+    expect(screen.getByText(/by Hannah Host/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
     expect(mockRpc).toHaveBeenCalledWith('get_invite_preview', { p_code: 'seedinvite' });
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
   });
 
-  test('INV-H4: an approval link says the host approves and asks to join', async () => {
+  test('INV-H4: an approval link says the host approves, and saving the answer asks to join', async () => {
     answer({ ...preview, requires_approval: true });
     render(<InviteScreen />);
-    expect(await screen.findByText('Continue with email to ask to join')).toBeTruthy();
-    expect(screen.getByText("Hannah approves new guests. The address shows once you're in.")).toBeTruthy();
+    expect(await screen.findByText("Hannah approves new guests. The address shows once you're in.")).toBeTruthy();
+    fireEvent.press(screen.getByText("I'm in"));
+    expect(screen.getByText(/so this asks to join/)).toBeTruthy();
   });
 
-  test('Continue with email opens the code form with the invite wording', async () => {
+  test('choosing an answer opens the save-your-answer form', async () => {
     answer(preview);
     render(<InviteScreen />);
-    fireEvent.press(await screen.findByText('Continue with email to RSVP'));
-    expect(screen.getByText('Email me a code to RSVP')).toBeTruthy();
+    fireEvent.press(await screen.findByText("I'm in"));
+    expect(screen.getByText('Email me a code')).toBeTruthy();
     expect(screen.getByPlaceholderText('Alex Rivera')).toBeTruthy();
   });
 
@@ -84,7 +95,7 @@ describe('signed out', () => {
     render(<InviteScreen />);
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.getByText(body)).toBeTruthy();
-    expect(screen.queryByText('Continue with email to RSVP')).toBeNull();
+    expect(screen.queryByText("I'm in")).toBeNull();
     fireEvent.press(screen.getByText("I'm already on it: sign in"));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/invite/seedinvite' } });
   });
@@ -96,7 +107,7 @@ describe('signed out', () => {
     expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
     answer(preview);
     fireEvent.press(screen.getByText('Try again'));
-    expect(await screen.findByText('Continue with email to RSVP')).toBeTruthy();
+    expect(await screen.findByText("I'm in")).toBeTruthy();
     expect(mockRpc).toHaveBeenCalledTimes(2);
   });
 });
@@ -104,12 +115,25 @@ describe('signed out', () => {
 describe('signed in', () => {
   beforeEach(() => { mockSession = { user: { id: 'u-jo' } }; });
 
-  test('INV-H2: joins and opens the event', async () => {
+  test('INV-H2: joins, then one tap on I\'m in saves the answer and opens the event', async () => {
     answer(preview);
-    mockMyRsvp = { status: 'invited' };
+    mockMyRsvp = null;
+    mockUpdate.mockReset();
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
+    fireEvent.press(await screen.findByText("I'm in"));
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/event/e1?welcome=yes'));
+    expect(mockRpc).toHaveBeenCalledWith('accept_invite', { p_code: 'seedinvite' });
+    expect(mockUpdate).toHaveBeenCalledWith({ status: 'yes' });
+  });
+
+  test('INV-H3: someone already on the event goes straight there, answer untouched', async () => {
+    answer(preview);
+    mockMyRsvp = { status: 'maybe' };
+    mockUpdate.mockReset();
     render(<InviteScreen />);
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/event/e1'));
-    expect(mockRpc).toHaveBeenCalledWith('accept_invite', { p_code: 'seedinvite' });
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   test('INV-H5: someone who asked to join sees the waiting screen, not the event', async () => {
@@ -125,7 +149,9 @@ describe('signed in', () => {
 
   test("INV-E6: removed or refused: can't join, without saying which", async () => {
     answer(preview, { data: null, error: { code: '42501', message: 'removed_from_event' } });
+    mockMyRsvp = null;
     render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
     expect(await screen.findByText("You can't join this event. Ask the host if you think that's a mistake.")).toBeTruthy();
     expect(screen.queryByText(/removed_from_event/)).toBeNull();
     expect(screen.queryByText("I'm already on it: sign in")).toBeNull();
@@ -133,7 +159,9 @@ describe('signed in', () => {
 
   test('INV-E7: the link stops between preview and join: the reason is shown', async () => {
     answer(preview, { data: null, error: { code: 'P0001', message: 'This invite link has expired.', hint: 'invite_expired' } });
+    mockMyRsvp = null;
     render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
     expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
     expect(screen.getByText('This invite link has expired.')).toBeTruthy();
   });
@@ -147,13 +175,17 @@ describe('signed in', () => {
 
   test("INV-E1: join can't reach the server: offline screen, not a bad link", async () => {
     answer(preview, { data: null, error: { message: 'TypeError: Failed to fetch' } });
+    mockMyRsvp = null;
     render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
     expect(await screen.findByText("Couldn't open the invite")).toBeTruthy();
   });
 
   test('a technical join error is shown in plain words (bug #263)', async () => {
     answer(preview, { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.accept_invite(p_code) in the schema cache' } });
+    mockMyRsvp = null;
     render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("I'm in"));
     expect(await screen.findByText("This invite doesn't work")).toBeTruthy();
     expect(screen.queryByText(/schema cache/)).toBeNull();
   });
