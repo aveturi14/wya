@@ -1,5 +1,7 @@
 # The wya redesign: handoff
 
+[Resume Round 2](ROUND-2-HANDOFF.md) for draft PRs, owner decisions and outstanding checks.
+
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
 **Open [`index.html`](index.html) in a browser** for the visual version: every design page, the motion demos and this guide's checklists in one place.
