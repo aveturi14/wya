@@ -71,7 +71,7 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
   expect((await reported).ok()).toBe(true);
   await expect(visible(guest, 'Waiting for Hana')).toBeVisible();
 
-  // PAY-H2: Hana sees it under Check your bank on the event's Money tab and says it didn't arrive
+  // PAY-H2: Hana sees it under Check your bank on the Bills tab and says it didn't arrive
   await host.goto(`/event/${eventId}?tab=bills`);
   await expect(visible(host, 'Gus says they paid you $45')).toBeVisible();
   await button(host, 'Not received').click();
