@@ -1,5 +1,5 @@
 // The host's Create, in two steps, ending on It's live with the invite link copied (J6: H1, H2, H3, P3 path).
-// CRT-H1. Uses the seed host (supabase/seed.sql), so the test password must be set.
+// CRT-H1. Uses an isolated host account.
 import { expect, test } from '@playwright/test';
 import { button, field, newPerson, signInAs } from './helpers';
 
@@ -14,10 +14,15 @@ test('the host creates an event in two steps, copies the link from It\'s live an
   await field(page, "What's it called?").fill(title);
   await field(page, 'Where').fill('42 Test Street, Sydney');
   await expect(page.getByText('Guest limit')).toHaveCount(0);
-  await button(page, 'Next').first().click();
+  const next = button(page, 'Next');
+  await expect(next).toHaveCount(1);
+  await next.click();
 
-  // Step 2 is optional: the top-right Create is one tap away
+  // Step 2 lets the host set a public note separately from the description.
   await expect(page.getByText('All optional').filter({ visible: true })).toBeVisible();
+  const inviteNote = 'Bring something to share.';
+  await field(page, 'Visible to anyone with the invite').fill(inviteNote);
+  await field(page, "What's the plan?").fill('Use the side gate at the venue.');
   await button(page, 'Create').click();
 
   // It's live: the event with a sticker and the three ways to send it
@@ -36,4 +41,16 @@ test('the host creates an event in two steps, copies the link from It\'s live an
   await expect(page).toHaveURL(/\/event\/[0-9a-f-]{36}/);
   await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('42 Test Street, Sydney').filter({ visible: true }).first()).toBeVisible();
+
+  // Edit opens with both saved fields and can clear the note without clearing the description.
+  const eventPath = new URL(page.url()).pathname;
+  const editPath = eventPath.replace('/event/', '/event/edit/');
+  await page.goto(editPath);
+  await expect(field(page, 'Visible to anyone with the invite')).toHaveValue(inviteNote);
+  await field(page, 'Visible to anyone with the invite').fill('  ');
+  await button(page, 'Save').click();
+  await expect(page).toHaveURL(new RegExp(`${eventPath}$`));
+  await page.goto(editPath);
+  await expect(field(page, 'Visible to anyone with the invite')).toHaveValue('');
+  await expect(field(page, "What's the plan?")).toHaveValue('Use the side gate at the venue.');
 });

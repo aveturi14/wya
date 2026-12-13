@@ -2,7 +2,7 @@
 
 Planning something from the + tab: two steps (the event basics, then the poster), then It’s live with the invite link ready to send. Fixed time or “Let guests pick a time” stays supported. Link limits and guest sharing are changed later in Edit.
 
-Sources: `app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `components/create/ItsLive.tsx` (`loadCode`, `handOff`), `components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `components/InviteSettings.tsx` (Edit only), `components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `app/event/[id].tsx` (where the slots card shows), `lib/upload.ts`, `lib/eventPhotoUploads.ts`, `lib/eventPhotos.ts`, `app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host. Collecting money without an event starts here too: see [collections.md](collections.md).
+Sources: `app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `components/create/ItsLive.tsx` (`loadCode`, `handOff`), `components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `components/InviteSettings.tsx` (Edit only), `components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `app/event/[id].tsx` (where the slots card shows), `lib/upload.ts`, `lib/eventPhotoUploads.ts`, `lib/eventPhotos.ts`, `app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -19,7 +19,7 @@ flowchart TD
   basics -->|"Next"| title{"Name and address filled?"}
   title -->|"no name"| CRT3["CRT-E3: Name it first"]:::err
   title -->|"no address"| CRT4["CRT-E4: Where is it?"]:::err
-  title -->|"yes"| yours["Step 2: optional poster line, plan, look, stickers and cover photo"]
+  title -->|"yes"| yours["Step 2: optional poster line, private plan, public invite note, look, stickers and cover photo"]
   yours -->|"Back a step"| basics
   yours -->|"Create"| save(("Save: section 2"))
   yours -->|"Create with required data missing"| CRT6["CRT-E6: Missing fields"]:::err
@@ -29,7 +29,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-The new event starts tomorrow at 7 PM. The host can change access settings after creation in Edit; Create uses an open link with no guest limit by default. Creating without a phone remains allowed (CRT-E5).
+The new event starts tomorrow at 7 PM. The host can change access settings after creation in Edit; Create uses an open link with no guest limit by default. Creating without a phone remains allowed (CRT-E5). The optional field **Visible to anyone with the invite** appears in step 2 and in Edit. Clearing it hides the note on the invite.
 
 ## 2. Saving and sending the invite
 
@@ -125,7 +125,8 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| CRT-H1 | Fixed-time event with the three steps | One event; host lands on it | `atomic_create.py` ("creates the event", "columns not sent keep their defaults"); `tests/e2e/create.spec.ts` (fresh synthetic host creates, sees poster words/date, copies the invite, opens the event) |
+| CRT-H1 | Fixed-time event with the two Create steps | One event; host lands on it | `atomic_create.py` ("creates the event", "columns not sent keep their defaults"); `tests/e2e/create.spec.ts` (fresh synthetic host creates, sees poster words/date, copies the invite, opens the event) |
+| CRT-H7 | Add, change or clear the public invite note | Opens on the signed-out preview only when filled in; private event description stays separate | `EventForm.test.tsx`; `tests/e2e/create.spec.ts`; `rls_check.py` (host saves and clears the note) |
 | CRT-H2 | Retry after a lost reply | Same event, not a second one | `atomic_create.py` ("a retry returns the same event") |
 | CRT-H6 | It’s live share path | Poster, sticker, date and place; Copy link contains title and invite URL; event opens | `ItsLive.test.tsx` (H3, P3, hand-off and retry); `tests/e2e/create.spec.ts` (fresh synthetic host, copy/link and event) |
 | CRT-H3 | Open event with 2+ future times | Event `kind open`, slots saved, date is the earliest | `phase8/test_8_07_open_events.py` ("host can create an open event", "the host adds three candidate times") |

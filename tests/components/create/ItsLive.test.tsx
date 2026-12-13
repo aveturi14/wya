@@ -145,11 +145,11 @@ describe('sending it', () => {
 });
 
 describe('M14 reveal', () => {
-  test('the field grows over slow from a card-sized scale; the sticker and tiles follow and rise 8pt', () => {
-    expect(revealSpec(false)).toEqual({ field: Motion.slow, fromScale: 0.9, body: Motion.base, bodyDelay: Motion.base, rise: 8 });
+  test('the field fades over base; the sticker and tiles follow and rise 8pt', () => {
+    expect(revealSpec(false)).toEqual({ field: Motion.base, body: Motion.base, bodyDelay: Motion.base, rise: 8 });
   });
   test('with Reduce Motion it is one fast crossfade: no scale, no rise, no delay', () => {
-    expect(revealSpec(true)).toEqual({ field: Motion.fast, fromScale: 1, body: Motion.fast, bodyDelay: 0, rise: 0 });
+    expect(revealSpec(true)).toEqual({ field: Motion.fast, body: Motion.fast, bodyDelay: 0, rise: 0 });
   });
   test('the field and the body are drawn, so nothing waits on the animation to be reachable', async () => {
     await setup();

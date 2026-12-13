@@ -21,32 +21,18 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 type Person = { user_id: string; full_name: string | null; avatar_url: string | null };
 
-/**
- * M14 timings. The poster field grows into place over `slow` (ease-out, from a card-sized
- * scale, transform and opacity only) and the sticker and share tiles appear after it, rising
- * 8pt over `base`. With Reduce Motion everything is one `fast` crossfade: no scale, no rise.
- */
+/** M14: the fallback fades in the field, followed by the sticker and share controls. */
 export function revealSpec(reduceMotion: boolean) {
   return reduceMotion
-    ? { field: Motion.fast, fromScale: 1, body: Motion.fast, bodyDelay: 0, rise: 0 }
-    : { field: Motion.slow, fromScale: 0.9, body: Motion.base, bodyDelay: Motion.base, rise: 8 };
+    ? { field: Motion.fast, body: Motion.fast, bodyDelay: 0, rise: 0 }
+    : { field: Motion.base, body: Motion.base, bodyDelay: Motion.base, rise: 8 };
 }
 
-/**
- * H3 / P3: where Create ends. The event itself, full bleed (a photo poster when it has a
- * cover photo), with an "it's live!" sticker and one job left: send it. WhatsApp, Text and
- * Copy link take the invite link the host always gets (`get_invite_code`); past people open
- * the Invite sheet.
- *
- * M14: Create's preview card grows into the field. Expo Router 57 has no shared-element
- * transition between a screen and its own next state, so the growth is drawn here from the
- * preview's size (a scale from 0.9) rather than measured from the card: the spec's allowed
- * fallback for platforms without a shared transition.
- */
+/** H3 / P3: the event is live, with a poster, sharing options and past guests. */
 export default function ItsLive({ eventId, title, theme: themeName, imageUrl, accent, date, open, place, onDone }: {
   eventId: string;
   title: string;
@@ -65,17 +51,13 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
   const tabBarSpace = useTabBarSpace();
   const reduceMotion = useReducedMotion();
   const spec = revealSpec(reduceMotion);
-  const grow = useSharedValue(0);
+  const field = useSharedValue(0);
   const rise = useSharedValue(0);
   useEffect(() => {
-    grow.set(withTiming(1, { duration: spec.field, easing: Easing.out(Easing.cubic) }));
-    rise.set(withDelay(spec.bodyDelay, withTiming(1, { duration: spec.body, easing: Easing.out(Easing.cubic) })));
-  }, [grow, rise, spec.field, spec.body, spec.bodyDelay]);
-  const fieldStyle = useAnimatedStyle(() => ({
-    opacity: grow.get(),
-    transform: [{ scale: spec.fromScale + (1 - spec.fromScale) * grow.get() }],
-    transformOrigin: 'top',
-  }));
+    field.set(withTiming(1, { duration: spec.field, reduceMotion: ReduceMotion.Never }));
+    rise.set(withDelay(spec.bodyDelay, withTiming(1, { duration: spec.body, reduceMotion: ReduceMotion.Never })));
+  }, [field, rise, spec.field, spec.body, spec.bodyDelay]);
+  const fieldStyle = useAnimatedStyle(() => ({ opacity: field.get() }));
   const bodyStyle = useAnimatedStyle(() => ({ opacity: rise.get(), transform: [{ translateY: spec.rise * (1 - rise.get()) }] }));
   // The invite link: loading, ready or failed (with a way to try again)
   const [code, setCode] = useState<string | null>(null);

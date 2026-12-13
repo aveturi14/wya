@@ -27,7 +27,7 @@ const setup = (props: Partial<React.ComponentProps<typeof EventForm>> = {}) => {
   return onSubmit;
 };
 const fieldByPlaceholder = (p: string, value: string) => fireEvent.changeText(screen.getByPlaceholderText(p), value);
-const next = () => fireEvent.press(screen.getAllByText('Next')[0]);
+const next = () => fireEvent.press(screen.getByText('Next'));
 const create = () => fireEvent.press(screen.getByText('Create'));
 const toStep2 = () => {
   fieldByPlaceholder("Jess's 30th", 'Pub night');
@@ -163,6 +163,19 @@ describe('make it yours (H2)', () => {
     fireEvent.press(screen.getByLabelText('Remove sticker dress up'));
     expect(screen.getByText('Add a sticker')).toBeTruthy();
   });
+  test('the optional public invite note is separate from the event description', async () => {
+    const onSubmit = setup();
+    expect(screen.queryByLabelText('Visible to anyone with the invite')).toBeNull();
+    toStep2();
+    fireEvent.changeText(screen.getByLabelText('Visible to anyone with the invite'), '  Bring snacks  ');
+    fireEvent.changeText(screen.getByLabelText("What's the plan?"), 'The table is booked under Sol.');
+    create();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      invite_note: 'Bring snacks',
+      description: 'The table is booked under Sol.',
+    }), [], expect.anything()));
+  });
+
   test('seven looks, one picked; choosing another moves the pick', () => {
     setup();
     toStep2();
@@ -170,19 +183,19 @@ describe('make it yours (H2)', () => {
     fireEvent.press(screen.getByLabelText(/^Ocean look$/i));
     expect(screen.getByLabelText(/^Ocean look$/i).props.accessibilityState.checked).toBe(true);
   });
-  test('choosing another look keeps the old poster underneath while the new one fades in (M15)', async () => {
+  test('choosing another look keeps the old poster underneath while the new one fades in (M15)', () => {
     setup();
     toStep2();
-    expect(screen.queryByTestId('poster-previous')).toBeNull();
-    fireEvent.press(screen.getByLabelText(/^Sunset look$/i));
-    fireEvent.press(screen.getByLabelText(/^Midnight look$/i));
-    fireEvent.press(screen.getByLabelText(/^Lime look$/i));
-    expect(await screen.findByTestId('poster-previous')).toBeTruthy();
+    const oldPoster = { includeHiddenElements: true };
+    expect(screen.queryByTestId('poster-previous', oldPoster)).toBeNull();
+    const otherLook = screen.getAllByRole('radio').find((look) => !look.props.accessibilityState.checked)!;
+    fireEvent.press(otherLook);
+    expect(screen.getByTestId('poster-previous', oldPoster)).toBeTruthy();
   });
   test('typing the title does not start a crossfade (M15)', () => {
     setup();
     fieldByPlaceholder("Jess's 30th", 'Taco night');
-    expect(screen.queryByTestId('poster-previous')).toBeNull();
+    expect(screen.queryByTestId('poster-previous', { includeHiddenElements: true })).toBeNull();
   });
   test('the line above the title, the plan and the more-details fold are all optional', async () => {
     const onSubmit = setup();
@@ -194,7 +207,7 @@ describe('make it yours (H2)', () => {
     fireEvent.changeText(screen.getByPlaceholderText('Bar Italia'), 'The Pub');
     create();
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][0]).toEqual(expect.objectContaining({ poster_line: 'Pub night returns', venue_name: 'The Pub', description: null, dress_code: null }));
+    expect(onSubmit.mock.calls[0][0]).toEqual(expect.objectContaining({ poster_line: 'Pub night returns', venue_name: 'The Pub', description: null, invite_note: null, dress_code: null }));
   });
 });
 
@@ -241,6 +254,18 @@ describe('the day and the time', () => {
 describe('editing', () => {
   const initial = makeEvent({ date: '2026-12-20T19:00:00', address: '1 Test St' });
   const save = () => fireEvent.press(screen.getAllByText('Save')[0]);
+
+  test('Edit loads and clears the public invite note independently of the description', async () => {
+    const onSubmit = setup({ initial: { ...initial, invite_note: 'Bring snacks', description: 'Private plan' } });
+    const note = screen.getByLabelText('Visible to anyone with the invite');
+    expect(note.props.value).toBe('Bring snacks');
+    fireEvent.changeText(note, '  ');
+    save();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      invite_note: null,
+      description: 'Private plan',
+    }), [], expect.anything()));
+  });
 
   test('a missing name or address is refused with "Missing fields" (CRT-E6)', () => {
     const onSubmit = setup({ initial: { ...initial, title: '' } });

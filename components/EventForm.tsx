@@ -31,7 +31,7 @@ export type EventFormValues = Pick<
   Event,
   'title' | 'description' | 'date' | 'end_date' | 'venue_name' | 'address' | 'dress_code' | 'notes' | 'cover_image' | 'venue_images' | 'contact_numbers' | 'allow_guest_invites' | 'theme'
   | 'deposit_mode' | 'deposit_cents' | 'cutoff_hours' | 'max_guests' | 'kind' | 'poster_line' | 'stickers'
->;
+> & { invite_note: string | null };
 
 // The poster's serif line and the host's stickers (9.3); the database checks the same limits
 const POSTER_LINE_MAX = 40;
@@ -45,7 +45,7 @@ type Props = {
   heading: string;
   subheading?: string;
   submitLabel: string;
-  initial?: Event;
+  initial?: Event & { invite_note?: string | null };
   onBack?: () => void;
   // Creating: the Cancel on step 1 (the + tab has nothing to go back to, so the page decides where it leaves to)
   onCancel?: () => void;
@@ -81,6 +81,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const [inviteNote, setInviteNote] = useState(initial?.invite_note ?? '');
   const [date, setDate] = useState(initial ? new Date(initial.date) : defaultStart());
   const [endDate, setEndDate] = useState<Date | null>(initial?.end_date ? new Date(initial.end_date) : null);
   const [venueName, setVenueName] = useState(initial?.venue_name ?? '');
@@ -160,7 +161,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     const removed = [initial?.cover_image, ...(initial?.venue_images ?? [])].filter((u): u is string => !!u && !kept.has(u));
     try {
       await onSubmit({
-        title: title.trim(), description: description || null,
+        title: title.trim(), description: description || null, invite_note: inviteNote.trim() || null,
         // An open event's date is its earliest candidate time (the database keeps it that way)
         date: isOpen && !initial ? new Date(times[0]).toISOString() : date.toISOString(),
         end_date: isOpen ? null : endDate?.toISOString() ?? null,
@@ -215,23 +216,22 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     setStickerDraft(null);
   };
 
-  const header = (
-    <View style={styles.topRow}>
-      {creating && step === 0 && !onBack
-        ? (onCancel ? <Button title="Cancel" variant="soft" size="sm" onPress={onCancel} /> : <View style={{ width: 44 }} />)
-        : <IconButton icon={creating && step > 0 ? 'chevron-back' : onBack ? 'close' : 'chevron-back'} label={creating && step > 0 ? 'Back a step' : 'Close'} onPress={back} />}
-      {creating && (
-        <View style={styles.dots} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
-          {STEPS.map((_, i) => <View key={i} style={[styles.dot, i === step && styles.dotOn]} />)}
-        </View>
-      )}
-      <Button
-        title={lastStep ? (creating ? 'Create' : 'Save') : 'Next'}
-        size="sm"
-        loading={lastStep && saving}
-        onPress={lastStep ? handleSubmit : next}
-      />
+  const actionSize = wide ? 'md' : 'sm';
+  const backButton = creating && step === 0 && !onBack
+    ? (onCancel ? <Button title="Cancel" variant="soft" size={actionSize} onPress={onCancel} /> : <View style={{ width: 44 }} />)
+    : <IconButton icon={creating && step > 0 ? 'chevron-back' : onBack ? 'close' : 'chevron-back'} label={creating && step > 0 ? 'Back a step' : 'Close'} onPress={back} />;
+  const dots = creating && (
+    <View style={styles.dots} accessibilityLabel={`Step ${step + 1} of ${STEPS.length}`}>
+      {STEPS.map((_, i) => <View key={i} style={[styles.dot, i <= step && styles.dotOn]} />)}
     </View>
+  );
+  const nextButton = (
+    <Button
+      title={lastStep ? (creating ? 'Create' : 'Save') : 'Next'}
+      size={actionSize}
+      loading={lastStep && saving}
+      onPress={lastStep ? handleSubmit : next}
+    />
   );
 
   // The poster draws itself as you type (H1, H2; the rail on a laptop, D3)
@@ -291,14 +291,15 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     </>
   );
 
+  const makeItYours = creating && lastStep && (
+    <View style={styles.headingRow}>
+      <Text style={theme.type.title} accessibilityRole="header">Make it <Text style={styles.serif}>yours</Text></Text>
+      <Text style={theme.type.caption}>All optional</Text>
+    </View>
+  );
+
   const style = show('style') && (
     <>
-      {creating && (
-        <View style={styles.headingRow}>
-          <Text style={theme.type.title} accessibilityRole="header">Make it <Text style={styles.serif}>yours</Text></Text>
-          <Text style={theme.type.caption}>All optional</Text>
-        </View>
-      )}
       {/* The seven looks as gradient chips */}
       <View style={styles.looks} accessibilityRole="radiogroup">
         {EVENT_THEME_NAMES.map((name) => {
@@ -347,7 +348,8 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       )}
 
       <TextField label="Line above the title" optional value={posterLine} onChangeText={setPosterLine} placeholder="Jess turns" maxLength={POSTER_LINE_MAX} hint="One short line over the title, in italics." />
-      <TextField label="What's the plan?" optional value={description} onChangeText={setDescription} placeholder="Dinner, drinks, dancing…" multiline />
+      <TextField label="What's the plan?" optional value={description} onChangeText={setDescription} placeholder="Dinner, drinks, dancing…" hint="Shown on the event page." multiline />
+      <TextField label="Visible to anyone with the invite" optional value={inviteNote} onChangeText={setInviteNote} hint="Shown on the invite before guests join." multiline />
 
       <ListGroup>
         <ListRow
@@ -388,9 +390,17 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
 
   const body = (
     <>
+      {wide && !lastStep && (
+        <View style={styles.headingRow}>
+          <Text style={theme.type.title} accessibilityRole="header">Plan <Text style={styles.serif}>something</Text></Text>
+          {dots}
+        </View>
+      )}
+      {makeItYours}
       {!wide && posterPreview}
       {basics}
       {style}
+      {wide && <View style={[styles.row, { justifyContent: 'flex-end' }]}>{backButton}{nextButton}</View>}
       {/* Edit only: a new event starts with the defaults (open link, no limit, never expires) */}
       {!creating && (
         <>
@@ -407,9 +417,8 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   return (
     // Create is a tab (floating bar below); edit is pushed on top (has onBack, no bar)
     <TabScreen keyboardAvoiding withTabBar={!onBack} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-      maxWidth={wide ? MAX_WIDE_CONTENT_WIDTH : undefined}
-      glow={{ theme: eventThemeName, imageUrl: cover?.url, strength: 0.8 }}>
-      {header}
+      maxWidth={wide ? MAX_WIDE_CONTENT_WIDTH : undefined}>
+      {!wide && <View style={styles.topRow}>{backButton}{dots}{nextButton}</View>}
       {!creating && <Text style={theme.type.title} accessibilityRole="header">{heading}</Text>}
       {!creating && !!subheading && <Text style={theme.type.caption}>{subheading}</Text>}
       {wide ? (
