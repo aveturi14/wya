@@ -46,6 +46,7 @@ export default function AccountScreen() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [reminders, setReminders] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
+  const [nonce, setNonce] = useState<string | null>(null); // null until a code was emailed
   const { payid, reload: reloadPayid } = useMyPayid();
   const provider = getProvider();
   const router = useRouter();
@@ -94,15 +95,24 @@ export default function AccountScreen() {
     if (error) { setReminders(!on); showAlert("Couldn't change email reminders", friendlyError(error)); }
   };
 
+  // A code to the account's email first, so someone holding an unlocked phone can't add a password and keep access
   const savePassword = async () => {
     if (password.length < 8) { showAlert('Too short', 'Your password needs at least 8 characters.'); return; }
     setSaving(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    if (nonce === null) {
+      const { error } = await supabase.auth.reauthenticate();
+      setSaving(false);
+      if (error) showAlert("Couldn't send a code", friendlyError(error));
+      else setNonce('');
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password, nonce: nonce.trim() });
     setSaving(false);
     if (error) { showAlert("Couldn't set your password", friendlyError(error)); return; }
-    setPassword(''); setSheet(null);
+    closePassword();
     showAlert('Password set', 'You can sign in with it instead of a code.');
   };
+  const closePassword = () => { setSheet(null); setPassword(''); setNonce(null); };
 
   const openProfile = () => { setFullName(profile?.full_name ?? ''); setPhone(profile?.phone ?? ''); setSheet('profile'); };
   const value = (text: string | number | null) => text == null ? null : <Text style={theme.type.caption}>{text}</Text>;
@@ -179,11 +189,17 @@ export default function AccountScreen() {
         <Text style={theme.type.caption}>Auto follows your phone or browser setting.</Text>
       </Sheet>
       <Sheet
-        visible={sheet === 'password'} onClose={() => { setSheet(null); setPassword(''); }} title="Password"
-        footer={<Button title="Save password" loading={saving} onPress={savePassword} />}
+        visible={sheet === 'password'} onClose={closePassword} title="Password"
+        footer={<Button title={nonce === null ? 'Email me a code' : 'Save password'} loading={saving} onPress={savePassword} />}
       >
         <Text style={theme.type.bodySecondary}>{"You don't need one: we email you a code to sign in. Set one if you'd rather type a password."}</Text>
         <TextField label="New password" value={password} onChangeText={setPassword} secure hint="At least 8 characters" autoComplete="new-password" textContentType="newPassword" onSubmitEditing={savePassword} />
+        {nonce !== null && (
+          <TextField
+            label="Code" value={nonce} onChangeText={(v) => setNonce(v.replace(/\D/g, '').slice(0, 10))} autoFocus
+            hint={`We sent a code to ${user?.email}, to check it's you.`} placeholder="123456" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" onSubmitEditing={savePassword}
+          />
+        )}
       </Sheet>
     </TabScreen>
   );

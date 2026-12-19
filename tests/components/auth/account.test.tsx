@@ -1,4 +1,4 @@
-// The You tab (Y1, J11; docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-H11 to ACC-H14, ACC-E2, ACC-E22, ACC-E23, ACC-E40, PHO-H2.
+// The You tab (Y1, J11; docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-H11 to ACC-H14, ACC-E2, ACC-E22, ACC-E23, ACC-E40, ACC-E41, PHO-H2.
 // ACC-H9 and ACC-E27 (the dues row) are retired: J1 (#315) moved dues to the Money tab and the row is gone.
 // Came to / Hosted (ACC-E28, retired) are gone too: Y1 has no attendance stats (#334 decision 1).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
@@ -9,6 +9,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 const mockRpc = jest.fn();
 const mockUpdateUser = jest.fn();
+const mockReauth = jest.fn();
 // profiles.update(...).eq(...): every chained call lands in mockCalls; awaiting it gives mockSaved.
 // circles.select(...) gives mockCircles.
 let mockSaved: object = { error: null };
@@ -18,7 +19,7 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
     from: (t: string) => require('@/tests/components/support/query').query(t === 'circles' ? mockCircles : mockSaved, mockCalls),
-    auth: { updateUser: (...a: unknown[]) => mockUpdateUser(...a) },
+    auth: { updateUser: (...a: unknown[]) => mockUpdateUser(...a), reauthenticate: (...a: unknown[]) => mockReauth(...a) },
   },
 }));
 const mockShowAlert = jest.fn();
@@ -54,7 +55,7 @@ const renderScreen = () => render(<ThemeProvider><AccountScreen /></ThemeProvide
 beforeEach(() => {
   [mockRpc, mockShowAlert, mockConfirm, mockSignOut, mockRefresh, mockPush].forEach((m) => m.mockClear());
   mockRpc.mockImplementation(async (name: string) => RPC[name]);
-  mockUpdateUser.mockReset();
+  mockUpdateUser.mockReset(); mockReauth.mockReset();
   mockSaved = { error: null }; mockCalls = []; mockPayid = null;
   mockCircles = { data: [{ id: 'c1', name: 'Uni friends', circle_members: [{ count: 4 }] }], error: null };
   mockProfile = { full_name: 'Gary Guest', phone: '0400 000 000', avatar_url: null };
@@ -168,18 +169,36 @@ test('ACC-H12: Email reminders turns off, and turns back on when the save fails 
   await waitFor(() => expect(screen.getByLabelText('Email reminders').props.value).toBe(false));
 });
 
-test('ACC-H13: Password is optional; a short one is refused, an 8+ one is saved', async () => {
+test('ACC-H13: Password is optional; a short one is refused, then a code checks it is you before saving', async () => {
+  mockReauth.mockResolvedValue({ error: null });
   mockUpdateUser.mockResolvedValue({ error: null });
   renderScreen();
   fireEvent.press(screen.getByText('Password'));
   fireEvent.changeText(screen.getByLabelText('New password'), 'short');
-  fireEvent.press(screen.getByText('Save password'));
+  fireEvent.press(screen.getByText('Email me a code'));
   expect(mockShowAlert).toHaveBeenCalledWith('Too short', expect.any(String));
-  expect(mockUpdateUser).not.toHaveBeenCalled();
+  expect(mockReauth).not.toHaveBeenCalled();
   fireEvent.changeText(screen.getByLabelText('New password'), 'correct-horse');
+  fireEvent.press(screen.getByText('Email me a code'));
+  await waitFor(() => expect(mockReauth).toHaveBeenCalled());
+  expect(mockUpdateUser).not.toHaveBeenCalled();
+  fireEvent.changeText(await screen.findByLabelText('Code'), '123456');
   fireEvent.press(screen.getByText('Save password'));
-  await waitFor(() => expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'correct-horse' }));
+  await waitFor(() => expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'correct-horse', nonce: '123456' }));
   expect(mockShowAlert).toHaveBeenCalledWith('Password set', expect.any(String));
+});
+
+test('ACC-E41: a wrong code keeps the sheet open with a message', async () => {
+  mockReauth.mockResolvedValue({ error: null });
+  mockUpdateUser.mockResolvedValue({ error: { message: 'Invalid nonce', status: 400 } });
+  renderScreen();
+  fireEvent.press(screen.getByText('Password'));
+  fireEvent.changeText(screen.getByLabelText('New password'), 'correct-horse');
+  fireEvent.press(screen.getByText('Email me a code'));
+  fireEvent.changeText(await screen.findByLabelText('Code'), '000000');
+  fireEvent.press(screen.getByText('Save password'));
+  await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith("Couldn't set your password", expect.any(String)));
+  expect(screen.getByText('Save password')).toBeTruthy();
 });
 
 test('a saved PayID shows on the first row', () => {

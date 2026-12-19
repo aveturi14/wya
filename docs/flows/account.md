@@ -179,9 +179,11 @@ flowchart TD
   Y -->|"Password, Optional"| pw["Password sheet: You don't need one"]
   pw -->|"Save password"| len{"8+ characters?"}
   len -->|"no"| short["Too short; nothing sent"]:::err
-  len -->|"yes"| up[["auth.updateUser password"]]:::sys
+  len -->|"yes: Email me a code"| re[["auth.reauthenticate: a code to the account's email"]]:::sys
+  re -->|"code typed, Save password"| up[["auth.updateUser password and nonce"]]:::sys
+  re -->|"error or offline"| ree["Couldn't send a code"]:::err
   up -->|"ok"| ACCH13(("ACC-H13: Password set; Login's Use it instead works (auth.md AUTH-H7)"))
-  up -->|"error or offline"| upe["Couldn't set your password, with friendlyError words"]:::err
+  up -->|"wrong code, error or offline"| ACCE41["ACC-E41: Couldn't set your password; the sheet stays open"]:::err
   C(["Code-only person on the You tab"]) --> ACCE37["ACC-E37: Same page; Password stays Optional, since the app can't tell whether one is set"]
   ACCE37 --> pw
 
@@ -257,6 +259,7 @@ flowchart TD
 | ACC-E39 | Sign-out after a successful delete | Signs out on this device only and the button stops spinning (fixed in #311: the deleted user's `infinity` ban made Auth answer 500, so the session stayed) | `DeleteAccount.test.tsx` ("ACC-H4: … signs out on this device only", "ACC-E39: the button stops spinning"); `delete_account.py` ("signing out afterwards doesn't break Auth") |
 | ACC-H11 | Your groups | Sheet lists each group and its size; empty says how to make one | `account.test.tsx` ("ACC-H11: …") |
 | ACC-H12 | Email reminders switch | `set_email_reminders`; the switch moves at once | `account.test.tsx` ("ACC-H12: …") |
-| ACC-H13 | Set a password from You | 8+ characters saved with `updateUser`; shorter refused without a request | `account.test.tsx` ("ACC-H13: …") |
+| ACC-H13 | Set a password from You | 8+ characters, then a code emailed by `reauthenticate`; saved with `updateUser` and the code; shorter refused without a request | `account.test.tsx` ("ACC-H13: …") |
+| ACC-E41 | Wrong code when setting a password | Message; sheet stays open | `account.test.tsx` ("ACC-E41: …") |
 | ACC-H14 | Activity row | Opens Activity | `account.test.tsx` ("ACC-H14: …") |
 | ACC-E40 | Email reminders save fails | Message; the switch flips back | `account.test.tsx` ("ACC-H12: … (ACC-E40)") |
