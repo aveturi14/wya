@@ -1,7 +1,7 @@
 // Navigation (J1, #315): phone Events · Chats · + · Money · You, desktop Events · Chats · Money · Photos · Activity.
 // Flow rows: HOME-H5 (phone bar), HOME-H6 (desktop bar), HOME-H7 (old /dues links), PHO-H2 (Photos from Home and You), EVT-H10 (event Money tab).
 import { expect, test, type Page } from '@playwright/test';
-import { newEvent, newPerson, signInAs } from './helpers';
+import { newEvent, newPerson, signIn, signInAs } from './helpers';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -90,9 +90,7 @@ test('a signed-out visitor to an old /dues link signs in, then lands on Money (H
   const person = await newPerson('Sid Signedout');
   await page.goto('/dues');
   await expect(page).toHaveURL(/\/login/);
-  await page.getByLabel('Email', { exact: true }).filter({ visible: true }).fill(person.email);
-  await page.getByLabel('Password', { exact: true }).filter({ visible: true }).fill(person.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).filter({ visible: true }).click();
+  await signIn(page, person.email, person.password);
   await expect(page).toHaveURL(/\/money/, { timeout: 45_000 });
 });
 
