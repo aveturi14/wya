@@ -1,4 +1,5 @@
 import { ConfirmPaymentSheet } from '@/components/dues/ConfirmPayments';
+import SettledCheck from '@/components/dues/SettledCheck';
 import Card from '@/components/ui/Card';
 import { Radius, Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
@@ -17,11 +18,15 @@ import { Need, reasonOf } from './people';
  */
 export default function MoneyNeeds({ needs, onChange }: { needs: Need[]; onChange?: () => void }) {
   const { theme } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { obligations, reload } = useObligations();
   const [checking, setChecking] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  if (needs.length === 0) return null;
+  // M13: a payment confirmed in this visit stays put as settled, with its check, instead of vanishing
+  const [settled, setSettled] = useState<Need['due'][]>([]);
+  const shown = needs.filter((n) => !settled.some((d) => d.key === n.due.key));
+  if (shown.length === 0 && settled.length === 0) return null;
 
   const act = ({ due, kind }: Need) => {
     if (kind === 'pay') router.push(`/pay/${due.obligation_id}`);
@@ -34,12 +39,27 @@ export default function MoneyNeeds({ needs, onChange }: { needs: Need[]; onChang
   return (
     <View style={{ gap: Space.sm }}>
       <Text style={theme.type.label} accessibilityRole="header">Needs you</Text>
-      {needs.map((n) => <NeedRow key={n.due.key} need={n} onPress={() => act(n)} />)}
+      {shown.map((n) => <NeedRow key={n.due.key} need={n} onPress={() => act(n)} />)}
+      {settled.map((d) => (
+        <Card key={d.key} padded={false}>
+          <View style={styles.row}>
+            <SettledCheck size={32} />
+            <View style={styles.text}>
+              <Text style={theme.type.value} numberOfLines={2}>{firstName(d.other_name, 'Someone')}'s {billMoney(d.amount_cents)} is settled</Text>
+              <Text style={theme.type.caption} numberOfLines={2}>{reasonOf(d)}</Text>
+            </View>
+          </View>
+        </Card>
+      ))}
       <ConfirmPaymentSheet
         obligation={obligations.find((o) => o.id === checking) ?? null}
         visible={open}
         onClose={() => setOpen(false)}
-        onConfirmed={() => { reload(); onChange?.(); }}
+        onConfirmed={() => {
+          const done = needs.find((n) => n.due.obligation_id === checking)?.due;
+          if (done) setSettled((list) => [...list, done]);
+          reload(); onChange?.();
+        }}
         onDisputed={() => { reload(); onChange?.(); }}
       />
     </View>
