@@ -31,8 +31,9 @@ test('signs out from You, then signs back in with a code; the web forgets the em
   await page.goto('/account');
   await expect(page.getByText('Get paid by PayID').filter({ visible: true })).toBeVisible();
   await expect(page.getByText('Came to')).toHaveCount(0);
-  await page.getByText('Sign out', { exact: true }).filter({ visible: true }).click();
   await button(page, 'Sign out').click();
+  // The confirm dialog's button has the same name and sits on top, so it's the last match
+  await button(page, 'Sign out').last().click();
   await expect(page).toHaveURL(/\/welcome/, { timeout: 20_000 });
 
   // S1: back on Sign in. Browsers get shared, so signing out on the web forgot the email (phones keep it)

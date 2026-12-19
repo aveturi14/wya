@@ -172,7 +172,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: app/(tabs)/account.tsx (Y1, J11 #325)
-  Y(["You tab"]) -->|"opens"| cnt[["get_my_albums and circles with member counts: the numbers on Albums and Your groups"]]:::sys
+  Y(["You tab"]) -->|"opens"| cnt[["get_my_albums and circles and circle_members: the numbers on Albums and Your groups"]]:::sys
   Y -->|"Your groups"| ACCH11["ACC-H11: Sheet listing each saved group and how many people; none yet says how to make one"]
   ACCH11 -.->|"groups are made and used in Invite people (InvitePeople)"| inv(("event.md"))
   Y -->|"Activity"| ACCH14(("ACC-H14: Activity page"))

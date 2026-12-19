@@ -11,14 +11,15 @@ const mockRpc = jest.fn();
 const mockUpdateUser = jest.fn();
 const mockReauth = jest.fn();
 // profiles.update(...).eq(...): every chained call lands in mockCalls; awaiting it gives mockSaved.
-// circles.select(...) gives mockCircles.
+// circles.select(...) gives mockCircles; circle_members.select(...) gives mockMembers.
 let mockSaved: object = { error: null };
 let mockCircles: object = { data: [], error: null };
+let mockMembers: object = { data: [], error: null };
 let mockCalls: unknown[][] = [];
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
-    from: (t: string) => require('@/tests/components/support/query').query(t === 'circles' ? mockCircles : mockSaved, mockCalls),
+    from: (t: string) => require('@/tests/components/support/query').query(t === 'circles' ? mockCircles : t === 'circle_members' ? mockMembers : mockSaved, mockCalls),
     auth: { updateUser: (...a: unknown[]) => mockUpdateUser(...a), reauthenticate: (...a: unknown[]) => mockReauth(...a) },
   },
 }));
@@ -57,7 +58,8 @@ beforeEach(() => {
   mockRpc.mockImplementation(async (name: string) => RPC[name]);
   mockUpdateUser.mockReset(); mockReauth.mockReset();
   mockSaved = { error: null }; mockCalls = []; mockPayid = null;
-  mockCircles = { data: [{ id: 'c1', name: 'Uni friends', circle_members: [{ count: 4 }] }], error: null };
+  mockCircles = { data: [{ id: 'c1', name: 'Uni friends' }], error: null };
+  mockMembers = { data: [1, 2, 3, 4].map(() => ({ circle_id: 'c1' })).concat({ circle_id: 'other' }), error: null };
   mockProfile = { full_name: 'Gary Guest', phone: '0400 000 000', avatar_url: null };
 });
 

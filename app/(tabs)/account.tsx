@@ -63,8 +63,12 @@ export default function AccountScreen() {
     if (!userId) return;
     supabase.rpc('get_my_albums').then(({ data }) => setAlbums(data?.length ?? 0));
     supabase.rpc('get_email_reminders').then(({ data }) => setReminders(data ?? true));
-    supabase.from('circles').select('id, name, circle_members(count)').order('created_at').then(({ data }) =>
-      setGroups((data ?? []).map((g) => ({ id: g.id, name: g.name, members: g.circle_members?.[0]?.count ?? 0 }))));
+    // Two plain reads, as InvitePeople does (the contract check can't see an aggregate embed's columns)
+    Promise.all([
+      supabase.from('circles').select('id, name').order('created_at'),
+      supabase.from('circle_members').select('circle_id'),
+    ]).then(([{ data: circles }, { data: members }]) =>
+      setGroups((circles ?? []).map((g) => ({ id: g.id, name: g.name, members: (members ?? []).filter((m) => m.circle_id === g.id).length }))));
   }, [userId]);
 
   const pickAvatar = async () => {
