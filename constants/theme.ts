@@ -51,6 +51,10 @@ export type Colors = {
   // Glass (MOTION.md, decisions 11 and 12): the pill's see-through fill and its 55% ink ring
   glassFill: string;
   glassRing: string;
+  // Share hand-offs (WhatsApp, Text): the services' own colours, the same in both themes, with white icons
+  shareWhatsapp: string;
+  shareText: string;
+  onShare: string;
 };
 
 const STICKER_PINK = '#FF2E7A';
@@ -89,6 +93,9 @@ const light: Colors = {
   barEdge: 'rgba(0, 0, 0, 0.06)',
   glassFill: 'rgba(255, 255, 255, 0.68)',
   glassRing: 'rgba(11, 11, 13, 0.55)',
+  shareWhatsapp: '#25D366',
+  shareText: '#34A6FF',
+  onShare: '#FFFFFF',
 };
 
 const dark: Colors = {
@@ -126,6 +133,9 @@ const dark: Colors = {
   barEdge: 'rgba(255, 255, 255, 0.06)',
   glassFill: 'rgba(255, 255, 255, 0.14)',
   glassRing: 'rgba(245, 245, 247, 0.55)',
+  shareWhatsapp: '#25D366',
+  shareText: '#34A6FF',
+  onShare: '#FFFFFF',
 };
 
 // Names match the exports of @expo-google-fonts/* (and assets/fonts), loaded in app/_layout.tsx
