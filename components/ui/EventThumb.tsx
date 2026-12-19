@@ -5,7 +5,8 @@ import { Image as ExpoImage } from 'expo-image';
 import { Text, View } from 'react-native';
 import { fitTitle } from './Poster';
 
-const SIZE = 48;
+export const EVENT_THUMB_SIZE = 48;
+const SIZE = EVENT_THUMB_SIZE;
 
 /**
  * An event as a row thumbnail (rule 7: one poster per page, the rest are rows): 48pt,

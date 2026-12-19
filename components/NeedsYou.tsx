@@ -1,5 +1,6 @@
 import Button from '@/components/ui/Button';
-import ListRow, { IconSquare, ListGroup } from '@/components/ui/ListRow';
+import Card from '@/components/ui/Card';
+import ListRow, { IconSquare } from '@/components/ui/ListRow';
 import { Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,9 +8,9 @@ import { Text, View } from 'react-native';
 
 export type NeedsYouItem = {
   key: string;
-  // owe: you owe a host · bill: tick what you had (8.18) · collect: a collection to confirm, refund or join (stage 1.1)
-  // excuse: a guest's excuse to decide on · attendance: mark Who came? · invite: unanswered invite
-  kind: 'owe' | 'bill' | 'collect' | 'excuse' | 'attendance' | 'invite';
+  // owe: you owe someone · confirm: someone says they paid you · bill: tick what you had (8.18)
+  // collect: a collection to confirm, refund or join (stage 1.1) · attendance: mark Who came? · invite: unanswered invite
+  kind: 'owe' | 'confirm' | 'bill' | 'collect' | 'attendance' | 'invite';
   title: string;
   subtitle: string;
   action: string;
@@ -18,15 +19,15 @@ export type NeedsYouItem = {
   about?: string;
 };
 
-// The most urgent first, and never a wall of cards
-export const NEEDS_YOU_ORDER: NeedsYouItem['kind'][] = ['owe', 'bill', 'collect', 'excuse', 'attendance', 'invite'];
+// The most urgent first (money, then answers), and never a wall of cards
+export const NEEDS_YOU_ORDER: NeedsYouItem['kind'][] = ['owe', 'confirm', 'bill', 'collect', 'attendance', 'invite'];
 export const NEEDS_YOU_MAX = 3;
 
 const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
   owe: 'card-outline',
+  confirm: 'checkmark',
   bill: 'receipt-outline',
   collect: 'cash-outline',
-  excuse: 'chatbox-ellipses-outline',
   attendance: 'flag-outline',
   invite: 'mail-outline',
 };
@@ -35,7 +36,6 @@ const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
 const GROUP_TITLES: Partial<Record<NeedsYouItem['kind'], string>> = {
   attendance: 'Mark who came',
   invite: 'Are you coming?',
-  excuse: 'Excuses to review',
   bill: 'What did you have?',
 };
 
@@ -44,8 +44,8 @@ function group(items: NeedsYouItem[]): NeedsYouItem[] {
   for (const kind of NEEDS_YOU_ORDER) {
     const same = items.filter((i) => i.kind === kind);
     if (same.length === 0) continue;
-    // Debts and collections stay one per row: each is a different person, amount or plan
-    if (same.length === 1 || kind === 'owe' || !GROUP_TITLES[kind]) { out.push(...same); continue; }
+    // Debts, payments and collections stay one per row: each is a different person, amount or plan
+    if (same.length === 1 || !GROUP_TITLES[kind]) { out.push(...same); continue; }
     const first = same[0];
     out.push({
       ...first,
@@ -57,26 +57,29 @@ function group(items: NeedsYouItem[]): NeedsYouItem[] {
   return out;
 }
 
-/** Things waiting on you, at the top of Events. Renders nothing when there's nothing to do. */
+/** Things waiting on you, at the top of Home (K1) or in its side column (D5). Nothing when there's nothing to do. */
 export default function NeedsYou({ items, heading = false }: { items: NeedsYouItem[]; heading?: boolean }) {
   const { theme } = useTheme();
   if (items.length === 0) return null;
   const shown = group(items).slice(0, NEEDS_YOU_MAX);
+  const tint = (kind: NeedsYouItem['kind']) =>
+    kind === 'owe' ? theme.colors.warningText : kind === 'confirm' ? theme.colors.successText : undefined;
   return (
     <View style={{ gap: Space.sm }}>
-      {heading && <Text style={theme.type.label}>Needs you</Text>}
-      <ListGroup>
-        {shown.map((item) => (
+      {heading && <Text style={theme.type.label} accessibilityRole="header">Needs you</Text>}
+      {shown.map((item) => (
+        <Card key={item.key} padded={false}>
           <ListRow
-            key={item.key}
-            leading={<IconSquare icon={ICONS[item.kind]} color={theme.colors.secondary} />}
+            leading={<IconSquare icon={ICONS[item.kind]} color={tint(item.kind)} />}
             title={item.title}
             subtitle={item.subtitle}
+            subtitleLines={2}
             onPress={item.onPress}
+            // Paying is the one filled button: money is always ink (rule 8)
             trailing={<Button title={item.action} size="sm" variant={item.kind === 'owe' ? 'primary' : 'soft'} onPress={item.onPress} accessibilityLabel={`${item.action}: ${item.title}`} />}
           />
-        ))}
-      </ListGroup>
+        </Card>
+      ))}
     </View>
   );
 }
