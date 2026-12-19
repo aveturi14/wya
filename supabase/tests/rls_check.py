@@ -205,6 +205,40 @@ check("can read the event chat", status == 200 and len(rows) > 0, (status, rows)
 # ---------------------------------------------------------------------------
 print("Host")
 host = login("host@wya.test")
+
+note_event = str(uuid.uuid4())
+note_args = {"p_event_id": note_event, "p_link": {"requires_approval": False}}
+try:
+    status, body = rpc("create_event", {"p_event": {
+        "id": note_event, "title": "Public note test", "date": "2099-03-01T10:00:00Z",
+        "address": "Private address", "description": "Private description", "notes": "Guest notes",
+        "invite_note": "\tBring a plate. \n",
+    }}, host)
+    check("the host creates an event with a public invite note", status == 200 and body == note_event, (status, body))
+    status, code = rpc("get_invite_code", {"p_event_id": note_event}, host)
+    check("the host can copy its invite link", status == 200 and isinstance(code, str), (status, code))
+    status, legacy = rpc("get_invite_preview", {"p_code": code})
+    status_v2, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("existing invite codes still work in both previews", status == status_v2 == 200 and legacy and preview
+          and preview[0] == {**legacy[0], "invite_note": "Bring a plate."}, (status, status_v2, legacy, preview))
+    check("the new preview keeps private fields and guest names out", preview and
+          not {"address", "description", "notes", "guest_names", "guests", "faces"} & preview[0].keys(), preview)
+    status, rows = get("events", query=f"id=eq.{note_event}&select=invite_note")
+    check("logged-out visitors can't read the note directly from events", denied(status), (status, rows))
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": "Tampered"}}, guest)
+    check("only the host can edit the public note", denied(status), (status, body))
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": "Use the side gate."}}, host)
+    check("the host can edit the public note", status in (200, 204), (status, body))
+    status, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("the invite shows the edited note", status == 200 and preview and preview[0]["invite_note"] == "Use the side gate.", preview)
+    status, body = rpc("update_event", {**note_args, "p_event": {"invite_note": None}}, host)
+    check("the host can clear the public note", status in (200, 204), (status, body))
+    status, preview = rpc("get_invite_preview_v2", {"p_code": code})
+    check("clearing the note never falls back to a private field", status == 200 and preview and preview[0]["invite_note"] is None, preview)
+    status, rows = rpc("get_invite_preview_v2", {"p_code": "not-a-code"})
+    check("an invalid invite code reveals no note", status == 200 and rows == [], (status, rows))
+finally:
+    rpc("delete_event", {"p_event_id": note_event}, host)
 status, rows = get("rsvps", host, f"event_id=eq.{SEED_EVENT}&select=user_id")
 check("sees guests' RSVPs for their event", status == 200 and GUEST_ID in [r["user_id"] for r in rows], rows)
 status, rows = get("event_invites", host, f"event_id=eq.{SEED_EVENT}")
@@ -870,6 +904,75 @@ status, body = rpc("approve_all_requests", {"p_collection_id": "00000000-0000-00
 check("there is no 'Let everyone in' function", isinstance(body, dict) and body.get("code") == "PGRST202", (status, body))
 status, body = rpc("get_collection_preview", {"p_code": "no-such-code"})
 check("a signed-out visitor still gets the collection preview call (nothing for a missing code)", status == 200 and body is None, (status, body))
+
+print("Direct invites: invite_people (one call, J6)")
+status, body = rpc("invite_people", {"p_event_id": SEED_EVENT, "p_user_ids": [JOINER_ID]})
+check("logged-out visitors can't call invite_people", denied(status), (status, body))
+status, body = request("POST", "/rest/v1/events?select=id", host,
+                       {"host_id": HOST_ID, "title": "RLS temp event: direct invites", "date": "2030-01-01T19:00:00Z", "address": "Nowhere"},
+                       {"Prefer": "return=representation"})
+di_event = body[0]["id"] if status == 201 else None
+check("host can create the event for the invite checks", di_event is not None, (status, body))
+if di_event:
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [JOINER_ID]}, stranger)
+    check("someone who isn't on the event can't invite", denied(status), (status, body))
+    status, body = rpc("invite_people", {"p_event_id": "00000000-0000-0000-0000-000000000000", "p_user_ids": [JOINER_ID]}, host)
+    check("an event that doesn't exist is refused like any other", denied(status), (status, body))
+    for label, ids in (("nobody", []), ("a null list", None), ("more than 50 people", [str(uuid.uuid4()) for _ in range(51)])):
+        status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": ids}, host)
+        check(f"inviting {label} is refused", denied(status), (status, body))
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [JOINER_ID, JOINER_ID, STRANGER_ID, HOST_ID]}, host)
+    check("the host invites a connected person once, and the rest are skipped with reasons",
+          status == 200 and body["invited"] == [JOINER_ID]
+          and {s["user_id"]: s["reason"] for s in body["skipped"]} == {STRANGER_ID: "not_connected", HOST_ID: "already_on"}, (status, body))
+    status, rows = get("rsvps", joiner, f"event_id=eq.{di_event}&user_id=eq.{JOINER_ID}&select=status")
+    check("the invited person has an 'invited' RSVP", status == 200 and rows and rows[0]["status"] == "invited", (status, rows))
+    status, rows = get("notifications", joiner, f"event_id=eq.{di_event}&type=eq.direct_invite&select=actor_id")
+    check("they get exactly one direct_invite notification", status == 200 and len(rows) == 1 and rows[0]["actor_id"] == HOST_ID, (status, rows))
+    status, rows = get("notifications", host, f"event_id=eq.{di_event}&actor_id=eq.{JOINER_ID}&select=type")
+    check("the host isn't also told that they joined", status == 200 and rows == [], (status, rows))
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [JOINER_ID]}, host)
+    check("inviting the same person again is skipped as already on the event", status == 200 and body["invited"] == [] and body["skipped"][0]["reason"] == "already_on", (status, body))
+    status, body = request("POST", "/rest/v1/events?select=id", host,
+                           {"host_id": HOST_ID, "title": "RLS temp event: direct invite race", "date": "2030-01-01T19:00:00Z", "address": "Nowhere"},
+                           {"Prefer": "return=representation"})
+    race_event = body[0]["id"] if status == 201 else None
+    check("host can create a separate direct-invite race event", race_event is not None, (status, body))
+    if race_event:
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(lambda _: rpc("invite_people", {"p_event_id": race_event, "p_user_ids": [GUEST_ID]}, host), range(2)))
+        payloads = [payload for status, payload in results if status == 200]
+        check("concurrent direct invites insert one RSVP and skip the conflict", len(payloads) == 2
+              and sum(len(r["invited"]) for r in payloads) == 1
+              and sum(sum(s["reason"] == "already_on" for s in r["skipped"]) for r in payloads) == 1, results)
+        status, rows = get("notifications", guest, f"event_id=eq.{race_event}&type=eq.direct_invite&select=id")
+        check("the concurrent invite race sends one notification", status == 200 and len(rows) == 1, (status, rows))
+        status, body = rpc("set_invite_limits", {"p_event_id": race_event, "p_expires_at": None, "p_max_uses": None, "p_requires_approval": True}, host)
+        check("host can require approval for the same event", status in (200, 204), (status, body))
+        _, race_code = rpc("get_invite_code", {"p_event_id": race_event}, host)
+        status, body = rpc("accept_invite", {"p_code": race_code}, stranger)
+        _, rows = get("rsvps", stranger, f"event_id=eq.{race_event}&user_id=eq.{STRANGER_ID}&select=status")
+        check("the test guest is waiting for approval", status == 200 and rows == [{"status": "requested"}], (status, body, rows))
+        status, body = rpc("invite_people", {"p_event_id": race_event, "p_user_ids": [JOINER_ID]}, stranger)
+        check("a requester can't invite, matching private.can_invite", denied(status), (status, body))
+        rpc("delete_event", {"p_event_id": race_event}, host)
+    # A guest can invite only while the host allows it and they haven't declined
+    patch("events", f"id=eq.{di_event}", {"allow_guest_invites": False}, host)
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [GUEST_ID]}, host)
+    check("the host can invite while guest invites are off", status == 200 and body["invited"] == [GUEST_ID], (status, body))
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [GUEST_ID]}, joiner)
+    check("a guest can't invite while the host has switched guest invites off", denied(status), (status, body))
+    patch("events", f"id=eq.{di_event}", {"allow_guest_invites": True}, host)
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [GUEST_ID]}, joiner)
+    check("a guest can invite when the host allows it", status == 200 and body["skipped"] and body["skipped"][0]["reason"] == "already_on", (status, body))
+    patch("rsvps", f"event_id=eq.{di_event}&user_id=eq.{JOINER_ID}", {"status": "no"}, joiner)
+    status, body = rpc("invite_people", {"p_event_id": di_event, "p_user_ids": [STRANGER_ID]}, joiner)
+    check("someone who declined can't invite", denied(status), (status, body))
+    # The older propose / approve route still works for older app builds
+    status, action = rpc("propose_action", {"p_kind": "invite_people", "p_event_id": di_event, "p_payload": {"user_ids": [JOINER_ID]}, "p_ttl_seconds": 600}, host)
+    status, body = rpc("approve_action", {"p_action_id": action}, host) if status == 200 else (status, action)
+    check("the propose / approve route still answers", status == 200 and "invited" in body, (status, body))
+    rpc("delete_event", {"p_event_id": di_event}, host)
 
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")

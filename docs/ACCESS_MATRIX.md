@@ -21,7 +21,7 @@ whatever the sign-in method._
 
 | What | Anonymous | Pending | Member | Declined | Withdrawn | Removed | Host |
 |---|---|---|---|---|---|---|---|
-| Invite preview (title, date, counts) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Invite preview (title, date, counts, optional public note on open links) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Event details | No | No | Yes | Yes | No | No | Yes |
 | Address | No | No | Yes | No | No | No | Yes |
 | Who's going (names, photos) | No | No | Yes | Yes | No | No | Yes |
@@ -32,6 +32,8 @@ whatever the sign-in method._
 | Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
+
+The host sets the public note in Create or Edit. The preview returns it to anyone who has a working invite code. The address, event description, guest notes and guest names have their own access rules.
 
 Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 

@@ -1,6 +1,6 @@
 # Account
 
-The You tab: profile, photo, changing the sign-in email, PayID, Your dues, appearance, signing out, downloading your data and deleting the account. Email reminders have an opt-out in the database but no screen yet.
+The You tab: profile, photo, changing the sign-in email, PayID, Albums, appearance, signing out, downloading your data and deleting the account. Email reminders have an opt-out in the database but no screen yet.
 
 Who can reach it: only signed-in people. Signed out, `/account` (and `/account?payid=1`) goes to Welcome and the target is forgotten ([auth.md](auth.md) AUTH-E24). A code-only guest account sees the same tab; differences are in section 6.
 
@@ -82,9 +82,7 @@ flowchart TD
   ACCH10 --> saved
   rp -->|"organising an open or funded collection"| ACCE26["ACC-E26: Same refusal as ACC-E9"]:::err
   sp & rp -->|"offline"| ACCE24["ACC-E24: Could not save or Could not remove, in plain words"]:::err
-  P3(["You tab: Your dues"]) -->|"get_my_dues"| sum{"Loaded?"}
-  sum -->|"yes"| ACCH9(("ACC-H9: Summary: You owe, owed, bills being worked out, or all square; tap opens Your dues"))
-  sum -->|"fails"| ACCE27["ACC-E27: Says You're all square with everyone"]:::err
+  P3(["You tab"]) -->|"Albums"| ACCH9(("ACC-H9: Photos page"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -225,7 +223,7 @@ flowchart TD
 | ACC-H6 | Pick Light, Dark or Auto | Applies at once; kept on this device across sign-outs | none |
 | ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | `tests/e2e/host.spec.ts` (asks first, then a signed-out visit to Home is turned away; other devices not checked) |
 | ACC-H8 | Remove PayID with nothing owed | Removed | `rls_check.py` ("with nothing owed, a PayID can be removed") |
-| ACC-H9 | Your dues row | Summary of what you owe and are owed; opens `/dues` | none |
+| ACC-H9 | Albums row | Opens Photos | `account.test.tsx`, `navigation.spec.ts` |
 | ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
 | ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | none |
@@ -233,7 +231,6 @@ flowchart TD
 | ACC-E24 | PayID save or remove offline | Plain words (`friendlyError`); the PayID typed stays | `tests/components/media/payid.test.tsx` |
 | ACC-E25 | PayID read fails | Add form shows as if none saved | none |
 | ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
-| ACC-E27 | `get_my_dues` fails | Row says "You're all square with everyone" | none |
 | ACC-E28 | `get_host_record` fails | Hosted shows 0 | none |
 | ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |
 | ACC-E30 | Delete account offline | "Can't reach wya" (fixed in #285) | `DeleteAccount.test.tsx` ("ACC-E30: offline, the alert says the connection failed") |

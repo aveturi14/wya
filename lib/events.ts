@@ -6,6 +6,8 @@ import { Event } from '@/lib/types';
  * the database hides it on pledge events until a guest commits, so it comes
  * from get_event_addresses (see withAddresses). `select('*')` on events fails.
  * Keep in sync with the column grants (20261012000200_address_gating.sql and later ones, e.g. max_guests in 8.1).
+ * `invite_note` (20261213120000) is left out on purpose: only Edit reads it, and adding it here would break
+ * every event read on a database that doesn't have that migration yet. Move it in once every database has it.
  */
 // One literal (not concatenated) so supabase-js can still type the selected rows
 export const EVENT_COLUMNS =

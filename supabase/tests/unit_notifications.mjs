@@ -16,7 +16,7 @@ test('PAY-H10 notification destinations prefer collection, confirmation, pay, re
   for (const [type, data, href] of [
     ['collect_paid', { collection_id: 'c' }, '/collect/c'],
     ['payment_claimed', { kind: 'collect', collection_id: 'c' }, '/collect/c'],
-    ['payment_claimed', { obligation_id: 'o' }, '/dues'],
+    ['payment_claimed', { obligation_id: 'o' }, '/(tabs)/money'],
     ['split_owed', { obligation_id: 'o' }, '/pay/o'],
     ['receipt_to_claim', { receipt_id: 'r' }, '/receipt/r'],
     ['receipt_ready', { receipt_id: 'r' }, '/receipt/r'],

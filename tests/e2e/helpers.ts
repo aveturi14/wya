@@ -12,7 +12,7 @@ export const uniqueEmail = (who: string) => `e2e-${who}-${Date.now()}-${Math.ran
 
 // The stack navigator keeps earlier screens in the page, hidden, so only match what's on screen
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true }).filter({ visible: true });
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
 export { button, field };
 
@@ -31,11 +31,17 @@ export async function register(page: Page, name: string, email: string, password
   await button(page, 'Create account').click();
 }
 
-/** A new person opens the seed invite, makes an account and lands on the event (INV-H1 → AUTH-H6 → INV-H2). */
-export async function joinSeedEventAsNewGuest(page: Page, name: string) {
+/**
+ * A new person opens the seed invite, makes an account and lands on the event (INV-H1 → AUTH-H6 → INV-H2).
+ * Signed in, the invite waits for one tap (J2 #316), so they answer there; Maybe by default, because it
+ * keeps the event page's "I'm in" button and the address, which is where these journeys carry on.
+ * The sign-in link is "Sign in" on a laptop and "I already have an account" on a phone.
+ */
+export async function joinSeedEventAsNewGuest(page: Page, name: string, answer: "I'm in" | 'Maybe' | "Can't go" = 'Maybe') {
   await page.goto('/invite/seedinvite');
-  await button(page, 'I already have an account').click();
+  await button(page, /^(Sign in|I already have an account)$/).click();
   await register(page, name, uniqueEmail('guest'));
+  await button(page, answer).click();
   // Sign-up, then accept_invite, then the event page loading: three round trips, slower than one assertion's default
   await expect(page).toHaveURL(new RegExp(`/event/${SEED_EVENT}`), { timeout: 20_000 });
 }

@@ -193,8 +193,8 @@ describe('BillsTab', () => {
     tab();
     expect(await screen.findByText('Your dues here')).toBeTruthy();
     expect(screen.getByText('Pizza night')).toBeTruthy();
-    fireEvent.press(screen.getByText('All your dues'));
-    expect(mockPush).toHaveBeenCalledWith('/dues');
+    fireEvent.press(screen.getByText('Open Money'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/money');
   });
 
   test('a locked bill\'s split is shown once, as the bill', async () => {

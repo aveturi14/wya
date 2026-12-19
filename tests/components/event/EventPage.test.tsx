@@ -194,17 +194,26 @@ describe('access rules', () => {
     expect(screen.queryByText('Invite people')).toBeNull();
   });
 
-  test('a guest the host marked absent has no Bills tab; a requested one neither', async () => {
+  test('a guest the host marked absent has no Money tab; a requested one neither', async () => {
     asGuest('requested');
     await open();
+    expect(screen.queryByText('Money')).toBeNull();
     expect(screen.queryByText('Bills')).toBeNull();
   });
 
-  test('a Going guest has Bills and Photos tabs (EVT-H10)', async () => {
+  test('a Going guest has Money (once Bills) and Photos tabs (EVT-H10, EVT-H10)', async () => {
     asGuest('yes');
     await open();
-    expect(screen.getByText('Bills')).toBeTruthy();
-    fireEvent.press(screen.getByText('Bills'));
+    expect(screen.getByText('Money')).toBeTruthy();
+    expect(screen.queryByText('Bills')).toBeNull();
+    fireEvent.press(screen.getByText('Money'));
+    expect(screen.getByText('[bills tab]')).toBeTruthy();
+  });
+
+  test.each(['bills', 'money'])('a ?tab=%s link opens the Money tab (old links keep working, EVT-H10)', async (tab) => {
+    mockTab = tab;
+    asGuest('yes');
+    await open();
     expect(screen.getByText('[bills tab]')).toBeTruthy();
   });
 

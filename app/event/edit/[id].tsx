@@ -22,7 +22,7 @@ export default function EditEventScreen() {
   const { user } = useAuth();
   const { theme } = useTheme();
   const router = useRouter();
-  const [event, setEvent] = useState<Event | null>(null);
+  const [event, setEvent] = useState<(Event & Pick<EventFormValues, 'invite_note'>) | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   // The host can read their own invite row (event_invites policy)
@@ -31,9 +31,9 @@ export default function EditEventScreen() {
   usePageTitle(event ? `Edit ${event.title}` : 'Edit event');
 
   useEffect(() => {
-    supabase.from('events').select(EVENT_COLUMNS).eq('id', id).maybeSingle().then(async ({ data }) => {
+    supabase.from('events').select(`${EVENT_COLUMNS}, invite_note`).eq('id', id).maybeSingle().then(async ({ data }) => {
       // Only the host can edit, and the host always gets the address back
-      setEvent(data ? (await withAddresses([data as Omit<Event, 'address'>]))[0] : null);
+      setEvent(data ? (await withAddresses([data as Omit<NonNullable<typeof event>, 'address'>]))[0] : null);
       setLoading(false);
     });
     supabase.from('event_invites').select('expires_at, max_uses, uses, requires_approval').eq('event_id', id).maybeSingle()

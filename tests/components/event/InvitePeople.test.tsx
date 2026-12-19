@@ -1,22 +1,32 @@
-// "Invite your people": past people, circles, WhatsApp and text hand-offs (#266). INV-E20..E25, INV-E31 (screen).
+// "Invite your people" (H4): past people, circles, one-call invites, WhatsApp / Text / Copy link (#266, #320). INV-E20..E25, INV-E31 (screen).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
-import InvitePeople from '@/components/InvitePeople';
+import InvitePeople, { inviteLabel } from '@/components/InvitePeople';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 const mockRpc = jest.fn();
 let mockCircles: object[] = [];
 let mockMembers: object[] = [];
+const one = (data: object) => ({ eq: () => ({ maybeSingle: async () => ({ data }) }) });
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
     from: (table: string) => ({
-      select: () => (table === 'circles' ? { order: async () => ({ data: mockCircles }) } : Promise.resolve({ data: mockMembers })),
+      select: () => {
+        if (table === 'circles') return { order: async () => ({ data: mockCircles }) };
+        if (table === 'events') return one({ title: 'Sunday dinner' });
+        if (table === 'profiles') return one({ full_name: 'Hana Host' });
+        return Promise.resolve({ data: mockMembers });
+      },
     }),
   },
 }));
 const mockShowAlert = jest.fn();
 jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a) }));
+const mockCopy = jest.fn();
+jest.mock('expo-clipboard', () => ({ setStringAsync: (...a: unknown[]) => mockCopy(...a) }));
 const mockOpenURL = jest.fn();
 jest.mock('expo-linking', () => ({ openURL: (...a: unknown[]) => mockOpenURL(...a), createURL: (p: string) => `wya://${p}` }));
 
@@ -30,8 +40,8 @@ let rpcResults: Record<string, { data?: unknown; error?: { message: string } | n
 const setup = async (over: Partial<React.ComponentProps<typeof InvitePeople>> = {}, rows = people) => {
   rpcResults = {
     get_recent_people: { data: rows },
-    propose_action: { data: 'act1' },
-    approve_action: { data: { invited: ['a'], skipped: [] } },
+    invite_people: { data: { invited: ['a'], skipped: [] } },
+    get_invite_code: { data: 'abc123' },
     create_circle: { data: 'ci1' },
   };
   mockRpc.mockImplementation(async (fn: string) => rpcResults[fn] ?? { data: null, error: null });
@@ -42,7 +52,10 @@ const setup = async (over: Partial<React.ComponentProps<typeof InvitePeople>> = 
   return onClose;
 };
 
-beforeEach(() => { mockRpc.mockReset(); mockShowAlert.mockReset(); mockOpenURL.mockReset(); mockCircles = []; mockMembers = []; });
+beforeEach(() => {
+  mockRpc.mockReset(); mockShowAlert.mockReset(); mockOpenURL.mockReset(); mockCopy.mockReset(); mockCircles = []; mockMembers = [];
+  process.env.EXPO_PUBLIC_WEB_URL = 'https://wya.example';
+});
 
 test('lists past people with how many events together, minus people already on the event', async () => {
   await setup();
@@ -57,33 +70,48 @@ test('no past people: the empty text points to the link (INV-E25)', async () => 
   expect(await screen.findByText(/Once you've been to events with people/)).toBeTruthy();
 });
 
-test('Invite is disabled until someone is ticked, then counts them (INV-E25)', async () => {
+test('Invite is disabled until someone is ticked, then names them (INV-E25, H4)', async () => {
   await setup();
   fireEvent.press(screen.getByText('Pick people to invite'));
-  expect(mockRpc).not.toHaveBeenCalledWith('propose_action', expect.anything());
+  expect(mockRpc).not.toHaveBeenCalledWith('invite_people', expect.anything());
   fireEvent.press(screen.getByLabelText('Ann Able, not picked'));
-  expect(screen.getByText('Invite 1 person')).toBeTruthy();
+  expect(screen.getByText('Invite Ann')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Bo Best, not picked'));
-  expect(screen.getByText('Invite 2 people')).toBeTruthy();
+  expect(screen.getByText('Invite Ann and Bo')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Bo Best, picked'));
-  expect(screen.getByText('Invite 1 person')).toBeTruthy();
+  expect(screen.getByText('Invite Ann')).toBeTruthy();
 });
 
-test('Invite proposes then approves the action and says who was invited', async () => {
+test('the button names up to three people, then counts the rest (H4)', () => {
+  expect(inviteLabel([])).toBe('Pick people to invite');
+  expect(inviteLabel(['Gus', 'Mia', 'Priya'])).toBe('Invite Gus, Mia and Priya');
+  expect(inviteLabel(['Gus', 'Mia', 'Priya', 'Noah'])).toBe('Invite Gus, Mia and 2 others');
+});
+
+test('the sheet opens with the three ways to send it, then people you have been out with (H4)', async () => {
+  await setup();
+  expect(screen.getByLabelText('WhatsApp')).toBeTruthy();
+  expect(screen.getByLabelText('Text')).toBeTruthy();
+  expect(screen.getByLabelText('Copy link')).toBeTruthy();
+  expect(screen.getByText("People you've been out with")).toBeTruthy();
+});
+
+test('Invite is one call with the people picked, and says who was invited', async () => {
   const onClose = await setup();
   fireEvent.press(screen.getByLabelText('Ann Able, not picked'));
-  fireEvent.press(screen.getByText('Invite 1 person'));
+  fireEvent.press(screen.getByText('Invite Ann'));
   await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('1 person invited', "They'll see it in Activity."));
-  expect(mockRpc).toHaveBeenCalledWith('propose_action', { p_kind: 'invite_people', p_event_id: 'e1', p_payload: { user_ids: ['a'] }, p_ttl_seconds: 600 });
-  expect(mockRpc).toHaveBeenCalledWith('approve_action', { p_action_id: 'act1' });
+  expect(mockRpc).toHaveBeenCalledWith('invite_people', { p_event_id: 'e1', p_user_ids: ['a'] });
+  expect(mockRpc).not.toHaveBeenCalledWith('propose_action', expect.anything());
+  expect(mockRpc).not.toHaveBeenCalledWith('approve_action', expect.anything());
   expect(onClose).toHaveBeenCalled();
 });
 
 test('skipped people are named with the reason, and several invited is plural (INV-E31 screen)', async () => {
   const onClose = await setup();
-  rpcResults.approve_action = { data: { invited: ['a', 'b'], skipped: [{ user_id: 'a', reason: 'unavailable' }, { user_id: 'b', reason: 'removed' }, { user_id: 'zz', reason: 'odd' }] } };
+  rpcResults.invite_people = { data: { invited: ['a', 'b'], skipped: [{ user_id: 'a', reason: 'unavailable' }, { user_id: 'b', reason: 'removed' }, { user_id: 'zz', reason: 'odd' }] } };
   fireEvent.press(screen.getByLabelText('Ann Able, not picked'));
-  fireEvent.press(screen.getByText('Invite 1 person'));
+  fireEvent.press(screen.getByText('Invite Ann'));
   await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
   expect(mockShowAlert).toHaveBeenCalledWith('2 people invited', "Ann: can't be invited right now\nBo: removed from this event\nSomeone: odd");
   expect(onClose).toHaveBeenCalled();
@@ -91,20 +119,11 @@ test('skipped people are named with the reason, and several invited is plural (I
 
 test('a refused invite shows "Could not invite" and keeps the sheet open (INV-E20)', async () => {
   const onClose = await setup();
-  rpcResults.approve_action = { error: { message: 'rate_limited' } };
+  rpcResults.invite_people = { error: { message: 'rate_limited' } };
   fireEvent.press(screen.getByLabelText('Ann Able, not picked'));
-  fireEvent.press(screen.getByText('Invite 1 person'));
+  fireEvent.press(screen.getByText('Invite Ann'));
   await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not invite', 'rate_limited'));
   expect(onClose).not.toHaveBeenCalled();
-});
-
-test('a failed proposal never calls approve', async () => {
-  await setup();
-  rpcResults.propose_action = { error: { message: 'not_host' } };
-  fireEvent.press(screen.getByLabelText('Ann Able, not picked'));
-  fireEvent.press(screen.getByText('Invite 1 person'));
-  await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not invite', 'not_host'));
-  expect(mockRpc).not.toHaveBeenCalledWith('approve_action', expect.anything());
 });
 
 describe('circles', () => {
@@ -141,59 +160,60 @@ describe('circles', () => {
   });
 });
 
-describe('hand-offs to WhatsApp and Text', () => {
-  const link = { text: 'Join Sunday dinner', url: 'invite/abc123' };
-  test('WhatsApp proposes, approves, opens wa.me with the message, then marks it executed (INV-E22/E23)', async () => {
+describe('hand-offs to WhatsApp, Text and Copy link', () => {
+  test('WhatsApp reads the invite link, then opens wa.me with the host, event and link (INV-E22/E23)', async () => {
     await setup();
-    rpcResults.approve_action = { data: link };
     fireEvent.press(screen.getByText('WhatsApp'));
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('mark_action_executed', { p_action_id: 'act1' }));
-    expect(mockRpc).toHaveBeenCalledWith('propose_action', { p_kind: 'share_link', p_event_id: 'e1', p_payload: { channel: 'whatsapp' } });
-    const opened = mockOpenURL.mock.calls[0][0] as string;
+    await waitFor(() => expect(mockOpenURL).toHaveBeenCalled());
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_code', { p_event_id: 'e1' });
+    expect(mockRpc).not.toHaveBeenCalledWith('propose_action', expect.anything());
+    const opened = decodeURIComponent(mockOpenURL.mock.calls[0][0] as string);
     expect(opened).toMatch(/^https:\/\/wa\.me\/\?text=/);
-    expect(decodeURIComponent(opened)).toContain('Join Sunday dinner: ');
-    expect(decodeURIComponent(opened)).toContain('invite/abc123');
+    expect(opened).toContain('Hana invited you to Sunday dinner: https://wya.example/invite/abc123');
   });
   test('Text opens the messages app', async () => {
     await setup();
-    rpcResults.approve_action = { data: link };
     fireEvent.press(screen.getByText('Text'));
     await waitFor(() => expect(mockOpenURL).toHaveBeenCalled());
     expect(mockOpenURL.mock.calls[0][0]).toMatch(/^sms:/);
   });
-  test('refused without the right to share shows "Could not share" and opens nothing (INV-E22)', async () => {
+  test('refused without the right to share (no code) shows "Could not share" and opens nothing (INV-E22)', async () => {
     await setup();
-    rpcResults.approve_action = { error: { message: 'not_allowed' } };
+    rpcResults.get_invite_code = { data: null };
     fireEvent.press(screen.getByText('WhatsApp'));
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not share', 'not_allowed'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not share', expect.stringContaining("can't share")));
     expect(mockOpenURL).not.toHaveBeenCalled();
   });
-  test('WhatsApp that will not open says so, and the action is not marked executed (INV-E23)', async () => {
+  test('an error reading the link shows its message', async () => {
     await setup();
-    rpcResults.approve_action = { data: link };
+    rpcResults.get_invite_code = { error: { message: 'offline' } };
+    fireEvent.press(screen.getByText('WhatsApp'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not share', 'offline'));
+  });
+  test('WhatsApp that will not open says so (INV-E23)', async () => {
+    await setup();
     mockOpenURL.mockRejectedValue(new Error('no app'));
     fireEvent.press(screen.getByText('WhatsApp'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not open it', 'Is WhatsApp installed?'));
-    expect(mockRpc).not.toHaveBeenCalledWith('mark_action_executed', expect.anything());
   });
   test('Text with no messages app says so (INV-E23)', async () => {
     await setup();
-    rpcResults.approve_action = { data: link };
     mockOpenURL.mockRejectedValue(new Error('no app'));
     fireEvent.press(screen.getByText('Text'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not open it', 'This device has no messages app.'));
   });
-});
-
-test('the Link button shows only when the page gives a share handler', async () => {
-  const onShareLink = jest.fn();
-  await setup({ onShareLink });
-  fireEvent.press(screen.getByText('Link'));
-  expect(onShareLink).toHaveBeenCalled();
-});
-test('no Link button without a handler', async () => {
-  await setup();
-  expect(screen.queryByText('Link')).toBeNull();
+  test('Copy link copies the message, then the tile says Copied (H4)', async () => {
+    await setup();
+    fireEvent.press(screen.getByLabelText('Copy link'));
+    await waitFor(() => expect(mockCopy).toHaveBeenCalledWith(expect.stringContaining('https://wya.example/invite/abc123')));
+    expect(await screen.findByLabelText('Copied')).toBeTruthy();
+  });
+  test('a clipboard that refuses says so', async () => {
+    await setup();
+    mockCopy.mockRejectedValue(new Error('denied'));
+    fireEvent.press(screen.getByLabelText('Copy link'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not copy it', expect.any(String)));
+  });
 });
 
 test('closed: nothing is loaded or drawn', () => {

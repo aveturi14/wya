@@ -17,6 +17,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" />
       <Tabs.Screen name="chats" />
       <Tabs.Screen name="create" />
+      <Tabs.Screen name="money" />
+      {/* Not in the phone bar (it's in the desktop top bar); the route stays for Home, You and album links */}
       <Tabs.Screen name="photos" />
       <Tabs.Screen name="account" />
     </Tabs>

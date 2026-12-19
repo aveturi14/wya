@@ -201,11 +201,12 @@ flowchart TD
 
   %% src: components/nav/AppTabBar.tsx
   S --> wide{"Window 1024 px or wider?"}
-  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Photos · You"]
+  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You"]
+  homePhotos(["Recent photos on Home"]) -->|"See all"| albums(("Photos"))
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]
   bottom -->|"+"| create(("New event tab"))
-  wide -->|"yes"| top["HOME-H6: Top bar: logo, Events · Chats · Photos · Activity, New event, my avatar"]
+  wide -->|"yes"| top["HOME-H6: Top bar: logo, Events · Chats · Money · Photos · Activity, New event, my avatar"]
   top -->|"logo or Events"| home(("Home"))
   top -->|"Activity: not a tab, pushed on top"| act(("Activity"))
   top -->|"avatar"| acc(("You tab"))
@@ -236,7 +237,7 @@ flowchart TD
   HOMEE21 -->|"collection I can open the event of"| ev(("Its event"))
   HOMEE21 -->|"collection otherwise"| home
   HOMEE21 -->|"bill"| bills(("Its event's Bills tab, or Home if the bill didn't load"))
-  HOMEE21 -->|"Your dues"| you(("You tab"))
+  pg -->|"legacy /dues link"| money(("Money tab"))
   HOMEE21 -->|"edit event"| evp(("The event"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -275,8 +276,8 @@ flowchart TD
 | HOME-H2 | Next up poster | Soonest fixed event I host or am Going to, with a countdown | none |
 | HOME-H3 | Needs you lists debts, bills, collections, Who came and invites | Each item opens its page | `test_8_18_receipts.py` ("Jo sees the new bill under Needs you", the RPC only); `test_s1_1_collections.py` ("get_my_collections lists what Gary joined", the RPC only) |
 | HOME-H4 | Activity lists my items, newest first | Today and Earlier; only my rows | `rls_check.py` ("nobody can read someone else's notifications") |
-| HOME-H5 | Phone tab bar | Each tab opens; + opens New event | none |
-| HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | none |
+| HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
+| HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H7 | Deep link into a pushed page while signed in | The page opens | none |
 | HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | none |
 | HOME-E2 | Signed in opens an unknown link | Page not found, Go home | none |

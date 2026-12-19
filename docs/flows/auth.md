@@ -162,12 +162,13 @@ flowchart TD
 
 ## 4. Sign in with an emailed code (guests, #96)
 
-Used on the invite page and the collection link page, never on Login. The account is created if the address is new.
+On an invite, choosing an answer opens “Save your answer”. The collection link starts its own email flow. Both create an account if the address is new.
 
 ```mermaid
 flowchart TD
   %% src: components/EmailCodeSignIn.tsx send
-  E(["Invite or collection link: Continue with email"]) --> d["Your name, email"]
+  E(["Invite or collection link"]) -->|"choose an invite answer or continue on a collection"| d["Your name, email"]
+  d -->|"close the invite sheet"| C(["Return to the invite and clear the held answer"])
   d -->|"Email me a code"| ok1{"Name filled and email has @ ?"}
   ok1 -->|"no"| AUTHE17["AUTH-E17: Fill in your name and email"]:::err
   ok1 -->|"yes"| fn[["Edge Function send-code"]]:::sys
@@ -185,13 +186,14 @@ flowchart TD
   otp -->|"sent"| c["Code step: We sent a code to X"]
 
   %% src: EmailCodeSignIn.tsx verify
-  c -->|"Continue"| len{"6+ digits?"}
+  c -->|"fill or confirm"| len{"8 digits on an invite, at least 6 on a collection?"}
   len -->|"no"| AUTHE5b["AUTH-E5: Enter the code from the email"]:::err
   len -->|"yes"| vo[["verifyOtp type email"]]:::sys
   vo -->|"ok: new or existing account"| sess(("Session appears; the page that holds the form re-runs"))
   vo -->|"fail"| AUTHE6b["AUTH-E6: That code is wrong or has expired"]:::err
   c -->|"Send a new code, after 60 s"| fn
-  c -->|"Use a different email"| d
+  c -->|"Change email; keep the name and email filled in"| d
+  c -->|"close the invite sheet"| C
 
   AUTHE23["AUTH-E23: Calling Auth's /otp endpoint directly skips take_code_slot; only Auth's own limits apply"]:::undecided
   otp -.->|"known shortcut in send-code"| AUTHE23
@@ -316,7 +318,7 @@ flowchart TD
 | AUTH-H1 | Register with name, email, 8+ char password (confirmation off) | Session; profile row from metadata; Home or `returnTo` | `tests/e2e/guest.spec.ts` (registers from an invite, web) |
 | AUTH-H2 | Register, confirmation on, correct code | Session after `verifyOtp` | none |
 | AUTH-H3 | Sign in with password | Session; Home or `returnTo` | `tests/e2e/host.spec.ts` ("the host creates an event", web); every database test signs in through the Auth API (`phase8/_harness.py`) |
-| AUTH-H4 | Emailed code sign-in, new address | Account created with the typed name; session | `code_only_account.py` ("a code is enough to sign in"); manual `docs/TWO_DEVICE_TEST.md` §2 |
+| AUTH-H4 | Emailed code sign-in, new address | Account created with the typed name; session | `code_only_account.py` ("a code is enough to sign in"); `tests/e2e/invite.spec.ts` (answer kept with stubbed email); manual `docs/TWO_DEVICE_TEST.md` §2 |
 | AUTH-H5 | Forgot, then reset on the web | New password saved; Home | none |
 | AUTH-E1 | `returnTo` is `https://…` or `//…` | Ignored; Home | none |
 | AUTH-E2 | Register with a field empty | Message, no request | none |

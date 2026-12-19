@@ -108,7 +108,7 @@ test('fixing a sent bill\'s line with no name says "Almost" and saves nothing (B
   expect(lines.lines.map((l) => l.name)).toEqual(['Pasta', 'Pizza']);
 });
 
-test('a Maybe or Can\'t go guest can start a bill (BILL-H12); someone asking to join gets no Bills tab and the RPCs refuse (BILL-E29)', async ({ browser }) => {
+test('a Maybe or Can\'t go guest can start a bill (BILL-H12); someone asking to join gets no Money tab and the RPCs refuse (BILL-E29)', async ({ browser }) => {
   const hana = await newPerson('Hana Host');
   const mia = await newPerson('Mia Maybe');
   const noah = await newPerson('Noah Cantgo');
@@ -119,7 +119,7 @@ test('a Maybe or Can\'t go guest can start a bill (BILL-H12); someone asking to 
   await api(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${mia.id}`, { as: mia, method: 'PATCH', body: { status: 'maybe' } });
   await api(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${noah.id}`, { as: noah, method: 'PATCH', body: { status: 'no' } });
 
-  // BILL-H12: Mia (Maybe) types a bill in from the Bills tab and lands on the draft; Noah (Can't go) can create one too
+  // BILL-H12: Mia (Maybe) types a bill in from the event's Money tab and lands on the draft; Noah (Can't go) can create one too
   const miaPage = await open(browser, mia);
   await miaPage.goto(`/event/${eventId}?tab=bills`);
   await expect(visible(miaPage, 'Add a bill')).toBeVisible();
@@ -137,7 +137,7 @@ test('a Maybe or Can\'t go guest can start a bill (BILL-H12); someone asking to 
   const ritaPage = await open(browser, rita);
   await ritaPage.goto(`/event/${eventId}?tab=bills`);
   await expect(visible(ritaPage, 'Event not found')).toBeVisible(); // a requested guest can't read the event at all
-  await expect(ritaPage.getByRole('button', { name: /^Bills$/ }).filter({ visible: true })).toHaveCount(0);
+  await expect(ritaPage.getByRole('button', { name: /^Money$/ }).filter({ visible: true })).toHaveCount(0);
   await expect(visible(ritaPage, 'Add a bill')).toHaveCount(0);
   await expect(rpc(rita, 'create_receipt', { p_event_id: eventId, p_description: 'Sneaky' })).rejects.toThrow(/42501|Only people going/);
 });

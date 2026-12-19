@@ -1,5 +1,7 @@
 # The wya redesign: handoff
 
+[Resume Round 2](ROUND-2-HANDOFF.md) for draft PRs, owner decisions and outstanding checks.
+
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
 **Open [`index.html`](index.html) in a browser** for the visual version: every design page, the motion demos and this guide's checklists in one place.
@@ -25,7 +27,7 @@ Last updated 12 December 2026, at the end of the design work.
 - **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
 - **Four simplification decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). They block J4, J5, J10 and J12 only.
 - **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
-- **Next:** start with J0 (#314), alone, then follow the build order below. Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
+- **Next:** review the four Round 2 drafts in the [handoff](ROUND-2-HANDOFF.md). J0 (#314) is merged. Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
 - **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
 **When:** the redesign is built **before the iOS launch**, as the top priority. Every job is P0 and in the Free beta milestone. Launch work that doesn't touch these screens (deploys, privacy, email, the database tests) carries on alongside, one lane at a time on the local Supabase stack.
@@ -60,6 +62,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 10 | One custom calendar for choosing a day (rule 12), keeping VoiceOver, keyboard and 44pt targets; time stays on the system picker | Signed off with the motion spec. One look for every date in the app, without losing what the system picker gave for free |
 | 11 | The glass pill (selected tab and day) gets a 1.5pt ink ring at 55% (MOTION.md, "Glass") | Owner, 12 December 2026, after a design-basics review: the glass alone was 1.0:1 on the light calendar, so the selected day was hard to see. The ring reaches 3:1 and keeps the glass |
 | 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
+| 13 | Hosts can add an optional public invite note in Create or Edit | Anyone with an open invite link can read the note before deciding. The app keeps the event description separate. |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. Four simplifications found after sign-off are open in #334; record each answer here when it's made.
 

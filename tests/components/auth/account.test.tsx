@@ -1,4 +1,5 @@
-// The You tab (docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-E2, ACC-E22, ACC-E23, ACC-E27, ACC-E28.
+// The You tab (docs/flows/account.md): ACC-H6, ACC-H7, ACC-E2, ACC-E22, ACC-E23, ACC-E28, PHO-H2.
+// ACC-H9 and ACC-E27 (the dues row) are retired: J1 (#315) moved dues to the Money tab and the row is gone.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import AccountScreen from '@/app/(tabs)/account';
 import { ThemeProvider } from '@/hooks/useTheme';
@@ -21,8 +22,6 @@ let mockProfile: object | null = { full_name: 'Gary Guest', phone: '0400 000 000
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'gary@wya.test' }, profile: mockProfile, signOut: mockSignOut, refreshProfile: mockRefresh }),
 }));
-let mockDues: unknown[] | null = [];
-jest.mock('@/lib/dues', () => ({ ...jest.requireActual('@/lib/dues'), useDues: () => ({ dues: mockDues }) }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), setParams: jest.fn() }),
@@ -47,7 +46,6 @@ beforeEach(() => {
   mockRpc.mockResolvedValue({ data: [{ hosted: 2 }], error: null });
   mockSaved = { error: null }; mockCalls = [];
   mockProfile = { full_name: 'Gary Guest', phone: '0400 000 000', avatar_url: null };
-  mockDues = [];
 });
 
 test('shows the name, email, record and hosted count', async () => {
@@ -76,21 +74,12 @@ test('ACC-H6: picking Dark is kept on this device', async () => {
   expect(AsyncStorage.setItem).toHaveBeenCalledWith(expect.any(String), 'dark');
 });
 
-test('ACC-H9: the dues row sums what you owe and are owed, and opens /dues', () => {
-  mockDues = [
-    { key: 'a', direction: 'owe', state: 'owed', amount_cents: 2500 },
-    { key: 'b', direction: 'owed', state: 'owed', amount_cents: 1000 },
-  ];
+// Dues moved to the Money tab (J1): You no longer has a dues row, but Photos left the phone bar, so it has Albums
+test('PHO-H2: Albums opens Photos, and there is no dues row any more', () => {
   renderScreen();
-  expect(screen.getByText(/You owe \$25\.00 · owed \$10\.00/)).toBeTruthy();
-  fireEvent.press(screen.getByText('Your dues'));
-  expect(mockPush).toHaveBeenCalledWith('/dues');
-});
-
-// get_my_dues failing leaves useDues with an empty list, which reads as settled
-test('ACC-E27: with no dues (or a failed read) the row says all square', () => {
-  renderScreen();
-  expect(screen.getByText("You're all square with everyone")).toBeTruthy();
+  expect(screen.queryByText('Your dues')).toBeNull();
+  fireEvent.press(screen.getByText('Albums'));
+  expect(mockPush).toHaveBeenCalledWith('/(tabs)/photos');
 });
 
 test('ACC-H7: Sign out asks first, and does nothing if you say no', async () => {
