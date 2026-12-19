@@ -5,7 +5,7 @@
 // and the code check answers with a real session for an account made through the API. Everything after the
 // session (accept_invite, saving the answer, the address rule) runs against the real database.
 import { expect, test } from '@playwright/test';
-import { api, button, field, newPerson, SEED_ADDRESS, SEED_EVENT, signInAs } from './helpers';
+import { api, button, field, newEvent, newPerson, rpc, SEED_ADDRESS, SEED_EVENT, signInAs } from './helpers';
 
 test('a signed-out visitor answers first, saves it with a code, and lands on the event with the address', async ({ page }) => {
   const guest = await newPerson('Alex Rivera');
@@ -69,21 +69,39 @@ test('someone already signed in answers the invite with one tap', async ({ page 
   await expect(page.getByText(SEED_ADDRESS).first()).toBeVisible();
 });
 
-test("a signed-out visitor who answers Can't go is not given the address", async ({ page }) => {
-  // Declining still goes through the same save (the no-account decline is J3's); the access rule holds
-  const guest = await newPerson('Nora Nope');
-  const session = await api<object>('/auth/v1/token?grant_type=password', { body: { email: guest.email, password: guest.password } });
-  const cors = { 'access-control-allow-origin': '*' };
-  await page.route('**/functions/v1/send-code', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '{"ok":true}' }));
-  await page.route('**/auth/v1/verify', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(session) }));
-  await page.goto('/invite/seedinvite');
+test("Can't go needs no account: the host sees the decline, marked, and nothing unlocks (J3, INV-H13)", async ({ page, browser }) => {
+  const host = await newPerson('Hana Host');
+  const eventId = await newEvent(host, 'Decline test dinner');
+  const code = await rpc<string>(host, 'get_invite_code', { p_event_id: eventId });
+  const calls: string[] = [];
+  page.on('request', (r) => {
+    if (/\/rpc\/(accept_invite|decline_invite)|\/functions\/v1\/send-code|\/rest\/v1\/rsvps/.test(r.url())) calls.push(new URL(r.url()).pathname.split('/').pop() ?? '');
+  });
+
+  await page.goto(`/invite/${code}`);
   await button(page, "Can't go").click();
-  await field(page, 'Your name').fill('Nora Nope');
-  await field(page, 'Email').fill(guest.email);
-  await button(page, 'Email me a code').click();
-  await field(page, '8-digit code').fill('12345678');
-  await expect(page).toHaveURL(new RegExp(`/event/${SEED_EVENT}`), { timeout: 20_000 });
-  await expect(page.getByRole('button', { name: /Can't go/ }).filter({ visible: true })).toBeVisible();
-  await expect(page.getByText(SEED_ADDRESS)).toHaveCount(0);
-  await expect(page.getByText('see you there!')).toHaveCount(0);
+  // G5: two optional fields and Send; no email, no code
+  await expect(page.getByText(/No account needed/).filter({ visible: true })).toBeVisible();
+  await expect(field(page, 'Email')).toHaveCount(0);
+  await field(page, 'Your name').fill('Pat');
+  await field(page, 'A note').fill('Have fun! Next time.');
+  const sent = page.waitForResponse((r) => r.url().includes('/rpc/decline_invite'));
+  await button(page, 'Send').click();
+  expect((await sent).ok()).toBe(true);
+  // G6: the confirmation; the address and the guest list stay hidden
+  await expect(page.getByText("Hana knows you can't make it").filter({ visible: true })).toBeVisible();
+  await expect(button(page, "I'm in after all")).toBeVisible();
+  await expect(page.getByText('7 Test Lane, Sydney')).toHaveCount(0);
+  expect(calls).toEqual(['decline_invite']);
+
+  // H6: the host's list shows it under Can't make it, in italics with a "no account" tag
+  const hostPage = await browser.newPage();
+  await signInAs(hostPage, host);
+  await hostPage.goto(`/event/${eventId}`);
+  await hostPage.getByLabel(/Open the guest list/).filter({ visible: true }).first().click();
+  await expect(hostPage.getByText("Can't go · 1").filter({ visible: true })).toBeVisible();
+  await expect(hostPage.getByText('Pat').filter({ visible: true })).toBeVisible();
+  await expect(hostPage.getByText('no account').filter({ visible: true })).toBeVisible();
+  await expect(hostPage.getByText('"Have fun! Next time."').filter({ visible: true })).toBeVisible();
+  await hostPage.close();
 });

@@ -100,3 +100,23 @@ describe('a guest', () => {
     expect(screen.getByText("Nobody's said they're going yet. Be the first.")).toBeTruthy();
   });
 });
+
+describe('no-account declines (J3, H6)', () => {
+  const anon = [
+    makeGuest('d1', '', 'no', { full_name: null, no_account: true, additional_details: 'Have fun! Next time.' }),
+    makeGuest('d2', 'Pat', 'no', { no_account: true }),
+  ];
+
+  test('are marked, not hidden: Someone without a name, a "no account" tag, the note in quotes, and nothing to remove', () => {
+    const onRemove = jest.fn();
+    render(<GuestList guests={[...guests, ...anon]} isHost onRemove={onRemove} />);
+    expect(screen.getByText("Can't go · 3")).toBeTruthy();
+    expect(screen.getByText('Someone')).toBeTruthy();
+    expect(screen.getByText('Pat')).toBeTruthy();
+    expect(screen.getAllByText('no account')).toHaveLength(2);
+    expect(screen.getByText('"Have fun! Next time."')).toBeTruthy();
+    expect(screen.queryByLabelText('Remove Someone')).toBeNull();
+    expect(screen.queryByLabelText('Remove Pat')).toBeNull();
+    expect(screen.getByLabelText('Remove Di Dean')).toBeTruthy();
+  });
+});

@@ -5,7 +5,7 @@ import Chip, { ChipRow } from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { Space } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { formatMoney } from '@/lib/pledges';
 import { format } from 'date-fns';
 import { useState } from 'react';
@@ -25,6 +25,9 @@ export type Guest = {
   reliability?: ReliabilityRecord | null;
   // Host only: when they tapped "I'm here" (8.4)
   checked_in_at?: string | null;
+  // Host only: said Can't go through the link without an account (J3). user_id is then the decline's
+  // own id, never a profile, so nothing can be done to the row
+  no_account?: boolean | null;
 };
 
 type Filter = 'all' | 'yes' | 'maybe' | 'invited' | 'no';
@@ -32,7 +35,8 @@ type Filter = 'all' | 'yes' | 'maybe' | 'invited' | 'no';
 /**
  * Everyone on the event by status (the host's guest sheet, and "Who's going" for guests):
  * people asking to join first, then In, Maybe, Waiting and Can't go, each with their
- * track record. A flag only when someone owes.
+ * track record. A flag only when someone owes. People who said no without an account are
+ * marked, not hidden (H6): in italics, with a "no account" tag, and "Someone" without a name.
  */
 export default function GuestList({ guests, isHost, onRemove, onApprove, onDecline }: {
   guests: Guest[];
@@ -43,6 +47,7 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
   onDecline?: (guest: Guest) => void;
 }) {
   const { theme } = useTheme();
+  const styles = useStyles();
   const c = theme.colors;
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -103,7 +108,21 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
           <View key={g.status} style={{ gap: Space.sm }}>
             <Text style={theme.type.label}>{g.label} · {list.length}</Text>
             <ListGroup tone={isHost ? 'alt' : 'surface'}>
-              {list.map((guest) => (
+              {list.map((guest) => guest.no_account ? (
+                <ListRow
+                  key={guest.user_id}
+                  leading={<Avatar name={null} seed={guest.user_id} size={36} />}
+                  title={
+                    <View style={styles.anonTitle}>
+                      <Text style={styles.anonName} numberOfLines={1}>{guest.full_name ?? 'Someone'}</Text>
+                      <Chip label="no account" />
+                    </View>
+                  }
+                  subtitle={guest.additional_details ? `"${guest.additional_details}"` : undefined}
+                  subtitleLines={2}
+                  accessibilityLabel={`${guest.full_name ?? 'Someone'}, no account, can't go`}
+                />
+              ) : (
                 <ListRow
                   key={guest.user_id}
                   leading={<Avatar name={guest.full_name} url={guest.avatar_url} seed={guest.user_id} size={36} />}
@@ -142,3 +161,8 @@ function hostLine(guest: Guest) {
     guest.additional_details,
   ].filter(Boolean).join(' · ');
 }
+
+const useStyles = makeStyles((t) => ({
+  anonTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  anonName: { ...t.type.value, fontStyle: 'italic', color: t.colors.textSecondary, flexShrink: 1 },
+}));
