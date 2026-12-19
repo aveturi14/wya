@@ -74,11 +74,10 @@ flowchart TD
   C(["PayID card"]) --> gi[["get_payment_instructions, again whenever the status changes"]]:::sys
   gi -->|"loading"| load["Payment details are loading"]
   gi -->|"offline or read fails"| retry["Couldn't load payment details; Try again"]
-  gi -->|"payee has a PayID"| info["Amount, PayID, description reference WYA-xxxxxx, Copy all, bank steps, check the name your bank shows"]
+  gi -->|"payee has a PayID"| info["Amount, PayID, description reference WYA-xxxxxx, a Copy button on each row, bank steps, check the name your bank shows"]
   gi -->|"payee has no PayID, e.g. deleted account"| PAYE2["PAY-E2: Ask X for their PayID"]:::err
   C -.->|"status disputed"| dmsg["X hasn't received your payment. Check the transfer went through"]
-  info -->|"Copy all"| clip["Clipboard: PayID, amount, description; Copied alert"]
-  info -->|"tap one row"| one["That value on the clipboard; tick for 1.5 s"]
+  info -->|"tap one row"| one["That value on the clipboard; the row says Copied for 1.5 s"]
   info -->|"pays in their own bank app, outside wya"| bank(("Bank transfer"))
   bank -->|"back in wya: I've paid"| cl[["claim_paid"]]:::sys
   PAYE2 -->|"paid by another method; I've paid (#234)"| cl
@@ -190,7 +189,7 @@ flowchart TD
 - **Clipboard:** `expo-clipboard` on both; the web needs a secure context (https), which `wya.expo.app` is.
 - **Bank app:** wya doesn't open a bank app or deep link on either platform (PayID has no `deepLink`); the person switches apps themselves.
 - **Pay page and Your dues layout:** desktop keeps the top bar (`WithTopBar`); phones hide the tab bar (`withTabBar={false}`).
-- **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. Haptics after "I've paid" and "Copy all" are iPhone only.
+- **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. The only haptic on this path is the success tap when the person being paid confirms (M13), iPhone only.
 
 ## Coverage
 
