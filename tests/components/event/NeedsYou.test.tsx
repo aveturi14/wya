@@ -1,4 +1,4 @@
-// "Needs you" on Home: order, grouping and the cap of 3 (#266). HOME-E12, HOME-H (needs you).
+// "Needs you" on Home: order, grouping and the cap of 3 (#266, J7 #321). HOME-E12, HOME-H3.
 import NeedsYou, { NEEDS_YOU_MAX, NeedsYouItem } from '@/components/NeedsYou';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -27,11 +27,17 @@ test('a row shows title, subtitle and its action, and the action fires onPress',
   expect(i.onPress).toHaveBeenCalled();
 });
 
-test('most urgent first: owe, bill, collect, excuse, attendance, invite', () => {
+test('most urgent first: owe, confirm, bill, collect, attendance, invite', () => {
   // Only 3 show, so check the order of the first three from a shuffled list
-  render(<NeedsYou items={[item('invite', 1), item('collect', 1), item('owe', 1), item('bill', 1)]} />);
+  render(<NeedsYou items={[item('invite', 1), item('collect', 1), item('bill', 1), item('owe', 1), item('confirm', 1)]} />);
   const titles = screen.getAllByText(/title/).map((n) => n.props.children);
-  expect(titles).toEqual(['owe title 1', 'bill title 1', 'collect title 1']);
+  expect(titles).toEqual(['owe title 1', 'confirm title 1', 'bill title 1']);
+});
+
+test('the rest of the order: collect, then attendance, then invite', () => {
+  render(<NeedsYou items={[item('invite', 1), item('attendance', 1), item('collect', 1)]} />);
+  const titles = screen.getAllByText(/title/).map((n) => n.props.children);
+  expect(titles).toEqual(['collect title 1', 'attendance title 1', 'invite title 1']);
 });
 
 test(`never more than ${NEEDS_YOU_MAX} rows (HOME-E12)`, () => {
@@ -40,16 +46,15 @@ test(`never more than ${NEEDS_YOU_MAX} rows (HOME-E12)`, () => {
   expect(screen.queryByText('owe title 4')).toBeNull();
 });
 
-test('debts stay one per row, never grouped', () => {
-  render(<NeedsYou items={[item('owe', 1), item('owe', 2)]} />);
-  expect(screen.getByText('owe title 1')).toBeTruthy();
-  expect(screen.getByText('owe title 2')).toBeTruthy();
+test.each(['owe', 'confirm'] as const)('%s items stay one per row, never grouped', (kind) => {
+  render(<NeedsYou items={[item(kind, 1), item(kind, 2)]} />);
+  expect(screen.getByText(`${kind} title 1`)).toBeTruthy();
+  expect(screen.getByText(`${kind} title 2`)).toBeTruthy();
 });
 
 test.each([
   ['attendance', 'Mark who came · 2'],
   ['invite', 'Are you coming? · 2'],
-  ['excuse', 'Excuses to review · 2'],
   ['bill', 'What did you have? · 2'],
 ] as const)('two %s items become one grouped row', (kind, title) => {
   render(<NeedsYou items={[item(kind, 1, { about: 'Sunday gig' }), item(kind, 2)]} />);

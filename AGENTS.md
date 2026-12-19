@@ -71,7 +71,7 @@ A full UI/UX redesign (phone and desktop) is designed, signed off and filed as j
 - **Simplify, don't port.** `docs/simplify/PLAN.md` maps every path today against the redesign: what each job deletes, the leftovers it removes (pledges, wallet, attendance) and its "freeze list". Don't carry an old path into a new screen without checking it there.
 - **Four decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). J0–J3, J6–J9, J11 and J13 don't depend on them; J4, J5, J10 and J12 do.
 - **Order:** J0 (#314) alone, then the rounds in the handoff. Then Phase 7 (the owner's two testers), then the launch checks in #105.
-- **Where it stands (2026-12-13):** J0 (#314) is merged (#337): the shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3); use them, don't re-make them. Round 2 drafts for J1 #315, J6 #320, J9 #323 and J2 #316 are in review. See the [Round 2 handoff](docs/redesign/ROUND-2-HANDOFF.md) for branches, remaining fixes and verification.
+- **Where it stands (2026-12-19):** J0 (#314) is merged (#337): the shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3); use them, don't re-make them. Round 2 is merged (2026-12-19): J1 #340, J6 #341, J2 #343, J9 #342. Their phone and real-email checks are in #350 (owner), and review follow-ups in #351. **Round 3 is next:** J7 #321, J8 #322, J11 #325 and J3 #317 in parallel lanes; J4 #318 waits on #334. J6's migrations are on `wya-dev` (#167).
 
 ## Tests (epic #190): alongside the redesign, aimed at what survives
 

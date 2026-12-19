@@ -90,7 +90,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - **Motion and haptics:** every duration and spring comes from `constants/motion.ts` (add a token, never a local number). Haptics only on answer buttons, swatches and tab changes: pass `haptic={false}` to `PressableScale` elsewhere. Reanimated skips animations under Reduce Motion on its own.
    - **Home** (`app/(tabs)/home.tsx`): greeting and "Your week" header, Activity bell, the next-up poster, Needs you, filter chips and the event list. Open events (8.7) show "Time TBD"; split debts (8.3) open the pay page.
    - **Event themes** (`constants/eventThemes.ts`: sunset, violet, ocean, lime, peach, tomato, midnight) colour an event's poster, glow and RSVP and pay buttons. The names must match the `events.theme` check constraint.
-4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: a floating top bar (`components/nav/AppTabBar.tsx`; wrap pages outside the tabs in `WithTopBar`), Home with a side column, and the wide event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Photos · You).
+4. **Responsive:** `useLayout().isWide` (≥ 1024px) switches to the desktop layouts: a floating top bar (`components/nav/AppTabBar.tsx`; wrap pages outside the tabs in `WithTopBar`), Home with a side column, and the wide event page. Phones keep one column and the floating bottom bar (Events · Chats · + · Money · You); the desktop top bar is Events · Chats · Money · Photos · Activity. Photos is reached on phones from Home (Recent photos) and You (Albums).
    - **Tab pages use `components/ui/TabScreen.tsx`** (not `Screen` + `ScrollView`): on phones it keeps the header clear of the notch with a status-bar strip sized by `useTopInset()` (Dynamic Island tucks 6pt in, notch uses the inset, home-button phones add 8pt; use it for any full-screen page) and pads the end with `useTabBarSpace()` so the last item clears the floating bar. Never hard-code bottom padding for the bar. Pages pushed on top (Activity, edit) pass `withTabBar={false}`. On desktop it adds nothing.
    - The bar is absolutely positioned (the navigator reserves no space for it); its height and offset live in `hooks/useTabBarSpace.ts`.
 5. **Cross-platform helpers:** `lib/alert.ts` (`showAlert`, `confirmAction`; `Alert.alert` does nothing on web), `lib/upload.ts` (reads bytes with `expo-file-system` on native and `fetch` on web; the type comes from the picked asset), `lib/haptics.ts` (no-op on web), `hooks/usePageTitle.ts` (browser tab titles).
@@ -105,20 +105,24 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 ```
 app/_layout.tsx            ThemeProvider → AuthProvider → UnreadProvider; auth redirects (returnTo support); root Stack
 app/(auth)/                welcome, login, register, forgot (AuthShell); app/reset-password.tsx
-app/(tabs)/                home · chats · create · photos · account   (+ custom tab bar in _layout)
+app/(tabs)/                home · chats · create · money · photos · account   (+ custom tab bar in _layout)
+app/(tabs)/money.tsx       Money tab (J1): your dues across every event (get_my_dues → components/dues/DuesPanel); J8 #322 rebuilds it
 app/(tabs)/photos.tsx      Photos tab: every album you can see (get_my_albums), mosaics, tap → event's Photos tab
 app/activity.tsx           Activity, pushed from the bell on Events (no tab bar; Today / Earlier; Mark all read)
 app/event/[id].tsx         event page: hero, RSVP card (confetti on "I'm in"), details, guest list, chat (?tab=chat)
 app/event/edit/[id].tsx    edit + delete (shares components/EventForm.tsx with create)
-app/invite/[code].tsx      public invite preview → sign up / sign in → accept_invite → event
+app/invite/[code].tsx      public invite (J2): answer first, then email code → accept_invite → saved answer → event (welcome once); Can't go on an approval link joins nothing
 components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, InviteSettings, DeleteAccount, event/* (hero, chat, RSVP bar, host tools), dues/ConfirmPayments, nav/AppTabBar (phone bar + desktop top bar), ui/*
 lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
 components/chat/          PollCard, SplitCard (8.3), PlanCard (8.9), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat
 app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Bills tab (components/receipts/BillsTab), not the chat
-app/dues.tsx               Your dues (8.18): who you owe / who owes you and why, every event (get_my_dues → components/dues/DuesPanel; also on top of Bills)
+app/dues.tsx               old link: redirects to the Money tab (sign-in first when signed out)
 lib/billText.ts            typed bills: /bill command + the editor's paste box share this parser
 components/receipts/       DraftEditor, ClaimView (8.18); lib/receipts.ts (types, upload, scan call), lib/demoReceipt.ts
-components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8: past people, circles, WhatsApp/SMS)
+components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8, J6: past people, circles, WhatsApp/SMS, one invite_people call)
+components/create/         J6: DayTimeField (the shared calendar), PosterCrossfade (M15), ItsLive (after publishing: poster, share tiles)
+components/invite/         J2: InviteView (answer first), SaveAnswerSheet (name, email, code), PopSticker; components/auth/useEmailCode is the shared email-code logic
+components/home/           RecentPhotos (J1: Photos from Home on phones)
 app/pay/[id].tsx           pay page for a debt: sign-in required; PayID, confirmed by the person being paid
 app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, refunds, books; requests (Let in / Decline) and the share link (1.1b)
 app/c/[code].tsx           a collection's link (1.1b): the booking page, signed out too; I'm in = a request; Report
