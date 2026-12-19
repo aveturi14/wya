@@ -1,4 +1,6 @@
 // Download my data and Delete account (docs/flows/account.md ACC-H4, ACC-H5, ACC-E10, E13 to E16, E30, E39).
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LAST_EMAIL_KEY } from '@/components/auth/useEmailCode';
 import DeleteAccount from '@/components/DeleteAccount';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
@@ -65,9 +67,12 @@ test('asks first, with what is removed, and does nothing on No', async () => {
 test('ACC-H4: confirmed, it calls delete-account and signs out on this device only (#311)', async () => {
   mockConfirm.mockResolvedValue(true);
   mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
+  await AsyncStorage.setItem(LAST_EMAIL_KEY, 'gary@wya.test');
   render(<DeleteAccount />);
   fireEvent.press(screen.getByText('Delete account'));
   await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
+  // Sign in no longer offers the deleted account's address
+  await waitFor(async () => expect(await AsyncStorage.getItem(LAST_EMAIL_KEY)).toBeNull());
   expect(mockInvoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
   // A global sign-out asks the server about the deleted user, which failed and kept the session
   expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });

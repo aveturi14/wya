@@ -1,4 +1,7 @@
 // The auth provider (docs/flows/auth.md): AUTH-E34 and sign-out.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import { LAST_EMAIL_KEY } from '@/components/auth/useEmailCode';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -66,4 +69,26 @@ test('signOut calls Auth, and unmounting unsubscribes', async () => {
   expect(mockSignOut).toHaveBeenCalled();
   unmount();
   expect(mockUnsubscribe).toHaveBeenCalled();
+});
+
+test('AUTH-H10: signing out on the web forgets the last email, so a shared browser does not show it', async () => {
+  mockGetSession.mockResolvedValue({ data: { session: null } });
+  await AsyncStorage.setItem(LAST_EMAIL_KEY, 'gary@wya.test');
+  const os = jest.replaceProperty(Platform, 'OS', 'web');
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await screen.findByText('loading:false');
+  await act(async () => { screen.getByText('out').props.onPress(); });
+  expect(await AsyncStorage.getItem(LAST_EMAIL_KEY)).toBeNull();
+  os.restore();
+});
+
+test('AUTH-H10: signing out on a phone keeps the last email for next time', async () => {
+  mockGetSession.mockResolvedValue({ data: { session: null } });
+  await AsyncStorage.setItem(LAST_EMAIL_KEY, 'gary@wya.test');
+  const os = jest.replaceProperty(Platform, 'OS', 'ios');
+  render(<AuthProvider><Probe /></AuthProvider>);
+  await screen.findByText('loading:false');
+  await act(async () => { screen.getByText('out').props.onPress(); });
+  expect(await AsyncStorage.getItem(LAST_EMAIL_KEY)).toBe('gary@wya.test');
+  os.restore();
 });

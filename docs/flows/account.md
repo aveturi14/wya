@@ -4,7 +4,7 @@ The You tab: profile, photo, changing the sign-in email, PayID, Albums, appearan
 
 Who can reach it: only signed-in people. Signed out, `/account` (and `/account?payid=1`) goes to Welcome and the target is forgotten ([auth.md](auth.md) AUTH-E24). A code-only guest account sees the same tab; differences are in section 6.
 
-Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/dues/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_host_record`, `get_reliability`, `get_my_dues` (`lib/dues.ts`). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
+Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/dues/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_my_albums`, `circles` and `circle_members` (Your groups). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -19,7 +19,7 @@ flowchart TD
   av -->|"fails, e.g. over 5 MB"| ACCE1["ACC-E1: Could not update photo"]:::err
   av -->|"ok"| Y
 
-  Y -->|"Profile"| prof["Sheet: name, phone optional, email"]
+  Y -->|"tap your name"| prof["Profile sheet: name, phone optional, email"]
   prof -->|"Save"| sp[["profiles update full_name, phone"]]:::sys
   sp -->|"error"| ACCE2["ACC-E2: Error, with the message"]:::err
   sp -->|"ok"| Y
@@ -46,9 +46,7 @@ flowchart TD
 
   %% src: account.tsx header, stats and saveProfile
   Y -.->|"profile didn't load"| hdr["Header says Set your name, avatar from the email"]
-  Y -->|"opens"| st[["get_reliability and get_host_record: Came to, Hosted"]]:::sys
-  st -.->|"get_host_record fails"| ACCE28["ACC-E28: Hosted shows 0"]:::err
-  st -.->|"open debts on my record"| owes["Owes money flag"]
+  %% Y1 (J11 #325): no Came to / Hosted stats and no owes flag, so ACC-E28 is retired
   prof -->|"Save with the name emptied"| ACCE22["ACC-E22: Saved blank; the header and other people show no name"]:::err
   sp -->|"offline or signed out"| ACCE23["ACC-E23: Can't reach wya (fixed in #294)"]:::err
   av -->|"offline"| ACCE36["ACC-E36: Could not update photo: Can't reach wya"]:::err
@@ -136,7 +134,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: 20261209000400_email_queue.sql; no app screen calls set_email_reminders yet
+  %% src: 20261209000400_email_queue.sql; app/(tabs)/account.tsx toggleReminders
   N(["A notification row is written, e.g. split_owed, payment_claimed"]) --> q[["Trigger notifications_enqueue_email"]]:::sys
   q --> opt{"profiles.email_reminders on? default yes"}
   opt -->|"no"| skip(("Nothing queued"))
@@ -144,7 +142,12 @@ flowchart TD
   cap -->|"no"| skip
   cap -->|"yes"| out[["private.email_outbox, up to 5 attempts"]]:::sys
   out --> ACCE18["ACC-E18: Nothing sends yet: the sender needs a credential, #100 and #154"]:::undecided
-  Y(["Turning reminders off"]) --> ACCE19["ACC-E19: set_email_reminders exists, but no screen offers it"]:::undecided
+  Y(["You: Email reminders switch"]) -->|"opens"| g[["get_email_reminders"]]:::sys
+  Y -->|"flip"| ACCH12[["ACC-H12: set_email_reminders; the switch moves at once"]]:::sys
+  ACCH12 -.->|"refused or offline"| ACCE40["ACC-E40: Couldn't change email reminders; the switch flips back"]:::err
+  ACCH12 --> opt
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
 
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
@@ -154,8 +157,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx Segmented; hooks/useTheme.tsx AsyncStorage
-  A(["You tab: Appearance"]) -->|"Light, Dark or Auto"| set[["Saved on this device"]]:::sys
+  %% src: account.tsx Appearance row opens a sheet with the Segmented; hooks/useTheme.tsx AsyncStorage
+  A(["You tab: Appearance row, shows the choice"]) -->|"sheet: Light, Dark or Auto"| set[["Saved on this device"]]:::sys
   set --> ACCH6(("ACC-H6: The whole app switches straight away"))
   set -.->|"Auto"| sys["Follows the phone or browser setting, and changes with it"]
   set -.->|"save fails"| keep["Works until the app restarts, then back to the saved choice"]
@@ -164,15 +167,25 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-## 6. Code-only guest accounts, and an expired session on the You tab
+## 6. Groups, Activity, password, and an expired session on the You tab
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx has no password control; code_only_account.py
-  C(["Code-only guest on the You tab"]) --> ACCE37["ACC-E37: No password section; everything else works the same"]
-  ACCE37 -->|"Change email"| ce["Codes, no password needed (section 1)"]
-  ACCE37 -->|"wants a password"| pw(("Forgot password on Login, or /reset-password while signed in: auth.md AUTH-H7"))
-  ACCE37 -->|"PayID, export, delete"| same(("Same as any account"))
+  %% src: app/(tabs)/account.tsx (Y1, J11 #325)
+  Y(["You tab"]) -->|"opens"| cnt[["get_my_albums and circles and circle_members: the numbers on Albums and Your groups"]]:::sys
+  Y -->|"Your groups"| ACCH11["ACC-H11: Sheet listing each saved group and how many people; none yet says how to make one"]
+  ACCH11 -.->|"groups are made and used in Invite people (InvitePeople)"| inv(("event.md"))
+  Y -->|"Activity"| ACCH14(("ACC-H14: Activity page"))
+  Y -->|"Password, Optional"| pw["Password sheet: You don't need one"]
+  pw -->|"Save password"| len{"8+ characters?"}
+  len -->|"no"| short["Too short; nothing sent"]:::err
+  len -->|"yes: Email me a code"| re[["auth.reauthenticate: a code to the account's email"]]:::sys
+  re -->|"code typed, Save password"| up[["auth.updateUser password and nonce"]]:::sys
+  re -->|"error or offline"| ree["Couldn't send a code"]:::err
+  up -->|"ok"| ACCH13(("ACC-H13: Password set; Login's Use it instead works (auth.md AUTH-H7)"))
+  up -->|"wrong code, error or offline"| ACCE41["ACC-E41: Couldn't set your password; the sheet stays open"]:::err
+  C(["Code-only person on the You tab"]) --> ACCE37["ACC-E37: Same page; Password stays Optional, since the app can't tell whether one is set"]
+  ACCE37 --> pw
 
   X(["Session has expired, tap a button"]) --> which{"Which button?"}
   which -->|"photo, Download my data, Change email"| ACCE38a["ACC-E38: Your sign-in has expired. Sign in again"]:::err
@@ -180,6 +193,7 @@ flowchart TD
   which -->|"Delete account"| ACCE38c["ACC-E38: Sign in first, from the function"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
 ## Platform differences
@@ -201,7 +215,7 @@ flowchart TD
 | ACC-H4 | Delete with nothing outstanding | Deleted user; history kept for others | `delete_account.py` ("deletes the account", "the profile reads Deleted user", "the friend still has the payment history"); `code_only_account.py` |
 | ACC-H5 | Download my data | JSON with my rows | `delete_account.py` ("export has their email, RSVP and debt", "export also covers collections…") |
 | ACC-E1 | Avatar upload fails or too big | Message | none (`20261208000200_image_bucket_limits.sql` sets 5 MB; no test) |
-| ACC-E2 | Profile save fails | Message | none |
+| ACC-E2 | Profile save fails | Message | `account.test.tsx` ("ACC-E2: …") |
 | ACC-E3 | Phone cleared in Profile | Allowed; hosting stays available (#237) | `code_only_account.py` ("the optional phone can be cleared", "a code account without a phone can host") |
 | ACC-E4 | Same or invalid new email | Message, no request | none |
 | ACC-E5 | Email change asked again within a minute | "Wait a minute…" | none |
@@ -219,19 +233,19 @@ flowchart TD
 | ACC-E17 | File removal fails after delete | Logged, files left | none |
 | ACC-E18 | Queued email | Not sent (no sender yet) | `email_queue.py` (queue rules only) |
 | ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
-| ACC-E19 | Turn email reminders off | Database only, no screen | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out") |
-| ACC-H6 | Pick Light, Dark or Auto | Applies at once; kept on this device across sign-outs | none |
-| ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | `tests/e2e/host.spec.ts` (asks first, then a signed-out visit to Home is turned away; other devices not checked) |
+| ACC-E19 | Turn email reminders off | Fixed by J11: the You tab's switch (ACC-H12) | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out"); `account.test.tsx` ("ACC-H12: …") |
+| ACC-H6 | Pick Light, Dark or Auto (Appearance sheet) | Applies at once; kept on this device across sign-outs | `account.test.tsx` ("ACC-H6: …") |
+| ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | `account.test.tsx` ("ACC-H7: …"); `tests/e2e/account.spec.ts` (from You, then back in with a code); `tests/e2e/host.spec.ts` (other devices not checked) |
 | ACC-H8 | Remove PayID with nothing owed | Removed | `rls_check.py` ("with nothing owed, a PayID can be removed") |
-| ACC-H9 | Albums row | Opens Photos | `account.test.tsx`, `navigation.spec.ts` |
+| ACC-H9 | Albums row, with the album count | Opens Photos | `account.test.tsx` ("ACC-H9/PHO-H2: …"), `navigation.spec.ts` |
 | ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
-| ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | none |
+| ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | `account.test.tsx` ("ACC-E22: …") |
 | ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |
 | ACC-E24 | PayID save or remove offline | Plain words (`friendlyError`); the PayID typed stays | `tests/components/media/payid.test.tsx` |
 | ACC-E25 | PayID read fails | Add form shows as if none saved | none |
 | ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
-| ACC-E28 | `get_host_record` fails | Hosted shows 0 | none |
+| ACC-E28 | `get_host_record` fails | Retired by J11 (#325): Y1 has no Came to / Hosted stats | n/a |
 | ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |
 | ACC-E30 | Delete account offline | "Can't reach wya" (fixed in #285) | `DeleteAccount.test.tsx` ("ACC-E30: offline, the alert says the connection failed") |
 | ACC-E31 | Delete on production before `delete-account` is deployed (#216) | Refused with the gateway's words | none |
@@ -240,6 +254,12 @@ flowchart TD
 | ACC-E34 | Files after delete | Album, chat images, receipts, avatar removed; event covers and venue photos kept | none |
 | ACC-E35 | Download my data on the web | File link revoked right after the click | none |
 | ACC-E36 | Avatar upload offline | "Can't reach wya" | none |
-| ACC-E37 | Code-only guest on the You tab | No password section; email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
+| ACC-E37 | Code-only person on the You tab | Same page; Password reads Optional and can be set (ACC-H13); email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
 | ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile: plain words (#294); PayID: raw words. Delete: "Sign in first." | none |
 | ACC-E39 | Sign-out after a successful delete | Signs out on this device only and the button stops spinning (fixed in #311: the deleted user's `infinity` ban made Auth answer 500, so the session stayed) | `DeleteAccount.test.tsx` ("ACC-H4: … signs out on this device only", "ACC-E39: the button stops spinning"); `delete_account.py` ("signing out afterwards doesn't break Auth") |
+| ACC-H11 | Your groups | Sheet lists each group and its size; empty says how to make one | `account.test.tsx` ("ACC-H11: …") |
+| ACC-H12 | Email reminders switch | `set_email_reminders`; the switch moves at once | `account.test.tsx` ("ACC-H12: …") |
+| ACC-H13 | Set a password from You | 8+ characters, then a code emailed by `reauthenticate`; saved with `updateUser` and the code; shorter refused without a request | `account.test.tsx` ("ACC-H13: …") |
+| ACC-E41 | Wrong code when setting a password | Message; sheet stays open | `account.test.tsx` ("ACC-E41: …") |
+| ACC-H14 | Activity row | Opens Activity | `account.test.tsx` ("ACC-H14: …") |
+| ACC-E40 | Email reminders save fails | Message; the switch flips back | `account.test.tsx` ("ACC-H12: … (ACC-E40)") |

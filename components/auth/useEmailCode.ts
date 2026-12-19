@@ -1,8 +1,11 @@
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
 export const RESEND_SECONDS = 60;
+// The last address a code went to, kept on this device only, so sign-in can fill it in (J11)
+export const LAST_EMAIL_KEY = 'wya.lastEmail';
 
 /**
  * The one email-code sign-in (#96), shared by the invite's "Save your answer" sheet and
@@ -10,11 +13,12 @@ export const RESEND_SECONDS = 60;
  * then verifyOtp. A session appearing is the signal for the caller; nothing is returned.
  * It's a normal account (new, or the existing one for that email), so every access rule still applies.
  */
-export function useEmailCode({ minLength, maxLength, shortMessage, onWrongCode }: {
+export function useEmailCode({ minLength, maxLength, shortMessage, onWrongCode, needName = true }: {
   minLength: number; // fewer digits than this is refused before any request
   maxLength: number;
   shortMessage: string;
   onWrongCode?: () => void; // M18: the caller shakes and buzzes
+  needName?: boolean; // sign-in asks for the email only
 }) {
   const [step, setStep] = useState<'details' | 'code'>('details');
   const [name, setName] = useState('');
@@ -35,7 +39,8 @@ export function useEmailCode({ minLength, maxLength, shortMessage, onWrongCode }
   /** Asks for a code; false when it was refused (the reason is in `error`). */
   const send = async () => {
     const address = email.trim().toLowerCase();
-    if (!name.trim() || !address.includes('@')) { setError('Fill in your name and email'); return false; }
+    if (needName && !name.trim()) { setError('Fill in your name and email'); return false; }
+    if (!address.includes('@')) { setError(needName ? 'Fill in your name and email' : 'Enter your email'); return false; }
     setLoading(true); setError('');
     // The name only matters for a new account: the database makes the profile from it.
     const { error } = await supabase.functions.invoke('send-code', { body: { email: address, name: name.trim() } });
@@ -47,6 +52,7 @@ export function useEmailCode({ minLength, maxLength, shortMessage, onWrongCode }
       return false;
     }
     setLoading(false);
+    AsyncStorage.setItem(LAST_EMAIL_KEY, address).catch(() => {});
     // A new code makes the old digits useless
     setEmail(address); setCodeState(''); setStep('code'); setWait(RESEND_SECONDS);
     return true;

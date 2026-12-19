@@ -1,8 +1,10 @@
+import { LAST_EMAIL_KEY } from '@/components/auth/useEmailCode';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useState } from 'react';
 import { Platform, Share } from 'react-native';
 
@@ -39,6 +41,8 @@ export default function DeleteAccount() {
     // Local only: the account and its sessions are already gone, and a server sign-out for a
     // deleted user can fail and keep the session (#311)
     await supabase.auth.signOut({ scope: 'local' });
+    // The account is gone, so Sign in shouldn't offer its address any more
+    await AsyncStorage.removeItem(LAST_EMAIL_KEY).catch(() => {});
     setBusy(false);
   };
 
