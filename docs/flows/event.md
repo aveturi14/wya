@@ -1,10 +1,10 @@
 # Event page and RSVP
 
-What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, someone not on the event, and a signed-out visitor. Also the tabs (Details, Chat, Bills, Photos) on phones and desktop, the RSVP answer, "I'm here", directions, the guest list, removing guests, and editing or deleting the event (including the block on deleting an event with money on it).
+What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, someone not on the event, and a signed-out visitor. Also the tabs (Details, Chat, Money, Photos) on phones and desktop, the RSVP answer, "I'm here", directions, the guest list, removing guests, and editing or deleting the event (including the block on deleting an event with money on it).
 
 Sources: `app/event/_layout.tsx` (stack inside `WithTopBar`), `app/event/[id].tsx` (`fetchEvent`, `fetchCollection`, the `collections:<id>` and `bills:<id>` Realtime channels, `handleRsvp`, `checkIn`, `openDirections`, `shareInvite`, `removeGuest`, `approveJoin`, `declineJoin`, `muteHost`, `goBack`, the `isWide` and phone layouts), `components/event/EventHero.tsx` (`EventPoster`, `EventTitle`, `QuietCounts`, `HostRecord`), `components/event/RsvpBar.tsx`, `components/event/HostTools.tsx`, `components/event/EventChat.tsx` (locked state only), `components/GuestList.tsx`, `app/event/edit/[id].tsx` (`save`, `remove`), `app/_layout.tsx` (signed-out redirect), `lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `lib/inviteAccess.ts`, `lib/pledges.ts` (`canCheckIn`), `lib/album.ts` (`deleteEvent`), `lib/eventPhotos.ts` (`deleteEventPhotos`), `lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `check_in` (`20261017000400_check_in.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `notify_rsvp_change`, `mute_host`, `unmute_host` (`20261017000800_agent_actions.sql`), `get_host_record` (`20261022000000_collection_links.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
 
-Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Bills tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Collect money form ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
+Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Money tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Collect money form ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
 
 Legend: [README](README.md#how-to-read-these). Pledges, the Pledges panel, PayCard, "Settle up first" and no-show fines are switched off and left out (`AGENTS.md`). Who came? attendance marking is still live, because it decides who can add photos and who is on a bill: section 8.
 
@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these). Pledges, the Pledges panel, PayCa
 
 Any signed-in account counts the same, including a code-only guest with no password.
 
-| Role | Reaches the page | Answer block | Address and Directions | Chat tab | Bills tab | Photos tab | Guest list | Invite sharing | Collect money | Edit, delete |
+| Role | Reaches the page | Answer block | Address and Directions | Chat tab | Money tab | Photos tab | Guest list | Invite sharing | Collect money | Edit, delete |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Signed out | No: Login, then back (`returnTo`) | | | | | | | | | |
 | Stranger, removed guest | No: "Event not found" (EVT-E1, EVT-E20) | | | | | | | | | |
@@ -80,7 +80,7 @@ flowchart TD
   init -->|"none or anything else"| detT
 
   detT["EVT-H10: Details: poster, answer block, collection card, address, date, contact, notes, venue photos, guests"] -->|"Chat"| chatT["Chat: see chat.md"]
-  detT -->|"Bills, shown to host and any guest"| billT["Bills: see bills.md"]
+  detT -->|"Money, shown to host and any guest"| billT["Money: see bills.md"]
   detT -->|"Photos, with the count once loaded"| photoT["Photos: see photos.md"]
   detT -->|"tap a venue photo"| lb["Full-screen viewer, swipe"]
   detT -->|"Guest list or Who's going"| gl["Guest sheet: section 5"]
@@ -300,7 +300,7 @@ The same function also writes no-show debts for pledges, which are switched off 
 
 - **Directions:** web opens Google Maps in a new tab; iPhone offers Apple Maps plus Google Maps or Waze when installed (`Linking.canOpenURL`); Android hands a `geo:` link to the system (not a focus, #141).
 - **Layout:** at 1024 px and wider the event sits under the desktop top bar (`WithTopBar` in `app/event/_layout.tsx`), the poster in a left column and title, answer, tabs and content on the right (`useLayout().isWide`). There are no back or share icons; sharing goes through Invite people, then Link. On the Chat tab the answer block is hidden. Phones keep one column with a sticky tab bar, the big poster only on Details, and a slim header on the other tabs.
-- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees the Bills tab and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
+- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees the Money tab and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
 - **Confirmations** use `confirmAction` (`lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
 - **Share icon:** iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
 
@@ -317,7 +317,7 @@ The same function also writes no-show debts for pledges, which are switched off 
 | EVT-H7 | Guest opens Who's going | Going and Maybe only, no notes | `rls_check.py` ("guest sees who's going", "guest sees only Going/Maybe", "guest never sees anyone's notes", "declined: still sees who's going") |
 | EVT-H8 | Save note without changing the answer | Note saved; host not notified | none |
 | EVT-H9 | Directions | Maps app or Google Maps | none |
-| EVT-H10 | Tabs, and `?tab=` links from Chats, Activity and bills | Opens on that tab; Bills only for host and guests | none |
+| EVT-H10 | Tabs, and `?tab=` links from Chats, Activity and bills | Opens on that tab; Money only for host and guests | `EventPage.test.tsx`, `navigation.spec.ts` |
 | EVT-H11 | Desktop layout | Two columns under the top bar | none |
 | EVT-H12 | Guest sees the host's record | "N happened · N called off late" once there is one | `test_8_05_track_records.py` ("a guest who shares an event with Hannah can see it", "a stranger can't") |
 | EVT-E1 | Stranger or deleted event | "Event not found" | `rls_check.py` ("can't open the seed event by id") |

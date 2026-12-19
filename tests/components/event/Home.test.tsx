@@ -24,12 +24,19 @@ jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligation
 let mockCollections: object[] = [];
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useMyCollections: () => ({ collections: mockCollections, reload: jest.fn() }) }));
 
+jest.mock('@/lib/album', () => ({ ...jest.requireActual('@/lib/album'), signPaths: async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `https://example.test/${p}`])) }));
+
 let hosted: object[] = [];
 let rsvps: object[] = [];
 let bills: object[] = [];
+let albums: object[] = [];
+let albumsFail = false;
 let readsFail = false;
 const wire = () => {
-  mockRpc.mockImplementation(async (fn: string) => (fn === 'get_my_open_receipts' ? { data: readsFail ? null : bills } : { data: [] }));
+  mockRpc.mockImplementation(async (fn: string) => {
+    if (fn === 'get_my_albums') return albumsFail ? { data: null, error: { message: 'down' } } : { data: albums, error: null };
+    return fn === 'get_my_open_receipts' ? { data: readsFail ? null : bills } : { data: [] };
+  });
   mockFrom.mockImplementation((table: string) => ({
     select: (cols: string, opts?: { head?: boolean }) => {
       if (opts?.head) return query({ count: 5 });
@@ -49,8 +56,45 @@ const open = async () => { render(<HomeScreen />); await waitFor(() => expect(sc
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockPush].forEach((m) => m.mockReset());
-  hosted = []; rsvps = []; bills = []; mockObligations = []; mockCollections = []; readsFail = false; n = 0;
+  hosted = []; rsvps = []; bills = []; albums = []; albumsFail = false; mockObligations = []; mockCollections = []; readsFail = false; n = 0;
   wire();
+});
+
+// Photos left the phone bar (J1, #315): Home's Recent photos is one way back to albums, You's Albums the other
+describe('Recent photos (PHO-H2)', () => {
+  const album = (over: object = {}) => ({ event_id: 'e-pics', title: 'Lucio dinner', theme: 'sunset', cover_image: null, starts_at: new Date().toISOString(), photo_count: 2, thumb_paths: ['a/1.jpg', 'a/2.jpg'], is_open: true, ...over });
+
+  test('See all opens the Photos page, even with no albums at all', async () => {
+    await open();
+    expect(screen.getByText('Recent photos')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('See all photos'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/photos');
+  });
+
+  test('the newest thumbnails show, and one opens that event\'s Photos tab', async () => {
+    albums = [album()];
+    await open();
+    const shot = await screen.findAllByLabelText('Photo from Lucio dinner');
+    expect(shot).toHaveLength(2);
+    fireEvent.press(shot[0]);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/event/[id]', params: { id: 'e-pics', tab: 'photos' } });
+  });
+
+  test('at most four thumbnails, taken across albums newest first', async () => {
+    albums = [album({ event_id: 'e1', title: 'One', thumb_paths: ['1/a', '1/b', '1/c'] }), album({ event_id: 'e2', title: 'Two', thumb_paths: ['2/a', '2/b'] })];
+    await open();
+    await screen.findAllByLabelText('Photo from One');
+    expect(screen.getAllByLabelText('Photo from One')).toHaveLength(3);
+    expect(screen.getAllByLabelText('Photo from Two')).toHaveLength(1);
+  });
+
+  test('a failed albums read leaves See all working and shows no thumbnails', async () => {
+    albumsFail = true;
+    await open();
+    expect(screen.queryByLabelText(/^Photo from /)).toBeNull();
+    fireEvent.press(screen.getByLabelText('See all photos'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/photos');
+  });
 });
 
 describe('first time and empty states', () => {

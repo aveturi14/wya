@@ -23,8 +23,9 @@ Legend: [README](README.md#how-to-read-these).
 ```mermaid
 flowchart TD
   %% src: app/dues.tsx, DuesPanel; lib/dues.ts useDues reads get_my_dues plus reported, unconfirmed ids from obligations
-  E1(["You tab: Your dues row with totals"]) --> dues
-  E2(["Bills tab: All your dues"]) --> dues
+  E1(["Money in the phone or desktop bar"]) -->|"tap"| dues
+  old(["Saved /dues link"]) -->|"redirect"| dues
+  E2(["Event Money tab: Open Money"]) --> dues
   dues["Your dues: who you owe, who owes you, and why"] -->|"opens"| ld2[["useDues: get_my_dues, then marks reported, unconfirmed rows as awaiting; reloads on focus"]]:::sys
   ld2 -->|"still loading"| spin["Spinner"]
   ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: Couldn't load your dues, with Try again"]:::err

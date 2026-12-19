@@ -15,8 +15,6 @@ import Sheet from '@/components/ui/Sheet';
 import TextField from '@/components/ui/TextField';
 import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
-import { sumDues, useDues } from '@/lib/dues';
-import { billMoney } from '@/lib/receipts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, ThemePreference, useTheme } from '@/hooks/useTheme';
@@ -113,8 +111,9 @@ export default function AccountScreen() {
       <OwesFlag record={reliability} />
 
       <ListGroup>
-        <DuesRow />
         <ListRow icon="cash-outline" title="Get paid" subtitle={payidLine} chevron onPress={() => setSheet('payid')} />
+        {/* Photos left the phone bar (decision 2); albums stay one tap away from here and from Home */}
+        <ListRow icon="images-outline" title="Albums" subtitle="Photos from your events" chevron onPress={() => router.push('/(tabs)/photos')} />
         <ListRow icon="person-outline" title="Profile" subtitle="Name, email, phone" chevron onPress={openProfile} />
       </ListGroup>
 
@@ -157,18 +156,6 @@ export default function AccountScreen() {
       </Sheet>
     </TabScreen>
   );
-}
-
-/** What you owe and are owed across every event (8.18), one tap from the full list. */
-function DuesRow() {
-  const router = useRouter();
-  const { dues } = useDues();
-  const t = sumDues(dues ?? []);
-  const summary = dues == null ? '…'
-    : t.owe === 0 && t.owed === 0 && t.pendingOwe === 0 && t.pendingOwed === 0 ? "You're all square with everyone"
-    : [t.owe > 0 && `You owe ${billMoney(t.owe)}`, t.owed > 0 && `owed ${billMoney(t.owed)}`,
-       (t.pendingOwe > 0 || t.pendingOwed > 0) && 'bills being worked out'].filter(Boolean).join(' · ');
-  return <ListRow icon="list-outline" title="Your dues" subtitle={summary} chevron onPress={() => router.push('/dues')} />;
 }
 
 const useStyles = makeStyles((t) => ({

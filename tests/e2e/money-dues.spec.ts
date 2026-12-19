@@ -21,7 +21,8 @@ test('Your dues: nothing owed says all square; a split shows owing and owed side
 
   // PAY-H7: nobody owes anything yet
   const louPage = await open(browser, lou);
-  await louPage.goto('/dues');
+  await louPage.goto('/dues'); // an old link: lands on the Money tab (NAV-H3)
+  await expect(louPage).toHaveURL(/\/money/);
   await expect(visible(louPage, "You're all square with everyone.")).toBeVisible();
 
   await rpc(hana, 'create_split', { p_event_id: eventId, p_description: 'Taxi', p_total_cents: 2000, p_participants: [hana.id, gus.id] });

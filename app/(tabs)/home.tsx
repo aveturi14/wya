@@ -1,4 +1,5 @@
 import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
+import RecentPhotos from '@/components/home/RecentPhotos';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import { ChipRow } from '@/components/ui/Chip';
@@ -356,6 +357,14 @@ export default function HomeScreen() {
 
   const glowTheme = nothingAtAll ? 'lime' : nextUp?.theme;
 
+  // Photos isn't on the phone bar any more: this is its way in from Home (You has Albums)
+  const recentPhotos = (
+    <RecentPhotos
+      onSeeAll={() => router.push('/(tabs)/photos')}
+      onOpenAlbum={(id) => router.push({ pathname: '/event/[id]', params: { id, tab: 'photos' } })}
+    />
+  );
+
   return (
     <TabScreen
       maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : undefined}
@@ -380,6 +389,7 @@ export default function HomeScreen() {
           <View style={[styles.aside, { width: asideWidth }]}>
             {needsYou.length > 0 && <NeedsYou items={needsYou} heading />}
             {collectingList}
+            {recentPhotos}
             <LatestActivity onPress={openEvent} />
           </View>
         </View>
@@ -395,6 +405,7 @@ export default function HomeScreen() {
               {list}
             </>
           )}
+          {recentPhotos}
         </>
       )}
     </TabScreen>
