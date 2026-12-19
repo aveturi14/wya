@@ -98,6 +98,7 @@ export default function AccountScreen() {
   // A code to the account's email first, so someone holding an unlocked phone can't add a password and keep access
   const savePassword = async () => {
     if (password.length < 8) { showAlert('Too short', 'Your password needs at least 8 characters.'); return; }
+    if (nonce !== null && nonce.trim().length < 6) { showAlert('Enter the code', 'Enter the code from the email.'); return; }
     setSaving(true);
     if (nonce === null) {
       const { error } = await supabase.auth.reauthenticate();
@@ -126,7 +127,7 @@ export default function AccountScreen() {
             <Ionicons name="camera" size={12} color={theme.colors.onPrimary} />
           </View>
         </PressableScale>
-        <PressableScale onPress={openProfile} haptic={false} style={{ flex: 1, gap: 2 }} accessibilityLabel="Edit profile">
+        <PressableScale onPress={openProfile} haptic={false} style={styles.nameBlock} accessibilityLabel="Edit profile">
           <Text style={styles.name} numberOfLines={1} accessibilityRole="header">{profile?.full_name || 'Set your name'}</Text>
           <Text style={theme.type.caption} numberOfLines={1}>{user?.email}</Text>
         </PressableScale>
@@ -215,5 +216,6 @@ const useStyles = makeStyles((t) => ({
     position: 'absolute', bottom: -2, right: -2, width: 22, height: 22, borderRadius: 11, backgroundColor: t.colors.primary,
     justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: t.colors.background,
   },
-  serif: { fontFamily: Fonts.serif, fontSize: 31 },
+  nameBlock: { flex: 1, gap: 2 },
+  serif: { ...t.type.title, fontFamily: Fonts.serif },
 }));

@@ -182,7 +182,11 @@ test('ACC-H13: Password is optional; a short one is refused, then a code checks 
   fireEvent.press(screen.getByText('Email me a code'));
   await waitFor(() => expect(mockReauth).toHaveBeenCalled());
   expect(mockUpdateUser).not.toHaveBeenCalled();
-  fireEvent.changeText(await screen.findByLabelText('Code'), '123456');
+  // An empty code is refused here, without asking Auth
+  fireEvent.press(await screen.findByText('Save password'));
+  expect(mockShowAlert).toHaveBeenCalledWith('Enter the code', expect.any(String));
+  expect(mockUpdateUser).not.toHaveBeenCalled();
+  fireEvent.changeText(screen.getByLabelText('Code'), '123456');
   fireEvent.press(screen.getByText('Save password'));
   await waitFor(() => expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'correct-horse', nonce: '123456' }));
   expect(mockShowAlert).toHaveBeenCalledWith('Password set', expect.any(String));

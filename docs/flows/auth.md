@@ -293,7 +293,7 @@ flowchart TD
 - **Links into the app:** the iPhone app has the `wya://` scheme but no universal links yet (needs an Apple Developer account), so emailed and shared links open the website.
 - **Offline words:** Auth calls (sign in, sign up, forgot, reset) show "Can't reach wya" through `friendlyError` (AUTH-E27, fixed in #294); before that they showed the platform's raw text.
 - **Environments:** both projects send a code (Magic link template, #167). The local stack has no `send-code` and no mail catcher, so end-to-end tests stub the send and the check (`tests/e2e/account.spec.ts`, `invite.spec.ts`).
-- **Last email:** kept in AsyncStorage (`localStorage` on the web), on this device only; signing out leaves it so the next sign-in is one tap.
+- **Last email:** kept in AsyncStorage (`localStorage` on the web), on this device only. A phone keeps it after sign-out, so the next sign-in is one tap; the web forgets it on sign-out, because browsers get shared. Deleting the account forgets it on both.
 
 ## Coverage
 
@@ -346,6 +346,6 @@ flowchart TD
 | AUTH-E36 | `/reset-password` opened while signed in, no link | Password form for the current account; no old password asked | none |
 | AUTH-E37 | Stored session read throws | `loading` stays true; blank, no redirect | none |
 | AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("S1: …", "AUTH-H4/H9: …") |
-| AUTH-H10 | Login after a code or password sign-in on this device | Email filled in, "Last used on this device"; kept after sign-out | `login.test.tsx` ("AUTH-H10: …"); `tests/e2e/account.spec.ts` |
+| AUTH-H10 | Login after a code or password sign-in on this device | Email filled in, "Last used on this device". Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |
 | AUTH-E39 | Email me a code on Login with no `@` | "Enter your email", no request | `login.test.tsx` ("AUTH-E39: …") |
 | AUTH-E40 | New account made from Login (no name asked) | Profile has no name; You says "Set your name" | none; follow-up noted in #325's PR |

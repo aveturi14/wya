@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 import { api, button, field, newPerson } from './helpers';
 
-test('signs out from You, then signs back in with a code, the email filled in from last time', async ({ page }) => {
+test('signs out from You, then signs back in with a code; the web forgets the email on sign-out', async ({ page }) => {
   const person = await newPerson('Cody Code');
   const session = await api<object>('/auth/v1/token?grant_type=password', { body: { email: person.email, password: person.password } });
   const cors = { 'access-control-allow-origin': '*' };
@@ -35,10 +35,10 @@ test('signs out from You, then signs back in with a code, the email filled in fr
   await button(page, 'Sign out').click();
   await expect(page).toHaveURL(/\/welcome/, { timeout: 20_000 });
 
-  // S1: back on Sign in, this device remembers the email; one button and the code again
+  // S1: back on Sign in. Browsers get shared, so signing out on the web forgot the email (phones keep it)
   await button(page, 'I already have an account').click();
-  await expect(field(page, 'Email')).toHaveValue(person.email);
-  await expect(page.getByText('Last used on this device').filter({ visible: true })).toBeVisible();
+  await expect(field(page, 'Email')).toHaveValue('');
+  await field(page, 'Email').fill(person.email);
   sentTo = '';
   await button(page, 'Email me a code').click();
   await field(page, 'Code').fill('12345678');

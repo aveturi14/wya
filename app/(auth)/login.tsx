@@ -5,7 +5,7 @@ import TextField from '@/components/ui/TextField';
 import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { useTheme } from '@/hooks/useTheme';
+import { makeStyles } from '@/hooks/useTheme';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -21,7 +21,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
  */
 export default function LoginScreen() {
   const router = useRouter();
-  const { theme } = useTheme();
+  const styles = useStyles();
   usePageTitle('Sign in');
   const c = useEmailCode({ minLength: 6, maxLength: 10, shortMessage: 'Enter the code from the email', needName: false });
   const [usePassword, setUsePassword] = useState(false);
@@ -61,16 +61,16 @@ export default function LoginScreen() {
       error={c.error}
       glow="sunset"
       footer={step === 'details' ? (
-        <View style={{ gap: Space.xs, alignItems: 'center' }}>
+        <View style={styles.footer}>
           <Button title="Set a password? Use it instead" variant="ghost" onPress={() => switchTo(true)} />
-          <Text style={[theme.type.caption, { textAlign: 'center' }]}>{"New here? Same button: we'll make your account."}</Text>
+          <Text style={styles.newHere}>{"New here? Same button: we'll make your account."}</Text>
         </View>
       ) : step === 'password' ? (
         <Button title="Email me a code instead" variant="ghost" onPress={() => switchTo(false)} />
       ) : undefined}
     >
       {/* M20: the steps crossfade over `fast`; the page stays put and the active box takes focus */}
-      <Animated.View key={step} entering={FadeIn.duration(Motion.fast)} style={{ gap: Space.md }}>
+      <Animated.View key={step} entering={FadeIn.duration(Motion.fast)} style={styles.step}>
         {step === 'code' ? (
           <>
             <TextField label="Code" value={c.code} onChangeText={c.setCode} placeholder="12345678" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoFocus onSubmitEditing={() => c.verify()} />
@@ -89,7 +89,7 @@ export default function LoginScreen() {
             {step === 'password' ? (
               <>
                 <TextField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secure autoFocus autoComplete="current-password" textContentType="password" onSubmitEditing={passwordSignIn} />
-                <View style={{ alignSelf: 'flex-end', marginTop: -4 }}>
+                <View style={styles.forgot}>
                   <Button title="Forgot password?" variant="ghost" size="sm" onPress={() => router.push({ pathname: '/(auth)/forgot', params: c.email ? { email: c.email.trim() } : {} })} />
                 </View>
                 <Button title="Sign in" size="lg" onPress={passwordSignIn} loading={signingIn} />
@@ -103,3 +103,11 @@ export default function LoginScreen() {
     </AuthShell>
   );
 }
+
+const useStyles = makeStyles((t) => ({
+  footer: { gap: Space.xs, alignItems: 'center' },
+  newHere: { ...t.type.caption, textAlign: 'center' },
+  step: { gap: Space.md },
+  // Pulls "Forgot password?" up under its field, as before the redesign
+  forgot: { alignSelf: 'flex-end', marginTop: -Space.xs },
+}));

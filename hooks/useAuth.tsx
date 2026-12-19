@@ -1,3 +1,6 @@
+import { LAST_EMAIL_KEY } from '@/components/auth/useEmailCode';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import { PROFILE_COLUMNS } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { Profile } from '@/lib/types';
@@ -56,6 +59,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    // Browsers get shared, so the next person shouldn't see this address on Sign in; a phone is one person's and keeps it
+    if (Platform.OS === 'web') await AsyncStorage.removeItem(LAST_EMAIL_KEY).catch(() => {});
   };
 
   const refreshProfile = async () => {
