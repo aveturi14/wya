@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these).
 
 | Role | Opens `/invite/<code>` | Shares the link (icon or Invite people) |
 |---|---|---|
-| Signed out | Poster, host's name, Going and Maybe counts, approval note; never the address or names | n/a |
+| Signed out | Poster, host's name, Going and Maybe counts, approval status and optional public invite note | n/a |
 | Signed-in stranger (no RSVP row) | Joins at once: `invited`, or `requested` on an approval link | no |
 | Code-only guest (no password) | Same as any signed-in person: the session from the emailed code is enough | as their RSVP allows |
 | Host | Goes straight to the event (even if the preview says full) | always |
@@ -25,8 +25,12 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview (works signed out, never returns the address)
-  O(["Opens /invite/code, any device, signed in or out"]) --> pv[["get_invite_preview code"]]:::sys
+  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview_v2 (works signed out and omits private fields)
+  O(["Opens /invite/code, any device, signed in or out"]) -->|"load preview"| pv[["get_invite_preview_v2 code"]]:::sys
+  pv -->|"v2 is missing"| legacy[["get_invite_preview code; no public note"]]:::sys
+  legacy -->|"row"| st
+  legacy -->|"no row"| INVE2
+  legacy -->|"error"| INVE1
   pv -->|"network or PostgREST error"| INVE1["INV-E1: Couldn't open the invite. Try again"]:::err
   INVE1 -->|"Try again"| pv
   pv -->|"no row: wrong code or event deleted"| INVE2["INV-E2: This invite doesn't work. Ask the host for a new one"]:::err
@@ -38,29 +42,47 @@ flowchart TD
   st -->|"full: Going count reached max_guests and the viewer has no RSVP"| INVE5["INV-E5: This event is full"]:::err
   st -->|"open"| signed{"Signed in?"}
 
-  %% src: [code].tsx, stopped links still offer sign-in for people already on the event
+  %% src: [code].tsx; signed-in membership is read before the stopped-link screen or any use of the link
+  signed -->|"yes"| mine[["Reads own RSVP and, if absent, whether they host"]]:::sys
+  mine -->|"requested"| waiting["Waiting: host will let you know; no answer saved"]
+  mine -->|"member, answered or host"| event(("Event page: see event.md"))
+  mine -->|"invited, unanswered"| poster
+  mine -->|"not a member; stopped link"| stoppedCard["INV-E3, E4 or E5: stopped-link card"]:::err
+  stoppedCard -->|"Go home"| home
+  %% Signed-out visitors on stopped links may sign in only to check existing membership.
   INVE3 & INVE4 & INVE5 --> stopped{"Signed in?"}
   stopped -->|"no"| already["INV-H7: I'm already on it: sign in, returnTo this invite"]
-  stopped -->|"yes"| accept
+  stopped -->|"yes"| mine
   INVE2 -->|"Go home"| home(("Home, or Welcome when signed out"))
 
-  signed -->|"no"| poster["Poster, host, going and maybe counts, the address shows once you're in"]
-  poster -->|"Continue with email to RSVP, or to ask to join"| code["Emailed code form: see auth.md section 4"]
+  signed -->|"no, open link"| poster["Poster, host, counts, three answers and the public note when filled in"]
+  poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
+  poster -->|"Can't go on an approval link, not on the event"| passed["INV-H13: No worries; nothing joined, no request, no email asked; Changed my mind goes back"]
+  held -->|"cancel"| poster
+  held -->|"Email me a code"| code["Name, email and code: see auth.md section 4"]
   poster -->|"I already have an account"| login["Login, returnTo this invite"]
-  code -->|"session appears: the effect re-runs"| accept
-  login -->|"signed in, back here"| accept
-  already --> login
-
-  signed -->|"yes"| accept[["accept_invite code"]]:::sys
+  code -->|"session appears"| membership{"Already on event?"}
+  login -->|"signed in, back here; answer still held if chosen"| membership
+  already -->|"sign in"| login
+  membership -->|"yes, requested"| waiting
+  membership -->|"host"| event
+  membership -->|"guest with a held answer"| save["Save held answer on own RSVP, then event"]
+  membership -->|"no, no held answer"| poster
+  membership -->|"no, held answer"| accept[["accept_invite code"]]:::sys
+  poster -->|"signed-in member taps an answer"| save
+  poster -->|"signed-in stranger taps an answer"| accept
   accept --> res{"Result"}
   res -->|"42501 on an open link: removed, or the host declined their request"| INVE6["INV-E6: You can't join this event. Ask the host"]:::err
   res -->|"42501 or P0001 on a stopped link"| INVE16["INV-E16: The stopped card stays: expired, used up or full, not the real reason"]:::err
   res -->|"error with no code: never reached the database"| INVE1
   res -->|"P0001 invite_expired or invite_used_up, raced since the preview"| INVE7["INV-E7: This invite doesn't work, with the database's reason"]:::err
   res -->|"null: code vanished"| INVE2
-  res -->|"event id"| mine[["Reads own rsvps row"]]:::sys
-  mine -->|"status requested"| waiting["Waiting: host will let you know, note in Activity"]
-  mine -->|"any other status"| event(("Event page: see event.md"))
+  res -->|"event id"| joined[["Reads own RSVP"]]:::sys
+  joined -->|"status requested"| waiting
+  joined -->|"otherwise"| save
+  save -->|"saved yes"| arrived(("Event page with one-time welcome celebration and address"))
+  save -->|"saved maybe or no"| event
+  save -->|"offline error"| INVE1
   waiting -->|"Go home"| home
   INVE16 -->|"Go home"| home
   INVE6 -->|"Go home"| home
@@ -234,8 +256,8 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| INV-H1 | Signed-out visitor opens a good link | Poster, counts, no address | `rls_check.py` ("invite preview shows the event title", "…hides the address", "…counts guests without naming them") |
-| INV-H2 | Signs in (code or password) and accepts | RSVP `invited`; lands on the event; host told | `rls_check.py` ("accepting the invite returns the event id", "host is notified when a guest joins"); `tests/e2e/guest.spec.ts` (lands on the event, web); manual `TWO_DEVICE_TEST.md` §2 |
+| INV-H1 | Signed-out visitor opens a good link | Poster, counts and optional public invite note on open links | `InviteView.test.tsx` (shows a note and hides an empty one); `rls_check.py` (v1 and v2, note visibility and private fields) |
+| INV-H2 | Chooses an answer, then signs in (code or password) | Link used only after choice; own RSVP gets answer; event opens | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/e2e/invite.spec.ts`; `rls_check.py` ("accepting the invite returns the event id") |
 | INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | none directly (every test helper re-accepts, `phase8/_harness.py`) |
 | INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event") |
 | INV-H5 | Requested person reopens the link | Waiting screen again; no second use counted | none |
@@ -246,7 +268,8 @@ flowchart TD
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
 | INV-H11 | Host changes link settings on Edit | Saved with the edit | `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
-| INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again | none |
+| INV-H13 | Can't go on an approval link | "No worries"; no `accept_invite`, no request for the host, no email step | `tests/components/invite/InviteAnswerFlow.test.tsx` |
+| INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again; held answer retries | `tests/components/event/InviteScreen.test.tsx` |
 | INV-E2 | Wrong code or deleted event | "This invite doesn't work" | `rls_check.py` ("invalid invite code previews nothing") |
 | INV-E3 | Expired link | Stopped-link screen; accept refused `invite_expired` | `test_8_01` ("an expired link is refused with invite_expired") |
 | INV-E4 | Used-up link, or one-person link already used | Stopped-link screen; `invite_used_up` | `test_8_01` ("the second is refused with invite_used_up", "a personal link works only once") |
