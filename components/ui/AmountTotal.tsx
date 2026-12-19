@@ -12,7 +12,7 @@ const AMOUNT_SIZE = 26;
  * everything, collections included. Ink and Geist Mono, never event colours (rule 8);
  * the words give the direction, so the colour is never the only cue. A changed amount
  * crossfades (M12): the old one fades out as the new one fades in, in place. It never
- * counts up, bounces or flashes.
+ * counts up, bounces or flashes. Always with cents ("$20.00"), like every amount on Money.
  */
 export default function AmountTotal({ oweCents, owedCents }: { oweCents: number; owedCents: number }) {
   const styles = useStyles();
@@ -33,7 +33,7 @@ function Total({ label, cents, good }: { label: string; cents: number; good?: bo
       {/* A fixed-height slot, so the old and new amounts overlap while they crossfade */}
       <View style={styles.slot}>
         <Animated.View key={cents} style={styles.amount} entering={FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
-          <Money cents={cents} size={AMOUNT_SIZE} tone={good && cents > 0 ? 'success' : 'text'} />
+          <Money value={`$${(cents / 100).toFixed(2)}`} size={AMOUNT_SIZE} tone={good && cents > 0 ? 'success' : 'text'} />
         </Animated.View>
       </View>
     </View>

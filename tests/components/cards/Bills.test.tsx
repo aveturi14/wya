@@ -3,9 +3,8 @@
 import ReceiptCard, { ReceiptSummary } from '@/components/chat/ReceiptCard';
 import BillsTab from '@/components/receipts/BillsTab';
 import { ClaimList } from '@/components/receipts/ClaimView';
-import type { Due } from '@/lib/dues';
 import type { Receipt } from '@/lib/receipts';
-import { chatMessage, CREATED, due, GARY, HANNAH, JO, line, obligation, payerRow, person, receipt, splitRow } from '@/tests/components/support/fixtures';
+import { chatMessage, CREATED, GARY, HANNAH, JO, line, obligation, payerRow, person, receipt, splitRow } from '@/tests/components/support/fixtures';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRpc = jest.fn();
@@ -18,9 +17,6 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(async () => true) }));
-let mockDues: Due[] | null = [];
-jest.mock('@/lib/dues', () => ({ ...jest.requireActual('@/lib/dues'), useDues: () => ({ dues: mockDues, reload: jest.fn() }) }));
-// DuesPanel's ConfirmPayments reads this; empty here
 jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: [], reload: jest.fn() }) }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -28,7 +24,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 const served = (r: Receipt | null) => mockRpc.mockResolvedValue({ data: r, error: null });
 const headline = { receiptId: 'r1', payerId: HANNAH, payerName: 'Hannah Host', description: 'Pizza night', totalCents: 5000, createdAt: CREATED };
 
-beforeEach(() => { mockRpc.mockReset(); mockFrom.mockReset(); mockPush.mockReset(); mockDues = []; });
+beforeEach(() => { mockRpc.mockReset(); mockFrom.mockReset(); mockPush.mockReset(); });
 
 // BILL-H10: one action for each person and stage
 describe('ReceiptSummary', () => {
@@ -186,15 +182,12 @@ describe('BillsTab', () => {
     expect(await screen.findByText('No bills yet')).toBeTruthy();
   });
 
-  test('lists the bills, and the dues for this event on top', async () => {
+  test('lists the bills; dues live on the Money tab now, not here (J8)', async () => {
     tables([{ id: 'r1', payer_id: HANNAH, description: 'Pizza night', total_cents: 5000, status: 'claiming', created_at: CREATED, split_id: null, updated_at: CREATED }], []);
     served(receipt());
-    mockDues = [due()];
     tab();
-    expect(await screen.findByText('Your dues here')).toBeTruthy();
-    expect(screen.getByText('Pizza night')).toBeTruthy();
-    fireEvent.press(screen.getByText('Open Money'));
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/money');
+    expect(await screen.findByText('Pizza night')).toBeTruthy();
+    expect(screen.queryByText('Your dues here')).toBeNull();
   });
 
   test('a locked bill\'s split is shown once, as the bill', async () => {

@@ -1,47 +1,52 @@
 # Dues and pay
 
-Paying someone back and being paid: the Your dues list, the pay page for one debt, PayID transfers made outside wya, and the report → confirm or dispute flow. Only the person being paid can confirm a payment. wya never holds or moves money.
+Paying someone back and being paid: the Money tab (two totals, Needs you, one row per person, and one person's page), the pay page for one debt, PayID transfers made outside wya, and the report → confirm or dispute flow. Only the person being paid can confirm a payment. wya never holds or moves money.
 
-Sources: `app/dues.tsx`, `components/dues/DuesPanel.tsx`, `components/dues/ConfirmPayments.tsx`, `lib/dues.ts` (`useDues`, `sumDues`), `app/pay/[id].tsx`, `components/dues/PayCard.tsx` (hands split debts to `PayIdCard`), `components/collect/PayIdCard.tsx` (`claim`), `hooks/useObligations.ts`, `lib/payments/payid.ts`, `lib/payments/index.ts`, `lib/payidPrompt.ts` (`offerPayidSetup`), `components/dues/GetPaidCard.tsx`, `lib/notifications.ts` (`notificationHref`), `app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261021000000_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
+Sources: `app/(tabs)/money.tsx`, `app/money/[id].tsx`, `components/money/` (`people.ts`: grouping, totals, Needs you, history, Remind; `MoneyNeeds`, `PeopleList`, `PersonView`), `app/dues.tsx` (redirect), `components/dues/ConfirmPayments.tsx` (`ConfirmPaymentSheet`), `lib/dues.ts` (`useDues`), `app/pay/[id].tsx`, `components/dues/PayCard.tsx` (hands split debts to `PayIdCard`), `components/collect/PayIdCard.tsx` (`claim`), `hooks/useObligations.ts`, `lib/payments/payid.ts`, `lib/payments/index.ts`, `lib/payidPrompt.ts` (`offerPayidSetup`), `components/dues/GetPaidCard.tsx`, `lib/notifications.ts` (`notificationHref`), `app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261219000000_dues_include_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
 
-Kinds of debt: `split` (an even split, or a locked bill, which Your dues calls a bill) and `collect` (a collection; its confirm and refund steps are in [collections.md](collections.md)). `pledge` debts, `waive_all` (pledges only), excuses and the wallet are switched off and left out.
+Kinds of debt: `split` (an even split, or a locked bill, which Money calls a bill) and `collect` (a collection; Money counts it, and its confirm and refund steps are in [collections.md](collections.md)). `pledge` debts, `waive_all` (pledges only), excuses and the wallet are switched off and left out.
 
 Legend: [README](README.md#how-to-read-these).
 
 ## Who can reach what
 
-| Who | Your dues | Pay page `/pay/<id>` | Money actions |
+| Who | Money tab | Pay page `/pay/<id>` | Money actions |
 |---|---|---|---|
 | Signed out | Login first (root layout) | Login, then back here | All refused: `claim_paid`, `confirm_received`, `dispute_payment` need a session (PAY-H12) |
 | Signed in, not on the debt (third party, stranger) | Only their own rows | "Nothing to pay here" (PAY-E1) | `obligation_for` refuses with 42501 (PAY-E4); no PayID (PAY-H12) |
-| The one who owes (debtor) | "You owe" rows with Pay | PayID card while owed or disputed | `claim_paid` |
-| The person being paid (payee: split payer, collection organiser) | "Owed to you" rows; split reports under Check your bank | "Nothing to pay here": the page is only for the debtor | `confirm_received`, `dispute_payment`, `waive_obligation` (API only) |
+| The one who owes (debtor) | "you owe" on their row; Pay under Needs you | PayID card while owed or disputed | `claim_paid` |
+| The person being paid (payee: split payer, collection organiser) | "owes you" on their row; reports under Needs you with Check; Remind on their page | "Nothing to pay here": the page is only for the debtor | `confirm_received`, `dispute_payment`, `waive_obligation` (API only) |
 | Code-only guest account (no password) | Same as any signed-in person | Same | Same (PAY-H14) |
 
-## 1. Your dues and the pay page
+## 1. The Money tab and the pay page
 
 ```mermaid
 flowchart TD
-  %% src: app/dues.tsx, DuesPanel; lib/dues.ts useDues reads get_my_dues plus reported, unconfirmed ids from obligations
+  %% src: app/(tabs)/money.tsx; components/money/people.ts groupPeople, moneyTotals, needsYou; lib/dues.ts useDues reads get_my_dues plus reported, unconfirmed ids from obligations
   E1(["Money in the phone or desktop bar"]) -->|"tap"| dues
-  old(["Saved /dues link"]) -->|"redirect"| dues
-  E2(["Event Money tab: Open Money"]) --> dues
-  dues["Your dues: who you owe, who owes you, and why"] -->|"opens"| ld2[["useDues: get_my_dues, then marks reported, unconfirmed rows as awaiting; reloads on focus"]]:::sys
+  old(["Saved /dues link, Activity: X says they paid you"]) -->|"redirect"| dues
+  dues["Money"] -->|"opens"| ld2[["useDues: get_my_dues (bills, splits, collections), then marks reported, unconfirmed rows as awaiting; reloads on focus"]]:::sys
   ld2 -->|"still loading"| spin["Spinner"]
-  ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: Couldn't load your dues, with Try again"]:::err
-  ld2 -->|"no rows"| PAYH7["PAY-H7: You're all square with everyone; in a Bills tab, Nothing owed for this event"]
-  ld2 -->|"rows"| tot["Totals: You owe, Owed to you, plus about X on bills not locked yet"]
-  tot -->|"each row"| row{"Row state"}
-  row -->|"pending bill, not ticked"| r1["Pick what you had: opens the receipt"]
-  row -->|"pending bill, ticked, not confirmed"| r2["Confirm amount: opens the receipt"]
-  row -->|"owed or disputed, I owe"| r3["Pay: opens /pay/id"]
-  row -->|"awaiting: I said I paid"| r4["Awaiting confirmation"]
-  row -->|"paid and confirmed"| r5["Confirmed"]
-  row -->|"waived"| r6["Let off"]
-  row -->|"owed to me: owes you, will owe you, disputed, says they paid"| r7["PAY-H8: No button on the row"]
-  tot -->|"tap a row"| why["PAY-H9: Why: items and extras for a bill, split evenly between N for a split, Open the bill or Open the event"]
-  tot -->|"Settled, N"| setl["Folded list: X got your payment, You let X off"]
-  dues -->|"someone says they paid me, split debts"| cp(("Check your bank card: section 3"))
+  ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: Couldn't load your money, with Try again"]:::err
+  ld2 -->|"no rows"| PAYH7["PAY-H7: $0.00 and $0.00, You're all square"]
+  ld2 -->|"rows"| grp[["Grouped by person; open and awaiting amounts netted per person; bills being split stay out as estimates"]]:::sys
+  grp -->|"added up from the rows"| tot["MON-H1: You owe and Owed to you totals, in Geist Mono"]
+  grp -->|"something to do"| need{"Needs you"}
+  need -->|"I owe, owed or disputed"| r3["Pay X: opens /pay/id"]
+  need -->|"X says they paid me, split or bill"| cp(("Did X pay you? sheet: section 3"))
+  need -->|"X says they paid me, a collection"| colp(("/collect/id: collections.md"))
+  need -->|"bill being split, not confirmed"| tick["Tick what you had: opens the receipt"]
+  grp -->|"each person"| prow["Row: name, N open or waiting for you, amount with you owe, owes you or square"]
+  prow -->|"tap, phone"| pp["MON-H2: /money/id, one person"]
+  prow -->|"click, laptop"| side["MON-H3: the person opens on the right; the list stays"]
+  pp & side --> pv["Big amount in words; Open and Settled items, each with event, reason and status; short history"]
+  pv -->|"they owe me, not reported"| rem["Remind: share sheet with each amount, what for and a pay link; on the web, copied"]
+  pv -->|"tap an item"| itm{"Item"}
+  itm -->|"a collection"| colp
+  itm -->|"X says they paid me"| cp
+  itm -->|"a bill"| rcpt["The receipt"]
+  itm -->|"I owe"| r3
+  pp -->|"id with nothing between us"| MONE1["MON-E1: Nothing between you, Back to Money"]:::err
 
   %% src: app/pay/[id].tsx; root layout sends signed-out visitors to Login with returnTo
   P0(["Link to /pay/id: section 5"]) --> sgn{"Signed in?"}
@@ -98,9 +103,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/dues/ConfirmPayments.tsx, split debts only; collections use their own page. Shown on Your dues and at the top of an event's Bills tab
-  N(["Activity: X says they paid you, opens Your dues"]) -->|"tap"| K
-  K(["Check your bank: X says they paid you, with the reference"]) -->|"Got it"| cr[["confirm_received"]]:::sys
+  %% src: components/dues/ConfirmPayments.tsx ConfirmPaymentSheet, split debts only; collections use their own page. Opened from Money: Needs you, or an item on a person's page
+  N(["Activity: X says they paid you, opens Money"]) -->|"tap"| K
+  K(["Did X pay you? with what for and the reference"]) -->|"Yes, it's in"| cr[["confirm_received"]]:::sys
   cr -->|"not marked paid: not_claimed"| PAYE5["PAY-E5: They haven't said they've paid yet"]:::err
   cr -->|"not the payee"| PAYE4b["PAY-E4: 42501 Not found"]:::err
   cr -->|"already confirmed"| same(("No change"))
@@ -108,9 +113,7 @@ flowchart TD
   ok -->|"then"| done(("Confirmed for both people"))
   ok -.->|"split or bill"| PAYH11["PAY-H11: The payer gets no notification; their row turns Confirmed on the next load"]
 
-  K -->|"Not received"| ask{"Not received? X will owe this again"}
-  ask -->|"Cancel"| K
-  ask -->|"Not received"| dp[["dispute_payment"]]:::sys
+  K -->|"Not yet"| dp[["dispute_payment"]]:::sys
   dp -->|"not marked paid"| PAYE6["PAY-E6: Only a payment marked as paid can be disputed"]:::err
   dp -->|"ok"| dis[["status disputed, paid and confirmed times cleared; history logs disputed; payer told payment_disputed; email queued"]]:::sys
   dis -->|"then"| again(("Payer sees: hasn't received your payment; pays and reports again"))
@@ -147,9 +150,9 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/home.tsx needsYou; DuesPanel; components/chat/SplitCard, ReceiptCard; app/receipt/[id].tsx; components/receipts/BillsTab; components/collect/CollectCard; app/collect/[id].tsx
+  %% src: app/(tabs)/home.tsx needsYou; app/(tabs)/money.tsx, components/money; components/chat/SplitCard, ReceiptCard; app/receipt/[id].tsx; components/receipts/BillsTab; components/collect/CollectCard; app/collect/[id].tsx
   n1(["Home, Needs you: You owe X, or Pay X for a collection; disputed says X hasn't received it"]) -->|"Pay"| pay(("/pay/id: section 1"))
-  n2(["Your dues or Bills tab row: Pay X"]) -->|"tap"| pay
+  n2(["Money: Pay X under Needs you, or an item I owe on a person's page"]) -->|"tap"| pay
   n3(["Split card in the chat: Pay"]) -->|"tap"| pay
   n4(["Bill card, bill page or Bills tab: Pay X"]) -->|"tap"| pay
   n5(["Collection card or page: I'm in, then Pay X"]) -->|"tap"| pay
@@ -157,10 +160,10 @@ flowchart TD
   %% src: lib/notifications.ts notificationHref; notify_obligation_change writes the rows
   a1(["Activity item"]) -->|"tap"| typ{"Type"}
   typ -->|"split_owed"| pay
-  typ -->|"payment_claimed"| duesp(("Your dues: Check your bank"))
+  typ -->|"payment_claimed"| duesp(("Money: Needs you, Check"))
   typ -->|"anything on a collection, including payment_disputed on a share"| col(("/collect/id: collections.md"))
   typ -->|"payment_disputed or debt_waived on a split"| ev(("The event page"))
-  PAYH10["PAY-H10: Every way in lands on the debtor's pay page, Your dues, the collection or the event"]
+  PAYH10["PAY-H10: Every way in lands on the debtor's pay page, Money, the collection or the event"]
   pay -.->|"all of these"| PAYH10
 
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -179,7 +182,7 @@ flowchart TD
   wo -->|"reported, confirmed or already waived"| PAYE11["PAY-E11: This is already settled"]:::err
   wo -->|"owed or disputed"| wv[["waived"]]:::sys
   cw & dw & wv -->|"status becomes waived"| told[["debt_waived to the one who owed; no history row"]]:::sys
-  told -->|"seen as"| off(("Dues row: X let you off; pay page: Nothing owed"))
+  told -->|"seen as"| off(("Money item: Let off; pay page: Nothing owed"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -189,7 +192,8 @@ flowchart TD
 
 - **Clipboard:** `expo-clipboard` on both; the web needs a secure context (https), which `wya.expo.app` is.
 - **Bank app:** wya doesn't open a bank app or deep link on either platform (PayID has no `deepLink`); the person switches apps themselves.
-- **Pay page and Your dues layout:** desktop keeps the top bar (`WithTopBar`); phones hide the tab bar (`withTabBar={false}`).
+- **Money:** phones show the list, and a person on their own page (`/money/<id>`); laptops (≥ 1024px) show people on the left and the selected person on the right. Remind opens the share sheet on iPhone; most desktop browsers have none, so the message is copied instead.
+- **Pay page and one person's layout:** desktop keeps the top bar (`WithTopBar`); phones hide the tab bar (`withTabBar={false}`).
 - **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. The only haptic on this path is the success tap when the person being paid confirms (M13), iPhone only.
 
 ## Coverage
@@ -198,7 +202,7 @@ flowchart TD
 |---|---|---|---|
 | PAY-H1 | Guest reports paid, payee confirms | Confirmed for both; history in order | `phase8/test_8_03_splits.py` ("Jo taps I've paid", "Gary confirms it arrived", "the history keeps reports, dispute and final confirmation in order"); `ios/split_bill.py` |
 | PAY-H2 | Payee says not received, payer pays again | Disputed, then reported, then confirmed | `test_8_03` ("Gary disputes an unconfirmed payment", "Jo reports the payment again"); `ios/split_bill.py` |
-| PAY-H3 | Your dues lists bills, splits and collections | Rows with the right state | `test_8_18_receipts.py` ("Jo's dues…", "Gary's dues…"); `test_s1_1_collections.py` ("collect shares stay out of the wallet's dues list") |
+| PAY-H3 | Money lists bills, splits and collections; Needs you offers Pay, Check and Tick | Rows with the right state | `test_8_18_receipts.py` ("Jo's dues…", "Gary's dues…"); `test_s1_1_collections.py` ("Gary's collect share is in his dues…", "…and in Hannah's", "…and not in a stranger's"); `rls_check.py` ("Money tab: collect shares are in get_my_dues"); `tests/components/money/people.test.tsx`, `MoneyTab.test.tsx` (Needs you) |
 | PAY-H4 | Payer sees the payee's PayID while owing | Instructions returned | `test_8_03` ("Jo sees Gary's PayID to pay him"); `test_s1_1_collections.py` ("Gary gets Hannah's PayID while he owes") |
 | PAY-E1 | Pay link for someone else's debt, as the payee, or for a removed collect share | "Nothing to pay here" | none for the screen; `test_8_03` ("logged-out visitors get nothing") |
 | PAY-E2 | Payee has no PayID | "Ask X for their PayID"; I've paid stays available (#234); only the recipient confirms | `test_payment_without_payid.py` (report, pending status, recipient-only confirmation and PayID restoration) |
@@ -209,12 +213,12 @@ flowchart TD
 | PAY-E7 | Dispute or waive a confirmed payment through the API, including a waiting waiver | Refused; confirmation, history and funding unchanged (#233) | `test_8_03` ("Gary can't dispute a confirmed split payment"); `test_s1_1` ("a confirmed collect payment can't be disputed"); `rls_check.py` ("the recipient cannot reopen a confirmed debt", "the recipient cannot waive a confirmed debt"); `waive_payment_concurrency.py` (waiting waiver preserves the complete debt and history) |
 | PAY-H5 | History is private and append-only | Two people read it; nobody writes it | `test_8_03` ("a stranger sees none of it", "nobody can write to the history directly"); `delete_account.py` ("…its history outlives the deleted account") |
 | PAY-H6 | "You owe" email queued, no reminder while awaiting | Outbox rules | `email_queue.py` |
-| PAY-H7 | Your dues with nothing on it | "You're all square with everyone"; a Bills tab says "Nothing owed for this event" | none |
-| PAY-E8 | Your dues fails to load the first time | "Couldn't load your dues" with Try again; a failed reload keeps what's shown | `tests/components/cards/DuesScreen.test.tsx`, `tests/components/lib/dues.test.tsx` |
-| PAY-H8 | The person being paid opens Your dues | "Owed to you" rows with no button; split reports listed under Check your bank | `test_8_18_receipts.py` ("Gary's dues: Hannah and Jo owe him $37.40 and $39.60") for the data; none for the screen |
-| PAY-H9 | Open a row's "Why", or the Settled list | Items and extras for a bill, "split evenly between N" for a split; Open the bill or the event | `test_8_18_receipts.py` ("Jo's dues: she owes Gary $39.60 for the bill, with her 2 items and $3.60 of extras") for the data; none for the screen |
+| PAY-H7 | Money with nothing on it | $0.00 twice and "You're all square" | `tests/components/money/MoneyTab.test.tsx` |
+| PAY-E8 | Money fails to load the first time | "Couldn't load your money" with Try again; a failed reload keeps what's shown | `tests/components/money/MoneyTab.test.tsx`, `tests/components/lib/dues.test.tsx` |
+| PAY-H8 | The person being paid opens Money | "owes you" rows; reported payments under Needs you with Check (a collection's opens its page) | `test_8_18_receipts.py` ("Gary's dues: Hannah and Jo owe him $37.40 and $39.60") for the data; `tests/components/money/MoneyTab.test.tsx` |
+| PAY-H9 | Open an item on a person's page | The receipt for a bill, the collection, the pay page, or the Did X pay you? sheet | `test_8_18_receipts.py` ("Jo's dues: she owes Gary $39.60 for the bill, with her 2 items and $3.60 of extras") for the data; `tests/components/money/MoneyTab.test.tsx` (opens the receipt) |
 | PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | Shows Confirmed or Waiting, not that a refund is due (possible bug) | none |
-| PAY-H10 | Every entry point and Activity item about a debt | Opens the pay page, Your dues, the collection or the event as drawn | none |
+| PAY-H10 | Every entry point and Activity item about a debt | Opens the pay page, Money, the collection or the event as drawn | none |
 | PAY-H11 | Payee confirms a split or bill payment | Confirmed; the payer isn't notified | none |
 | PAY-H12 | Signed-out visitor or stranger tries a money action or asks for a PayID | Refused | `rls_check.py` ("logged-out visitors can't call claim_paid", "…confirm_received", "…dispute_payment", "nobody else gets the PayID"); `test_s1_1_collections.py` ("Jo can't read Gary's payment instructions") |
 | PAY-H13 | Payer cancels a split | Open debts waived; the one who owed is told | `test_8_03` ("the payer cancels it", "…and its debts are waived") |
@@ -222,3 +226,7 @@ flowchart TD
 | PAY-E11 | Waive a reported, confirmed or already waived debt | "This is already settled" | `waive_payment_concurrency.py` (a stale waiver refuses after confirmation) |
 | PAY-E12 | Pay page obligations fail to load | "Couldn't load this payment" with Try again | `tests/components/pay/PayScreen.test.tsx` |
 | PAY-H14 | A code-only guest asks to be paid and confirms the money arrived | Works as for any account | `code_only_account.py` ("a code account can ask to be paid", "...and confirm the money arrived") |
+| MON-H1 | Totals and people rows | Each person netted, with you owe / owes you in words; the two totals are the sum of the rows, collections included | `tests/components/money/people.test.tsx`, `MoneyTab.test.tsx` ("the two totals equal the sum of the people rows") |
+| MON-H2 | One person on a phone | Big amount in words, open and settled items with event and reason, short history; Remind only while they owe you, share sheet or copied on the web | `tests/components/money/MoneyTab.test.tsx`, `people.test.tsx` |
+| MON-H3 | Money on a laptop | People left, the selected person right, without leaving the page | `tests/components/money/MoneyTab.test.tsx` |
+| MON-E1 | A person's page with nothing between you | "Nothing between you", Back to Money | `tests/components/money/MoneyTab.test.tsx` |
