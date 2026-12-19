@@ -69,6 +69,8 @@ export default function InviteScreen() {
   // Saving a held answer after sign-in: the invite isn't shown meanwhile
   const [finishing, setFinishing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Can't go on a link the host approves: nothing to ask the host, so nobody joins and no request is filed
+  const [passed, setPassed] = useState(false);
   const userId = session?.user.id;
   const requestGeneration = useRef(0);
   usePageTitle(preview ? `You're invited to ${preview.title}` : "You're invited");
@@ -82,7 +84,7 @@ export default function InviteScreen() {
   useEffect(() => () => {
     answerRef.current = null;
     setAnswer(null); setSheetOpen(false); setWaiting(false); setError(''); setOffline(false);
-    setCheckedFor(null); setIsMember(false); setWaitingForAnswer(false); setFinishing(false); setSaving(false);
+    setCheckedFor(null); setIsMember(false); setWaitingForAnswer(false); setFinishing(false); setSaving(false); setPassed(false);
   }, [code]);
 
   // Works logged out: only shows what the invite screen needs, never the address
@@ -187,6 +189,7 @@ export default function InviteScreen() {
     const generation = requestGeneration.current;
     const alive = () => requestGeneration.current === generation;
     if (userId && isMember && waitingForAnswer) { saveAnswer(preview.event_id, a, userId, alive, true); return; }
+    if (a === 'not_going' && preview.requires_approval && !isMember) { answerRef.current = null; setPassed(true); return; }
     if (userId && !isMember) { joinAndSave(a, code, userId, alive); return; }
     answerRef.current = a;
     setAnswer(a);
@@ -241,6 +244,19 @@ export default function InviteScreen() {
       </Screen>
     );
   }
+
+  if (passed) return (
+    <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>
+      <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} line="maybe next time" date={preview.date} open={preview.kind === 'open'} place={preview.venue_name} height={230} />
+      <View style={{ gap: Space.sm }}>
+        <Text style={theme.type.heading} accessibilityRole="header">No worries</Text>
+        <Text style={theme.type.bodySecondary}>You haven't asked to join {preview.title}, so {hostFirst} won't get a request.</Text>
+      </View>
+      <View style={{ flex: 1 }} />
+      <Button title="Changed my mind" variant="ghost" size="lg" onPress={() => setPassed(false)} />
+      <Button title="Go home" variant="soft" size="lg" onPress={goHome} />
+    </Screen>
+  );
 
   if (waiting) return (
     <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>

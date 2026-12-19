@@ -57,6 +57,7 @@ flowchart TD
 
   signed -->|"no, open link"| poster["Poster, host, counts, three answers and the public note when filled in"]
   poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
+  poster -->|"Can't go on an approval link, not on the event"| passed["INV-H13: No worries; nothing joined, no request, no email asked; Changed my mind goes back"]
   held -->|"cancel"| poster
   held -->|"Email me a code"| code["Name, email and code: see auth.md section 4"]
   poster -->|"I already have an account"| login["Login, returnTo this invite"]
@@ -267,6 +268,7 @@ flowchart TD
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
 | INV-H11 | Host changes link settings on Edit | Saved with the edit | `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
+| INV-H13 | Can't go on an approval link | "No worries"; no `accept_invite`, no request for the host, no email step | `tests/components/invite/InviteAnswerFlow.test.tsx` |
 | INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again; held answer retries | `tests/components/event/InviteScreen.test.tsx` |
 | INV-E2 | Wrong code or deleted event | "This invite doesn't work" | `rls_check.py` ("invalid invite code previews nothing") |
 | INV-E3 | Expired link | Stopped-link screen; accept refused `invite_expired` | `test_8_01` ("an expired link is refused with invite_expired") |

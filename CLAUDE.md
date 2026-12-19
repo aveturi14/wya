@@ -67,7 +67,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 1. **Database changes are new migration files, with checks in `rls_check.py`.** How to write, apply and test them: `supabase/CLAUDE.md`. `lib/database.sql` is outdated; the migrations are the source of truth. The client is typed from them: regenerate `lib/database.types.ts` (command above) in the same PR, never edit it by hand.
 2. **Security model (don't loosen without a reason):**
-   - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Signed-out visitors have no table rights at all, only `get_invite_preview` (never the address) and `get_collection_preview`. `rls_check.py` fails if a new table or function breaks this.
+   - Events are visible only to the **host** and people with an RSVP row (created by `accept_invite`). Signed-out visitors have no table rights at all, only `get_invite_preview` and `get_invite_preview_v2` (never the address; v2 adds the public `invite_note` while the link is open) and `get_collection_preview`. `rls_check.py` fails if a new table or function breaks this.
    - Declined guests are excluded from the address, photos and invite sharing. `profiles.phone` isn't selectable: select `PROFILE_COLUMNS`; your own number comes from `get_my_phone()`.
    - Supabase advisor warnings about `security definer` functions callable by signed-in users are expected: each checks the caller itself.
    - Policies that need to refer to other tables go through `private.*` helper functions (`is_event_host`, `is_event_guest`, `can_chat`, `shares_event_with`). They're `security definer` with `search_path = ''`, which avoids RLS loops between `events` and `rsvps`. The `private` schema isn't exposed by the API.

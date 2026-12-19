@@ -161,6 +161,18 @@ describe('a signed-out visitor who answers first', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  test("Can't go on a link that needs approval files no request and asks for no email", async () => {
+    previewRow = preview({ requires_approval: true });
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    expect(await screen.findByText('No worries')).toBeTruthy();
+    expect(screen.queryByPlaceholderText('you@example.com')).toBeNull();
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+    expect(writes).toEqual([]);
+    fireEvent.press(screen.getByText('Changed my mind'));
+    expect(await screen.findByText("I'm in")).toBeTruthy();
+  });
+
   test('a full event: the answer is refused, they are told, and still land on the event to say Maybe', async () => {
     saveResult = { error: { hint: 'event_full', message: 'full' } };
     await answerAndVerify("I'm in");
