@@ -1,6 +1,8 @@
 # Round 2 handoff · 13 December 2026
 
-J0 merged in #337. The four Round 2 jobs remain in draft under [epic #313](https://github.com/aveturi14/wya/issues/313). Use the existing branches for follow-ups. See the [approved HTML](index.html), [design rules](README.md), [motion](MOTION.md) and [simplification plan](../simplify/PLAN.md).
+**Merged on 19 December 2026** after review: #340, #341, #343, then #342. This page is now the verification record. Open checks moved to #350 (iPhone, VoiceOver, Reduce Motion, real email) and #351 (review follow-ups). New work goes on new branches from `main`, not the old `codex/*` branches.
+
+J0 merged in #337. The four Round 2 jobs are under [epic #313](https://github.com/aveturi14/wya/issues/313). See the [approved HTML](index.html), [design rules](README.md), [motion](MOTION.md) and [simplification plan](../simplify/PLAN.md).
 
 ## Verification
 

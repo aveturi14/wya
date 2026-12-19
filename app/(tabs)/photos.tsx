@@ -10,13 +10,13 @@ import { Fonts, Space } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { AlbumSummary, signPaths, SignedUrls } from '@/lib/album';
+import { useMyAlbums } from '@/hooks/useMyAlbums';
+import { AlbumSummary, SignedUrls } from '@/lib/album';
 import { friendlyError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 
 /** Every album you can see, newest event first; tap one to open its Photos tab. */
@@ -26,26 +26,8 @@ export default function PhotosScreen() {
   const router = useRouter();
   const { isWide } = useLayout();
   usePageTitle('Photos');
-  const [albums, setAlbums] = useState<AlbumSummary[]>([]);
-  const [urls, setUrls] = useState<SignedUrls>({});
-  const [loading, setLoading] = useState(true);
+  const { albums, urls, loading, error: loadError, reload } = useMyAlbums();
   const [refreshing, setRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState<unknown>(null);
-
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('get_my_albums');
-    // A failed read must not look like "No albums yet" (PHO-E10)
-    setLoadError(error ?? null);
-    if (error) { setLoading(false); setRefreshing(false); return; }
-    const rows = (data ?? []) as AlbumSummary[];
-    setAlbums(rows);
-    // The bucket is private: thumbnails come through short-lived links, like the album itself
-    try { setUrls(await signPaths(rows.flatMap((a) => a.thumb_paths))); } catch { /* retried on the next focus */ }
-    setLoading(false);
-    setRefreshing(false);
-  }, []);
-
-  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
 
@@ -62,7 +44,7 @@ export default function PhotosScreen() {
     <TabScreen
       maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : undefined}
       contentContainerStyle={[styles.content, isWide && styles.contentWide]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={theme.colors.textSecondary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); reload().finally(() => setRefreshing(false)); }} tintColor={theme.colors.textSecondary} />}
     >
       <View style={styles.header}>
         <Text style={theme.type.title} accessibilityRole="header">Photos</Text>
@@ -74,7 +56,7 @@ export default function PhotosScreen() {
           icon="cloud-offline-outline"
           title="Couldn't load your albums"
           body={friendlyError(loadError)}
-          action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={load} />}
+          action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={() => void reload()} />}
         />
       ) : albums.length === 0 ? (
         <EmptyState
