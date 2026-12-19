@@ -46,6 +46,13 @@ begin
   if v_event is null or v_status not in ('open', 'full') then
     raise exception 'This invite link is no longer valid.' using errcode = 'P0001', hint = 'invite_invalid';
   end if;
+  -- For people with no place on the event: the host and anyone with an RSVP row (member, declined,
+  -- asking, removed) answer on the event itself, so this can't stand in for or add to their answer
+  if (select auth.uid()) is not null and (
+       private.is_event_host(v_event)
+       or exists (select 1 from public.rsvps r where r.event_id = v_event and r.user_id = (select auth.uid()))) then
+    raise exception 'You''re already on this event. Answer on the event page.' using errcode = 'P0001', hint = 'already_member';
+  end if;
   if char_length(v_name) > 60 or char_length(v_note) > 280 then
     raise exception 'That''s a bit long. Keep the name under 60 characters and the note under 280.' using errcode = 'P0001', hint = 'too_long';
   end if;

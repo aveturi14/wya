@@ -370,17 +370,23 @@ if decline_event:
         rpc("accept_invite", {"p_code": dcode}, guest)
         status, rows = rpc("get_guest_list", {"p_event_id": decline_event}, guest)
         check("a guest never sees the no-account declines", status == 200 and not any(r.get("no_account") for r in rows), (status, rows))
+        status, body = rpc("decline_invite", {"p_code": dcode}, guest)
+        check("someone on the event can't decline through the link", denied(status) and body.get("hint") == "already_member", (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode}, host)
+        check("the host can't decline their own event through the link", denied(status) and body.get("hint") == "already_member", (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode}, stranger)
+        check("a signed-in stranger (no RSVP) can still decline through the link", status in (200, 204), (status, body))
         # Cap: no more declines than the link has places
-        rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": None, "p_max_uses": 3, "p_requires_approval": False}, host)
+        rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": None, "p_max_uses": 4, "p_requires_approval": False}, host)
         status, body = rpc("decline_invite", {"p_code": dcode})
-        check("a link for 3 takes a third decline", status in (200, 204), (status, body))
+        check("a link for 4 takes a fourth decline", status in (200, 204), (status, body))
         status, body = rpc("decline_invite", {"p_code": dcode})
-        check("the cap holds: a fourth is refused", denied(status) and body.get("hint") == "decline_cap", (status, body))
+        check("the cap holds: a fifth is refused", denied(status) and body.get("hint") == "decline_cap", (status, body))
         rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": None, "p_max_uses": None, "p_requires_approval": False}, host)
-        # Rate limit: 10 declines per link per 10 minutes (3 used above)
-        results = [rpc("decline_invite", {"p_code": dcode}) for _ in range(8)]
+        # Rate limit: 10 declines per link per 10 minutes (4 used above)
+        results = [rpc("decline_invite", {"p_code": dcode}) for _ in range(7)]
         check("the rate limit holds: the 11th decline in 10 minutes is refused",
-              all(s in (200, 204) for s, _ in results[:7]) and denied(results[7][0]) and results[7][1].get("hint") == "rate_limited",
+              all(s in (200, 204) for s, _ in results[:6]) and denied(results[6][0]) and results[6][1].get("hint") == "rate_limited",
               [(s, b) for s, b in results])
         status, rows = request("DELETE", f"/rest/v1/link_declines?event_id=eq.{decline_event}&select=id", host, headers={"Prefer": "return=representation"})
         check("host can clear their event's declines", status == 200 and len(rows) == 10, (status, rows))

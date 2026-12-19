@@ -4,7 +4,7 @@ import Button from '@/components/ui/Button';
 import Chip, { ChipRow } from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
-import { Fonts, Radius, Space } from '@/constants/theme';
+import { Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { formatMoney } from '@/lib/pledges';
 import { format } from 'date-fns';
@@ -111,11 +111,11 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
               {list.map((guest) => guest.no_account ? (
                 <ListRow
                   key={guest.user_id}
-                  leading={<View style={styles.anonFace}><Text style={styles.anonMark}>?</Text></View>}
+                  leading={<Avatar name={null} seed={guest.user_id} size={36} />}
                   title={
                     <View style={styles.anonTitle}>
                       <Text style={styles.anonName} numberOfLines={1}>{guest.full_name ?? 'Someone'}</Text>
-                      <Text style={styles.tag}>no account</Text>
+                      <Chip label="no account" />
                     </View>
                   }
                   subtitle={guest.additional_details ? `"${guest.additional_details}"` : undefined}
@@ -162,11 +162,7 @@ function hostLine(guest: Guest) {
   ].filter(Boolean).join(' · ');
 }
 
-// The host's list sits on surfaceAlt, so the face and tag take the plain surface to stand out
 const useStyles = makeStyles((t) => ({
-  anonFace: { width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
-  anonMark: { fontFamily: Fonts.bodyBold, fontSize: 14, color: t.colors.textSecondary },
-  anonTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  anonTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   anonName: { ...t.type.value, fontStyle: 'italic', color: t.colors.textSecondary, flexShrink: 1 },
-  tag: { fontFamily: Fonts.bodySemiBold, fontSize: 10.5, paddingHorizontal: 7, paddingVertical: 3, borderRadius: Radius.pill, overflow: 'hidden', backgroundColor: t.colors.surface, color: t.colors.textSecondary },
 }));

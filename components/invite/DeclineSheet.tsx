@@ -1,7 +1,7 @@
 import Button from '@/components/ui/Button';
 import Sheet from '@/components/ui/Sheet';
 import TextField from '@/components/ui/TextField';
-import { Fonts, Space } from '@/constants/theme';
+import { Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -42,7 +42,7 @@ export default function DeclineSheet({ visible, onClose, onSent, code, hostFirst
       centeredOnWide
       title={
         <Text style={theme.type.heading} accessibilityRole="header">
-          Let {hostFirst} <Text style={{ fontFamily: Fonts.serif, fontSize: 24 }}>know?</Text>
+          Let {hostFirst} <Text style={theme.type.accent}>know?</Text>
         </Text>
       }
       contentStyle={{ gap: Space.md }}

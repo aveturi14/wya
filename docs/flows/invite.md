@@ -61,7 +61,7 @@ flowchart TD
   poster -->|"Can't go, not on the event: signed out, or signed in on an approval link"| letKnow["G5: Let the host know? Optional name and note; no email, no code"]
   letKnow -->|"close"| poster
   letKnow -->|"Send"| decline[["decline_invite code, name, note: writes a link_declines row, returns nothing"]]:::sys
-  decline -->|"refused: invite_invalid, rate_limited (10 per link per 10 min), decline_cap, too_long"| INVE32["INV-E32: The reason shows in the sheet; nothing recorded"]:::err
+  decline -->|"refused: invite_invalid, already_member, rate_limited (10 per link per 10 min), decline_cap, too_long"| INVE32["INV-E32: The reason shows in the sheet; nothing recorded"]:::err
   INVE32 -->|"edit or close"| letKnow
   decline -->|"ok, light haptic"| passed["INV-H13: G6 Host knows you can't make it; host's list shows it, marked no account"]
   passed -->|"I'm in after all"| held
@@ -276,7 +276,7 @@ flowchart TD
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
 | INV-H11 | Host changes link settings on Edit | Saved with the edit | `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
-| INV-H13 | Can't go without joining (signed out, or signed in on an approval link) | "Let the host know?" sheet, then G6; `decline_invite` writes a `link_declines` row the host sees in Who's coming (italics, "no account", "Someone" without a name); no `accept_invite`, no request, no email step | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/components/event/GuestList.test.tsx`; `rls_check.py` ("Can't go without an account" section); `tests/e2e/invite.spec.ts` ("Can't go without an account") |
+| INV-H13 | Can't go without joining (signed out, or signed in on an approval link) | "Let the host know?" sheet, then G6; `decline_invite` writes a `link_declines` row the host sees in Who's coming (italics, "no account", "Someone" without a name); no `accept_invite`, no request, no email step. On approval links too: the host is told (owner decision, 2026-12-20, #351) | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/components/event/GuestList.test.tsx`; `rls_check.py` ("Can't go without an account" section); `tests/e2e/invite.spec.ts` ("Can't go without an account") |
 | INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again; held answer retries | `tests/components/event/InviteScreen.test.tsx` |
 | INV-E2 | Wrong code or deleted event | "This invite doesn't work" | `rls_check.py` ("invalid invite code previews nothing") |
 | INV-E3 | Expired link | Stopped-link screen; accept refused `invite_expired` | `test_8_01` ("an expired link is refused with invite_expired") |
@@ -307,6 +307,6 @@ flowchart TD
 | INV-E28 | Requested person opens the event page | "Event not found"; the waiting card in `[id].tsx` is unreachable | `test_8_01` ("a requested person can't read the event", "…or its address", "…or post in its chat") |
 | INV-E29 | Requested person wants to take the request back | No way to; waits for the host | none (gap) |
 | INV-E30 | One-person links have no screen | Only reachable through the API | none |
-| INV-E32 | No-account decline refused: wrong or stopped link, 11th in 10 minutes on one link, more declines than the link has places (its max uses, 1 for a one-person link, else 50), name over 60 or note over 280 | The database's reason in the sheet; nothing recorded | `rls_check.py` ("the cap holds", "the rate limit holds", "an expired link takes no decline", "a wrong code is refused"); `InviteAnswerFlow.test.tsx` ("a refusal…") |
+| INV-E32 | No-account decline refused: wrong or stopped link, a signed-in caller already on the event (`already_member`), 11th in 10 minutes on one link, more declines than the link has places (its max uses, 1 for a one-person link, else 50), name over 60 or note over 280 | The database's reason in the sheet; nothing recorded | `rls_check.py` ("the cap holds", "the rate limit holds", "an expired link takes no decline", "a wrong code is refused", "someone on the event can't decline through the link"); `InviteAnswerFlow.test.tsx` ("a refusal…") |
 | INV-E33 | Someone who said no without an account later says I'm in | Their no-account row stays on the host's list beside their real answer (the two can't be linked) | none (known gap) |
 | INV-E31 | A circle member can't be added | Skipped with no message | `test_8_08` ("…but not a stranger") for the refusal; none for the screen |
