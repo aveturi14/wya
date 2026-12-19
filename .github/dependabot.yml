@@ -24,6 +24,15 @@ updates:
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-*/*"
       - dependency-name: "@types/react"
+      # Pinned with the SDK too: react-test-renderer must equal react exactly
+      # (19.3 needs react 19.3), and jest-expo's major follows the Expo SDK.
+      - dependency-name: react-test-renderer
+      - dependency-name: jest-expo
+        update-types: ["version-update:semver-major"]
+      # v14 changes the render and query API, and the component tests and typecheck fail on it. Take
+      # the major on its own, with the test updates, not as a bump.
+      - dependency-name: "@testing-library/react-native"
+        update-types: ["version-update:semver-major"]
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
       # ESLint 10 breaks eslint-plugin-react inside eslint-config-expo 57
