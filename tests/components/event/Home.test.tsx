@@ -1,4 +1,4 @@
-// The Events tab: next-up poster, Needs you, filters and empty states (#266).
+// The Events tab (J7 #321, K1 K2 D5): Needs you, the next-up poster, filters, rows and empty states.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // HOME-H2, HOME-E4..E9, HOME-E11, HOME-E12, plus the Needs you rows Home builds.
 import HomeScreen from '@/app/(tabs)/home';
@@ -64,10 +64,17 @@ beforeEach(() => {
 describe('Recent photos (PHO-H2)', () => {
   const album = (over: object = {}) => ({ event_id: 'e-pics', title: 'Lucio dinner', theme: 'sunset', cover_image: null, starts_at: new Date().toISOString(), photo_count: 2, thumb_paths: ['a/1.jpg', 'a/2.jpg'], is_open: true, ...over });
 
-  test('See all opens the Photos page, even with no albums at all', async () => {
+  test('no strip at all without photos (K1: only when there are photos)', async () => {
+    albums = [album({ thumb_paths: [], photo_count: 0 })];
     await open();
-    expect(screen.getByText('Recent photos')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('See all photos'));
+    expect(screen.queryByText('Recent photos')).toBeNull();
+    expect(screen.queryByLabelText('See all photos')).toBeNull();
+  });
+
+  test('See all opens the Photos page', async () => {
+    albums = [album()];
+    await open();
+    fireEvent.press(await screen.findByLabelText('See all photos'));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/photos');
   });
 
@@ -88,23 +95,34 @@ describe('Recent photos (PHO-H2)', () => {
     expect(screen.getAllByLabelText('Photo from Two')).toHaveLength(1);
   });
 
-  test('a failed albums read leaves See all working and shows no thumbnails', async () => {
+  test('a failed albums read just leaves the strip out', async () => {
     albumsFail = true;
     await open();
     expect(screen.queryByLabelText(/^Photo from /)).toBeNull();
-    fireEvent.press(screen.getByLabelText('See all photos'));
-    expect(mockPush).toHaveBeenCalledWith('/(tabs)/photos');
+    expect(screen.queryByText('Recent photos')).toBeNull();
   });
 });
 
 describe('first time and empty states', () => {
-  test('nothing at all: "Nothing planned yet", a sample poster and Plan something (HOME-E5)', async () => {
+  test('empty Home: "nothing planned", Plans that actually happen and Plan something (K2, HOME-E5)', async () => {
     await open();
-    expect(screen.getByText('Hey Pat')).toBeTruthy();
-    expect(screen.getByText(/Nothing planned/)).toBeTruthy();
-    expect(screen.getByText("Make a poster, send the link, see who's really in.")).toBeTruthy();
+    expect(screen.getByText(/^Hey Pat,/)).toBeTruthy();
+    expect(screen.getByText('nothing planned')).toBeTruthy();
+    expect(screen.getByText(/Plans that\s+actually happen/)).toBeTruthy();
+    expect(screen.getByText("Make an event, send the link, and see who's in.")).toBeTruthy();
+    expect(screen.queryByText('Past')).toBeNull();
+    expect(screen.queryByText('Upcoming')).toBeNull();
     fireEvent.press(screen.getByText('Plan something'));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/create');
+  });
+
+  test('nothing coming up but past events: they show under Past so the page is never blank (K2)', async () => {
+    hosted = [makeEvent({ id: 'old', title: 'Board games night', date: new Date(Date.now() - 72 * hour).toISOString() })];
+    await open();
+    expect(screen.getByText('nothing planned')).toBeTruthy();
+    expect(screen.getByText('Past')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/^Board games night, /));
+    expect(mockPush).toHaveBeenCalledWith('/event/old');
   });
 
   test('failed reads say so with Try again, not "Nothing planned yet" (HOME-E4)', async () => {
@@ -142,10 +160,28 @@ describe('next up (HOME-H2, HOME-E6, HOME-E7)', () => {
     expect(screen.getByText('Later thing')).toBeTruthy();
   });
 
-  test('"X going" is counted for my own next event', async () => {
-    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
+  test('the poster says the day and countdown above it, and where I stand on it', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing', poster_line: 'Bring your appetite' })];
     await open();
-    expect(await screen.findAllByText(/5 going/i)).toBeTruthy();
+    expect(screen.getByText('Next up')).toBeTruthy();
+    expect(screen.getByText(/ · (tomorrow|in \d+ (hours?|days?))$/)).toBeTruthy();
+    expect(screen.getByText('Bring your appetite')).toBeTruthy();
+    expect(screen.getByText(/· Hosting$/)).toBeTruthy();
+    expect(screen.getByTestId('next-up-colour')).toBeTruthy();
+  });
+
+  test('a photo event is the compact photo card, not a colour poster (P4)', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing', cover_image: 'https://example.test/cover.jpg' })];
+    await open();
+    expect(screen.getByTestId('next-up-photo')).toBeTruthy();
+    expect(screen.queryByTestId('next-up-colour')).toBeNull();
+  });
+
+  test('one poster per page: the other events are rows (rule 7)', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' }), at(60, { id: 'later', title: 'Later thing' })];
+    await open();
+    expect(screen.getAllByTestId(/^next-up-/)).toHaveLength(1);
+    expect(screen.getByLabelText(/^Later thing, .* · .*, Hosting$/)).toBeTruthy();
   });
 
   test('an event I am Going to counts; one I am only invited to does not', async () => {
@@ -181,7 +217,7 @@ describe('filters (HOME-E9, HOME-E11)', () => {
     ];
   };
 
-  test('All shows upcoming events except the next-up one; counts are on the chips', async () => {
+  test('Upcoming shows upcoming events except the next-up one', async () => {
     seed();
     await open();
     expect(screen.getByText('Hosted two')).toBeTruthy();
@@ -195,22 +231,31 @@ describe('filters (HOME-E9, HOME-E11)', () => {
     expect(screen.getByText(/Can't go/)).toBeTruthy();
   });
 
-  test('Hosting, Invited and Past each narrow the list', async () => {
+  test('Hosting, Invites and Past each narrow the list; Invites counts unanswered ones', async () => {
     seed();
     await open();
+    expect(screen.getByLabelText('Invites, 1')).toBeTruthy();
     fireEvent.press(screen.getByText('Hosting'));
     expect(screen.getByText('Hosted two')).toBeTruthy();
     expect(screen.queryByText('Invite A')).toBeNull();
-    fireEvent.press(screen.getByText('Invited'));
+    fireEvent.press(screen.getByText('Invites'));
     expect(screen.getByText('Invite A')).toBeTruthy();
     expect(screen.queryByText('Hosted two')).toBeNull();
+    expect(screen.queryByText('Declined B')).toBeNull();
     fireEvent.press(screen.getByText('Past'));
     expect(screen.getByText('Old C')).toBeTruthy();
   });
 
+  test('an invited row has a quiet Answer button that opens the event', async () => {
+    seed();
+    await open();
+    fireEvent.press(screen.getByLabelText('Answer: Invite A'));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/event\/e\d+$/));
+  });
+
   test.each([
     ['Hosting', 'Nothing hosted coming up. Plan something and invite your people.', () => { rsvps = [rsvp(ev({ title: 'Going one' }), 'yes')]; }],
-    ['Invited', "No invites coming up. When someone invites you, it'll land here.", () => { hosted = [at(30, { id: 'h1', title: 'Mine' })]; }],
+    ['Invites', "No invites waiting. When someone invites you, it'll land here.", () => { hosted = [at(30, { id: 'h1', title: 'Mine' })]; }],
     ['Past', 'Events you host or go to show up here afterwards.', () => { hosted = [at(30, { id: 'h1', title: 'Mine' })]; }],
   ])('%s with nothing in it has its own line (HOME-E11)', async (chip, line, seed) => {
     seed();
@@ -238,18 +283,46 @@ describe('Needs you on Home', () => {
     expect(mockPush).toHaveBeenCalledWith('/event/inv');
   });
 
-  test('a split debt asks to pay and opens the pay page; a pledge debt opens the event', async () => {
+  test('a split debt asks to pay and opens the pay page; a disputed one says it wasn\'t received', async () => {
     mockObligations = [
       { id: 'o1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 1250, other_name: 'Hannah Host', description: 'Dinner', event_title: 'Sunday dinner', event_id: 'e1' },
-      { id: 'o2', role: 'guest', kind: 'pledge', status: 'disputed', amount_cents: 500, other_name: 'Hannah Host', event_title: 'Quiz', event_id: 'e2', reason: 'no_show' },
+      { id: 'o3', role: 'guest', kind: 'collect', status: 'disputed', amount_cents: 2000, other_name: 'Gus Guest', description: 'Deposit', event_title: 'Quiz', event_id: 'e2' },
     ];
     await open();
     expect(screen.getByText('You owe Hannah $12.50')).toBeTruthy();
-    expect(screen.getByText("Hannah hasn't received it · Quiz")).toBeTruthy();
+    expect(screen.getByText('Dinner · Sunday dinner')).toBeTruthy();
+    expect(screen.getByText("Gus hasn't received it · Quiz")).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Pay: You owe Hannah $12.50'));
     expect(mockPush).toHaveBeenCalledWith('/pay/o1');
-    fireEvent.press(screen.getAllByLabelText(/^Pay: /)[1]);
-    expect(mockPush).toHaveBeenCalledWith('/event/e2');
+    fireEvent.press(screen.getByLabelText('Pay: Pay Gus $20'));
+    expect(mockPush).toHaveBeenCalledWith('/pay/o3');
+  });
+
+  test('pledge debts and excuses are gone from Home (pledges are off)', async () => {
+    mockObligations = [
+      { id: 'o2', role: 'guest', kind: 'pledge', status: 'owed', amount_cents: 500, other_name: 'Hannah Host', event_title: 'Quiz', event_id: 'e2', reason: 'no_show' },
+      { id: 'o4', role: 'host', kind: 'pledge', status: 'excuse_pending', amount_cents: 500, other_name: 'Gus Guest', excuse: 'Sick', event_title: 'Quiz', event_id: 'e2' },
+    ];
+    await open();
+    expect(screen.queryByText(/You owe Hannah/)).toBeNull();
+    expect(screen.queryByText(/excuse/i)).toBeNull();
+  });
+
+  test('someone says they paid my split: Check opens Money, where only I can confirm it', async () => {
+    mockObligations = [{ id: 'o5', role: 'host', kind: 'split', status: 'paid', paid_via: 'payid', confirmed_at: null, amount_cents: 1500, other_name: 'Gus Guest', description: 'Pizza', event_title: 'Board games night', event_id: 'e1' }];
+    await open();
+    expect(screen.getByText('Gus says they paid $15')).toBeTruthy();
+    expect(screen.getByText('Pizza · Board games night')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Check: Gus says they paid $15'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/money');
+  });
+
+  test('Needs you comes before the next-up poster, most urgent first (K1)', async () => {
+    rsvps = [rsvp(ev({ id: 'inv', title: 'Pub quiz' }), 'invited')];
+    mockObligations = [{ id: 'o1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 2000, other_name: 'Hannah Host', description: 'Deposit', event_title: 'Friday dinner', event_id: 'e1' }];
+    await open();
+    const order = screen.getAllByText(/^(You owe Hannah \$20|Are you coming\?|Next up)$/).map((n) => n.props.children);
+    expect(order).toEqual(['You owe Hannah $20', 'Are you coming?', 'Next up']);
   });
 
   test('an open bill asks "What did you have?" and opens the receipt', async () => {
@@ -301,7 +374,8 @@ describe('Needs you on Home', () => {
     expect(screen.getByText('2 people want in')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Review: 2 people want in'));
     expect(mockPush).toHaveBeenCalledWith('/collect/c1');
-    expect(screen.getByText('Collecting')).toBeTruthy();
+    // The Collecting section moved to Money (J8): Home only keeps what needs doing
+    expect(screen.queryByText('Collecting')).toBeNull();
   });
 
   test('only 3 Needs you rows show, however many there are (HOME-E12)', async () => {

@@ -1,40 +1,38 @@
 import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
+import CardGlow from '@/components/home/CardGlow';
+import NextUp from '@/components/home/NextUp';
 import RecentPhotos from '@/components/home/RecentPhotos';
-import { Avatar } from '@/components/ui/Avatar';
+import { rise } from '@/components/home/rise';
 import Button from '@/components/ui/Button';
 import { ChipRow } from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import EventThumb from '@/components/ui/EventThumb';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
-import Logo from '@/components/ui/Logo';
-import Poster, { PosterGlow, PosterSticker, PosterThumb } from '@/components/ui/Poster';
-import PressableScale from '@/components/ui/PressableScale';
+import { posterDate } from '@/components/ui/Poster';
 import Screen, { MAX_WIDE_CONTENT_WIDTH } from '@/components/ui/Screen';
 import TabScreen from '@/components/ui/TabScreen';
-import { eventTheme, POSTER_PILL } from '@/constants/eventThemes';
-import { Fonts, Radius, Space } from '@/constants/theme';
+import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
-import { clamp, useLayout } from '@/hooks/useLayout';
+import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
-import { firstName as first, formatDeadline, isLive, MyCollection, useMyCollections } from '@/lib/collections';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
+import { firstName as first, useMyCollections } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
-import { describe, Notification } from '@/lib/notifications';
-import { canMarkAttendance, formatMoney } from '@/lib/pledges';
+import { canMarkAttendance, formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
-import { Ionicons } from '@expo/vector-icons';
 import { format, formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rsvpStatus?: string };
-type Filter = 'all' | 'hosting' | 'invited' | 'past';
+type Filter = 'upcoming' | 'hosting' | 'invites' | 'past';
 
 type OpenBill = {
   receipt_id: string; event_id: string; event_title: string; description: string; payer_name: string | null;
@@ -47,11 +45,14 @@ function standing(e: EventWithRole) {
   return { yes: "You're in", maybe: 'Maybe', no: "Can't go", requested: 'Asked to join' }[e.rsvpStatus ?? ''] ?? 'Invited';
 }
 
-function when(e: Pick<Event, 'date' | 'kind'>, pattern = 'EEE d MMM') {
-  return e.kind === 'open' ? 'Time TBD' : format(new Date(e.date), pattern);
+// "Sat 9 Jan · 8 PM", or "Time TBD" while an open event is still picking a time
+function when(e: Pick<Event, 'date' | 'kind'>) {
+  if (e.kind === 'open') return 'Time TBD';
+  const d = new Date(e.date);
+  return format(d, d.getMinutes() ? 'EEE d MMM · h:mm a' : 'EEE d MMM · h a');
 }
 
-/** "In 2 days", "Tonight", "Tomorrow": kept current while the page is open. */
+/** "in 2 days", "tomorrow", "tonight": kept current while the page is open. */
 function useCountdown(date?: string) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -61,12 +62,13 @@ function useCountdown(date?: string) {
   }, [date]);
   if (!date) return '';
   const d = new Date(date);
-  if (d.getTime() <= Date.now()) return 'On now';
-  if (isToday(d)) return d.getHours() >= 17 ? 'Tonight' : `In ${formatDistanceToNowStrict(d)}`;
-  if (isTomorrow(d)) return 'Tomorrow';
-  return `In ${formatDistanceToNowStrict(d, { unit: 'day', roundingMethod: 'ceil' })}`;
+  if (d.getTime() <= Date.now()) return 'on now';
+  if (isToday(d)) return d.getHours() >= 17 ? 'tonight' : `in ${formatDistanceToNowStrict(d)}`;
+  if (isTomorrow(d)) return 'tomorrow';
+  return `in ${formatDistanceToNowStrict(d, { unit: 'day', roundingMethod: 'ceil' })}`;
 }
 
+/** Home (K1, K2, D5): what needs you, the next event as the one poster, then everything else. */
 export default function HomeScreen() {
   const { user, profile } = useAuth();
   const { theme } = useTheme();
@@ -79,15 +81,15 @@ export default function HomeScreen() {
   const [toMark, setToMark] = useState<EventWithRole[]>([]);
   // Bills waiting for you to tick what you had (8.18)
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
-  const [goingCount, setGoingCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  // M9: rows rise in on the first load only, never on refresh or tab return
+  const [entered, setEntered] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
-  const { isWide, contentWidth } = useLayout();
-  // Desktop: the side panel and posters scale with the window instead of fixed sizes
-  const asideWidth = clamp(contentWidth * 0.26, 300, 400);
-  const mainWidth = contentWidth - asideWidth - Space.xxl;
+  const [filter, setFilter] = useState<Filter>('upcoming');
+  // Where the next-up card sits, so its glow can be drawn first (behind everything) at that spot
+  const [cardBox, setCardBox] = useState<{ y: number; height: number } | null>(null);
+  const { isWide } = useLayout();
   const { obligations } = useObligations();
   const { collections } = useMyCollections(!!user);
 
@@ -124,7 +126,6 @@ export default function HomeScreen() {
       });
     }
 
-    // The database only hands out addresses this user may see (hidden on pledge events until you commit)
     setEvents(await withAddresses(unique));
     setToMark(unmarked as EventWithRole[]);
     setLoading(false);
@@ -133,6 +134,7 @@ export default function HomeScreen() {
 
   // Refresh on focus so events created or joined elsewhere show up right away
   useFocusEffect(useCallback(() => { fetchEvents(); }, [fetchEvents]));
+  useEffect(() => { if (!loading && !entered) setEntered(true); }, [loading, entered]);
 
   const now = new Date();
   const upcomingAll = events.filter((e) => new Date(e.date) >= now).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -140,55 +142,51 @@ export default function HomeScreen() {
   const nextUp = upcomingAll.find((e) => e.kind !== 'open' && (e.role === 'host' || e.rsvpStatus === 'yes'));
   const countdown = useCountdown(nextUp?.date);
 
-  // The "8 going" sticker on your own next event (hosts can count their guests)
-  useEffect(() => {
-    setGoingCount(null);
-    if (!nextUp || nextUp.role !== 'host') return;
-    supabase.from('rsvps').select('id', { count: 'exact', head: true }).eq('event_id', nextUp.id).eq('status', 'yes')
-      .then(({ count }) => setGoingCount(count ?? null));
-  }, [nextUp?.id, nextUp?.role]);
-
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
 
   const firstName = profile?.full_name?.split(' ')[0] ?? 'there';
   const past = events.filter((e) => new Date(e.date) < now).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  const rest = upcomingAll.filter((e) => e.id !== nextUp?.id);
   const lists: Record<Filter, EventWithRole[]> = {
-    all: rest,
+    upcoming: upcomingAll.filter((e) => e.id !== nextUp?.id),
     hosting: upcomingAll.filter((e) => e.role === 'host'),
-    invited: upcomingAll.filter((e) => e.role !== 'host'),
+    invites: upcomingAll.filter((e) => e.rsvpStatus === 'invited'),
     past,
   };
   const shown = lists[filter];
+  // K2: nothing coming up (past events still show below, so the page is never blank)
+  const nothingPlanned = upcomingAll.length === 0 && !loadError;
 
   const openEvent = (id: string) => router.push(`/event/${id}`);
-  const openActivity = () => router.push('/activity');
   const planEvent = () => router.push('/(tabs)/create');
+  const name = (full: string | null | undefined, fallback: string) => full?.split(' ')[0] ?? fallback;
 
   const needsYou: NeedsYouItem[] = [
+    // Pledges are switched off: only splits and collection shares are debts here
     ...obligations
-      .filter((o) => o.role === 'guest' && (o.status === 'owed' || o.status === 'disputed'))
+      .filter((o) => o.role === 'guest' && o.kind !== 'pledge' && (o.status === 'owed' || o.status === 'disputed'))
       .map((o): NeedsYouItem => {
-        const name = o.other_name?.split(' ')[0] ?? 'the host';
+        const who = name(o.other_name, 'them');
         return {
-          // Splits (8.3) and collections (stage 1.1) open their pay page; pledges open the event, where the PayCard is
-          key: `owe:${o.id}`, kind: 'owe', action: 'Pay',
-          onPress: () => (o.kind !== 'pledge' ? router.push(`/pay/${o.id}`) : openEvent(o.event_id)),
-          title: o.kind === 'collect'
-            ? `Pay ${name} ${formatMoney(o.amount_cents)} for ${o.description ?? o.event_title}`
-            : `You owe ${name} ${formatMoney(o.amount_cents)}`,
+          key: `owe:${o.id}`, kind: 'owe', action: 'Pay', onPress: () => router.push(`/pay/${o.id}`),
+          title: o.kind === 'collect' ? `Pay ${who} ${formatMoney(o.amount_cents)}` : `You owe ${who} ${formatMoney(o.amount_cents)}`,
           subtitle: o.status === 'disputed'
-            ? `${name} hasn't received it · ${o.event_title}`
-            : o.kind !== 'pledge'
-              ? `${o.description ?? 'Your share'} · ${o.event_title}`
-              : `${o.event_title} · ${o.reason === 'late_cancel' ? 'cancelled late' : 'missed it'}`,
+            ? `${who} hasn't received it · ${o.event_title}`
+            : `${o.description ?? 'Your share'} · ${o.event_title}`,
         };
       }),
+    // Someone says they paid my split: only I can confirm it, in Money (rule 9). Collections count theirs below.
+    ...obligations
+      .filter((o) => o.role === 'host' && o.kind === 'split' && isAwaiting(o))
+      .map((o): NeedsYouItem => ({
+        key: `confirm:${o.id}`, kind: 'confirm', action: 'Check', onPress: () => router.push('/(tabs)/money'),
+        title: `${name(o.other_name, 'Someone')} says they paid ${formatMoney(o.amount_cents)}`,
+        subtitle: `${o.description ?? 'Their share'} · ${o.event_title}`,
+      })),
     ...openBills.map((b): NeedsYouItem => ({
       key: `bill:${b.receipt_id}`, kind: 'bill', action: b.claimed ? 'Confirm' : 'Pick',
       onPress: () => router.push(`/receipt/${b.receipt_id}`),
       title: b.claimed && b.share_cents != null ? `Confirm your ${formatMoney(b.share_cents)} share` : 'What did you have?',
-      subtitle: `${b.event_title} · ${b.payer_name?.split(' ')[0] ?? 'Someone'}'s bill`,
+      subtitle: `${b.event_title} · ${name(b.payer_name, 'Someone')}'s bill`,
       about: b.event_title,
     })),
     // Collections (stage 1.1): payments to confirm and refunds to send (organiser), open ones you could join
@@ -216,14 +214,6 @@ export default function HomeScreen() {
       }
       return [];
     }),
-    ...obligations
-      .filter((o) => o.role === 'host' && o.kind === 'pledge' && o.status === 'excuse_pending')
-      .map((o): NeedsYouItem => ({
-        key: `excuse:${o.id}`, kind: 'excuse', action: 'Review', onPress: () => openEvent(o.event_id),
-        title: `${o.other_name?.split(' ')[0] ?? 'A guest'} sent an excuse`,
-        subtitle: o.excuse ? `"${o.excuse}" · ${o.event_title}` : o.event_title,
-        about: o.event_title,
-      })),
     ...toMark.map((e): NeedsYouItem => ({
       key: `attendance:${e.id}`, kind: 'attendance', action: 'Mark', onPress: () => openEvent(e.id),
       title: 'Mark who came',
@@ -240,18 +230,16 @@ export default function HomeScreen() {
       })),
   ];
 
-  // Collections you're running or in (1.1b): standalone ones have no event to find them under
-  const collecting = collections.filter((c) => (c.role === 'organiser' || c.role === 'member' || c.role === 'requested') && isLive(c.status));
-  const collectingList = collecting.length > 0 && (
-    <View style={{ gap: Space.sm }}>
-      <Text style={theme.type.label}>Collecting</Text>
-      <ListGroup>
-        {collecting.map((c) => <CollectingRow key={c.id} c={c} onPress={() => router.push(`/collect/${c.id}`)} />)}
-      </ListGroup>
+  const greeting = (
+    <View style={styles.topRow}>
+      <Text style={[styles.greet, isWide && styles.greetWide]} accessibilityRole="header">
+        Hey {firstName},{' '}
+        <Text style={[styles.serif, isWide && styles.serifWide]}>{nothingPlanned ? 'nothing planned' : 'your week'}</Text>
+      </Text>
+      {/* Desktop has Activity in the top bar */}
+      {!isWide && <IconButton icon="notifications-outline" label="Activity" badge={unreadActivity} onPress={() => router.push('/activity')} />}
     </View>
   );
-
-  const nothingAtAll = events.length === 0 && collecting.length === 0 && !loadError;
 
   const failedLoad = (
     <EmptyState
@@ -262,50 +250,31 @@ export default function HomeScreen() {
     />
   );
 
-  const header = (
-    <>
-      {!isWide && (
-        <View style={styles.topRow}>
-          <Logo size={30} />
-          <IconButton icon="notifications-outline" label="Activity" badge={unreadActivity} onPress={openActivity} />
-        </View>
-      )}
-      <View>
-        <Text style={theme.type.caption}>Hey {firstName}</Text>
-        <Text style={[theme.type.title, isWide && theme.type.display]} accessibilityRole="header">
-          {nothingAtAll ? 'Nothing planned ' : 'Your '}
-          <Text style={[styles.serif, isWide && { fontSize: 38 }]}>{nothingAtAll ? 'yet' : 'week'}</Text>
-        </Text>
+  const nextUpCard = nextUp && (
+    <View style={{ gap: Space.sm }} onLayout={(e) => setCardBox({ y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })}>
+      <View style={styles.labelRow}>
+        <Text style={theme.type.label} accessibilityRole="header">Next up</Text>
+        <Text style={theme.type.caption}>{format(new Date(nextUp.date), 'EEE')} · {countdown}</Text>
       </View>
-    </>
-  );
-
-  const nextUpPoster = nextUp && (
-    <PressableScale onPress={() => openEvent(nextUp.id)} scaleTo={0.985} accessibilityLabel={`Next up: ${nextUp.title}, ${countdown}`}>
-      <Poster
+      <NextUp
         title={nextUp.title}
         theme={nextUp.theme}
         imageUrl={nextUp.cover_image}
-        line={nextUp.poster_line || (nextUp.role === 'host' ? "you're hosting" : "you're in")}
-        date={nextUp.date}
-        place={nextUp.venue_name}
-        height={isWide ? clamp(Math.round(mainWidth * 0.36), 260, 380) : 196}
-        maxTitleSize={isWide ? 96 : 64}
-        top={<CountdownPill label={countdown} />}
-        stickers={[
-          ...(goingCount ? [{ label: `${goingCount} going`, tone: 'ink' } as PosterSticker] : []),
-          ...(nextUp.stickers ?? []).map((s) => ({ label: s, tone: 'lime' } as PosterSticker)),
-        ].slice(0, 2)}
+        accent={nextUp.poster_line}
+        meta={`${posterDate(nextUp.date)} · ${standing(nextUp)}`}
+        wide={isWide}
+        accessibilityLabel={`Next up: ${nextUp.title}, ${countdown}`}
+        onPress={() => openEvent(nextUp.id)}
       />
-    </PressableScale>
+    </View>
   );
 
   const chips = (
     <ChipRow<Filter>
       options={[
-        { value: 'all', label: 'All', count: upcomingAll.length },
-        { value: 'hosting', label: 'Hosting', count: lists.hosting.length },
-        { value: 'invited', label: 'Invited', count: lists.invited.length },
+        { value: 'upcoming', label: 'Upcoming' },
+        { value: 'hosting', label: 'Hosting' },
+        { value: 'invites', label: 'Invites', count: lists.invites.length || undefined },
         { value: 'past', label: 'Past' },
       ]}
       value={filter}
@@ -314,52 +283,65 @@ export default function HomeScreen() {
   );
 
   const emptyText = {
-    all: nextUp ? "That's everything coming up." : 'Nothing coming up. Plan something, or wait for an invite to land.',
+    upcoming: null, // only the next-up event is coming up: it's the poster above
     hosting: 'Nothing hosted coming up. Plan something and invite your people.',
-    invited: "No invites coming up. When someone invites you, it'll land here.",
+    invites: "No invites waiting. When someone invites you, it'll land here.",
     past: 'Events you host or go to show up here afterwards.',
   }[filter];
 
-  // Phones: rows with a poster thumbnail. Desktop: small posters in a grid.
-  const list = shown.length === 0 ? (
-    filter === 'all' && nextUp ? null : <Text style={[theme.type.bodySecondary, styles.emptyLine]}>{emptyText}</Text>
-  ) : isWide ? (
-    <View key={filter} style={styles.grid}>
-      {shown.map((e, i) => (
-        <Animated.View key={e.id} entering={FadeInDown.delay(Math.min(i, 6) * 50).springify().damping(18)} style={styles.gridItem}>
-          <PressableScale onPress={() => openEvent(e.id)} scaleTo={0.98} accessibilityLabel={`${e.title}, ${when(e)}, ${standing(e)}`}>
-            <Poster
-              title={e.title} theme={e.theme} imageUrl={e.cover_image} date={e.date} open={e.kind === 'open'}
-              height={170} lift={false} radius={16} maxTitleSize={40} wobble={false}
-              stickers={[{ label: standing(e), tone: 'light' }]}
-            />
-          </PressableScale>
-        </Animated.View>
-      ))}
+  // Rule 7: one poster per page; every other event is a row with a 48pt thumbnail
+  const rows = (list: EventWithRole[]) => {
+    const items = list.map((e, i) => (
+      <Animated.View key={e.id} entering={entered ? undefined : rise(i)}>
+        <EventRow event={e} flat={!isWide} onPress={() => openEvent(e.id)} />
+      </Animated.View>
+    ));
+    // Desktop: rows sit on a card (D5). Phones: straight on the page with hairlines (K1).
+    return isWide ? <ListGroup>{items}</ListGroup> : (
+      <View>{items.map((row, i) => <Fragment key={row.key}>{i > 0 && <View style={styles.hairline} />}{row}</Fragment>)}</View>
+    );
+  };
+
+  const list = shown.length > 0 ? rows(shown) : emptyText ? <Text style={[theme.type.bodySecondary, styles.emptyLine]}>{emptyText}</Text> : null;
+
+  // K2: one clear way to start, then past events
+  const planSomething = (
+    <View style={styles.start}>
+      <CardGlow theme="peach" />
+      <Text style={[styles.startTitle, isWide && styles.startTitleWide]}>Plans that{'\n'}actually happen</Text>
+      <Text style={[theme.type.bodySecondary, styles.startBody]}>Make an event, send the link, and see who's in.</Text>
+      <Button title="Plan something" onPress={planEvent} />
     </View>
+  );
+  const pastSection = past.length > 0 && (
+    <View style={{ gap: Space.sm }}>
+      <Text style={theme.type.label} accessibilityRole="header">Past</Text>
+      {rows(past)}
+    </View>
+  );
+
+  const main = loadError ? failedLoad : nothingPlanned ? (
+    <>
+      {planSomething}
+      {pastSection}
+    </>
   ) : (
-    <Animated.View key={filter} entering={FadeInDown.springify().damping(18)}>
-      <ListGroup>
-        {shown.map((e) => <EventRow key={e.id} event={e} onPress={() => openEvent(e.id)} />)}
-      </ListGroup>
-    </Animated.View>
+    <>
+      {nextUpCard}
+      {chips}
+      {list}
+    </>
   );
 
-  const firstTime = (
-    <View style={{ gap: Space.lg }}>
-      <View style={{ opacity: 0.94 }}>
-        <Poster title="Your thing" theme="lime" line="make it happen" height={230} stickers={[{ label: 'sample', tone: 'light' }]} date={null} />
-      </View>
-      <Text style={[theme.type.bodySecondary, { textAlign: 'center' }]}>Make a poster, send the link, see who's really in.</Text>
-      <Button title="Plan something" icon="add" onPress={planEvent} style={{ alignSelf: 'center' }} />
-    </View>
+  // M6: colour posters breathe; a photo poster stays still. First child of the column the card
+  // is in, so the cards around it paint over the glow. Tall enough for its soft edge to fade out.
+  const glow = nextUp && !nextUp.cover_image && !nothingPlanned && !loadError && cardBox && (
+    <CardGlow theme={nextUp.theme} top={cardBox.y - GLOW_BLEED} height={cardBox.height + GLOW_BLEED * 2} />
   );
 
-  const glowTheme = nothingAtAll ? 'lime' : nextUp?.theme;
-
-  // Photos isn't on the phone bar any more: this is its way in from Home (You has Albums)
   const recentPhotos = (
     <RecentPhotos
+      count={isWide ? 3 : 4}
       onSeeAll={() => router.push('/(tabs)/photos')}
       onOpenAlbum={(id) => router.push({ pathname: '/event/[id]', params: { id, tab: 'photos' } })}
     />
@@ -368,43 +350,30 @@ export default function HomeScreen() {
   return (
     <TabScreen
       maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : undefined}
-      // Desktop: the glow fills the window behind the page; phones keep it under the next-up poster
-      glow={isWide && glowTheme ? { theme: glowTheme, imageUrl: nextUp?.cover_image } : null}
       contentContainerStyle={[styles.content, isWide && styles.contentWide]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchEvents(); }} tintColor={theme.colors.textSecondary} />}
     >
-      {!isWide && glowTheme && <PosterGlow theme={glowTheme} imageUrl={nextUp?.cover_image} top={110} height={320} />}
       {isWide ? (
         <View style={styles.wideRow}>
           <View style={styles.wideMain}>
-            {header}
-            {loadError ? failedLoad : nothingAtAll ? firstTime : (
-              <>
-                {nextUpPoster}
-                {chips}
-                {list}
-              </>
-            )}
+            {glow}
+            {greeting}
+            {main}
           </View>
-          <View style={[styles.aside, { width: asideWidth }]}>
-            {needsYou.length > 0 && <NeedsYou items={needsYou} heading />}
-            {collectingList}
+          {/* D5: what needs you and photos stay in view beside the list */}
+          <View style={styles.aside}>
+            <NeedsYou items={needsYou} heading />
             {recentPhotos}
-            <LatestActivity onPress={openEvent} />
+            {!nothingPlanned && <Button title="Plan something" onPress={planEvent} />}
           </View>
         </View>
       ) : (
         <>
-          {header}
-          {loadError ? failedLoad : nothingAtAll ? firstTime : (
-            <>
-              {nextUpPoster}
-              <NeedsYou items={needsYou} />
-              {collectingList}
-              {chips}
-              {list}
-            </>
-          )}
+          {glow}
+          {greeting}
+          {/* K1: a payment or an answer is more urgent than looking, so Needs you comes first */}
+          <NeedsYou items={needsYou} />
+          {main}
           {recentPhotos}
         </>
       )}
@@ -412,76 +381,24 @@ export default function HomeScreen() {
   );
 }
 
-function CountdownPill({ label }: { label: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.pill}>
-      <Ionicons name="time-outline" size={13} color={styles.pillText.color as string} />
-      <Text style={styles.pillText}>{label}</Text>
-    </View>
-  );
-}
+const GLOW_BLEED = 90;
 
-function CollectingRow({ c, onPress }: { c: MyCollection; onPress: () => void }) {
-  const { theme } = useTheme();
-  const state = c.role === 'organiser'
-    ? `${c.joined} in · ${c.confirmed} paid${c.status === 'funded' ? ' · funded' : ''}`
-    : c.role === 'requested' ? `Waiting for ${first(c.organiser_name)} to let you in`
-      : c.my_state === 'confirmed' ? `${first(c.organiser_name)} got your share`
-        : c.my_state === 'says_paid' ? `Paid · ${first(c.organiser_name)} to confirm` : 'Not paid yet';
-  return (
-    <ListRow
-      leading={<Ionicons name="cash-outline" size={20} color={theme.colors.textSecondary} />}
-      title={c.title}
-      subtitle={`${formatMoney(c.per_person_cents)} each · ${state}${c.status === 'open' ? ` · by ${formatDeadline(c.deadline)}` : ''}`}
-      subtitleLines={2}
-      chevron
-      onPress={onPress}
-    />
-  );
-}
-
-function EventRow({ event, onPress }: { event: EventWithRole; onPress: () => void }) {
-  const t = eventTheme(event.theme);
+function EventRow({ event, flat, onPress }: { event: EventWithRole; flat?: boolean; onPress: () => void }) {
   const invited = event.rsvpStatus === 'invited';
+  const label = `${event.title}, ${when(event)}, ${standing(event)}`;
   return (
     <ListRow
-      leading={<PosterThumb title={event.title} theme={event.theme} imageUrl={event.cover_image} />}
+      leading={<EventThumb title={event.title} theme={event.theme} imageUrl={event.cover_image} />}
       title={event.title}
       subtitle={`${when(event)} · ${standing(event)}`}
+      subtitleLines={2}
       onPress={onPress}
-      accessibilityLabel={`${event.title}, ${when(event)}, ${standing(event)}`}
-      trailing={invited ? <Button title="RSVP" size="sm" color={{ bg: t.a, fg: t.ink }} onPress={onPress} /> : undefined}
+      style={flat && { paddingHorizontal: 0 }}
+      accessibilityLabel={label}
+      // Event colour stays on event pages (rule 3): Answer is a quiet button here
+      trailing={invited ? <Button title="Answer" size="sm" variant="soft" onPress={onPress} accessibilityLabel={`Answer: ${event.title}`} /> : undefined}
       chevron={!invited}
     />
-  );
-}
-
-function LatestActivity({ onPress }: { onPress: (id: string) => void }) {
-  const { theme } = useTheme();
-  const [items, setItems] = useState<Notification[]>([]);
-  useFocusEffect(useCallback(() => {
-    supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(4)
-      .then(({ data }) => setItems((data ?? []) as Notification[]));
-  }, []));
-  if (items.length === 0) return null;
-  return (
-    <View style={{ gap: Space.sm }}>
-      <Text style={theme.type.label}>Latest</Text>
-      <ListGroup>
-        {items.map((n) => (
-          <ListRow
-            key={n.id}
-            leading={<Avatar name={n.data.actor_name ?? null} seed={n.actor_id ?? n.id} size={32} />}
-            title={describe(n, theme).text}
-            titleLines={2}
-            subtitle={`${formatDistanceToNowStrict(new Date(n.created_at))} ago`}
-            // Cancelled events no longer exist, so those rows aren't tappable
-            onPress={n.event_id ? () => onPress(n.event_id!) : undefined}
-          />
-        ))}
-      </ListGroup>
-    </View>
   );
 }
 
@@ -489,18 +406,20 @@ const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center' },
   // Phones: TabScreen sets the top and bottom padding (safe area, floating bar)
   content: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg },
-  contentWide: { paddingHorizontal: Space.xxl, paddingTop: 0, gap: Space.xl },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  contentWide: { paddingHorizontal: Space.xxl, paddingTop: Space.lg, gap: Space.xl },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space.md },
+  greet: { ...t.type.title, flex: 1 },
+  greetWide: { ...t.type.hero, fontSize: 40, lineHeight: 46 },
   serif: { fontFamily: Fonts.serif, fontSize: 31, letterSpacing: -0.3 },
-  pill: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 11,
-    borderRadius: Radius.pill, backgroundColor: POSTER_PILL,
-  },
-  pillText: { fontFamily: Fonts.bodySemiBold, fontSize: 13, color: t.colors.scrim },
+  serifWide: { fontSize: 46 },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  hairline: { height: 1, backgroundColor: t.colors.border, marginLeft: 48 + Space.md },
   emptyLine: { textAlign: 'center', paddingVertical: Space.lg },
+  start: { alignItems: 'center', gap: Space.md, paddingVertical: Space.xl },
+  startTitle: { ...t.type.poster, fontSize: 30, lineHeight: 29, textAlign: 'center' },
+  startTitleWide: { fontSize: 52, lineHeight: 50 },
+  startBody: { textAlign: 'center', maxWidth: 260 },
   wideRow: { flexDirection: 'row', gap: Space.xxl, alignItems: 'flex-start' },
   wideMain: { flex: 1, gap: Space.lg, minWidth: 0 },
-  aside: { gap: Space.lg, paddingTop: 52 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  gridItem: { width: '31.5%', minWidth: 180, flexGrow: 1, maxWidth: '33%' },
+  aside: { width: 340, gap: Space.lg, paddingTop: Space.sm },
 }));
