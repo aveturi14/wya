@@ -96,7 +96,7 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
         <View style={{ gap: Space.sm }}>
           <View style={styles.duesHead}>
             <Text style={theme.type.label}>Your dues here</Text>
-            <Button title="All your dues" size="sm" variant="ghost" onPress={() => router.push('/dues')} />
+            <Button title="Open Money" size="sm" variant="ghost" onPress={() => router.push('/(tabs)/money')} />
           </View>
           <DuesPanel dues={dues} scoped onPaid={() => { reloadDues(); load(); onPaid?.(); }} />
         </View>

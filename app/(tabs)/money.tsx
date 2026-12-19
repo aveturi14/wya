@@ -13,7 +13,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 /**
  * The Money tab (M1): what you owe and are owed across every event, and why
- * (get_my_dues). Old `/dues` links land here. J8 (#321) rebuilds the page itself
+ * (get_my_dues). Old `/dues` links land here. J8 (#322) rebuilds the page itself
  * (totals, Needs you, people); J1 only gives it its place in the navigation.
  */
 export default function MoneyScreen() {
