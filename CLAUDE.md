@@ -138,7 +138,8 @@ supabase/functions         delete-account, scan-receipt and send-code (emailed s
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
-components/pledges/        GetPaidCard (PayID setup) and legacy pledge screens
+components/dues/           PayCard, GetPaidCard (PayID setup), PayStatus, ConfirmPayments, DuesPanel
+components/pledges/        legacy pledge screens
 hooks/useObligations.ts    my open and settled debts (get_my_obligations), reloads on focus
 lib/album.ts               album types, shrink + upload (full 1600px + 400px thumb), signed links, delete
 lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)

@@ -7,8 +7,7 @@ import { api, button, field, newEvent, newPerson, rpc, signInAs, type Person } f
 
 type Obligation = { id: string; event_id: string; role: string; status: string; amount_cents: number; confirmed_at: string | null };
 
-// The I've paid button has a tick icon, whose glyph starts its accessible name
-const paidButton = (page: Page) => page.getByRole('button', { name: /I've paid$/ }).filter({ visible: true });
+const paidButton = (page: Page) => page.getByRole('button', { name: /I've paid Hana$/ }).filter({ visible: true });
 const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
 
 async function browserFor(browser: Browser, person: Person) {
@@ -71,15 +70,16 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
   expect((await reported).ok()).toBe(true);
   await expect(visible(guest, 'Waiting for Hana')).toBeVisible();
 
-  // PAY-H2: Hana sees it under Check your bank on the Bills tab and says it didn't arrive
+  // PAY-H2: Hana sees it under Needs you on the Bills tab, opens "Did Gus pay you?" and says not yet (J9 sheet)
+  const checkRow = () => host.getByRole('button', { name: /Gus says they paid \$45\.00\. Check your bank/ }).filter({ visible: true });
   await host.goto(`/event/${eventId}?tab=bills`);
-  await expect(visible(host, 'Gus says they paid you $45')).toBeVisible();
-  await button(host, 'Not received').click();
-  await expect(visible(host, 'Gus will owe this again.')).toBeVisible();
+  await expect(visible(host, 'Gus says they paid $45.00')).toBeVisible();
+  await checkRow().click();
+  await expect(visible(host, 'Did Gus pay you?')).toBeVisible();
   const disputed = host.waitForResponse((r) => r.url().includes('/rpc/dispute_payment'));
-  await button(host, 'Not received').last().click(); // the dialog's button, drawn over the page
+  await button(host, 'Not yet').click();
   expect((await disputed).ok()).toBe(true);
-  await expect(visible(host, 'Gus says they paid you $45')).toHaveCount(0);
+  await expect(checkRow()).toHaveCount(0);
   expect((await debtsOn(gus, eventId))[0].status).toBe('disputed');
 
   // Back to outstanding for Gus: the pay page offers I've paid again
@@ -91,15 +91,16 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
 
   // PAY-H11: Hana confirms it arrived
   await host.reload();
-  await expect(visible(host, 'Gus says they paid you $45')).toBeVisible();
+  await expect(visible(host, 'Gus says they paid $45.00')).toBeVisible();
+  await checkRow().click();
   const confirmed = host.waitForResponse((r) => r.url().includes('/rpc/confirm_received'));
-  await button(host, 'Got it').click();
+  await button(host, "Yes, it's in").click();
   expect((await confirmed).ok()).toBe(true);
-  await expect(visible(host, 'Gus says they paid you $45')).toHaveCount(0);
+  await expect(checkRow()).toHaveCount(0);
 
-  // Gus's page says confirmed, and the history has every step in order
+  // Gus's page says settled, and the history has every step in order
   await guest.reload();
-  await expect(visible(guest, 'Confirmed')).toBeVisible();
+  await expect(visible(guest, 'Hana confirmed it arrived.')).toBeVisible();
   const history = await api<{ event: string }[]>(`/rest/v1/obligation_events?obligation_id=eq.${gusDebt.id}&select=event&order=created_at`, { as: gus });
   expect(history.map((h) => h.event)).toEqual(['reported', 'disputed', 'reported', 'confirmed']);
 });

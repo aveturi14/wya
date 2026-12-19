@@ -1,8 +1,8 @@
 import { friendlyError } from '@/lib/errors';
 import ChangeEmail from '@/components/ChangeEmail';
 import DeleteAccount from '@/components/DeleteAccount';
-import GetPaidCard from '@/components/pledges/GetPaidCard';
-import { useMyPayid } from '@/components/pledges/GetPaidCard';
+import GetPaidCard from '@/components/dues/GetPaidCard';
+import { useMyPayid } from '@/components/dues/GetPaidCard';
 import { OwesFlag, useReliability } from '@/components/pledges/Reliability';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';

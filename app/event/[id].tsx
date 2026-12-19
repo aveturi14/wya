@@ -14,7 +14,7 @@ import GuestList, { Guest } from '@/components/GuestList';
 import InvitePeople from '@/components/InvitePeople';
 import OpenEventSlots from '@/components/OpenEventSlots';
 import AttendanceCard from '@/components/pledges/AttendanceCard';
-import PayCard from '@/components/pledges/PayCard';
+import PayCard from '@/components/dues/PayCard';
 import PledgesPanel from '@/components/pledges/PledgesPanel';
 import BillsTab from '@/components/receipts/BillsTab';
 import Button from '@/components/ui/Button';

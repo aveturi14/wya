@@ -2,7 +2,7 @@
 
 Paying someone back and being paid: the Your dues list, the pay page for one debt, PayID transfers made outside wya, and the report → confirm or dispute flow. Only the person being paid can confirm a payment. wya never holds or moves money.
 
-Sources: `app/dues.tsx`, `components/dues/DuesPanel.tsx`, `components/dues/ConfirmPayments.tsx`, `lib/dues.ts` (`useDues`, `sumDues`), `app/pay/[id].tsx`, `components/pledges/PayCard.tsx` (hands split debts to `PayIdCard`), `components/collect/PayIdCard.tsx` (`claim`), `hooks/useObligations.ts`, `lib/payments/payid.ts`, `lib/payments/index.ts`, `lib/payidPrompt.ts` (`offerPayidSetup`), `components/pledges/GetPaidCard.tsx`, `lib/notifications.ts` (`notificationHref`), `app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261021000000_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
+Sources: `app/dues.tsx`, `components/dues/DuesPanel.tsx`, `components/dues/ConfirmPayments.tsx`, `lib/dues.ts` (`useDues`, `sumDues`), `app/pay/[id].tsx`, `components/dues/PayCard.tsx` (hands split debts to `PayIdCard`), `components/collect/PayIdCard.tsx` (`claim`), `hooks/useObligations.ts`, `lib/payments/payid.ts`, `lib/payments/index.ts`, `lib/payidPrompt.ts` (`offerPayidSetup`), `components/dues/GetPaidCard.tsx`, `lib/notifications.ts` (`notificationHref`), `app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261021000000_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
 
 Kinds of debt: `split` (an even split, or a locked bill, which Your dues calls a bill) and `collect` (a collection; its confirm and refund steps are in [collections.md](collections.md)). `pledge` debts, `waive_all` (pledges only), excuses and the wallet are switched off and left out.
 
@@ -48,6 +48,7 @@ flowchart TD
   sgn -->|"no"| login(("Login, then back here: auth.md"))
   sgn -->|"yes"| ld[["useObligations: get_my_obligations"]]:::sys
   ld -->|"not loaded yet"| spin2["Spinner"]
+  ld -->|"read fails"| PAYE12["PAY-E12: Couldn't load this payment; Try again"]:::err
   ld -->|"loaded"| mine{"A debt with this id where I'm the one who owes?"}
   mine -->|"no: not mine, wrong id, I'm the one owed, or a collect share removed after leaving or closing unpaid"| PAYE1["PAY-E1: Nothing to pay here. This link isn't for you, or it's already been dealt with"]:::err
   mine -->|"yes"| st{"Status"}
@@ -72,14 +73,16 @@ flowchart TD
 flowchart TD
   %% src: components/collect/PayIdCard.tsx; get_payment_instructions returns the payee's PayID only while owed or disputed
   C(["PayID card"]) --> gi[["get_payment_instructions, again whenever the status changes"]]:::sys
-  gi -->|"payee has a PayID"| info["Amount, PayID, description reference WYA-xxxxxx, Copy all, bank steps, check the name your bank shows"]
+  gi -->|"loading"| load["Payment details are loading"]
+  gi -->|"offline or read fails"| retry["Couldn't load payment details; Try again"]
+  gi -->|"payee has a PayID"| info["Amount, PayID, description reference WYA-xxxxxx, a Copy button on each row, bank steps, check the name your bank shows"]
   gi -->|"payee has no PayID, e.g. deleted account"| PAYE2["PAY-E2: Ask X for their PayID"]:::err
   C -.->|"status disputed"| dmsg["X hasn't received your payment. Check the transfer went through"]
-  info -->|"Copy all"| clip["Clipboard: PayID, amount, description; Copied alert"]
-  info -->|"tap one row"| one["That value on the clipboard; tick for 1.5 s"]
+  info -->|"tap one row"| one["That value on the clipboard; the row says Copied for 1.5 s"]
   info -->|"pays in their own bank app, outside wya"| bank(("Bank transfer"))
   bank -->|"back in wya: I've paid"| cl[["claim_paid"]]:::sys
   PAYE2 -->|"paid by another method; I've paid (#234)"| cl
+  retry -->|"Try again"| gi
   cl -->|"already paid: double tap, two devices"| same(("No change"))
   cl -->|"not owed or disputed, e.g. waived meanwhile"| PAYE3["PAY-E3: Nothing to pay here"]:::err
   cl -->|"not my debt"| PAYE4["PAY-E4: 42501 Not found"]:::err
@@ -187,7 +190,7 @@ flowchart TD
 - **Clipboard:** `expo-clipboard` on both; the web needs a secure context (https), which `wya.expo.app` is.
 - **Bank app:** wya doesn't open a bank app or deep link on either platform (PayID has no `deepLink`); the person switches apps themselves.
 - **Pay page and Your dues layout:** desktop keeps the top bar (`WithTopBar`); phones hide the tab bar (`withTabBar={false}`).
-- **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. Haptics after "I've paid" and "Copy all" are iPhone only.
+- **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. The only haptic on this path is the success tap when the person being paid confirms (M13), iPhone only.
 
 ## Coverage
 
@@ -217,4 +220,5 @@ flowchart TD
 | PAY-H13 | Payer cancels a split | Open debts waived; the one who owed is told | `test_8_03` ("the payer cancels it", "…and its debts are waived") |
 | PAY-E10 | Waive a collect share | `collect_not_waivable` | `test_s1_1_collections.py` ("no 'let off' on a collect debt either") |
 | PAY-E11 | Waive a reported, confirmed or already waived debt | "This is already settled" | `waive_payment_concurrency.py` (a stale waiver refuses after confirmation) |
+| PAY-E12 | Pay page obligations fail to load | "Couldn't load this payment" with Try again | `tests/components/pay/PayScreen.test.tsx` |
 | PAY-H14 | A code-only guest asks to be paid and confirms the money arrived | Works as for any account | `code_only_account.py` ("a code account can ask to be paid", "...and confirm the money arrived") |

@@ -1,4 +1,4 @@
-// Your dues (8.18): every debt state in both directions, and only the person owed ever sees Got it (#257).
+// Your dues (8.18): every debt state in both directions, and only the person owed ever sees Check (#257, J9).
 import DuesPanel from '@/components/dues/DuesPanel';
 import type { Due } from '@/lib/dues';
 import { due, GARY, obligation } from '@/tests/components/support/fixtures';
@@ -10,6 +10,7 @@ jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(a
 // ConfirmPayments (inside the panel) reads the debts from this hook
 let mockObligations: object[] = [];
 jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: mockObligations, reload: jest.fn() }) }));
+jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
@@ -46,12 +47,12 @@ describe('you owe', () => {
     }
   });
 
-  test('the debtor never sees Got it, even while their report waits', () => {
+  test('the debtor never sees Check, even while their report waits', () => {
     mockObligations = [obligation({ role: 'guest', status: 'paid' })];
     render(<DuesPanel dues={[due({ state: 'awaiting' })]} />);
     expect(screen.getByText('You told Hannah you paid')).toBeTruthy();
-    expect(screen.queryByText('Got it')).toBeNull();
-    expect(screen.queryByText('Not received')).toBeNull();
+    expect(screen.queryByText("Yes, it's in")).toBeNull();
+    expect(screen.queryByText('Check')).toBeNull();
   });
 
   test.each([
@@ -83,18 +84,20 @@ describe('owed to you', () => {
     expect(screen.queryByText(/^Pay /)).toBeNull();
   });
 
-  test('a reported payment shows Got it to the person owed (ConfirmPayments on top)', () => {
+  test('a reported payment shows Check to the person owed, and its sheet asks (ConfirmPayments on top)', () => {
     mockObligations = [obligation({ role: 'host', status: 'paid', other_name: 'Gary Guest', other_user_id: GARY })];
     render(<DuesPanel dues={[owedToMe({ state: 'awaiting' })]} />);
-    expect(screen.getByText('Gary says they paid you $30')).toBeTruthy();
-    expect(screen.getByText('Got it')).toBeTruthy();
-    expect(screen.getByText('Not received')).toBeTruthy();
+    expect(screen.getByText('Gary says they paid $30.00')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText(/Gary says they paid \$30.00. Check your bank/));
+    expect(screen.getByText('Did Gary pay you?')).toBeTruthy();
+    expect(screen.getByText("Yes, it's in")).toBeTruthy();
+    expect(screen.getByText('Not yet')).toBeTruthy();
   });
 
   test('a confirmed payment no longer asks', () => {
     mockObligations = [obligation({ role: 'host', status: 'paid', confirmed_at: '2026-12-02T00:00:00Z' })];
     render(<DuesPanel dues={[owedToMe({ state: 'paid' })]} />);
-    expect(screen.queryByText('Got it')).toBeNull();
+    expect(screen.queryByText('Check')).toBeNull();
   });
 });
 
@@ -125,7 +128,7 @@ test.each([
   fireEvent.press(screen.getByText('Settled (1)'));
   expect(screen.getByText(text)).toBeTruthy();
   expect(screen.getByText(chip)).toBeTruthy();
-  expect(screen.queryByText(/^Pay |Got it/)).toBeNull();
+  expect(screen.queryByText(/^Pay |Check/)).toBeNull();
 });
 
 // PAY-H9: "Why" for a split and for a bill
