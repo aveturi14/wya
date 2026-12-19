@@ -1,4 +1,4 @@
-import InvitePeople, { Circle, SHARE_COLOURS } from '@/components/InvitePeople';
+import InvitePeople, { Circle } from '@/components/InvitePeople';
 import ActionTiles from '@/components/ui/ActionTiles';
 import { AvatarStack } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
@@ -130,8 +130,8 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
               Send it to <Text style={styles.serif}>your people</Text>
             </Text>
             <ActionTiles tiles={[
-              { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={SHARE_COLOURS.whatsapp} icon="logo-whatsapp" /> },
-              { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={SHARE_COLOURS.text} icon="chatbubble" /> },
+              { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={theme.colors.shareWhatsapp} icon="logo-whatsapp" /> },
+              { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={theme.colors.shareText} icon="chatbubble" /> },
               { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('copy'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
             ]} />
             {failed && (

@@ -9,6 +9,7 @@ import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { smsUrl, webUrl, whatsappUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
@@ -72,7 +73,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
     setBusy(true);
     const run = await supabase.rpc('invite_people', { p_event_id: eventId, p_user_ids: [...picked] });
     setBusy(false);
-    if (run.error) { showAlert('Could not invite', run.error.message); return; }
+    if (run.error) { showAlert('Could not invite', friendlyError(run.error, 'Try again in a moment.')); return; }
     const result = run.data as { invited: string[]; skipped: { user_id: string; reason: string }[] };
     const nameOf = (id: string) => people?.find((p) => p.user_id === id)?.full_name?.split(' ')[0] ?? 'Someone';
     haptics.success();
@@ -86,7 +87,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
 
   const saveCircle = async () => {
     const { data: id, error } = await supabase.rpc('create_circle', { p_name: circleName });
-    if (error) { showAlert('Could not save', error.message); return; }
+    if (error) { showAlert('Could not save', friendlyError(error, 'Try again in a moment.')); return; }
     for (const member of picked) await supabase.rpc('add_circle_member', { p_circle_id: id, p_user_id: member });
     setCircleName('');
     load();
@@ -100,7 +101,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
       supabase.from('events').select('title').eq('id', eventId).maybeSingle(),
       user ? supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
-    if (error || !code) { showAlert('Could not share', error?.message ?? "You can't share the link for this event."); return; }
+    if (error || !code) { showAlert('Could not share', error ? friendlyError(error, "You can't share the link for this event.") : "You can't share the link for this event."); return; }
     const inviter = me?.full_name ? `${me.full_name.split(' ')[0]} invited you` : "You're invited";
     const message = `${inviter} to ${event?.title ?? 'an event'}: ${webUrl(`invite/${code}`)}`;
     try {
@@ -138,8 +139,8 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
       }
     >
       <ActionTiles tiles={[
-        { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={SHARE_COLOURS.whatsapp} icon="logo-whatsapp" /> },
-        { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={SHARE_COLOURS.text} icon="chatbubble" /> },
+        { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={theme.colors.shareWhatsapp} icon="logo-whatsapp" /> },
+        { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={theme.colors.shareText} icon="chatbubble" /> },
         { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('other'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
       ]} />
       {people !== null && people.length > 0 && <Text style={theme.type.label}>People you've been out with</Text>}
@@ -188,13 +189,13 @@ export function inviteLabel(names: string[]) {
 }
 
 // WhatsApp and Text keep their brand colours on the share circles (the mockup's H3, H4); Copy link is ink
-export const SHARE_COLOURS = { whatsapp: '#25D366', text: '#34A6FF' };
 
 /** The round icon on a share tile. */
-export function Circle({ bg, fg = '#FFFFFF', icon }: { bg: string; fg?: string; icon: keyof typeof Ionicons.glyphMap }) {
+export function Circle({ bg, fg, icon }: { bg: string; fg?: string; icon: keyof typeof Ionicons.glyphMap }) {
+  const { theme } = useTheme();
   return (
     <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={19} color={fg} />
+      <Ionicons name={icon} size={19} color={fg ?? theme.colors.onShare} />
     </View>
   );
 }

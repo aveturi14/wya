@@ -239,7 +239,6 @@ try:
     check("an invalid invite code reveals no note", status == 200 and rows == [], (status, rows))
 finally:
     rpc("delete_event", {"p_event_id": note_event}, host)
-
 status, rows = get("rsvps", host, f"event_id=eq.{SEED_EVENT}&select=user_id")
 check("sees guests' RSVPs for their event", status == 200 and GUEST_ID in [r["user_id"] for r in rows], rows)
 status, rows = get("event_invites", host, f"event_id=eq.{SEED_EVENT}")
