@@ -53,7 +53,7 @@ export default function NextUp({ title, theme, imageUrl, accent, meta, wide, acc
   );
 
   return (
-    <PressableScale onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+    <PressableScale onPress={onPress} scaleTo={0.985} haptic={false} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
         <View
           testID={photo ? 'next-up-photo' : 'next-up-colour'}
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

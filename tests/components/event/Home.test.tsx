@@ -116,6 +116,17 @@ describe('first time and empty states', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/create');
   });
 
+  test('only an open event or a maybe coming up: they show as rows, not the empty page (HOME-E6)', async () => {
+    hosted = [at(10, { id: 'o1', title: 'Pick a day', kind: 'open' })];
+    rsvps = [rsvp(ev({ title: 'Maybe thing' }), 'maybe')];
+    await open();
+    expect(screen.queryByText('nothing planned')).toBeNull();
+    expect(screen.getByText('your week')).toBeTruthy();
+    expect(screen.queryByTestId(/^next-up-/)).toBeNull();
+    expect(screen.getByLabelText('Pick a day, Time TBD, Hosting')).toBeTruthy();
+    expect(screen.getByText('Maybe thing')).toBeTruthy();
+  });
+
   test('nothing coming up but past events: they show under Past so the page is never blank (K2)', async () => {
     hosted = [makeEvent({ id: 'old', title: 'Board games night', date: new Date(Date.now() - 72 * hour).toISOString() })];
     await open();

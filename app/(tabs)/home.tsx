@@ -6,7 +6,7 @@ import { rise } from '@/components/home/rise';
 import Button from '@/components/ui/Button';
 import { ChipRow } from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
-import EventThumb from '@/components/ui/EventThumb';
+import EventThumb, { EVENT_THUMB_SIZE } from '@/components/ui/EventThumb';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { posterDate } from '@/components/ui/Poster';
@@ -144,7 +144,7 @@ export default function HomeScreen() {
 
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
 
-  const firstName = profile?.full_name?.split(' ')[0] ?? 'there';
+  const firstName = first(profile?.full_name, 'there');
   const past = events.filter((e) => new Date(e.date) < now).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   const lists: Record<Filter, EventWithRole[]> = {
     upcoming: upcomingAll.filter((e) => e.id !== nextUp?.id),
@@ -158,14 +158,13 @@ export default function HomeScreen() {
 
   const openEvent = (id: string) => router.push(`/event/${id}`);
   const planEvent = () => router.push('/(tabs)/create');
-  const name = (full: string | null | undefined, fallback: string) => full?.split(' ')[0] ?? fallback;
 
   const needsYou: NeedsYouItem[] = [
     // Pledges are switched off: only splits and collection shares are debts here
     ...obligations
       .filter((o) => o.role === 'guest' && o.kind !== 'pledge' && (o.status === 'owed' || o.status === 'disputed'))
       .map((o): NeedsYouItem => {
-        const who = name(o.other_name, 'them');
+        const who = first(o.other_name, 'them');
         return {
           key: `owe:${o.id}`, kind: 'owe', action: 'Pay', onPress: () => router.push(`/pay/${o.id}`),
           title: o.kind === 'collect' ? `Pay ${who} ${formatMoney(o.amount_cents)}` : `You owe ${who} ${formatMoney(o.amount_cents)}`,
@@ -179,14 +178,14 @@ export default function HomeScreen() {
       .filter((o) => o.role === 'host' && o.kind === 'split' && isAwaiting(o))
       .map((o): NeedsYouItem => ({
         key: `confirm:${o.id}`, kind: 'confirm', action: 'Check', onPress: () => router.push('/(tabs)/money'),
-        title: `${name(o.other_name, 'Someone')} says they paid ${formatMoney(o.amount_cents)}`,
+        title: `${first(o.other_name)} says they paid ${formatMoney(o.amount_cents)}`,
         subtitle: `${o.description ?? 'Their share'} · ${o.event_title}`,
       })),
     ...openBills.map((b): NeedsYouItem => ({
       key: `bill:${b.receipt_id}`, kind: 'bill', action: b.claimed ? 'Confirm' : 'Pick',
       onPress: () => router.push(`/receipt/${b.receipt_id}`),
       title: b.claimed && b.share_cents != null ? `Confirm your ${formatMoney(b.share_cents)} share` : 'What did you have?',
-      subtitle: `${b.event_title} · ${name(b.payer_name, 'Someone')}'s bill`,
+      subtitle: `${b.event_title} · ${first(b.payer_name)}'s bill`,
       about: b.event_title,
     })),
     // Collections (stage 1.1): payments to confirm and refunds to send (organiser), open ones you could join
@@ -251,7 +250,7 @@ export default function HomeScreen() {
   );
 
   const nextUpCard = nextUp && (
-    <View style={{ gap: Space.sm }} onLayout={(e) => setCardBox({ y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })}>
+    <View style={styles.section} onLayout={(e) => setCardBox({ y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })}>
       <View style={styles.labelRow}>
         <Text style={theme.type.label} accessibilityRole="header">Next up</Text>
         <Text style={theme.type.caption}>{format(new Date(nextUp.date), 'EEE')} · {countdown}</Text>
@@ -314,7 +313,7 @@ export default function HomeScreen() {
     </View>
   );
   const pastSection = past.length > 0 && (
-    <View style={{ gap: Space.sm }}>
+    <View style={styles.section}>
       <Text style={theme.type.label} accessibilityRole="header">Past</Text>
       {rows(past)}
     </View>
@@ -413,7 +412,8 @@ const useStyles = makeStyles((t) => ({
   serif: { fontFamily: Fonts.serif, fontSize: 31, letterSpacing: -0.3 },
   serifWide: { fontSize: 46 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  hairline: { height: 1, backgroundColor: t.colors.border, marginLeft: 48 + Space.md },
+  hairline: { height: 1, backgroundColor: t.colors.border, marginLeft: EVENT_THUMB_SIZE + Space.md },
+  section: { gap: Space.sm },
   emptyLine: { textAlign: 'center', paddingVertical: Space.lg },
   start: { alignItems: 'center', gap: Space.md, paddingVertical: Space.xl },
   startTitle: { ...t.type.poster, fontSize: 30, lineHeight: 29, textAlign: 'center' },
