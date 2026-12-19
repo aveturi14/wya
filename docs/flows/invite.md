@@ -2,7 +2,7 @@
 
 What happens when someone opens `https://wya.expo.app/invite/<code>`: signed out or in, already on the event, a bad or stopped link, and links that need the host's approval (status `requested`). Also every way people are invited from inside the event: the share icon, the Invite people sheet (past people, circles, WhatsApp, Text, Link) and the link settings the host edits.
 
-Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/EmailCodeSignIn.tsx`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/GuestList.tsx` (Asking to join), `components/InviteSettings.tsx` (`parseLimit`, `expiresAtFor`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`initialInvite`, `save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `update_event` (`20261207000400_atomic_create.sql`).
+Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/EmailCodeSignIn.tsx`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `components/InviteSettings.tsx` (`parseLimit`, `expiresAtFor`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`initialInvite`, `save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
 
 Not here: `request_to_join`, `withdraw_request`, `approve_request` and `decline_request` belong to collection links (`/c/<code>`), drawn in [collections.md](collections.md). The emailed-code form itself is in [auth.md](auth.md) section 4. The legacy pledge note on the poster is out of scope (`AGENTS.md`).
 
@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these).
 
 | Role | Opens `/invite/<code>` | Shares the link (icon or Invite people) |
 |---|---|---|
-| Signed out | Poster, host's name, Going and Maybe counts, approval status and optional public invite note | n/a |
+| Signed out | Poster, host's name, Going and Maybe counts, approval status and optional public invite note. Can say Can't go (optional name and note) without an account; nothing more unlocks | n/a |
 | Signed-in stranger (no RSVP row) | Joins at once: `invited`, or `requested` on an approval link | no |
 | Code-only guest (no password) | Same as any signed-in person: the session from the emailed code is enough | as their RSVP allows |
 | Host | Goes straight to the event (even if the preview says full) | always |
@@ -57,7 +57,15 @@ flowchart TD
 
   signed -->|"no, open link"| poster["Poster, host, counts, three answers and the public note when filled in"]
   poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
-  poster -->|"Can't go on an approval link, not on the event"| passed["INV-H13: No worries; nothing joined, no request, no email asked; Changed my mind goes back"]
+  %% src: [code].tsx onAnswer; components/invite/DeclineSheet.tsx send, rpc decline_invite (signed out allowed)
+  poster -->|"Can't go, not on the event: signed out, or signed in on an approval link"| letKnow["G5: Let the host know? Optional name and note; no email, no code"]
+  letKnow -->|"close"| poster
+  letKnow -->|"Send"| decline[["decline_invite code, name, note: writes a link_declines row, returns nothing"]]:::sys
+  decline -->|"refused: invite_invalid, rate_limited (10 per link per 10 min), decline_cap, too_long"| INVE32["INV-E32: The reason shows in the sheet; nothing recorded"]:::err
+  INVE32 -->|"edit or close"| letKnow
+  decline -->|"ok, light haptic"| passed["INV-H13: G6 Host knows you can't make it; host's list shows it, marked no account"]
+  passed -->|"I'm in after all"| held
+  passed -->|"Make an event"| register["Register, returnTo Create"]
   held -->|"cancel"| poster
   held -->|"Email me a code"| code["Name, email and code: see auth.md section 4"]
   poster -->|"I already have an account"| login["Login, returnTo this invite"]
@@ -268,7 +276,7 @@ flowchart TD
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
 | INV-H11 | Host changes link settings on Edit | Saved with the edit | `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
-| INV-H13 | Can't go on an approval link | "No worries"; no `accept_invite`, no request for the host, no email step | `tests/components/invite/InviteAnswerFlow.test.tsx` |
+| INV-H13 | Can't go without joining (signed out, or signed in on an approval link) | "Let the host know?" sheet, then G6; `decline_invite` writes a `link_declines` row the host sees in Who's coming (italics, "no account", "Someone" without a name); no `accept_invite`, no request, no email step | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/components/event/GuestList.test.tsx`; `rls_check.py` ("Can't go without an account" section); `tests/e2e/invite.spec.ts` ("Can't go without an account") |
 | INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again; held answer retries | `tests/components/event/InviteScreen.test.tsx` |
 | INV-E2 | Wrong code or deleted event | "This invite doesn't work" | `rls_check.py` ("invalid invite code previews nothing") |
 | INV-E3 | Expired link | Stopped-link screen; accept refused `invite_expired` | `test_8_01` ("an expired link is refused with invite_expired") |
@@ -299,4 +307,6 @@ flowchart TD
 | INV-E28 | Requested person opens the event page | "Event not found"; the waiting card in `[id].tsx` is unreachable | `test_8_01` ("a requested person can't read the event", "…or its address", "…or post in its chat") |
 | INV-E29 | Requested person wants to take the request back | No way to; waits for the host | none (gap) |
 | INV-E30 | One-person links have no screen | Only reachable through the API | none |
+| INV-E32 | No-account decline refused: wrong or stopped link, 11th in 10 minutes on one link, more declines than the link has places (its max uses, 1 for a one-person link, else 50), name over 60 or note over 280 | The database's reason in the sheet; nothing recorded | `rls_check.py` ("the cap holds", "the rate limit holds", "an expired link takes no decline", "a wrong code is refused"); `InviteAnswerFlow.test.tsx` ("a refusal…") |
+| INV-E33 | Someone who said no without an account later says I'm in | Their no-account row stays on the host's list beside their real answer (the two can't be linked) | none (known gap) |
 | INV-E31 | A circle member can't be added | Skipped with no message | `test_8_08` ("…but not a stranger") for the refusal; none for the screen |

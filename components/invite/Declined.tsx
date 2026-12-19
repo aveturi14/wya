@@ -1,0 +1,50 @@
+import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
+import { Motion } from '@/constants/motion';
+import { Fonts, Radius, Space } from '@/constants/theme';
+import { makeStyles, useTheme } from '@/hooks/useTheme';
+import { Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInUp, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+
+/**
+ * After saying no without an account (G6): a kind confirmation, an easy way back to I'm in, and a soft
+ * invitation to try wya. Nothing about the event unlocks. M4: the card fades in and rises 8pt (`base`);
+ * with Reduce Motion it's a `fast` crossfade.
+ */
+export default function Declined({ hostFirst, onChangeMind, onMakeEvent }: {
+  hostFirst: string;
+  onChangeMind: () => void;
+  onMakeEvent: () => void;
+}) {
+  const { theme } = useTheme();
+  const styles = useStyles();
+  const reduceMotion = useReducedMotion();
+  const entering = reduceMotion
+    ? FadeIn.duration(Motion.fast).reduceMotion(ReduceMotion.Never)
+    : FadeInUp.duration(Motion.base).withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] });
+
+  return (
+    <Animated.View entering={entering} style={{ gap: Space.md }}>
+      <Card style={styles.done}>
+        <Text style={[theme.type.heading, { fontSize: 19, textAlign: 'center' }]} accessibilityRole="header">{hostFirst.charAt(0).toUpperCase() + hostFirst.slice(1)} knows you can&apos;t make it</Text>
+        <Text style={[theme.type.bodySecondary, { textAlign: 'center' }]}>Thanks for the heads-up.</Text>
+      </Card>
+      <View style={styles.row}>
+        <Text style={[theme.type.bodySecondary, { flex: 1 }]}>Changed your mind?</Text>
+        <Button title="I'm in after all" variant="soft" size="sm" onPress={onChangeMind} />
+      </View>
+      <View style={styles.promo}>
+        <Text style={styles.promoTitle}>Plans that actually happen</Text>
+        <Text style={theme.type.bodySecondary}>wya is free. Make your own event in a minute.</Text>
+        <Button title="Make an event" size="sm" onPress={onMakeEvent} style={{ alignSelf: 'flex-start', marginTop: Space.sm }} />
+      </View>
+    </Animated.View>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  done: { alignItems: 'center', gap: Space.sm, paddingVertical: Space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
+  promo: { backgroundColor: t.colors.surfaceAlt, borderRadius: Radius.lg, padding: Space.lg, gap: 2 },
+  promoTitle: { fontFamily: Fonts.bodySemiBold, fontSize: 14.5, color: t.colors.text },
+}));

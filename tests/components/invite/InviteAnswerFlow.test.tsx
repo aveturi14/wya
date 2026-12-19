@@ -1,5 +1,6 @@
 // Answer first (J2 #316, G1 to G4): the answer chosen on the invite survives the email, the code and the
 // session that follows, and is what gets saved. Covers INV-H2 (signed-out route), INV-H4, INV-H5 and the access rules.
+// Can't go without an account (J3 #317, G5 and G6): no email, no code, decline_invite only (INV-H13).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import InviteScreen from '@/app/invite/[code]';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -34,7 +35,8 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: mockReplace }), useLocalSearchParams: () => ({ code: 'abc123' }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }), useLocalSearchParams: () => ({ code: 'abc123' }) }));
 let mockSession: object | null = null;
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ session: mockSession, loading: false }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
@@ -49,12 +51,14 @@ let hostId: string | null;
 let rsvpAfterAccept: string | null; // what accept_invite leaves: 'invited', or 'requested' on an approval link
 let writes: { table: string; values: Record<string, unknown>; filters: unknown[][] }[];
 let saveResult: { error: { hint?: string; message: string } | null };
+let declineResult: { data: null; error: { hint?: string; message: string; code?: string } | null };
 
 beforeEach(() => {
-  [mockRpc, mockFrom, mockInvoke, mockVerify, mockReplace].forEach((m) => m.mockReset());
-  mockSession = null; previewRow = preview(); rsvpAfterAccept = null; hostId = null; writes = []; saveResult = { error: null };
+  [mockRpc, mockFrom, mockInvoke, mockVerify, mockReplace, mockPush].forEach((m) => m.mockReset());
+  mockSession = null; previewRow = preview(); rsvpAfterAccept = null; hostId = null; writes = []; saveResult = { error: null }; declineResult = { data: null, error: null };
   mockRpc.mockImplementation(async (fn: string) => {
     if (fn === 'get_invite_preview_v2') return { data: [previewRow] };
+    if (fn === 'decline_invite') return declineResult;
     rsvpAfterAccept = previewRow && (previewRow as { requires_approval?: boolean }).requires_approval ? 'requested' : 'invited';
     return { data: 'e1' };
   });
@@ -99,12 +103,6 @@ describe('a signed-out visitor who answers first', () => {
     await answerAndVerify('Maybe');
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(writes.map((w) => w.values)).toEqual([{ status: 'maybe' }]);
-  });
-
-  test("Can't go survives the code as a no, with no celebration (the no-account decline is J3's)", async () => {
-    await answerAndVerify("Can't go");
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
-    expect(writes.map((w) => w.values)).toEqual([{ status: 'no' }]);
   });
 
   test('changing their mind before the code: the last answer chosen is the one saved', async () => {
@@ -161,18 +159,6 @@ describe('a signed-out visitor who answers first', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  test("Can't go on a link that needs approval files no request and asks for no email", async () => {
-    previewRow = preview({ requires_approval: true });
-    render(<InviteScreen />);
-    fireEvent.press(await screen.findByText("Can't go"));
-    expect(await screen.findByText('No worries')).toBeTruthy();
-    expect(screen.queryByPlaceholderText('you@example.com')).toBeNull();
-    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
-    expect(writes).toEqual([]);
-    fireEvent.press(screen.getByText('Changed my mind'));
-    expect(await screen.findByText("I'm in")).toBeTruthy();
-  });
-
   test('a full event: the answer is refused, they are told, and still land on the event to say Maybe', async () => {
     saveResult = { error: { hint: 'event_full', message: 'full' } };
     await answerAndVerify("I'm in");
@@ -194,5 +180,67 @@ describe('a signed-out visitor who answers first', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/event/e1'));
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
     expect(writes.map((w) => w.values)).toEqual([{ status: 'yes' }]);
+  });
+});
+
+describe("Can't go without an account (J3, G5 and G6)", () => {
+  test.each([[false], [true]])('opens "Let Hannah know?", asks for no email, and sends the name and note (approval link: %s)', async (approval) => {
+    previewRow = preview({ requires_approval: approval });
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    expect(screen.getByText(/No account needed/)).toBeTruthy();
+    expect(screen.queryByPlaceholderText('you@example.com')).toBeNull();
+    fireEvent.changeText(screen.getByPlaceholderText('So Hannah knows who'), '  Pat ');
+    fireEvent.changeText(screen.getByPlaceholderText('Have fun! Next time.'), 'Next time!');
+    fireEvent.press(screen.getByText('Send'));
+    expect(await screen.findByText("Hannah knows you can't make it")).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('decline_invite', { p_code: 'abc123', p_name: 'Pat', p_note: 'Next time!' });
+    // Nothing joined, nothing saved, no request filed, and the answer buttons are gone
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
+    expect(writes).toEqual([]);
+    expect(screen.queryByText('Maybe')).toBeNull();
+  });
+
+  test('one tap on Send is enough: no name or note is sent as nothing', async () => {
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    expect(screen.getByText(/Hannah sees "Someone can't make it"/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Send'));
+    await screen.findByText("Hannah knows you can't make it");
+    expect(mockRpc).toHaveBeenCalledWith('decline_invite', { p_code: 'abc123', p_name: undefined, p_note: undefined });
+  });
+
+  test('a refusal (too many answers on this link) is shown in the sheet, and nothing is confirmed', async () => {
+    declineResult = { data: null, error: { code: 'P0001', hint: 'decline_cap', message: 'This invite has had all the answers it can take. Let the host know another way.' } };
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    fireEvent.press(screen.getByText('Send'));
+    expect(await screen.findByText(/had all the answers it can take/)).toBeTruthy();
+    expect(screen.queryByText("Hannah knows you can't make it")).toBeNull();
+  });
+
+  test("I'm in after all goes back to saving an answer with an emailed code", async () => {
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    fireEvent.press(screen.getByText('Send'));
+    fireEvent.press(await screen.findByText("I'm in after all"));
+    expect(await screen.findByText(/You're in for Sunday dinner/)).toBeTruthy();
+    expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy();
+  });
+
+  test('Make an event signs them up, then opens Create', async () => {
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    fireEvent.press(screen.getByText('Send'));
+    fireEvent.press(await screen.findByText('Make an event'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(auth)/register', params: { returnTo: '/(tabs)/create' } });
+  });
+
+  test('signed in on an open link, Can\'t go joins and saves a no like the other answers', async () => {
+    mockSession = { user: { id: 'u-alex' } };
+    render(<InviteScreen />);
+    fireEvent.press(await screen.findByText("Can't go"));
+    await waitFor(() => expect(writes.map((w) => w.values)).toEqual([{ status: 'no' }]));
+    expect(mockRpc).not.toHaveBeenCalledWith('decline_invite', expect.anything());
   });
 });
