@@ -3,6 +3,7 @@ import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { billMoney } from '@/lib/receipts';
 import Money from './Money';
 
 const AMOUNT_SIZE = 26;
@@ -33,7 +34,7 @@ function Total({ label, cents, good }: { label: string; cents: number; good?: bo
       {/* A fixed-height slot, so the old and new amounts overlap while they crossfade */}
       <View style={styles.slot}>
         <Animated.View key={cents} style={styles.amount} entering={FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
-          <Money value={`$${(cents / 100).toFixed(2)}`} size={AMOUNT_SIZE} tone={good && cents > 0 ? 'success' : 'text'} />
+          <Money value={billMoney(cents)} size={AMOUNT_SIZE} tone={good && cents > 0 ? 'success' : 'text'} />
         </Animated.View>
       </View>
     </View>

@@ -1023,8 +1023,15 @@ if cd_event:
     check("Hannah's dues list it as owed to her", isinstance(theirs, list) and len(theirs) == 1 and theirs[0]["direction"] == "owed", theirs)
     check("Sam's dues don't list it", collect_dues(stranger) == [], collect_dues(stranger))
     check("Jo's dues don't list it", collect_dues(joiner) == [], collect_dues(joiner))
-    # Cancelling deletes the unpaid share, so the event can go
-    rpc("cancel_collection", {"p_id": cd_coll}, host)
+    # A paid share being refunded is no longer owed to the organiser: it drops out of both lists
+    rpc("claim_paid", {"p_obligation_id": cd_debt}, guest)
+    check("a reported collect share still counts", len(collect_dues(guest)) == 1, collect_dues(guest))
+    status, body = rpc("cancel_collection", {"p_id": cd_coll}, host)
+    check("cancelling flags the paid share for a refund", status in (200, 204), (status, body))
+    check("a share with a refund asked for is out of Gary's dues", collect_dues(guest) == [], collect_dues(guest))
+    check("...and out of Hannah's", collect_dues(host) == [], collect_dues(host))
+    status, body = rpc("mark_refunded", {"p_obligation_id": cd_debt}, host)
+    check("...and stays out once it's refunded", status in (200, 204) and collect_dues(guest) == [], (status, body, collect_dues(guest)))
     request("DELETE", f"/rest/v1/events?id=eq.{cd_event}", host)
 else:
     check("host can create the event for the collect dues check", False)

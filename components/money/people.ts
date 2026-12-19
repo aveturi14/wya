@@ -8,7 +8,7 @@ import { billMoney, firstName } from '@/lib/receipts';
  * added up from those rows, so they always match what's on screen.
  */
 
-/** Still owed: open, or reported paid but not yet confirmed by the person paid (it counts once they confirm). */
+/** Still owed, so it counts in the totals: open, or reported paid but not yet confirmed (it stops counting once the person paid confirms it). */
 export const counts = (d: Due) => d.state === 'owed' || d.state === 'disputed' || d.state === 'excuse_pending' || d.state === 'awaiting';
 
 /** Signed: positive means they owe you. */

@@ -20,6 +20,8 @@ import { TestTheme } from './theme';
 
 // Phone or desktop layout, per test
 let mockWide = false;
+// AmountTotal formats with billMoney, whose module reaches the Supabase client
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390, height: 800, contentWidth: 0 }) }));
 afterEach(() => { mockWide = false; jest.restoreAllMocks(); });
 
