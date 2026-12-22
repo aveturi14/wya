@@ -1,5 +1,5 @@
 // The event page as one screen: who sees what, answering, chat commands, guest tools (#266).
-// EVT-H8, H9, H10, E4, E5, E18, E21, E24, E26, E30, INV-E11, INV-E12, CHAT-E1, E28, E37, H13, H14,
+// EVT-H8, H9, H10, E4, E5, E18, E21, E24, E26, E27, INV-E11, INV-E12, CHAT-E1, E37, H13, H14,
 // and the access rules: a declined guest never gets the address or invite sharing.
 import EventScreen from '@/app/event/[id]';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -17,18 +17,17 @@ const stub = (name: string) => ({ __esModule: true, default: () => { const { Tex
 jest.mock('@/components/album/AlbumTab', () => stub('album'));
 jest.mock('@/components/collect/CollectCard', () => stub('collect card'));
 jest.mock('@/components/collect/CollectForm', () => stub('collect form'));
-jest.mock('@/components/pledges/AttendanceCard', () => stub('who came'));
-jest.mock('@/components/dues/PayCard', () => stub('pay card'));
-jest.mock('@/components/pledges/PledgesPanel', () => stub('pledges panel'));
 jest.mock('@/components/receipts/BillsTab', () => stub('bills tab'));
 jest.mock('@/components/OpenEventSlots', () => stub('find a time'));
 jest.mock('@/components/InvitePeople', () => ({ __esModule: true, default: ({ visible }: { visible: boolean }) => { const { Text } = require('react-native'); return visible ? <Text>[invite people sheet]</Text> : null; }, Tick: () => null }));
 jest.mock('@/components/chat/PollCard', () => stub('poll card'));
 jest.mock('@/components/chat/SplitCard', () => stub('split card'));
-jest.mock('@/components/chat/PlanCard', () => stub('plan card'));
 jest.mock('@/components/chat/ReceiptCard', () => stub('receipt card'));
 jest.mock('@/hooks/useAlbum', () => ({ useAlbum: () => ({ album: null, urls: {}, reload: jest.fn(), error: null }) }));
-jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: [], reload: jest.fn() }) }));
+let mockObligations: object[] = [];
+jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: mockObligations, reload: jest.fn() }) }));
+let mockCollection: object | null = null;
+jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useCollection: (id?: string) => ({ collection: id ? mockCollection : null, error: null, loaded: true, reload: jest.fn() }) }));
 jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: jest.fn(), chats: 0, activity: 0 }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 // A stable object: the pages refetch when `user` changes identity
@@ -57,7 +56,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 
 type State = {
   event: object | null; eventError?: object; rsvp: object | null; guests: object[]; inviteCode: string | null; messages: object[];
-  rsvpUpdate: { data?: object; error?: object | null }; insert: { error?: object | null };
+  rsvpUpdate: { data?: object; error?: object | null }; insert: { error?: object | null }; muted: boolean; collection: object | null;
 };
 let s: State;
 let updates: object[];
@@ -74,6 +73,8 @@ const wire = () => {
     if (table === 'profiles') return { select: () => query({ data: host }) };
     if (table === 'rsvps') return { select: () => query({ data: s.rsvp }), update: (v: object) => { updates.push(v); return query(s.rsvpUpdate); } };
     if (table === 'chat_messages') return { select: () => query({ data: s.messages }), insert: (v: object) => { inserts.push(v); return query(s.insert); } };
+    if (table === 'host_mutes') return { select: () => query({ data: s.muted ? { host_id: 'u-host' } : null }) };
+    if (table === 'collections') return { select: () => query({ data: s.collection }) };
     return { select: () => query({ data: null }) };
   });
 };
@@ -85,11 +86,12 @@ const asGuest = (status: string, event = makeEvent(), extra: object = {}) => {
 const asHost = (event = makeEvent({ host_id: 'u-me' })) => { s.event = event; s.rsvp = null; s.inviteCode = 'code1'; };
 const open = async (title = 'Sunday dinner') => { render(<EventScreen />); await screen.findAllByText(title); };
 const openChat = async () => { mockTab = 'chat'; await open(); };
+const menu = (row: string) => { fireEvent.press(screen.getByLabelText('More')); return screen.findByText(row); };
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockPush, mockReplace, mockShowAlert, mockConfirm].forEach((m) => m.mockReset());
-  mockTab = undefined; updates = []; inserts = [];
-  s = { event: makeEvent(), rsvp: makeRsvp(), guests: [], inviteCode: null, messages: [], rsvpUpdate: { data: makeRsvp({ status: 'yes' }) }, insert: { error: null } };
+  mockTab = undefined; updates = []; inserts = []; mockObligations = []; mockCollection = null;
+  s = { event: makeEvent(), rsvp: makeRsvp(), guests: [], inviteCode: null, messages: [], rsvpUpdate: { data: makeRsvp({ status: 'yes' }) }, insert: { error: null }, muted: false, collection: null };
   wire();
 });
 
@@ -113,23 +115,25 @@ describe('opening the page', () => {
     expect(await screen.findAllByText('Sunday dinner')).toBeTruthy();
   });
 
-  test('a guest sees the poster, the answer buttons and the details', async () => {
+  test('a guest sees the poster, the answer buttons, the address and who is going', async () => {
     asGuest('invited', makeEvent({ date: '2026-12-20T19:00:00' }));
+    s.guests = [makeGuest('a', 'Ann Able', 'yes'), makeGuest('b', 'Bo Best', 'maybe')];
     await open();
     expect(screen.getByText("I'm in")).toBeTruthy();
     expect(screen.getByText('1 Test St')).toBeTruthy();
     expect(screen.getByText('The Corner Pub')).toBeTruthy();
-    expect(screen.getByText('Sunday 20 December')).toBeTruthy();
+    expect(screen.getByText(/Sun 20 Dec · 7:00 PM.* · by Hannah/)).toBeTruthy();
+    expect(screen.getByLabelText("See who's going: 1 going, 1 maybe")).toBeTruthy();
     expect(screen.queryByLabelText('Edit')).toBeNull();
   });
 
   test('the host sees their tools instead of the answer buttons', async () => {
-    asHost(makeEvent({ host_id: 'u-me' }));
+    asHost();
     await open();
     expect(screen.getByLabelText('Invite')).toBeTruthy();
     expect(screen.getByLabelText('Edit')).toBeTruthy();
     expect(screen.queryByText("I'm in")).toBeNull();
-    expect(screen.getByText('Guest list')).toBeTruthy();
+    expect(screen.queryByLabelText('Who came')).toBeNull();
   });
 
   test('Edit opens the edit page', async () => {
@@ -139,28 +143,11 @@ describe('opening the page', () => {
     expect(mockPush).toHaveBeenCalledWith('/event/edit/e1');
   });
 
-  test('"Who came" shows for the host only once the event has started (EVT-E30)', async () => {
-    asHost(makeEvent({ host_id: 'u-me', date: new Date(Date.now() - 2 * hour).toISOString() }));
-    await open();
-    expect(screen.getByLabelText('Who came')).toBeTruthy();
-    expect(screen.getByText('[who came]')).toBeTruthy();
-  });
-  test('no "Who came" before the start, or a week after it (EVT-E30)', async () => {
-    asHost(makeEvent({ host_id: 'u-me', date: new Date(Date.now() + 2 * hour).toISOString() }));
-    await open();
-    expect(screen.queryByLabelText('Who came')).toBeNull();
-  });
-  test('no "Who came" a week and more after the start (EVT-E30)', async () => {
-    asHost(makeEvent({ host_id: 'u-me', date: new Date(Date.now() - 8 * 24 * hour).toISOString() }));
-    await open();
-    expect(screen.queryByLabelText('Who came')).toBeNull();
-  });
-
   test('an open event shows Find a time to the host and to a guest with an RSVP (8.7)', async () => {
     asGuest('invited', makeEvent({ kind: 'open' }));
     await open();
     expect(screen.getByText('[find a time]')).toBeTruthy();
-    expect(screen.getByText('Time to be decided')).toBeTruthy();
+    expect(screen.getByText(/Time TBD/)).toBeTruthy();
   });
 
   test('someone asking to join sees "will let you know", no answer buttons', async () => {
@@ -172,25 +159,38 @@ describe('opening the page', () => {
 });
 
 describe('access rules', () => {
-  test('a declined guest gets no address, no Directions, no Invite people and no share (nothing to share with)', async () => {
+  test('a declined guest gets no address, no Directions, no Photos tab and nothing to share', async () => {
     asGuest('no', makeEvent({ address: null }));
     await open();
+    expect(screen.getByText("You can't make it")).toBeTruthy();
     expect(screen.getByText('Address after you RSVP')).toBeTruthy();
     expect(screen.queryByText('Directions')).toBeNull();
-    expect(screen.queryByText('Invite people')).toBeNull();
-    expect(screen.queryByLabelText('Share invite')).toBeNull();
     expect(screen.queryByText('1 Test St')).toBeNull();
+    expect(screen.queryByText('Photos')).toBeNull();
+    await menu('Stop direct invites from Hannah');
+    expect(screen.queryByText('Invite people')).toBeNull();
+    expect(screen.queryByText('Share invite')).toBeNull();
   });
 
-  test('a guest invited, going or maybe can invite people; a declined or requested one cannot', async () => {
-    asGuest('yes', makeEvent(), { status: 'yes' });
+  test.each(['no', 'requested'])('a ?tab=photos link does not open the album for a %s guest', async (status) => {
+    mockTab = 'photos';
+    asGuest(status, makeEvent({ address: null }));
     await open();
-    expect(screen.getByText('Invite people')).toBeTruthy();
+    expect(screen.queryByText('[album]')).toBeNull();
+    expect(screen.queryByText('Photos')).toBeNull();
+  });
+
+  test('a guest invited, going or maybe can invite people from •••', async () => {
+    asGuest('yes');
+    await open();
+    fireEvent.press(await menu('Invite people'));
+    expect(await screen.findByText('[invite people sheet]')).toBeTruthy();
   });
 
   test('no Invite people when the host turned guest sharing off', async () => {
     asGuest('yes', makeEvent({ allow_guest_invites: false }));
     await open();
+    await menu('Stop direct invites from Hannah');
     expect(screen.queryByText('Invite people')).toBeNull();
   });
 
@@ -208,6 +208,8 @@ describe('access rules', () => {
     expect(screen.queryByText('Bills')).toBeNull();
     fireEvent.press(screen.getByText('Money'));
     expect(screen.getByText('[bills tab]')).toBeTruthy();
+    fireEvent.press(screen.getByText('Photos'));
+    expect(screen.getByText('[album]')).toBeTruthy();
   });
 
   test.each(['bills', 'money'])('a ?tab=%s link opens the Money tab (old links keep working, EVT-H10)', async (tab) => {
@@ -217,15 +219,17 @@ describe('access rules', () => {
     expect(screen.getByText('[bills tab]')).toBeTruthy();
   });
 
-  test('the address row is hidden to a guest: Directions needs one', async () => {
+  test('a Going guest gets the status line, the address and Directions', async () => {
     asGuest('yes');
     await open();
+    expect(screen.getByText("You're in")).toBeTruthy();
+    expect(screen.getByText('1 Test St')).toBeTruthy();
     expect(screen.getByText('Directions')).toBeTruthy();
   });
 });
 
 describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
-  test("I'm in saves the answer with the note", async () => {
+  test("I'm in saves the answer and keeps the note", async () => {
     asGuest('invited', makeEvent(), { additional_details: 'No nuts' });
     await open();
     fireEvent.press(screen.getByText("I'm in"));
@@ -235,13 +239,16 @@ describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
   test('Save note re-sends the same answer, so the host is not told a new answer (EVT-H8)', async () => {
     asGuest('maybe', makeEvent(), { additional_details: 'Late' });
     await open();
+    fireEvent.press(screen.getByText('Edit your note for Hannah'));
+    fireEvent.changeText(screen.getByPlaceholderText(/Dietary needs/), 'Very late');
     fireEvent.press(screen.getByText('Save note'));
-    await waitFor(() => expect(updates).toContainEqual({ status: 'maybe', additional_details: 'Late' }));
+    await waitFor(() => expect(updates).toContainEqual({ status: 'maybe', additional_details: 'Very late' }));
   });
 
   test('changing the answer after the event is allowed (EVT-E24)', async () => {
     asGuest('yes', makeEvent({ date: new Date(Date.now() - 3 * hour).toISOString() }));
     await open();
+    fireEvent.press(screen.getByText('Change'));
     fireEvent.press(screen.getByText("Can't go"));
     await waitFor(() => expect(updates).toContainEqual(expect.objectContaining({ status: 'no' })));
     expect(mockShowAlert).not.toHaveBeenCalled();
@@ -255,14 +262,6 @@ describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('This event is full', "Hannah has a guest limit, and it's been reached. You can still say Maybe."));
   });
 
-  test('a debt to the host blocks it: "Settle up first"', async () => {
-    asGuest('invited');
-    s.rsvpUpdate = { error: { hint: 'OPEN_DEBT', message: 'you owe' } };
-    await open();
-    fireEvent.press(screen.getByText("I'm in"));
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Settle up first', 'you owe'));
-  });
-
   test('any other failure says "Could not update RSVP" (EVT-E4)', async () => {
     asGuest('invited');
     s.rsvpUpdate = { error: { message: 'something odd' } };
@@ -272,19 +271,26 @@ describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
   });
 });
 
-describe('muting the host (EVT-E5)', () => {
-  const press = async () => { asGuest('invited'); await open(); fireEvent.press(screen.getByText('Stop direct invites from Hannah')); };
+describe('muting the host, from ••• (EVT-E5, EVT-E27)', () => {
+  const press = async (row = 'Stop direct invites from Hannah') => { asGuest('yes'); await open(); fireEvent.press(await menu(row)); };
   test('asks first; no is a no-op', async () => {
     mockConfirm.mockResolvedValue(false);
     await press();
     await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
     expect(mockRpc).not.toHaveBeenCalledWith('mute_host', expect.anything());
   });
-  test('yes mutes and says Done', async () => {
+  test('yes mutes and says how to undo it', async () => {
     mockConfirm.mockResolvedValue(true);
     await press();
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Done', 'You can change this later under You.'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Done', 'You can undo this from the ••• menu on their events.'));
     expect(mockRpc).toHaveBeenCalledWith('mute_host', { p_host_id: 'u-host' });
+  });
+  test('a muted host can be let back in, without a confirm (EVT-E27)', async () => {
+    s.muted = true;
+    await press('Let Hannah invite me again');
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('unmute_host', { p_host_id: 'u-host' }));
+    expect(mockConfirm).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Done', 'Hannah can invite you straight from wya again.'));
   });
   test('a failure says "Could not save"', async () => {
     mockConfirm.mockResolvedValue(true);
@@ -294,12 +300,54 @@ describe('muting the host (EVT-E5)', () => {
   });
 });
 
+describe('money on the event (B4)', () => {
+  const owing = () => ({ id: 'c1', status: 'open', title: 'Deposit for the table', per_person_cents: 2000, deadline: '2026-12-20T19:00:00', organiser_name: 'Hannah Host', is_organiser: false, can_join: false, my_state: 'in', my_obligation_id: 'o1' });
+  test('a guest sees a Pay row for their share of a collection', async () => {
+    asGuest('yes');
+    s.collection = { id: 'c1', status: 'open' };
+    mockCollection = owing();
+    await open();
+    expect(await screen.findByText('Deposit for the table')).toBeTruthy();
+    fireEvent.press(screen.getByText('Pay $20'));
+    expect(mockPush).toHaveBeenCalledWith('/pay/o1');
+  });
+  test('paying a collection you have not joined joins it first: there is no second "I\'m in"', async () => {
+    asGuest('yes');
+    s.collection = { id: 'c1', status: 'open' };
+    mockCollection = { ...owing(), can_join: true, my_state: null, my_obligation_id: null };
+    mockRpc.mockImplementation(async (fn: string) => ({ data: fn === 'join_collection' ? 'o-new' : fn === 'get_guest_list' ? [] : null, error: null }));
+    await open();
+    expect(screen.queryByText(/I'm in,/)).toBeNull();
+    fireEvent.press(await screen.findByText('Pay $20'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/pay/o-new'));
+    expect(mockRpc).toHaveBeenCalledWith('join_collection', { p_id: 'c1' });
+  });
+  test('a share of a bill on this event has its own Pay row; a pledge debt and other events have none', async () => {
+    const o = { id: 'o2', event_id: 'e1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 1250, description: 'Taxi', other_name: 'Mia Moss' };
+    mockObligations = [o, { ...o, id: 'o3', kind: 'pledge', description: 'Flake' }, { ...o, id: 'o4', event_id: 'e2', description: 'Other night' }];
+    asGuest('yes');
+    await open();
+    expect(screen.getByText('You owe Mia $12.50')).toBeTruthy();
+    expect(screen.queryByText('Flake')).toBeNull();
+    expect(screen.queryByText('Other night')).toBeNull();
+    fireEvent.press(screen.getByText('Pay $12.50'));
+    expect(mockPush).toHaveBeenCalledWith('/pay/o2');
+  });
+  test('the organiser keeps the collection card', async () => {
+    asHost();
+    s.collection = { id: 'c1', status: 'open' };
+    mockCollection = { ...owing(), is_organiser: true };
+    await open();
+    expect(await screen.findByText('[collect card]')).toBeTruthy();
+  });
+});
+
 describe('the guest list sheet', () => {
   const guests = [makeGuest('a', 'Ann Able', 'yes'), makeGuest('e', 'Ed Eve', 'requested'), makeGuest('b', 'Bo Best', 'maybe')];
-  test('opens from the Guest list row, with Remove, Let in and Decline for the host', async () => {
+  test('opens from the host\'s guest card, with Remove, Let in and Decline for the host', async () => {
     asHost(); s.guests = guests;
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     expect(await screen.findByLabelText('Remove Ann Able')).toBeTruthy();
     expect(screen.getByText('Let in')).toBeTruthy();
   });
@@ -307,7 +355,7 @@ describe('the guest list sheet', () => {
   test('Remove asks first, then removes (EVT-E21)', async () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('remove_guest', { p_event_id: 'e1', p_user_id: 'a' }));
   });
@@ -316,7 +364,7 @@ describe('the guest list sheet', () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     mockRpc.mockImplementation(async (fn: string) => (fn === 'remove_guest' ? { error: { message: 'not_host' } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not remove guest', 'not_host'));
   });
@@ -325,7 +373,7 @@ describe('the guest list sheet', () => {
     asHost(); s.guests = guests;
     mockRpc.mockImplementation(async (fn: string) => (fn === 'approve_join' ? { error: { message: "That person isn't asking to join" } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     fireEvent.press(await screen.findByText('Let in'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not let them in', "That person isn't asking to join"));
   });
@@ -334,7 +382,7 @@ describe('the guest list sheet', () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     mockRpc.mockImplementation(async (fn: string) => (fn === 'decline_join' ? { error: { message: 'gone' } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     fireEvent.press(await screen.findByLabelText('Decline Ed Eve'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not decline', 'gone'));
   });
@@ -342,7 +390,7 @@ describe('the guest list sheet', () => {
   test('a guest opens "Who\'s going" and gets no remove or approve buttons', async () => {
     asGuest('yes'); s.guests = [makeGuest('a', 'Ann Able', 'yes')];
     await open();
-    fireEvent.press(screen.getByText("Who's going"));
+    fireEvent.press(screen.getByLabelText(/^See who's going/));
     expect(await screen.findByText('In · 1')).toBeTruthy();
     expect(screen.queryByLabelText(/^Remove /)).toBeNull();
   });
@@ -350,7 +398,7 @@ describe('the guest list sheet', () => {
   test('an empty list shows the host the empty text (EVT-E26)', async () => {
     asHost();
     await open();
-    fireEvent.press(screen.getByText('Guest list'));
+    fireEvent.press(screen.getByLabelText(/Open the guest list/));
     expect(await screen.findByText(/Nobody has opened your invite yet/)).toBeTruthy();
   });
 });
@@ -359,11 +407,11 @@ describe('sharing the invite (INV-E12)', () => {
   // The link is built from the web address; without one expo-linking needs the app manifest
   beforeAll(() => { process.env.EXPO_PUBLIC_WEB_URL = 'https://wya.test'; });
   afterAll(() => { delete process.env.EXPO_PUBLIC_WEB_URL; });
-  test('Share opens the share sheet with the invite link', async () => {
+  test('Share invite in ••• opens the share sheet with the invite link', async () => {
     asHost();
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await open();
-    fireEvent.press(screen.getByLabelText('Share invite'));
+    fireEvent.press(await menu('Share invite'));
     await waitFor(() => expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].message).toMatch(/Hannah Host invited you to Sunday dinner on .*https:\/\/wya.test\/invite\/code1/);
     share.mockRestore();
@@ -373,19 +421,20 @@ describe('sharing the invite (INV-E12)', () => {
     asHost();
     const share = jest.spyOn(Share, 'share').mockRejectedValue(new Error('no share'));
     await open();
-    fireEvent.press(screen.getByLabelText('Share invite'));
+    fireEvent.press(await menu('Share invite'));
     await waitFor(() => expect(mockShowAlert.mock.calls[0]?.[0]).toBe('Share failed'));
     share.mockRestore();
   });
 
-  test('no share button when the guest may not share (no invite code)', async () => {
+  test('no Share invite when the guest may not share (no invite code)', async () => {
     asGuest('yes');
     s.inviteCode = null;
     await open();
-    expect(screen.queryByLabelText('Share invite')).toBeNull();
+    await menu('Stop direct invites from Hannah');
+    expect(screen.queryByText('Share invite')).toBeNull();
   });
 
-  test('Invite people opens the invite sheet', async () => {
+  test('the host\'s Invite tool opens the invite sheet', async () => {
     asHost();
     await open();
     fireEvent.press(screen.getByLabelText('Invite'));
@@ -453,21 +502,22 @@ describe('chat commands', () => {
     expect(screen.getByLabelText('Message').props.value).toBe('hello all');
   });
 
-  test('/help lists the commands for a guest, without /remind (CHAT-H13)', async () => {
+  test('/help lists poll, split and bill (CHAT-H13)', async () => {
     member();
     await openChat();
     type('/help'); send();
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
     expect(mockShowAlert.mock.calls[0][0]).toBe('Things you can type');
     expect(mockShowAlert.mock.calls[0][1]).toContain('/poll');
-    expect(mockShowAlert.mock.calls[0][1]).not.toContain('/remind');
+    expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/\/(remind|here|plan)/);
   });
 
-  test('/help for the host includes /remind (CHAT-H13)', async () => {
+  test.each(['remind', 'here', 'plan'])('/%s is gone: it says so and calls nothing', async (name) => {
     asHost();
     await openChat();
-    type('/help'); send();
-    await waitFor(() => expect(mockShowAlert.mock.calls[0]?.[1]).toContain('/remind'));
+    type(`/${name}`); send();
+    await waitFor(() => expect(mockShowAlert.mock.calls[0]?.[0]).toBe(`There's no /${name}`));
+    expect(mockRpc).not.toHaveBeenCalledWith(expect.stringMatching(/remind|check_in|post_plan/), expect.anything());
   });
 
   test('an unknown command suggests the nearest one', async () => {
@@ -507,30 +557,6 @@ describe('chat commands', () => {
     type('/split 30 Dinner'); send();
     fireEvent.press(await screen.findByText(/^Split between/));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not split the bill', 'not allowed'));
-  });
-
-  test('/plan refused shows "Could not show the plan" (CHAT-E12)', async () => {
-    member();
-    mockRpc.mockImplementation(async (fn: string) => (fn === 'post_plan' ? { error: { message: 'host only' } } : { data: fn === 'get_guest_list' ? [] : null }));
-    await openChat();
-    type('/plan'); send();
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not show the plan', 'host only'));
-  });
-
-  test('/here refused says "Couldn\'t check you in" (CHAT-E28)', async () => {
-    member();
-    mockRpc.mockImplementation(async (fn: string) => (fn === 'check_in' ? { error: { message: 'too early' } } : { data: fn === 'get_guest_list' ? [] : null }));
-    await openChat();
-    type('/here'); send();
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith("Couldn't check you in", 'too early'));
-  });
-
-  test('/here when it works says the host can see you (CHAT-E28)', async () => {
-    member();
-    mockRpc.mockImplementation(async (fn: string) => (fn === 'check_in' ? { data: '2026-12-20T19:00:00Z' } : { data: fn === 'get_guest_list' ? [] : null }));
-    await openChat();
-    type('/here'); send();
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith("You're checked in", "Hannah can see you've arrived."));
   });
 
   test('/poll with a problem says "Could not start the poll"', async () => {

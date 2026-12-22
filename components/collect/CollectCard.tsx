@@ -63,7 +63,7 @@ export function CollectProgress({ c }: { c: Collection }) {
 
 /**
  * A collection, on the event page and in the chat: what it's for, progress, and
- * your next step ("I'm in, $60", "Pay Hannah", "Confirm 2 payments"). Tap for the
+ * your next step ("Pay $60", "Pay Hannah", "Confirm 2 payments"). Tap for the
  * full page.
  */
 export default function CollectCard({ collectionId, version = 0 }: { collectionId: string; version?: number }) {
@@ -108,13 +108,14 @@ export default function CollectCard({ collectionId, version = 0 }: { collectionI
     else if (c.counts.refunds_due > 0) action = <Button title={`Refund ${c.counts.refunds_due} ${c.counts.refunds_due === 1 ? 'person' : 'people'}`} variant="soft" onPress={open} />;
     else if (c.status === 'funded') action = <Button title="Mark as booked" icon="checkmark-circle-outline" onPress={open} />;
   } else if (c.can_join) {
-    action = <Button title={`I'm in, ${amount}`} icon="hand-right-outline" loading={busy} onPress={join} />;
+    // Not "I'm in": your RSVP is the only one. Paying is what joins the collection.
+    action = <Button title={`Pay ${amount}`} icon="card-outline" loading={busy} onPress={join} />;
   } else if (c.my_obligation_id && (c.my_state === 'in' || c.my_state === 'disputed')) {
     action = <Button title={`Pay ${firstName(c.organiser_name)} ${amount}`} icon="card-outline" onPress={() => router.push(`/pay/${c.my_obligation_id}`)} />;
   }
 
   const mine = !c.is_organiser && c.my_state ? {
-    in: `You're in for ${amount}`,
+    in: `Your share is ${amount}`,
     disputed: `${firstName(c.organiser_name)} hasn't received your ${amount}`,
     says_paid: `You've paid. ${firstName(c.organiser_name)} hasn't confirmed it yet`,
     confirmed: `${firstName(c.organiser_name)} got your ${amount}`,

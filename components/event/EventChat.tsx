@@ -31,9 +31,6 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
   poll: 'stats-chart-outline',
   split: 'cash-outline',
   bill: 'receipt-outline',
-  plan: 'list-outline',
-  here: 'hand-right-outline',
-  remind: 'megaphone-outline',
   help: 'help-circle-outline',
 };
 
