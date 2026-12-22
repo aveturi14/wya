@@ -14,12 +14,12 @@ import { MAX_CONTENT_WIDTH } from './Screen';
  * menu), so the page underneath stays put. It slides up over a scrim, has a grab
  * handle, and closes on a swipe down, a tap on the scrim, or the back button.
  * With Reduce Motion on it fades instead of sliding. On wide screens it's a centred
- * column, the same width as the app's pages.
+ * column, the same width as the app's pages. Leave out onClose and it can't be dismissed.
  */
 export default function Sheet({ visible, onClose, title, subtitle, children, footer, scroll = true, height, contentStyle, centeredOnWide }: {
   centeredOnWide?: boolean; // laptop-sized windows: a centred dialog instead of a docked sheet (the signed-off D1 sheets)
   visible: boolean;
-  onClose: () => void;
+  onClose?: () => void; // left out: the sheet is required, and only the caller can hide it
   title?: ReactNode;
   subtitle?: string;
   children: ReactNode;
@@ -57,10 +57,11 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   }, [visible]);
 
   const pan = Gesture.Pan()
+    .enabled(!!onClose)
     .activeOffsetY(8)
     .onChange((e) => { y.value = Math.max(0, y.value + e.changeY); })
     .onEnd((e) => {
-      if (y.value > 120 || e.velocityY > 900) runOnJS(onClose)();
+      if (onClose && (y.value > 120 || e.velocityY > 900)) runOnJS(onClose)();
       else y.value = withSpring(0, { damping: 22, stiffness: 260 });
     });
 
@@ -74,10 +75,10 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
     : <View style={[styles.content, { flex: height ? 1 : undefined }, contentStyle]}>{children}</View>;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType="none" onRequestClose={onClose ?? (() => {})} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View style={[styles.scrim, scrimStyle]}>
-          <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+          {onClose && <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />}
         </Animated.View>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.dock, centred && { justifyContent: 'center' }]} pointerEvents="box-none">
           <Animated.View

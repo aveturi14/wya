@@ -2,7 +2,7 @@
 
 How someone gets an account and a session: the emailed code (`send-code`, the main way in since J11 #325, and how new accounts are made), password sign-in for those who set one, forgot and reset, where the root layout sends people afterwards (`returnTo`), app start, losing the session mid-use, links opened signed out, and what a code-only account can do.
 
-Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx` (code first), `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
+Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx` (code first), `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `components/auth/AskName.tsx` (asks a nameless account for a name), `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
 
 Legend, ID scheme and colours: [README](README.md#how-to-read-these).
 
@@ -84,7 +84,13 @@ flowchart TD
   c -->|"Send a new code, after 60 s"| fn
   e -->|"Set a password? Use it instead"| P["Password option (section 3)"]
   %% src: send-code makes the account when the address is new
-  vo -.->|"address was new"| AUTHE40["AUTH-E40: Account made with no name; You says Set your name"]:::err
+  %% src: components/auth/AskName.tsx, mounted once in app/_layout.tsx (#361)
+  layout -.->|"profile loaded, name blank; not on reset-password"| AUTHE40["AUTH-E40: Required sheet What's your name?"]
+  AUTHE40 -->|"Save name, or Return"| nb{"Blank?"}
+  nb -->|"yes"| AUTHE41["AUTH-E41: Nothing is sent; Save name stays off"]:::err
+  nb -->|"no"| up[["profiles update full_name"]]:::sys
+  up -->|"ok"| AUTHH11["AUTH-H11: Sheet closes for good; the page stays"]
+  up -->|"fails"| AUTHE42["AUTH-E42: Why it failed; the typed name stays"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -348,4 +354,7 @@ flowchart TD
 | AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("S1: …", "AUTH-H4/H9: …") |
 | AUTH-H10 | Login after a code or password sign-in on this device | Email filled in, "Last used on this device". Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |
 | AUTH-E39 | Email me a code on Login with no `@` | "Enter your email", no request | `login.test.tsx` ("AUTH-E39: …") |
-| AUTH-E40 | New account made from Login (no name asked) | Profile has no name; You says "Set your name" | none; follow-up noted in #325's PR |
+| AUTH-E40 | Signed in with a blank name (a new account from Login, or an older one) | A required sheet asks for it over the page, until saved | `AskName.test.tsx` ("AUTH-E40: …", "stays away when …"); `tests/e2e/ask-name.spec.ts` |
+| AUTH-H11 | Save name | Trimmed name saved; the sheet never returns | `AskName.test.tsx` ("AUTH-H11: …"); `tests/e2e/ask-name.spec.ts` |
+| AUTH-E41 | Save name with a blank field | Nothing sent | `AskName.test.tsx` ("AUTH-E41: …") |
+| AUTH-E42 | Saving the name fails (offline) | Message in the sheet; typed name kept | `AskName.test.tsx` ("AUTH-E42: …") |

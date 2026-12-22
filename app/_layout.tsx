@@ -1,3 +1,4 @@
+import AskName from '@/components/auth/AskName';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import DialogHost from '@/components/ui/DialogHost';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
@@ -65,6 +66,7 @@ function ThemedRoot() {
       <AuthProvider>
         <UnreadProvider>
           <RootLayoutNav />
+          <AskName />
           <DialogHost />
         </UnreadProvider>
       </AuthProvider>
