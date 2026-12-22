@@ -105,7 +105,7 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
   expect(history.map((h) => h.event)).toEqual(['reported', 'disputed', 'reported', 'confirmed']);
 });
 
-test('an event with money on it can\'t be deleted: the edit screen says why and nothing is removed', async ({ browser }) => {
+test('an event with money on it can\'t be deleted: Manage says why and nothing is removed', async ({ browser }) => {
   // EVT-E14 (the screen half; the database half is event_delete_money.py, as @wya.test hosts are exempt there in test mode)
   const { hana, gus, eventId } = await dinner('E2E keep');
   await rpc(hana, 'create_split', { p_event_id: eventId, p_description: 'Taxi', p_total_cents: 2000, p_participants: [hana.id, gus.id] });
@@ -116,8 +116,8 @@ test('an event with money on it can\'t be deleted: the edit screen says why and 
   host.on('request', (r) => {
     if ((r.url().includes('/rpc/delete_event')) || (r.url().includes('/rest/v1/events') && r.method() === 'DELETE')) deleteSent = true;
   });
-  await host.goto(`/event/edit/${eventId}`);
-  await host.getByRole('button', { name: /Delete event$/ }).filter({ visible: true }).click(); // the name starts with an icon glyph
+  await host.goto(`/event/manage/${eventId}`);
+  await button(host, 'Delete event').click();
   await expect(visible(host, "Can't delete this event")).toBeVisible();
   await expect(visible(host, /Cancel its bills and collections first/)).toBeVisible();
   expect(deleteSent).toBe(false);

@@ -1,21 +1,26 @@
 import GuestList, { Guest } from '@/components/GuestList';
+import Button from '@/components/ui/Button';
 import Sheet from '@/components/ui/Sheet';
+import TitleBar from '@/components/ui/TitleBar';
+import { Space } from '@/constants/theme';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
+import { View } from 'react-native';
 
-/** Who's going, over the event. The host can also remove people and answer requests to join. */
-export default function GuestSheet({ eventId, visible, onClose, guests, isHost, subtitle, onChanged }: {
-  eventId: string;
-  visible: boolean;
-  onClose: () => void;
-  guests: Guest[];
-  isHost: boolean;
-  subtitle: string;
-  onChanged: () => void;
-}) {
+/** What the host can do to a person on the list, from the sheet or from a request card. */
+export function useGuestActions(eventId: string, onChanged: () => void) {
   const remove = async (guest: Guest) => {
     const name = guest.full_name ?? 'this guest';
+    // Someone who said no without an account has no place to lose: it's only their answer on the list
+    if (guest.no_account) {
+      const ok = await confirmAction('Remove answer', `Remove ${guest.full_name ?? "this"} "can't make it" from your list?`, 'Remove', true);
+      if (!ok) return;
+      const { error } = await supabase.from('link_declines').delete().eq('id', guest.user_id);
+      if (error) { showAlert('Could not remove answer', error.message); return; }
+      onChanged();
+      return;
+    }
     const ok = await confirmAction('Remove guest', `Remove ${name}? They'll lose access to this event and its chat, and can't rejoin with the invite link.`, 'Remove', true);
     if (!ok) return;
     const { error } = await supabase.rpc('remove_guest', { p_event_id: eventId, p_user_id: guest.user_id });
@@ -40,8 +45,37 @@ export default function GuestSheet({ eventId, visible, onClose, guests, isHost, 
     onChanged();
   };
 
+  return { remove, approve, decline };
+}
+
+/** Who's coming (H6) for the host, Who's going for a guest, over the event. */
+export default function GuestSheet({ eventId, visible, onClose, guests, isHost, subtitle, onChanged, onRemind }: {
+  eventId: string;
+  visible: boolean;
+  onClose: () => void;
+  guests: Guest[];
+  isHost: boolean;
+  subtitle: string;
+  onChanged: () => void;
+  onRemind?: () => void;
+}) {
+  const { remove, approve, decline } = useGuestActions(eventId, onChanged);
+  // What remind_unanswered nudges: everyone still invited, and the Maybes
+  const nudge = guests.filter((g) => g.status === 'invited' || g.status === 'maybe').length;
+
   return (
-    <Sheet visible={visible} onClose={onClose} title={isHost ? 'Guests' : "Who's going"} subtitle={subtitle} height={isHost ? '88%' : undefined}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={!isHost ? "Who's going" : (
+        // The bar brings its own side padding; the sheet's header already has it
+        <View style={{ marginHorizontal: -Space.lg }}>
+          <TitleBar title="Who's coming" onBack={onClose} action={nudge > 0 && onRemind && <Button title={`Remind ${nudge}`} variant="soft" size="sm" onPress={onRemind} />} />
+        </View>
+      )}
+      subtitle={isHost ? undefined : subtitle}
+      height={isHost ? '90%' : undefined}
+    >
       <GuestList guests={guests} isHost={isHost} onRemove={isHost ? remove : undefined} onApprove={isHost ? approve : undefined} onDecline={isHost ? decline : undefined} />
     </Sheet>
   );

@@ -242,7 +242,7 @@ Every route, and where it lands (`app/_layout.tsx`).
 
 | Link | Signed out goes to | After signing in |
 |---|---|---|
-| `/event/<id>`, `/event/edit/<id>` | Login | Back to the path (AUTH-H6); `?tab=chat` is lost (AUTH-E25) |
+| `/event/<id>`, `/event/manage/<id>`, `/event/edit/<id>` | Login | Back to the path (AUTH-H6); `?tab=chat` is lost (AUTH-E25) |
 | `/pay/<id>`, `/collect/<id>`, `/receipt/<id>`, `/dues`, `/activity` | Login | Back to the path (AUTH-H6) |
 | `/invite/<code>` | Stays: the public preview (see [invite.md](invite.md)) | Its own sign-in buttons pass `returnTo=/invite/<code>` |
 | `/c/<code>` | Stays: the public booking page (see [collections.md](collections.md)) | Its sign-in button passes `returnTo=/c/<code>?go=1` |

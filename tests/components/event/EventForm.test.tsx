@@ -1,5 +1,5 @@
 // The create / edit form: Create's two steps (H1 name, when, where; H2 make it yours), the shared calendar and
-// system time, candidate times, stickers, Edit's access settings, and what gets saved (#257, #266, #320).
+// system time, candidate times, stickers, and what gets saved (#257, #266, #320).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // CRT-E3, E4, E6, E7, E8, E20, E22, E23, E24, E25; J6 H1, H2, D3.
 import EventForm from '@/components/EventForm';
@@ -105,7 +105,7 @@ describe('creating, in two steps', () => {
     const [values, removed, options] = onSubmit.mock.calls[0];
     expect(values).toEqual(expect.objectContaining({ title: 'Pub night', address: '1 Test St', kind: 'fixed', max_guests: null, allow_guest_invites: true, deposit_mode: 'none' }));
     expect(removed).toEqual([]);
-    expect(options).toEqual({ releasePledges: false, inviteLink: { expiresAt: null, maxUses: null, requiresApproval: false }, slots: null });
+    expect(options).toEqual({ releasePledges: false, slots: null });
   });
 
   test('the poster draws itself as you type (H1)', () => {
@@ -289,49 +289,20 @@ describe('editing', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  test('Edit is one page: details, make it yours and who can get in (access settings still work)', () => {
-    setup({ initial, onBack: jest.fn() });
-    expect(screen.getByText("What's it called?")).toBeTruthy();
-    expect(screen.getByText(/Line above the title/)).toBeTruthy();
-    expect(screen.getByText('Who can get in')).toBeTruthy();
-    expect(screen.getByText('Guest limit')).toBeTruthy();
-    expect(screen.queryByLabelText(/^Step \d of/)).toBeNull();
+  test('Edit is one page of details, with who can get in left to Manage', () => {
+    setup({ initial });
+    expect(screen.getByLabelText('Where')).toBeTruthy();
+    expect(screen.getByLabelText("What's the plan?")).toBeTruthy();
+    expect(screen.queryByText('Who can get in')).toBeNull();
+    expect(screen.queryByLabelText('Guest limit')).toBeNull();
   });
 
-  test('Save sends the saved values, the invite link settings and no slots', async () => {
-    const onSubmit = setup({ initial });
-    save();
+  test('Save sends the saved values, keeps the limit and guest sharing, and no slots', async () => {
+    const onSubmit = setup({ initial: { ...initial, max_guests: 8, allow_guest_invites: false }, submitLabel: 'Save changes' });
+    fireEvent.press(screen.getByText('Save changes'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const [values, removed, options] = onSubmit.mock.calls[0];
-    expect(values).toEqual(expect.objectContaining({ title: 'Sunday dinner', address: '1 Test St', kind: 'fixed', deposit_mode: 'none', theme: 'sunset' }));
-    expect(removed).toEqual([]);
-    expect(options).toEqual({ releasePledges: false, inviteLink: { expiresAt: null, maxUses: null, requiresApproval: false }, slots: null });
-  });
-
-  test('changed access settings are saved: limit, approval, link uses, expiry', async () => {
-    const onSubmit = setup({ initial });
-    fireEvent.changeText(screen.getByPlaceholderText('No limit'), '12');
-    fireEvent.changeText(screen.getByPlaceholderText('Unlimited'), '30');
-    fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true); // Approve people who join
-    fireEvent.press(screen.getByText('At the start'));
-    save();
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const [values, , options] = onSubmit.mock.calls[0];
-    expect(values.max_guests).toBe(12);
-    expect(options.inviteLink).toEqual({ expiresAt: values.date, maxUses: 30, requiresApproval: true });
-  });
-
-  test('saved access settings come back as they were (initialInvite)', async () => {
-    const onSubmit = setup({
-      initial,
-      initialInvite: { maxGuests: 8, expiry: 'keep', savedExpiresAt: '2026-12-19T09:00:00.000Z', maxUses: 5, requiresApproval: true, allowGuestInvites: false },
-      inviteUses: 2,
-    });
-    expect(screen.getByText('2 people have joined with the link so far')).toBeTruthy();
-    save();
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0][2].inviteLink).toEqual({ expiresAt: '2026-12-19T09:00:00.000Z', maxUses: 5, requiresApproval: true });
     expect(onSubmit.mock.calls[0][0]).toEqual(expect.objectContaining({ max_guests: 8, allow_guest_invites: false }));
+    expect(onSubmit.mock.calls[0][2]).toEqual({ releasePledges: false, slots: null });
   });
 
   test('an old pledge event is released on save (fines are off)', async () => {
@@ -509,7 +480,7 @@ describe('times on the web', () => {
       expect(options.slots![0] < options.slots![1]).toBe(true);
       expect(values.date).toBe(options.slots![0]);
       // Create never sets access limits: the link is open, with no expiry
-      expect(options.inviteLink).toEqual({ expiresAt: null, maxUses: null, requiresApproval: false });
+      expect(options).not.toHaveProperty('inviteLink');
     });
   });
 });

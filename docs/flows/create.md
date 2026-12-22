@@ -2,7 +2,7 @@
 
 Planning something from the + tab: two steps (the event basics, then the poster), then It’s live with the invite link ready to send. Fixed time or “Let guests pick a time” stays supported. Link limits and guest sharing are changed later in Edit.
 
-Sources: `app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `components/create/ItsLive.tsx` (`loadCode`, `handOff`), `components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `components/InviteSettings.tsx` (Edit only), `components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `app/event/[id].tsx` (where the slots card shows), `lib/upload.ts`, `lib/eventPhotoUploads.ts`, `lib/eventPhotos.ts`, `app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host.
+Sources: `app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `components/create/ItsLive.tsx` (`loadCode`, `handOff`), `components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `app/event/[id].tsx` (where the slots card shows), `lib/upload.ts`, `lib/eventPhotoUploads.ts`, `lib/eventPhotos.ts`, `app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -29,7 +29,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-The new event starts tomorrow at 7 PM. The host can change access settings after creation in Edit; Create uses an open link with no guest limit by default. Creating without a phone remains allowed (CRT-E5). The optional field **Visible to anyone with the invite** appears in step 2 and in Edit. Clearing it hides the note on the invite.
+The new event starts tomorrow at 7 PM. The host can change access settings after creation in Manage ([event.md](event.md) section 6); Create uses an open link with no guest limit by default. Creating without a phone remains allowed (CRT-E5). The optional field **Visible to anyone with the invite** appears in step 2 and in Edit. Clearing it hides the note on the invite.
 
 ## 2. Saving and sending the invite
 
@@ -152,10 +152,10 @@ flowchart TD
 | CRT-E19 | Declined guest marks a time | Accepted (#235); RSVP stays no and address, photos and sharing stay blocked | `test_8_07` ("a declined guest can still mark a time" and declined-access checks) |
 | CRT-H5 | Leave the + tab mid-form and come back | Same step and values; a web reload or closed app starts empty | none |
 | CRT-E20 | Add a sticker with an empty field | Field closes, nothing added; at 2 stickers the add button hides | none |
-| CRT-E21 | Guest limit or link uses out of range or not a whole number | Keystroke ignored, last valid value kept | none (database ranges: `atomic_create.py` "...so does a bad invite limit") |
+| CRT-E21 | Guest limit or link uses out of range or not a whole number | Set in Manage now: Save is off ([invite.md](invite.md) INV-E26) | `tests/components/event/Manage.test.tsx` |
 | CRT-E22 | Two candidate times set the same | Counted once; "Add another time" if only one is left | none |
 | CRT-E23 | Fixed start time in the past | Created with no warning; shows under Past | none |
-| CRT-E24 | Find a time with link expiry "At the start" | Link expires at the earliest proposed time when creating (fixed in #289) | `EventForm.test.tsx` ("link expiry \"At the start\" expires at the earliest time, not a hidden start (CRT-E24, #276)"; "a fixed-time event with \"At the start\" still expires at its start (CRT-E24)") |
+| CRT-E24 | Find a time with link expiry "At the start" | Picked in Manage now: the link expires at the event's saved date, which is the earliest proposed time until one is locked | `Manage.test.tsx` ("expiry: At the start saves the event date") |
 | CRT-E25 | Tap Create twice | Second tap ignored while saving; a call that still slips through gets the same id back | `atomic_create.py` ("a retry returns the same event") for the database side; app: none |
 | CRT-E26 | Offline or lost reply at `create_event` | Error alert; form and uploaded files kept; retry with the same id | `app_logic.mjs` ("event photos: unknown save outcomes and post-save errors retain uploads") |
 | CRT-E27 | Retry with the id of an event that was since deleted | "This event identifier is no longer available" | `event_delete_money.py` ("a deleted event identifier stays reserved through create_event") |

@@ -17,3 +17,16 @@ export function rise(i: number) {
     };
   };
 }
+
+/**
+ * M10, something that turns up after the first load: fades in and rises 8pt (`fast`).
+ * Written like `rise`: on the web, FadeInUp with initial values left the view out of the layout.
+ */
+export function arrive() {
+  'worklet';
+  const timing = { duration: Motion.fast, easing: Easing.out(Easing.quad) };
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 8 }] },
+    animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
+  };
+}

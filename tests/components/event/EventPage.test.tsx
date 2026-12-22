@@ -124,23 +124,24 @@ describe('opening the page', () => {
     expect(screen.getByText('The Corner Pub')).toBeTruthy();
     expect(screen.getByText(/Sun 20 Dec · 7:00 PM.* · by Hannah/)).toBeTruthy();
     expect(screen.getByLabelText("See who's going: 1 going, 1 maybe")).toBeTruthy();
-    expect(screen.queryByLabelText('Edit')).toBeNull();
+    expect(screen.queryByLabelText('Manage')).toBeNull();
   });
 
   test('the host sees their tools instead of the answer buttons', async () => {
     asHost();
     await open();
     expect(screen.getByLabelText('Invite')).toBeTruthy();
-    expect(screen.getByLabelText('Edit')).toBeTruthy();
+    expect(screen.getByLabelText('Manage')).toBeTruthy();
     expect(screen.queryByText("I'm in")).toBeNull();
+    expect(screen.queryByLabelText(/^See who's going/)).toBeNull();
     expect(screen.queryByLabelText('Who came')).toBeNull();
   });
 
-  test('Edit opens the edit page', async () => {
+  test('Manage opens the Manage page', async () => {
     asHost();
     await open();
-    fireEvent.press(screen.getByLabelText('Edit'));
-    expect(mockPush).toHaveBeenCalledWith('/event/edit/e1');
+    fireEvent.press(screen.getByLabelText('Manage'));
+    expect(mockPush).toHaveBeenCalledWith('/event/manage/e1');
   });
 
   test('an open event shows Find a time to the host and to a guest with an RSVP (8.7)', async () => {
@@ -344,46 +345,67 @@ describe('money on the event (B4)', () => {
 
 describe('the guest list sheet', () => {
   const guests = [makeGuest('a', 'Ann Able', 'yes'), makeGuest('e', 'Ed Eve', 'requested'), makeGuest('b', 'Bo Best', 'maybe')];
-  test('opens from the host\'s guest card, with Remove, Let in and Decline for the host', async () => {
+  const openList = () => fireEvent.press(screen.getByLabelText(/Open the guest list/));
+
+  test('opens from the host\'s counts, with Remove, Let in and Decline for the host', async () => {
     asHost(); s.guests = guests;
     await open();
-    fireEvent.press(screen.getByLabelText(/Open the guest list/));
+    openList();
     expect(await screen.findByLabelText('Remove Ann Able')).toBeTruthy();
-    expect(screen.getByText('Let in')).toBeTruthy();
+    expect(screen.getByText('Asked to join')).toBeTruthy();
+  });
+
+  test('Remind in the list counts Waiting and Maybe, and sends', async () => {
+    asHost(); s.guests = [...guests, makeGuest('c', 'Cy Cole', 'invited')];
+    await open();
+    openList();
+    fireEvent.press(await screen.findByText('Remind 2'));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('remind_unanswered', { p_event_id: 'e1' }));
   });
 
   test('Remove asks first, then removes (EVT-E21)', async () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     await open();
-    fireEvent.press(screen.getByLabelText(/Open the guest list/));
+    openList();
     fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('remove_guest', { p_event_id: 'e1', p_user_id: 'a' }));
+  });
+
+  test('removing a no-account answer deletes the decline, not a guest (H6)', async () => {
+    asHost(); s.guests = [makeGuest('d1', 'Pat', 'no', { no_account: true })]; mockConfirm.mockResolvedValue(true);
+    const eq = jest.fn(async () => ({ error: null }));
+    const from = mockFrom.getMockImplementation()!;
+    mockFrom.mockImplementation((table: string) => (table === 'link_declines' ? { delete: () => ({ eq }) } : from(table)));
+    await open();
+    openList();
+    fireEvent.press(await screen.findByLabelText('Remove Pat'));
+    await waitFor(() => expect(eq).toHaveBeenCalledWith('id', 'd1'));
+    expect(mockRpc).not.toHaveBeenCalledWith('remove_guest', expect.anything());
   });
 
   test('a refused removal says "Could not remove guest" (EVT-E21)', async () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     mockRpc.mockImplementation(async (fn: string) => (fn === 'remove_guest' ? { error: { message: 'not_host' } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByLabelText(/Open the guest list/));
+    openList();
     fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not remove guest', 'not_host'));
   });
 
-  test('Let in approves; a request that is no longer there says so (INV-E11)', async () => {
+  test('Let in on the request card approves; a request that is no longer there says so (INV-E11)', async () => {
     asHost(); s.guests = guests;
     mockRpc.mockImplementation(async (fn: string) => (fn === 'approve_join' ? { error: { message: "That person isn't asking to join" } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByLabelText(/Open the guest list/));
-    fireEvent.press(await screen.findByText('Let in'));
+    fireEvent.press(screen.getByLabelText('Let in Ed Eve'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not let them in', "That person isn't asking to join"));
+    expect(mockRpc).toHaveBeenCalledWith('approve_join', { p_event_id: 'e1', p_user_id: 'e' });
   });
 
   test('Decline asks, then declines; a failure says "Could not decline"', async () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     mockRpc.mockImplementation(async (fn: string) => (fn === 'decline_join' ? { error: { message: 'gone' } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
-    fireEvent.press(screen.getByLabelText(/Open the guest list/));
-    fireEvent.press(await screen.findByLabelText('Decline Ed Eve'));
+    fireEvent.press(screen.getByLabelText('Decline Ed Eve'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not decline', 'gone'));
   });
 
@@ -407,8 +429,16 @@ describe('sharing the invite (INV-E12)', () => {
   // The link is built from the web address; without one expo-linking needs the app manifest
   beforeAll(() => { process.env.EXPO_PUBLIC_WEB_URL = 'https://wya.test'; });
   afterAll(() => { delete process.env.EXPO_PUBLIC_WEB_URL; });
-  test('Share invite in ••• opens the share sheet with the invite link', async () => {
+  const mayShare = () => { asGuest('yes'); s.inviteCode = 'code1'; };
+  test('the host has one way to invite: no ••• or Share invite beside the Invite tool', async () => {
     asHost();
+    await open();
+    expect(screen.queryByLabelText('More')).toBeNull();
+    expect(screen.queryByText('Share invite')).toBeNull();
+  });
+
+  test('Share invite in ••• opens the share sheet with the invite link', async () => {
+    mayShare();
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await open();
     fireEvent.press(await menu('Share invite'));
@@ -418,7 +448,7 @@ describe('sharing the invite (INV-E12)', () => {
   });
 
   test('a failure says "Share failed"', async () => {
-    asHost();
+    mayShare();
     const share = jest.spyOn(Share, 'share').mockRejectedValue(new Error('no share'));
     await open();
     fireEvent.press(await menu('Share invite'));

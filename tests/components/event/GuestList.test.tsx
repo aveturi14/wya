@@ -4,11 +4,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { makeGuest } from '@/tests/components/support/fixtures';
 
 const guests = [
-  makeGuest('a', 'Ann Able', 'yes', { additional_details: 'Vegan', pledge_cents: 500, reliability: { counted: 4, attended: 3, open_debts: 0 } as never }),
+  makeGuest('a', 'Ann Able', 'yes', { additional_details: 'Vegan' }),
   makeGuest('b', 'Bo Best', 'maybe'),
   makeGuest('c', 'Cy Cole', 'invited'),
   makeGuest('d', 'Di Dean', 'no'),
-  makeGuest('e', 'Ed Eve', 'requested', { reliability: { counted: 5, attended: 5, open_debts: 0 } as never }),
+  makeGuest('e', 'Ed Eve', 'requested'),
   makeGuest('f', 'Flo Fry', 'requested'),
 ];
 
@@ -19,22 +19,22 @@ describe('the host', () => {
     return fns;
   };
 
-  test('sees every group with its count, people asking first', () => {
+  test('sees every group with its count, people asking first; "All" leaves them out', () => {
     setup();
-    expect(screen.getByText('Asking to join')).toBeTruthy();
-    for (const l of ['In · 1', 'Maybe · 1', 'Waiting · 1', "Can't go · 1"]) expect(screen.getByText(l)).toBeTruthy();
+    expect(screen.getByText('Asked to join')).toBeTruthy();
+    for (const l of ['In · 1', 'Maybe · 1', 'Waiting · 1', "Can't make it · 1"]) expect(screen.getByText(l)).toBeTruthy();
+    expect(screen.getByLabelText('All, 4')).toBeTruthy();
+    expect(screen.getByLabelText("Can't, 1")).toBeTruthy();
   });
 
-  test('each guest row says track record, pledge and their note', () => {
+  test('a row is the name and their note, with no track record, pledge or check-in', () => {
     setup();
-    expect(screen.getByText('Came to 3 of 4 · pledged $5 · Vegan')).toBeTruthy();
-    expect(screen.getAllByText('No track record yet').length).toBe(3);
+    expect(screen.getByText('"Vegan"')).toBeTruthy();
+    expect(screen.queryByText(/track record|Came to|pledged|here at|New to wya|Owes/)).toBeNull();
   });
 
-  test('a person asking shows their record or "New to wya"; Let in and Decline call the handlers', () => {
+  test('a person asking has Let in and Decline, which call the handlers', () => {
     const f = setup();
-    expect(screen.getByText('Came to 5 of 5')).toBeTruthy();
-    expect(screen.getByText('New to wya')).toBeTruthy();
     fireEvent.press(screen.getAllByText('Let in')[0]);
     expect(f.onApprove).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'e' }));
     fireEvent.press(screen.getByLabelText('Decline Flo Fry'));
@@ -47,20 +47,10 @@ describe('the host', () => {
     expect(f.onRemove).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'b' }));
   });
 
-  test('a debtor gets an "Owes" chip, nobody else does', () => {
-    setup({ guests: [makeGuest('x', 'Xi Xu', 'yes', { reliability: { counted: 1, attended: 0, open_debts: 1 } as never }), makeGuest('y', 'Yan Yu', 'yes')] });
-    expect(screen.getAllByText('Owes').length).toBe(1);
-  });
-
-  test('check-in time shows on the row', () => {
-    setup({ guests: [makeGuest('x', 'Xi Xu', 'yes', { checked_in_at: '2026-12-10T19:30:00' })] });
-    expect(screen.getByText(/here at 7:30 PM/)).toBeTruthy();
-  });
-
   test('a filter chip narrows the list and hides "Asking to join"', () => {
     setup();
     fireEvent.press(screen.getByText('Maybe'));
-    expect(screen.queryByText('Asking to join')).toBeNull();
+    expect(screen.queryByText('Asked to join')).toBeNull();
     expect(screen.queryByText('In · 1')).toBeNull();
     expect(screen.getByText('Maybe · 1')).toBeTruthy();
   });
@@ -85,8 +75,8 @@ describe('a guest', () => {
     expect(screen.getByText('Maybe · 1')).toBeTruthy();
     expect(screen.queryByText('All')).toBeNull();
     expect(screen.queryByLabelText(/^Remove /)).toBeNull();
-    expect(screen.queryByText('Asking to join')).toBeNull();
-    expect(screen.queryByText(/track record/)).toBeNull();
+    expect(screen.queryByText('Asked to join')).toBeNull();
+    expect(screen.queryByText(/asking/i)).toBeNull();
   });
 
   test('a guest never sees people asking to join, even if rows arrive', () => {
@@ -107,16 +97,17 @@ describe('no-account declines (J3, H6)', () => {
     makeGuest('d2', 'Pat', 'no', { no_account: true }),
   ];
 
-  test('are marked, not hidden: Someone without a name, a "no account" tag, the note in quotes, and nothing to remove', () => {
+  test('are marked, not hidden: Someone without a name, a "no account" tag, the note in quotes; the host can remove them', () => {
     const onRemove = jest.fn();
     render(<GuestList guests={[...guests, ...anon]} isHost onRemove={onRemove} />);
-    expect(screen.getByText("Can't go · 3")).toBeTruthy();
+    expect(screen.getByText("Can't make it · 3")).toBeTruthy();
     expect(screen.getByText('Someone')).toBeTruthy();
     expect(screen.getByText('Pat')).toBeTruthy();
     expect(screen.getAllByText('no account')).toHaveLength(2);
     expect(screen.getByText('"Have fun! Next time."')).toBeTruthy();
-    expect(screen.queryByLabelText('Remove Someone')).toBeNull();
-    expect(screen.queryByLabelText('Remove Pat')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Remove Someone'));
+    expect(onRemove).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'd1', no_account: true }));
+    expect(screen.getByLabelText('Remove Pat')).toBeTruthy();
     expect(screen.getByLabelText('Remove Di Dean')).toBeTruthy();
   });
 });
