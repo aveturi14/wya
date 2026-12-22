@@ -1,6 +1,6 @@
 # Round 3 record · 19 to 22 December 2026
 
-The owner merged J7, J11 and J3 after review. **J8 (#322) was still building when this was written**, on `claude/322-j8-money-998e3f`. The next run picks it up as lane 1 in [`docs/agents/README.md`](../agents/README.md).
+The owner merged J7, J11 and J3 after review. **J8 (#322) is in review as [#365](https://github.com/aveturi14/wya/pull/365).** Anything left on it is lane 1 in [`docs/agents/README.md`](../agents/README.md).
 
 The jobs are under [epic #313](https://github.com/aveturi14/wya/issues/313). Round 2's record is [ROUND-2-HANDOFF.md](ROUND-2-HANDOFF.md).
 
@@ -11,7 +11,7 @@ The jobs are under [epic #313](https://github.com/aveturi14/wya/issues/313). Rou
 | J7 · #321 · Home | [#355](https://github.com/aveturi14/wya/pull/355) | 158 | 1,097 | no change | full suite in CI ✓ |
 | J11 · #325 · You and code sign-in | [#354](https://github.com/aveturi14/wya/pull/354) | 158 | 1,093 | no change | locally 30 of 31; CI ✓ |
 | J3 · #317 · Can't go without an account | [#356](https://github.com/aveturi14/wya/pull/356) | 158 | 1,102 | `test-db.sh` ✓, 19 new access checks | invite and guest 5 of 5; CI ✓ |
-| J8 · #322 · Money tab and one person | not opened yet | | | `get_my_dues` counts collections | |
+| J8 · #322 · Money tab and one person | [#365](https://github.com/aveturi14/wya/pull/365) | 158 | 1,091 | `test-db.sh` ✓ (483), refund check added | money, pay, collect, navigation 19 of 19 |
 
 How each was checked:
 - Each lane ran typecheck (0 errors) and lint (0 errors).

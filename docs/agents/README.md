@@ -7,13 +7,10 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 ## Where things stand
 
 - **Merged:** J0 (#337), Round 2 (J1 #340, J6 #341, J2 #343, J9 #342) and Round 3 (J7 #355, J11 #354, J3 #356). The record is `docs/redesign/ROUND-3-HANDOFF.md`.
-- **Still building:**
-  - J8 #322 (Money tab and one person) is on branch `claude/322-j8-money-998e3f`.
-  - Its code review is done and its fixes are in (84e519e). What was left when this was written:
-    - its database and e2e runs;
-    - the screenshots;
-    - opening the PR.
-  - If no PR for it exists yet, finishing it is lane 1.
+- **In review:** J8 #322 (Money tab and one person) is [#365](https://github.com/aveturi14/wya/pull/365), on branch `claude/322-j8-money-998e3f`.
+  - Its code review is done and the fixes are in.
+  - The lane ran: `test-db.sh` (483 passed), 19 e2e tests, 158 unit tests and 1,091 component tests. The coordinator re-ran typecheck, lint and the component tests.
+  - Lane 1 is whatever the owner's merge of it leaves: fixes from CI or the owner, then the `wya-dev` migration once the owner OKs it.
 - **Blocked on the owner:**
   - J4 #318, J5 #319, J10 #324 and J12 #326 wait on the four decisions in **#334**. Each has a recommended option.
   - Ask the owner to settle #334 before starting any of those four. Don't guess.
@@ -82,7 +79,7 @@ Start the unblocked rows now. Start the rest once #334 is decided and the row ea
 
 | Lane | Issue | Needs first | Owns (only these files) | Database |
 |---|---|---|---|---|
-| 1 · J8 finish | #322 | nothing (in progress) | its branch's files: `app/(tabs)/money.tsx`, `app/money/`, `components/money/`, `lib/dues.ts`, its migration | yes: `get_my_dues` |
+| 1 · J8 finish | #322 (PR #365) | nothing (in review) | its branch's files: `app/(tabs)/money.tsx`, `app/money/`, `components/money/`, `lib/dues.ts`, its migration | yes: `get_my_dues` |
 | 2 · J13 leftovers | #327 | nothing | `app/(auth)/welcome.tsx`, `app/+not-found.tsx` | no |
 | 3 · Follow-ups | #351, #361 | nothing | only the files each checklist item names. Don't touch lane 1's or lane 2's files | maybe (`invite_people` rate limit) |
 | 4 · J4 guest event page and tabs | #318 | #334 decided | `app/event/[id].tsx` (split it), `components/event/EventHero.tsx`, `components/event/RsvpBar.tsx`, new `components/event/*` it creates | no |

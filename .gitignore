@@ -28,3 +28,6 @@ playwright-report/
 
 # Jest coverage output
 coverage/
+
+# Supabase CLI local branch state
+supabase/.branches/
