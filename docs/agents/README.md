@@ -4,6 +4,16 @@
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
+## First moves for the new coordinator
+
+1. **J8 [#365](https://github.com/aveturi14/wya/pull/365) is still a draft.** Its CI was running on 2026-12-22. When it's green, run `gh pr ready 365`. If something is red, send the fix to a lane working on `claude/322-j8-money-998e3f`.
+2. **Ask the owner** for these, each as its own question:
+   - OK to apply `20261219120000_link_declines.sql` to `wya-dev` (#362, #167). Use the Supabase MCP `apply_migration` on project `gvfcjxldokhodgnmmqar`, then run `rls_check.py` against `wya-dev`.
+   - The same for J8's `20261219000000_dues_include_collections.sql`, once #365 merges.
+   - The four decisions in #334, which unblock J4.
+3. **Start lanes 2 and 3** from the table below. Each lane gets its own session and worktree.
+4. The Round 3 lane sessions (J7, J11, J3, J8) are finished. The owner can archive them.
+
 ## Where things stand
 
 - **Merged:** J0 (#337), Round 2 (J1 #340, J6 #341, J2 #343, J9 #342) and Round 3 (J7 #355, J11 #354, J3 #356). The record is `docs/redesign/ROUND-3-HANDOFF.md`.
