@@ -2,7 +2,7 @@
 
 The event chat: who can read and post, text and image messages, slash commands, and the cards they post (poll, split, plan). Also the Chats tab and its unread counts. Bill cards and collection cards also show here; their flows are in [bills.md](bills.md) and [collections.md](collections.md).
 
-Sources: `app/event/[id].tsx` (`canChat`, `isGoing`, `handleSendMessage`, `runCommand`, `handlePickChatImage`, `sendSplit`, `fetchMessages`, `appendMessage`, `markRead`, the `chat:<id>` Realtime channel), `components/event/EventChat.tsx` (`ChatBubble`, `DRAWN_KINDS`), `components/event/SplitWhoSheet.tsx`, `components/chat/PollCard.tsx`, `SplitCard.tsx`, `SplitPeople.tsx`, `PlanCard.tsx`, `ReceiptCard.tsx`, `lib/commands.ts` (`COMMANDS`, `parseCommand`, `suggestCommands`), `lib/billText.ts`, `lib/payidPrompt.ts`, `app/(tabs)/chats.tsx`, `hooks/useUnread.tsx`. Database: `can_chat` and the `chat_messages` policies (`20261010000200_access_control.sql`, `20261017000000_phase8_foundations.sql`), the column grant, kind, sender and body checks (`20261017000000_phase8_foundations.sql`), `chat_messages_image_path_own` (`20261012000100_chat_images.sql`), the `event-images` size limit (`20261208000200_image_bucket_limits.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `create_poll`, `vote_poll`, `close_poll`, `get_poll_results` (`20261017000200_polls.sql`), `create_split` (`20261017001000_receipts.sql`), `create_split_core` (`20261019000100_wallet.sql`), `get_split` (`20261210074600_split_shows_confirmed.sql`), `cancel_split` (`20261017000300_splits.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `require_payid` (`20261208000000_payid_required.sql`), `post_plan`, `get_plan`, `add_plan_item`, `delay_plan_item`, `remove_plan_item` (`20261017000900_plans.sql`), `remind_unanswered` (`20261017000600_nudges.sql`), `mark_chat_read` (`20261010000500_chats_and_activity.sql`), `get_my_chats` (`20261022000000_collection_links.sql`).
+Sources: `app/event/[id].tsx` (`canChat`, `isGoing`), `hooks/useEventChat.ts` (`send`, `runCommand`, `pickImage`, `sendSplit`, `fetchMessages`, `appendMessage`, `markRead`, the `chat:<id>` Realtime channel), `components/event/ChatTab.tsx`, `components/event/EventChat.tsx` (`ChatBubble`, `DRAWN_KINDS`), `components/event/SplitWhoSheet.tsx`, `components/chat/PollCard.tsx`, `SplitCard.tsx`, `SplitPeople.tsx`, `PlanCard.tsx`, `ReceiptCard.tsx`, `lib/commands.ts` (`COMMANDS`, `parseCommand`, `suggestCommands`), `lib/billText.ts`, `lib/payidPrompt.ts`, `app/(tabs)/chats.tsx`, `hooks/useUnread.tsx`. Database: `can_chat` and the `chat_messages` policies (`20261010000200_access_control.sql`, `20261017000000_phase8_foundations.sql`), the column grant, kind, sender and body checks (`20261017000000_phase8_foundations.sql`), `chat_messages_image_path_own` (`20261012000100_chat_images.sql`), the `event-images` size limit (`20261208000200_image_bucket_limits.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `create_poll`, `vote_poll`, `close_poll`, `get_poll_results` (`20261017000200_polls.sql`), `create_split` (`20261017001000_receipts.sql`), `create_split_core` (`20261019000100_wallet.sql`), `get_split` (`20261210074600_split_shows_confirmed.sql`), `cancel_split` (`20261017000300_splits.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `require_payid` (`20261208000000_payid_required.sql`), `get_plan`, `add_plan_item`, `delay_plan_item`, `remove_plan_item` (`20261017000900_plans.sql`), `mark_chat_read` (`20261010000500_chats_and_activity.sql`), `get_my_chats` (`20261022000000_collection_links.sql`).
 
 Legend: [README](README.md#how-to-read-these). The `@wya` assistant (8.10) is out of scope; its `bot` messages are only drawn as a wya bubble.
 
@@ -27,7 +27,7 @@ flowchart TD
   CHATE1 -->|"Send again"| ins
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
-  %% src: [id].tsx handlePickChatImage
+  %% src: hooks/useEventChat.ts pickImage
   list -->|"image button, disabled while one is sending"| pick["Photo library"]
   pick -->|"cancelled"| list
   pick -->|"picked"| shr[["Shrink to 2560 px JPEG, upload to event-images chat/my-id/"]]:::sys
@@ -52,14 +52,14 @@ flowchart TD
 
 ## 2. Slash commands
 
-`suggestCommands` lists matches above the box while you type `/word` with no space; host-only commands are hidden from guests. Tapping a suggestion puts `/name ` in the box. The Send button is disabled while a command is running.
+`suggestCommands` lists matches above the box while you type `/word` with no space; tapping a suggestion puts `/name ` in the box. The Send button is disabled while a command is running. `/remind`, `/here` and `/plan` were removed (#318, decision 17): the host reminds with the Remind tile ([event.md](event.md) section 5).
 
 ```mermaid
 flowchart TD
-  %% src: lib/commands.ts parseCommand; [id].tsx runCommand
-  S(["Text starting with /"]) --> known{"A command this person can use?"}
-  known -->|"no, e.g. /pol, or /remind as a guest"| CHATE4["CHAT-E4: There's no /x. Did you mean ...? or Type /help"]:::err
-  known -->|"help"| help["CHAT-H13: Alert listing commands for host or guest"]
+  %% src: lib/commands.ts parseCommand; hooks/useEventChat.ts runCommand
+  S(["Text starting with /"]) --> known{"A command wya knows?"}
+  known -->|"no, e.g. /pol"| CHATE4["CHAT-E4: There's no /x. Did you mean ...? or Type /help"]:::err
+  known -->|"help"| help["CHAT-H13: Alert listing poll, split and bill"]
   known -->|"poll"| pp{"2 to 6 options, question up to 120, options up to 60?"}
   pp -->|"no"| CHATE5["CHAT-E5: Almost, with the rule broken"]:::err
   pp -->|"yes"| cp[["create_poll, 10 per event per hour"]]:::sys
@@ -85,17 +85,6 @@ flowchart TD
   bt -->|"yes"| cb[["create_bill: draft with the typed lines"]]:::sys
   cb -->|"error"| CHATE11["CHAT-E11: Couldn't start the bill"]:::err
   cb -->|"ok"| receipt(("Opens /receipt/id as a draft: bills.md"))
-
-  known -->|"plan"| pl[["post_plan, 10 per event per hour"]]:::sys
-  pl -->|"error"| CHATE12["CHAT-E12: Could not show the plan"]:::err
-  pl -->|"ok"| plcard(("Plan card posted: section 5"))
-  known -->|"here"| here[["check_in: event.md section 3"]]:::sys
-  here -->|"too early, or not going"| CHATE28["CHAT-E28: Couldn't check you in"]:::err
-  here -->|"ok"| hereok(("You're checked in"))
-  known -->|"remind, host only"| rm[["remind_unanswered: invited and maybe guests get rsvp_reminder"]]:::sys
-  rm -->|"second time in the same 12-hour window"| CHATE13["CHAT-E13: Already reminded. Once every 12 hours"]:::err
-  rm -->|"ok"| rmok(("Reminder sent: N people got a nudge"))
-  rm -->|"ok, nobody unanswered"| CHATE37["CHAT-E37: 0 people got a nudge, and the 12-hour slot is used"]:::err
 
   CHATE36["CHAT-E36: create_split with custom shares, through the API, by anyone on the bill"]:::err
   cs -.->|"API only"| CHATE36
@@ -215,12 +204,12 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: [id].tsx canChat; private.can_chat; chat_messages select and insert policies
+  %% src: app/event/[id].tsx canChat; private.can_chat; chat_messages select and insert policies
   R(["Opens an event's Chat tab"]) --> who{"Who am I?"}
   who -->|"signed out"| out(("Login, then back: auth.md"))
   who -->|"stranger"| stranger(("Event not found: event.md; the API returns no messages and refuses posts: CHAT-E25"))
-  who -->|"host"| full["Reads, posts, all commands including /remind; closes any poll, removes any plan item"]
-  who -->|"Going"| going["Reads, posts, all commands except /remind"]
+  who -->|"host"| full["Reads, posts, all commands; closes any poll, removes any plan item"]
+  who -->|"Going"| going["Reads, posts, all commands"]
   who -->|"Maybe"| maybe["Reads, posts, commands; /split with an amount does nothing: CHAT-E27"]
   who -->|"invited, not answered"| locked["Lock screen: CHAT-E24"]
   who -->|"Can't go"| locked
@@ -263,7 +252,7 @@ flowchart TD
 
 - **Keyboard:** on iPhone the chat uses `KeyboardAvoidingView` with padding and scrolls to the end when the keyboard opens; the web input starts one line tall and grows.
 - **Images:** iPhone reads the file with `expo-file-system`; the web uses `fetch` on the `blob:` URL (`lib/upload.ts`). Both shrink to 2560 px first.
-- **Desktop (`isWide`):** the chat sits in the right column under the event title and tabs, beside the poster; phones show the slim event header above the messages.
+- **Desktop (`isWide`):** the chat is one column under the title bar and tabs; phones are the same.
 - **Alerts** for commands use `showAlert` and `confirmAction`, which work on both.
 
 ## Coverage
@@ -274,21 +263,21 @@ flowchart TD
 | CHAT-H2 | Image message | Uploaded, shown, opens full screen | `rls_check.py` ("a Going guest can send an image-only message") for the database; none for the app |
 | CHAT-H3 | `/poll`, vote, close | Card, counts, closed | `phase8/test_8_02_polls.py` ("a Going guest can start a poll", "the host can close a poll", "no votes after closing") |
 | CHAT-H4 | `/split 120 Dinner` with some people | Card; debts for the others; payer absorbs the odd cent | `phase8/test_8_03_splits.py` ("a Going guest splits a $100 bill", "Gary splits $20 of beers with Jo only") |
-| CHAT-H5 | `/plan`, add, delay, remove | Plan updates for everyone | `phase8/test_8_09_plans.py` ("a Going guest adds dinner", "dinner runs 45 minutes over") |
-| CHAT-H6 | `/remind` as host | Invited and Maybe guests nudged | `phase8/test_8_06_nudges.py` ("the host's /remind reaches the unanswered guest") |
+| CHAT-H5 | Plan card already in the chat: add, delay, remove (`/plan` is gone) | Plan updates for everyone | `phase8/test_8_09_plans.py` ("a Going guest adds dinner", "dinner runs 45 minutes over") |
+| CHAT-H6 | Host taps the Remind tile | Invited and Maybe guests nudged | `phase8/test_8_06_nudges.py` ("the host's /remind reaches the unanswered guest"); `EventPage.test.tsx` |
 | CHAT-H7 | Command parsing | Right command, or a clear error | `supabase/tests/app_logic.mjs` ("commands: split, poll, and not a command", "commands: empty and bad input") |
 | CHAT-H8 | Chats tab lists my chats with last message and unread count | Newest first; tap opens the chat | `rls_check.py` ("guest's chat list includes the seed event", "the chat list previews an image as 📷 Photo") |
 | CHAT-H9 | Opening the chat marks it read | Row count and tab badge clear | `rls_check.py` ("marking a chat read clears its unread count") |
 | CHAT-H10 | Tap your own poll pick again | Vote taken back | none (`test_8_02` covers changing a vote, not removing it) |
 | CHAT-H11 | Debtor taps Pay on a split card | Pay page for that debt | none for the card; the pay page is in dues.md |
 | CHAT-H12 | Older bill card in the chat | Status and one action; opens the receipt page | none |
-| CHAT-H13 | `/help` | Alert listing the commands for this role | none |
+| CHAT-H13 | `/help` | Alert listing the commands | `EventPage.test.tsx` |
 | CHAT-H14 | `/split` or `/bill` with nothing after | Bills tab opens | none |
 | CHAT-H15 | Collection card in the chat | Card from collections.md | `test_s1_1_collections.py` ("a collect card is posted in the chat") |
 | CHAT-E1 | Text insert refused or offline | "Could not send" alert; the draft stays (fixed in #222) | none: app screen, checked by hand in #222 |
 | CHAT-E2 | Image upload or insert fails | "Could not send image"; orphan file removed | none |
 | CHAT-E3 | Card kind, other user's id, or `data` through the API | Refused | `phase8/test_8_00_foundations.py` ("clients can't insert a message with no sender", "clients can't post as someone else"); `test_s1_1_collections.py` ("clients can't post a collect card") |
-| CHAT-E4 | Unknown command, or host-only as guest | Suggestion or /help | `app_logic.mjs` (parser) |
+| CHAT-E4 | Unknown command, including the removed `/remind`, `/here` and `/plan` | Suggestion or /help | `app_logic.mjs` (parser); `EventPage.test.tsx` |
 | CHAT-E5 | Poll or split text breaks a rule | "Almost…" | `app_logic.mjs` |
 | CHAT-E6 | Poll by someone who can't chat, or over 10 an hour | Refused | `test_8_02` ("someone who can't…", "strangers can't…") |
 | CHAT-E7 | Split without a PayID | Offer to add one | `test_8_03` ("a payer without a PayID can't split") |
@@ -296,8 +285,7 @@ flowchart TD
 | CHAT-E9 | Shares don't add up, negative, or over 20 an hour | Refused | `test_8_03` ("custom shares that don't add up are refused", "a negative share is refused…") |
 | CHAT-E10 | `/bill` with no priced line | "Almost…" | `app_logic.mjs` ("bill text: empty, and a part with no amount") |
 | CHAT-E11 | `create_bill` fails | "Couldn't start the bill" | `atomic_create.py` ("a bad line leaves no empty draft") |
-| CHAT-E12 | `/plan` refused | Message | none |
-| CHAT-E13 | Second `/remind` within 12 h | "Already reminded" | `test_8_06` ("a second /remind within 12 h is refused") |
+| CHAT-E13 | Second Remind within 12 h | "Already reminded" | `test_8_06` ("a second /remind within 12 h is refused"); `EventPage.test.tsx` |
 | CHAT-E14 | Vote on a closed poll | `poll_closed` | `test_8_02` ("no votes after closing"); `PollPlan.test.tsx` ("CHAT-E14: a vote on a closed poll shows the database message as is"; offline vote: friendly message, #294) |
 | CHAT-E15 | Vote after losing chat access | "Poll not found" | `test_8_02` ("someone who can't chat can't vote") |
 | CHAT-E16 | Two choices on a single-choice poll | Refused | `test_8_02` ("two choices on a single-choice poll are refused") |
@@ -312,7 +300,6 @@ flowchart TD
 | CHAT-E25 | Stranger or signed-out visitor | No messages, posts refused, no chat list | `rls_check.py` ("sees no chat messages", "can't post in the seed event's chat", "logged-out visitor can't list chats") |
 | CHAT-E26 | Chat after the event | Still listed and open | none |
 | CHAT-E27 | Maybe guest, or Going guest marked absent, types `/split 30` | Nothing happens (possible bug) | none |
-| CHAT-E28 | `/here` refused | "Couldn't check you in" | none for the command (check-in itself: event.md) |
 | CHAT-E29 | Realtime down, or double tap on Send | Own message missing until reopened; or posted twice (possible bug) | none |
 | CHAT-E30 | Message kind the app doesn't know | "Update wya to see this message" | none |
 | CHAT-E31 | Image path not in your own folder, outside URL, or empty message | Refused | `rls_check.py` ("nobody can upload into someone else's chat folder", "a message can't point at someone else's image", "a message can't point at an outside URL", "an empty message is refused") |
@@ -321,5 +308,5 @@ flowchart TD
 | CHAT-E34 | Plan has 8 items | Add button hidden | none for the app; `test_8_09` ("a plan stops at 8 items") for the database |
 | CHAT-E35 | Close a poll or remove a plan item after losing chat access | Still allowed through the API (possible bug) | none |
 | CHAT-E36 | `create_split` with custom shares by someone on the bill who isn't Going | Card posted and debts made through the API (possible bug) | none |
-| CHAT-E37 | `/remind` with nobody unanswered | "0 people got a nudge"; the slot is used | none |
+| CHAT-E37 | Remind with nobody unanswered | "0 people got a nudge"; the slot is used | none |
 | CHAT-E38 | Older bill card that can't load | Headline only | none |

@@ -5,7 +5,7 @@
  * suggestions only ever offer what works.
  */
 
-export type CommandName = 'poll' | 'split' | 'bill' | 'here' | 'remind' | 'plan' | 'help';
+export type CommandName = 'poll' | 'split' | 'bill' | 'help';
 
 export type Command = {
   name: CommandName;
@@ -18,9 +18,6 @@ export const COMMANDS: Command[] = [
   { name: 'poll', usage: '/poll Where should we eat? Thai / Pizza / Sushi', description: 'Start a poll (2 to 6 options, split with /)' },
   { name: 'split', usage: '/split 120 Dinner', description: "Split a bill you paid evenly; on its own, /split lets everyone tick what they had. They pay you back by PayID" },
   { name: 'bill', usage: '/bill pizza 24, 2 beers 26, service 10%', description: 'Type out a bill you paid; everyone ticks what they had (on its own, /bill opens Bills)' },
-  { name: 'plan', usage: '/plan', description: 'Show the plan: what happens when, and who\'s running late' },
-  { name: 'here', usage: '/here', description: "Tell the host you've arrived (from 2 hours before the start)" },
-  { name: 'remind', usage: '/remind', description: "Nudge everyone who hasn't answered (once every 12 hours)", hostOnly: true },
   { name: 'help', usage: '/help', description: 'What you can type here' },
 ];
 
@@ -31,9 +28,6 @@ export type ParsedCommand =
   | { name: 'split'; scan: true }
   // "/bill pizza 24, beer 12" (8.18): the text is parsed by lib/billText.ts
   | { name: 'bill'; text: string }
-  | { name: 'here' }
-  | { name: 'remind' }
-  | { name: 'plan' }
   | { name: 'help' }
   | { name: 'error'; message: string }
   | { name: 'unknown'; typed: string; suggestion?: Command };
@@ -63,9 +57,6 @@ export function parseCommand(text: string, isHost: boolean): ParsedCommand | nul
     return { name: 'unknown', typed: name, suggestion };
   }
   if (known.name === 'help') return { name: 'help' };
-  if (known.name === 'here') return { name: 'here' };
-  if (known.name === 'remind') return { name: 'remind' };
-  if (known.name === 'plan') return { name: 'plan' };
   if (known.name === 'split') return parseSplit(body);
   if (known.name === 'bill') return { name: 'bill', text: body };
   return parsePoll(body);

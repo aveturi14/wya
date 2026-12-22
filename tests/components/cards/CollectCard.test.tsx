@@ -27,12 +27,12 @@ const ACTIONS = /^(I'm in|Pay |Confirm \d|Refund \d|Mark as booked|\d+ (person w
 beforeEach(() => { mockRpc.mockReset(); mockShowAlert.mockReset(); mockReload.mockReset(); mockPush.mockReset(); });
 
 describe('CollectCard: a guest', () => {
-  test('can join: "I\'m in, $60" joins and opens the pay page', async () => {
+  test('can join: "Pay $60" joins and opens the pay page (no second "I\'m in")', async () => {
     mockRpc.mockResolvedValue({ data: 'o-new', error: null });
     show({ can_join: true });
     expect(screen.getByText('Hannah is collecting')).toBeTruthy();
     expect(screen.getByText('Collecting')).toBeTruthy();
-    fireEvent.press(screen.getByText("I'm in, $60"));
+    fireEvent.press(screen.getByText('Pay $60'));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/pay/o-new'));
     expect(mockRpc).toHaveBeenCalledWith('join_collection', { p_id: 'c1' });
     expect(mockReload).toHaveBeenCalled();
@@ -41,14 +41,14 @@ describe('CollectCard: a guest', () => {
   test('a failed join shows a friendly message, not the raw error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Failed to fetch' } });
     show({ can_join: true });
-    fireEvent.press(screen.getByText("I'm in, $60"));
+    fireEvent.press(screen.getByText('Pay $60'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalled());
     expect(mockShowAlert.mock.calls[0]).toEqual(["Couldn't join", "Can't reach wya right now. Check your connection and try again."]);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
   test.each([
-    ['in', "You're in for $60", 'Pay Hannah $60'],
+    ['in', 'Your share is $60', 'Pay Hannah $60'],
     ['disputed', "Hannah hasn't received your $60", 'Pay Hannah $60'],
     ['says_paid', "You've paid. Hannah hasn't confirmed it yet", null],
     ['confirmed', 'Hannah got your $60', null],

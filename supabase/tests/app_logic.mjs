@@ -28,7 +28,7 @@ test('commands: empty and bad input', () => {
   assert.equal(parseCommand('', false), null);
   assert.equal(parseCommand('/split lots', false).name, 'error');
   assert.equal(parseCommand('/poll Thai', false).name, 'error');
-  assert.equal(parseCommand('/remind', false).name, 'unknown'); // host only
+  assert.equal(parseCommand('/remind', false).name, 'unknown'); // removed (#318)
 });
 
 test('money and cutoff', () => {

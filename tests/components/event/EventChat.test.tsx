@@ -155,11 +155,10 @@ describe('the composer', () => {
 });
 
 describe('the slash menu (CHAT-H13 menu half)', () => {
-  test('lists what you can type, marks host-only commands, and picking one reports it', () => {
+  test('lists what you can type, and picking one reports it', () => {
     const { onUseCommand } = setup({ draft: '/', isHost: true, suggestions: suggestCommands('/', true) });
     expect(screen.getByText('Things you can type')).toBeTruthy();
     expect(screen.getByText('/help')).toBeTruthy();
-    expect(screen.getByText(/· host/)).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Use /poll'));
     expect(onUseCommand).toHaveBeenCalledWith('poll');
   });
