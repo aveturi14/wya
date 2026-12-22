@@ -4,8 +4,8 @@ import DetailsTab from '@/components/event/DetailsTab';
 import EventMenu from '@/components/event/EventMenu';
 import EventPoster, { eventWhen } from '@/components/event/EventPoster';
 import { shareInvite } from '@/components/event/eventLinks';
-import GuestSheet from '@/components/event/GuestSheet';
-import HostTools from '@/components/event/HostTools';
+import GuestSheet, { useGuestActions } from '@/components/event/GuestSheet';
+import HostTools, { JoinRequests } from '@/components/event/HostTools';
 import MoneyTab from '@/components/event/MoneyTab';
 import PhotosTab from '@/components/event/PhotosTab';
 import RsvpBar from '@/components/event/RsvpBar';
@@ -72,6 +72,7 @@ export default function EventScreen() {
   const [confetti, setConfetti] = useState(0);
   const [railHeight, setRailHeight] = useState(0);
   usePageTitle(event?.title);
+  const guestActions = useGuestActions(id, reload);
 
   const isHost = !!event && event.host_id === userId;
   const isGoing = isHost || (rsvp?.status === 'yes' && rsvp.attended !== false);
@@ -117,7 +118,8 @@ export default function EventScreen() {
   // Guest limit (8.1): guests see Going rows in the guest list, so this count is right for them too
   const spotsLeft = event.max_guests != null ? Math.max(0, event.max_guests - going.length) : null;
   const canInvite = canInvitePeople({ isHost, allowGuestInvites: event.allow_guest_invites, status: rsvp?.status });
-  const share = inviteCode ? () => shareInvite(event, host?.full_name, inviteCode) : undefined;
+  // The host has one way in: Invite, among their tools (J5)
+  const share = inviteCode && !isHost ? () => shareInvite(event, host?.full_name, inviteCode) : undefined;
   const mute = !isHost && rsvp && host ? { hostId: host.id, hostName: hostFirst } : undefined;
   const openMenu = share || mute || (canInvite && !isHost) ? () => setSheet('menu') : undefined;
 
@@ -146,16 +148,25 @@ export default function EventScreen() {
     return saved;
   };
 
+  // Cards of their own: under the host's tools on a phone, in the main column on a laptop
+  const requests = isHost && (
+    <JoinRequests guests={guests} onApprove={guestActions.approve} onDecline={guestActions.decline} onMore={() => setSheet('guests')} />
+  );
+
   // What you do here: the host's tools, or a guest's answer
   const action = isHost ? (
-    <HostTools
-      guests={guests}
-      maxGuests={event.max_guests}
-      onInvite={() => setSheet('invite')}
-      onRemind={remind}
-      onEdit={() => router.push(`/event/edit/${id}`)}
-      onGuests={() => setSheet('guests')}
-    />
+    <>
+      <HostTools
+        guests={guests}
+        maxGuests={event.max_guests}
+        theme={event.theme}
+        onInvite={() => setSheet('invite')}
+        onRemind={remind}
+        onManage={() => router.push(`/event/manage/${id}`)}
+        onGuests={() => setSheet('guests')}
+      />
+      {!isWide && requests}
+    </>
   ) : rsvp?.status === 'requested' ? (
     <Card style={{ gap: Space.xs }}>
       <Text style={theme.type.cardTitle}>{host?.full_name?.split(' ')[0] ?? 'The host'} will let you know</Text>
@@ -183,7 +194,7 @@ export default function EventScreen() {
 
   const extras = (
     <>
-      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} />
+      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} onRemind={remind} />
       <EventMenu visible={sheet === 'menu'} onClose={() => setSheet(null)} mute={mute} onShare={share} onInvite={canInvite && !isHost ? () => setSheet('invite') : undefined} />
       {canInvite && (
         <InvitePeople eventId={id} existing={[event.host_id, ...guests.map((g) => g.user_id)]} visible={sheet === 'invite'} onClose={() => setSheet(null)} />
@@ -234,7 +245,7 @@ export default function EventScreen() {
       hostName={hostFirst}
       collection={collection}
       money={isWide ? undefined : money}
-      whosGoing={isWide ? undefined : whosGoing}
+      whosGoing={isWide || isHost ? undefined : whosGoing}
       nameOf={nameOf}
       onChanged={reload}
       onCollectionCreated={reloadCollection}
@@ -268,6 +279,7 @@ export default function EventScreen() {
           {poster}
           <View style={{ alignSelf: 'center', width: row, paddingRight: RAIL + 40, gap: Space.lg }}>
             {tabs}
+            {requests}
             {details}
           </View>
           <View style={styles.railLayer}>
@@ -276,8 +288,8 @@ export default function EventScreen() {
                 {action}
                 {money.rows}
                 {money.card}
-                {whosGoing}
-                {share && !isHost && <Button title="Share invite" icon="share-outline" variant="ghost" size="sm" onPress={share} />}
+                {!isHost && whosGoing}
+                {share && <Button title="Share invite" icon="share-outline" variant="ghost" size="sm" onPress={share} />}
               </View>
             </View>
           </View>

@@ -1,8 +1,8 @@
 # Invite link
 
-What happens when someone opens `https://wya.expo.app/invite/<code>`: signed out or in, already on the event, a bad or stopped link, and links that need the host's approval (status `requested`). Also every way people are invited from inside the event: the share icon, the Invite people sheet (past people, circles, WhatsApp, Text, Link) and the link settings the host edits.
+What happens when someone opens `https://wya.expo.app/invite/<code>`: signed out or in, already on the event, a bad or stopped link, and links that need the host's approval (status `requested`). Also every way people are invited from inside the event: Share invite in the guest's ••• menu, the Invite people sheet (the host's one way in) (past people, circles, WhatsApp, Text, Link) and the link settings the host edits.
 
-Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/EmailCodeSignIn.tsx`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `components/InviteSettings.tsx` (`parseLimit`, `expiresAtFor`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`initialInvite`, `save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
+Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/EmailCodeSignIn.tsx`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `app/event/manage/[id].tsx` (the link settings), `components/event/HostTools.tsx` (`JoinRequests`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
 
 Not here: `request_to_join`, `withdraw_request`, `approve_request` and `decline_request` belong to collection links (`/c/<code>`), drawn in [collections.md](collections.md). The emailed-code form itself is in [auth.md](auth.md) section 4. The legacy pledge note on the poster is out of scope (`AGENTS.md`).
 
@@ -146,8 +146,8 @@ flowchart TD
   R -->|"tries to change own status through the API"| INVE9["INV-E9: P0001 join_pending, The host hasn't let you in yet"]:::err
   R -->|"wants to take the request back"| INVE29["INV-E29: No button and no function: the request stays until the host answers"]:::err
 
-  %% src: components/GuestList.tsx Asking to join section, only under the All filter; HostTools shows N asking
-  H(["Host: Guests sheet, Asking to join, under All"]) -->|"Let in"| ap[["approve_join"]]:::sys
+  %% src: HostTools JoinRequests (a card each, three at most); components/GuestList.tsx Asked to join, under the All filter
+  H(["Host: a request card on the event, or Who's coming, Asked to join"]) -->|"Let in"| ap[["approve_join"]]:::sys
   ap -->|"not the host"| INVE10["INV-E10: 42501 Only the host can let people in"]:::err
   ap -->|"row is no longer requested"| INVE11["INV-E11: Could not let them in: That person isn't asking to join"]:::err
   ap -->|"ok"| okA[["Status becomes invited; guest gets join_approved in Activity"]]:::sys
@@ -170,8 +170,8 @@ flowchart TD
 flowchart TD
   %% src: app/event/[id].tsx shareInvite; get_invite_code, can_invite; lib/inviteAccess.ts canInvitePeople mirrors it
   S(["Event page"]) --> code[["get_invite_code: host always; a guest only if allow_guest_invites and status is not requested or no"]]:::sys
-  code -->|"null"| none["No share icon, no Invite people row, no Link button"]
-  code -->|"code"| btn["Share icon on the poster, phones only"]
+  code -->|"null"| none["No Share invite, no Invite people, no Link button"]
+  code -->|"code"| btn["Guests: Share invite in •••, or in the laptop rail. The host has no share button: Invite (section 5)"]
   code -->|"INV-E15: invited and re-sharing on"| IP
   btn -->|"tap"| plat{"Platform"}
   plat -->|"iPhone"| share["System share sheet: host invited you to title on date, web link"]
@@ -226,7 +226,7 @@ flowchart TD
   open -->|"opens"| mark[["mark_action_executed"]]:::sys
   mark --> INVH9(("INV-H9: Person picks the chat and sends it themselves"))
   open -->|"fails"| INVE23["INV-E23: Could not open it. Is WhatsApp installed? or no messages app"]:::err
-  list -->|"Link, when a code exists"| lnk(("Same as the share icon: section 4"))
+  list -->|"Link, when a code exists"| lnk(("The same link as section 4"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -236,16 +236,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/edit/[id].tsx reads event_invites (host-only policy) before showing the form; components/InviteSettings.tsx
-  E(["Host: Edit event, step who's coming"]) --> form["Guest limit, link expiry, link uses with N joined so far, approve people, let guests share"]
-  form -->|"type a number outside 1 to 500, or 1 to 10,000 for uses"| INVE26["INV-E26: Ignored: the field keeps its last good value"]:::err
+  %% src: app/event/manage/[id].tsx; each change saves on its own
+  E(["Host: Manage, Who can get in"]) --> form["Guest limit, Invite link expires, Link uses, Approve new people, Guests can share the link: each row shows its value"]
+  form -->|"limit or uses: a number sheet with N joined so far"| sheet["Sheet with Save"]
+  sheet -->|"outside 1 to 500, or 1 to 10,000 for uses"| INVE26["INV-E26: Save is off, with the range"]:::err
+  form -->|"expiry: never, at the start, in 7 days"| up
+  form -->|"a switch"| up
+  sheet -->|"Save"| up[["events update (limit, guest sharing) or set_invite_limits (expiry, uses, approval)"]]:::sys
   form -->|"everything open and guest sharing off"| hint["Note: anyone you send the link to can still forward it"]
-  form -->|"expiry: never, at the start, in 7 days, or keep the saved date"| form
-  form -->|"Save changes"| up[["update_event, then set_invite_limits in the same transaction"]]:::sys
-  up -->|"uses out of range: 22023"| rb["Whole edit rolls back: event.md EVT-E13"]:::err
+  up -->|"error"| rb["Could not save: event.md EVT-E42"]:::err
   up -->|"ok"| INVH11(("INV-H11: New limits apply to the next person who opens the link"))
   INVH11 -.->|"turned approval on"| apprOn["Only people who join after this wait; existing guests keep their status"]
-  INVH11 -.->|"turned guest sharing off"| shareOff["Guests lose the share icon and Invite people at their next load"]
+  INVH11 -.->|"turned guest sharing off"| shareOff["Guests lose Share invite and Invite people at their next load"]
   INVH11 -.->|"guest limit below today's Going count"| INVE27["INV-E27: Nobody is removed; preview says full; new joiners get invite_full; Maybe still allowed"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -256,7 +258,7 @@ flowchart TD
 
 - The link is always the web URL (`EXPO_PUBLIC_WEB_URL`), so it opens in a browser even on an iPhone with the app installed. Universal links need an Apple Developer account (not set up). Without the variable, `webUrl` and `shareInvite` fall back to the app's own scheme.
 - Sharing: iPhone uses the system share sheet; the web uses `navigator.share` or a copy prompt.
-- **Desktop (1024 px and wider):** the event page has no share icon (only phones draw `EventHero`'s top row). Hosts and guests who may share use Invite people, then Link.
+- **Desktop (1024 px and wider):** guests who may share get Share invite in the rail; the host uses Invite, then Link.
 - **Text hand-off:** `smsUrl` uses `sms:&body=` on iPhone and `sms:?body=` everywhere else. On a desktop browser what happens depends on the browser; wya only shows INV-E23 if opening throws.
 - The emailed-code form and the Login screen are the same on both; see [auth.md](auth.md).
 
@@ -267,14 +269,14 @@ flowchart TD
 | INV-H1 | Signed-out visitor opens a good link | Poster, counts and optional public invite note on open links | `InviteView.test.tsx` (shows a note and hides an empty one); `rls_check.py` (v1 and v2, note visibility and private fields) |
 | INV-H2 | Chooses an answer, then signs in (code or password) | Link used only after choice; own RSVP gets answer; event opens | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/e2e/invite.spec.ts`; `rls_check.py` ("accepting the invite returns the event id") |
 | INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | none directly (every test helper re-accepts, `phase8/_harness.py`) |
-| INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event") |
+| INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event"); `tests/e2e/host.spec.ts` ("the host lets in someone who asked to join") |
 | INV-H5 | Requested person reopens the link | Waiting screen again; no second use counted | none |
 | INV-H6 | Declined guest (`no`) reopens the link, even a stopped one | Event page as declined | none |
 | INV-H7 | Signed out on a stopped link, already on the event, signs in | Back to the invite, then the event | none |
 | INV-H8 | Invite people: tick past people, Invite | `invited` rows, `direct_invite` notes, skips listed | `test_8_08_agent_actions.py` ("approving invites the people you know", "Gary now has an invite", "…and an Activity item") |
 | INV-H9 | WhatsApp or Text hand-off | App opens with the message; action marked executed | `test_8_08` ("approving a share returns the text and the invite link", "the app marks it sent after the share sheet") |
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
-| INV-H11 | Host changes link settings on Edit | Saved with the edit | `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
+| INV-H11 | Host changes link settings in Manage | Saved one at a time | `Manage.test.tsx`; `tests/e2e/host.spec.ts` (guest limit); `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
 | INV-H13 | Can't go without joining (signed out, or signed in on an approval link) | "Let the host know?" sheet, then G6; `decline_invite` writes a `link_declines` row the host sees in Who's coming (italics, "no account", "Someone" without a name); no `accept_invite`, no request, no email step. On approval links too: the host is told (owner decision, 2026-12-20, #351) | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/components/event/GuestList.test.tsx`; `rls_check.py` ("Can't go without an account" section); `tests/e2e/invite.spec.ts` ("Can't go without an account") |
 | INV-E1 | Network failure on preview or accept | "Couldn't open the invite", Try again; held answer retries | `tests/components/event/InviteScreen.test.tsx` |
@@ -291,7 +293,7 @@ flowchart TD
 | INV-E12 | Share sheet fails | "Share failed" | none |
 | INV-E13 | One-person link without the right to invite (API only now) | 42501 | `rls_check.py` ("declined: no one-person invite"); `test_8_01` ("strangers can't make personal links") |
 | INV-E14 | 51st one-person link in a day (API only now) | `rate_limited` | none |
-| INV-E15 | Invited (unanswered) guest with re-sharing on | Share icon and Invite people row both show (#236, approved) | `app_logic.mjs` ("invite sharing includes unanswered guests only when the host permits it"); `rls_check.py` ("unanswered invitee gets the share code") |
+| INV-E15 | Invited (unanswered) guest with re-sharing on | Share invite and Invite people both show (#236, approved) | `app_logic.mjs` ("invite sharing includes unanswered guests only when the host permits it"); `rls_check.py` ("unanswered invitee gets the share code") |
 | INV-E16 | Signed-in removed or refused person on a stopped link | The link's own card (expired, used up, full), not "You can't join" | none |
 | INV-E17 | `propose_action` refused | "Could not invite" with the message | `test_8_08` ("logged-out visitors can't propose") |
 | INV-E18 | Direct invite when the person may no longer invite | "Only the host can invite people" | `test_8_08` ("a guest can't invite people when the host turned that off") |
@@ -302,7 +304,7 @@ flowchart TD
 | INV-E23 | WhatsApp or the messages app won't open | "Could not open it"; action stays approved, not executed | none |
 | INV-E24 | Circle name over 40 characters | "Could not save" | none |
 | INV-E25 | No past people to show | Empty text; Invite disabled until someone is ticked | none |
-| INV-E26 | Out-of-range guest limit or uses typed | Field ignores it | none |
+| INV-E26 | Limit or uses out of range | Save is off and the range is shown | `tests/components/event/Manage.test.tsx` |
 | INV-E27 | Guest limit lowered below today's Going | Nobody removed; new joiners refused | none |
 | INV-E28 | Requested person opens the event page | "Event not found"; the waiting card in `[id].tsx` is unreachable | `test_8_01` ("a requested person can't read the event", "…or its address", "…or post in its chat") |
 | INV-E29 | Requested person wants to take the request back | No way to; waits for the host | none (gap) |

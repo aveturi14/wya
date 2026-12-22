@@ -1,7 +1,6 @@
 import DayTimeField from '@/components/create/DayTimeField';
 import PosterCrossfade from '@/components/create/PosterCrossfade';
 import { friendlyError } from '@/lib/errors';
-import InviteSettings, { DEFAULT_INVITE_LIMITS, expiresAtFor, InviteLimits } from '@/components/InviteSettings';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
@@ -23,7 +22,7 @@ import { Event } from '@/lib/types';
 import { uploadImage } from '@/lib/upload';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 
 export type EventFormValues = Pick<
@@ -37,9 +36,6 @@ const POSTER_LINE_MAX = 40;
 const STICKER_MAX = 24;
 const STICKERS_MAX = 2;
 
-// Invite-link settings, saved with set_invite_limits after the event itself
-export type InviteLinkValues = { expiresAt: string | null; maxUses: number | null; requiresApproval: boolean };
-
 type Props = {
   heading: string;
   subheading?: string;
@@ -51,11 +47,7 @@ type Props = {
   // Receives the saved values and photos that were removed (to clean up from storage after saving)
   // releasePledges: saving an old pledge event releases everyone, since fines are off (#98)
   // slots: candidate times for a "Find a time" event (8.7), added after it's created
-  onSubmit: (values: EventFormValues, removedPhotoUrls: string[], options: { releasePledges: boolean; inviteLink: InviteLinkValues; slots: string[] | null }) => Promise<void>;
-  footer?: ReactNode;
-  // Editing: the saved invite-link settings, and how many have joined through the link
-  initialInvite?: InviteLimits;
-  inviteUses?: number;
+  onSubmit: (values: EventFormValues, removedPhotoUrls: string[], options: { releasePledges: boolean; slots: string[] | null }) => Promise<void>;
 };
 
 // New events default to tomorrow at 7 PM, so they don't land under "Past"
@@ -66,12 +58,12 @@ function defaultStart() {
   return d;
 }
 
-// Creating is two steps (H1 name, when, where; H2 make it yours). Editing is one page with
-// the access settings on it: a new event starts with the defaults and its host changes them in Edit.
+// Creating is two steps (H1 name, when, where; H2 make it yours); editing the details is one page.
+// Who can get in isn't here: a new event starts open, and its host changes that in Manage.
 const STEPS = ['basics', 'style'] as const;
 type Part = (typeof STEPS)[number];
 
-export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onCancel, onSubmit, footer, initialInvite, inviteUses }: Props) {
+export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onCancel, onSubmit }: Props) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const { isWide } = useLayout();
@@ -96,11 +88,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   const [contactNumbers, setContactNumbers] = useState((initial?.contact_numbers ?? []).join(', '));
   const [cover, setCover] = useState<Photo | null>(initial?.cover_image ? { url: initial.cover_image } : null);
   const [venuePhotos, setVenuePhotos] = useState<Photo[]>((initial?.venue_images ?? []).map((url) => ({ url })));
-  const [invite, setInvite] = useState<InviteLimits>(initialInvite ?? {
-    ...DEFAULT_INVITE_LIMITS,
-    maxGuests: initial?.max_guests ?? null,
-    allowGuestInvites: initial?.allow_guest_invites ?? true,
-  });
   // "Find a time" (8.7): only when creating; an open event's times live on its page
   const [timeMode, setTimeMode] = useState<'fixed' | 'open'>(initial?.kind === 'open' ? 'open' : 'fixed');
   const [slots, setSlots] = useState<Date[]>(() => {
@@ -168,8 +155,9 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
         venue_name: venueName || null, address: address.trim(), dress_code: dressCode || null, notes: notes || null,
         cover_image: coverUrl, venue_images: venueUrls,
         contact_numbers: contactNumbers.split(',').map((s) => s.trim()).filter(Boolean),
-        allow_guest_invites: invite.allowGuestInvites,
-        max_guests: invite.maxGuests,
+        // Set in Manage; sent back as loaded
+        allow_guest_invites: initial?.allow_guest_invites ?? true,
+        max_guests: initial?.max_guests ?? null,
         theme: eventThemeName,
         poster_line: posterLine.trim() || null,
         stickers,
@@ -179,7 +167,6 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
         cutoff_hours: initial?.cutoff_hours ?? 24,
       }, removed, {
         releasePledges: initial?.deposit_mode === 'pledge',
-        inviteLink: { expiresAt: expiresAtFor(invite, isOpen && !initial ? new Date(times[0]) : date), maxUses: invite.maxUses, requiresApproval: invite.requiresApproval },
         slots: isOpen && !initial ? times.map((t) => new Date(t).toISOString()) : null,
       });
       haptics.success();
@@ -400,16 +387,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       {basics}
       {style}
       {wide && <View style={[styles.row, { justifyContent: 'flex-end' }]}>{backButton}{nextButton}</View>}
-      {/* Edit only: a new event starts with the defaults (open link, no limit, never expires) */}
-      {!creating && (
-        <>
-          <Text style={theme.type.label}>Who can get in</Text>
-          <InviteSettings value={invite} onChange={setInvite} uses={inviteUses} />
-        </>
-      )}
       {!creating && <Button title={submitLabel} size="lg" loading={saving} onPress={handleSubmit} />}
-      {/* Delete (edit only) sits apart at the bottom */}
-      {footer && <View style={styles.footer}>{footer}</View>}
     </>
   );
 
@@ -474,7 +452,6 @@ const useStyles = makeStyles((t) => ({
   thumb: { width: 88, height: 88, borderRadius: Radius.md },
   removeThumb: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: t.colors.primary, justifyContent: 'center', alignItems: 'center' },
   addThumb: { width: 88, height: 88, borderRadius: Radius.md, borderStyle: 'dashed', borderWidth: 1.5, borderColor: t.colors.lineStrong, justifyContent: 'center', alignItems: 'center' },
-  footer: { marginTop: Space.xl, gap: Space.sm },
   // D3: the form on the left, the poster drawing itself in a rail
   wideRow: { flexDirection: 'row', gap: Space.xxl, alignItems: 'flex-start' },
   wideForm: { flex: 1, gap: Space.md, maxWidth: 640 },

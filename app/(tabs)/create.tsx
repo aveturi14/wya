@@ -1,7 +1,8 @@
 import ItsLive from '@/components/create/ItsLive';
-import EventForm, { EventFormValues, InviteLinkValues } from '@/components/EventForm';
+import EventForm, { EventFormValues } from '@/components/EventForm';
 import { StoredTheme } from '@/constants/eventThemes';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import type { Json } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -31,12 +32,12 @@ export default function CreateScreen() {
   // form back, so the + tab starts the next event. A half-typed draft is left alone.
   useFocusEffect(useCallback(() => () => { if (showingLive.current) fresh(); }, [fresh]));
 
-  const create = async (values: EventFormValues, _removed: string[], { inviteLink, slots }: { inviteLink: InviteLinkValues; slots: string[] | null }) => {
+  const create = async (values: EventFormValues, _removed: string[], { slots }: { slots: string[] | null }) => {
     // One transaction; the same id on a retry means there's never a second event (#44)
-    const limited = inviteLink.expiresAt || inviteLink.maxUses != null || inviteLink.requiresApproval;
     const { error } = await supabase.rpc('create_event', {
       p_event: { ...values, id: eventId },
-      p_link: limited ? { expires_at: inviteLink.expiresAt, max_uses: inviteLink.maxUses, requires_approval: inviteLink.requiresApproval } : null,
+      // The database's defaults: open link, no limit, never expires
+      p_link: null as unknown as Json,
       p_slots: slots?.map((starts_at) => ({ starts_at })) ?? null,
     });
     if (error) throw error;
