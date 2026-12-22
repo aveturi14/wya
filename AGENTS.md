@@ -71,7 +71,7 @@ A full UI/UX redesign (phone and desktop) is designed, signed off and filed as j
 - **Simplify, don't port.** `docs/simplify/PLAN.md` maps every path today against the redesign: what each job deletes, the leftovers it removes (pledges, wallet, attendance) and its "freeze list". Don't carry an old path into a new screen without checking it there.
 - **Four decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). J0–J3, J6–J9, J11 and J13 don't depend on them; J4, J5, J10 and J12 do.
 - **Order:** J0 (#314) alone, then the rounds in the handoff. Then Phase 7 (the owner's two testers), then the launch checks in #105.
-- **Where it stands (2026-12-19):** J0 (#314) is merged (#337): the shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3); use them, don't re-make them. Round 2 is merged (2026-12-19): J1 #340, J6 #341, J2 #343, J9 #342. Their phone and real-email checks are in #350 (owner), and review follow-ups in #351. **Round 3 is next:** J7 #321, J8 #322, J11 #325 and J3 #317 in parallel lanes; J4 #318 waits on #334. J6's migrations are on `wya-dev` (#167).
+- **Where it stands (2026-12-22):** J0 (#337), Round 2 (J1 #340, J6 #341, J2 #343, J9 #342) and Round 3 (J7 #355, J11 #354, J3 #356) are merged; the shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3), so use them, don't re-make them. J8 #322 (Money) is still building on `claude/322-j8-money-998e3f`. **The next run starts from [`docs/agents/README.md`](docs/agents/README.md)**: its lane table, the shared-stack lock and the coordinator's checks. J13 #327 and the follow-ups (#351, #361) can start now; J4 #318, then J5 #319, J10 #324 and J12 #326, wait on the four decisions in #334. Owner checks: #350 (Round 2) and #362 (Round 3, including Secure password change). J3's `link_declines` migration isn't on `wya-dev` yet (#167).
 
 ## Tests (epic #190): alongside the redesign, aimed at what survives
 
@@ -81,7 +81,7 @@ The suites continue, but only where the redesign won't throw them away. `docs/fl
 - **Don't write now:** new component or end-to-end tests for screens a redesign job replaces, or visual baselines (#201). Each redesign job ships its own screen tests (its issue lists them); visual baselines come after J13. The freeze list is in `docs/simplify/PLAN.md`.
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
-- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the brief from the first overnight run (its lanes are done and merged); copy its rules for the next run and rewrite the lane table. Only one lane at a time may use the local Supabase stack, and redesign lanes come first.
+- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the brief for the next run (rules, the stack lock, the lane table, the coordinator's checks). Only the lock holder may use the local Supabase stack, and redesign lanes come first.
 - **Where it stands (2026-12-11):** every bug the suites found is fixed, no test is marked expected to fail, and the client is typed from the migrations (#296).
 - Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
 

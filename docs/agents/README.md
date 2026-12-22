@@ -1,46 +1,105 @@
-# Overnight lanes: the shared brief
+# Parallel lanes: the brief for the next run
 
-> **Done (2026-12-11).** Every lane below merged (#268–#271, #274, #277–#279), and the follow-ups too (#281–#303). Keep this file as the template for the next parallel run: the rules still apply, the lane table and the `docs/overnight-lanes` base branch don't.
+> **Written 2026-12-22 for the run that takes over after Round 3.** A new coordinating session starts here. The earlier runs (the overnight test lanes, 2026-12-11; redesign Rounds 2 and 3, 2026-12-19 to 2026-12-22) are done and merged. Their rules are folded in below; their lane tables are in git history.
 
-Several agents (Claude Code sessions and Codex) write tests at the same time, with nobody watching. This file is what every one of them follows. Read `AGENTS.md`, `CLAUDE.md` and `docs/TESTING.md` first; this brief wins where they differ for tonight.
+Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
+
+## Where things stand
+
+- **Merged:** J0 (#337), Round 2 (J1 #340, J6 #341, J2 #343, J9 #342) and Round 3 (J7 #355, J11 #354, J3 #356). The record is `docs/redesign/ROUND-3-HANDOFF.md`.
+- **Still building:**
+  - J8 #322 (Money tab and one person) is on branch `claude/322-j8-money-998e3f`.
+  - Its code review is done and its fixes are in (84e519e). What was left when this was written:
+    - its database and e2e runs;
+    - the screenshots;
+    - opening the PR.
+  - If no PR for it exists yet, finishing it is lane 1.
+- **Blocked on the owner:**
+  - J4 #318, J5 #319, J10 #324 and J12 #326 wait on the four decisions in **#334**. Each has a recommended option.
+  - Ask the owner to settle #334 before starting any of those four. Don't guess.
+- **Needs the owner's OK:** migrations on `wya-dev` (#167). These are pending:
+  - `20261219120000_link_declines.sql` (J3, merged).
+  - J8's `20261219000000_dues_include_collections.sql`, once it merges.
 
 ## The rules
 
-1. **Work only in your lane's files** (table below). Never edit a file another lane owns, or any shared file: `package.json`, `package-lock.json`, `jest.config.js`, `tests/components/setup.ts`, `.github/` (except lane A2), `docs/flows/`, `docs/TESTING.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`. This is what keeps the pull requests free of merge conflicts.
-2. **Tests only: no app code changes.** Don't touch `app/`, `components/`, `hooks/`, `lib/`, `supabase/migrations/`. If something can't be tested without changing app code, write down what and why in the PR's Not verified section.
-3. **A test that finds a bug:** don't fix it. Check `docs/flows/README.md` for it, then mark the test expected to fail (`test.failing` in Jest, `test.todo`/`{ skip: 'BUG: …' }` in node:test, `test.fail` in Playwright) with a one-line reason naming the flow ID, and list it under "Bugs found" in the PR. Claude lanes open an issue for it (`gh issue create`, label `bug`) and put the number in the reason.
-4. **Name the flow ID in each test** (`// EVT-E2` or in the test name) so the coverage rows can be filled in later. Don't edit `docs/flows/`: put a "Coverage rows" table in the PR body instead (ID → test name). The rows are updated in one pass after the merges.
-5. **Local Supabase stack: lane A only.** `scripts/test-e2e.sh` and `scripts/test-db.sh` stop any running stack first, and the container names are fixed, so a second lane running them breaks lane A. Every other lane runs only `npm test`, `npm run test:components`, `npm run typecheck` and `npm run lint`.
-6. **Fixtures are synthetic** (`@wya.test` addresses, made-up names and amounts). The repo is public.
-7. **Before the PR:** run `npm run typecheck`, `npm run lint` and your suite. Paste the real output in Evidence. Zero lint errors (older warnings are fine). Show at least one test can fail (break the expectation once, see it red, put it back).
-8. **Finish with a pull request, never a merge.** One branch per lane, cut from `docs/overnight-lanes` (the branch that adds this file), pushed to `origin`, PR against `main`, ready for review (not a draft), using `.github/pull_request_template.md`. The body must have `Closes #<your issue>` (the PR check fails without it) and the line "Merge #255 and the overnight docs PR first." Never push to `main`, never merge, never force-push someone else's branch.
-9. **Stuck?** Write what's done and what's blocking in the PR's Not verified section and open the PR anyway with what passes. A half-done lane with green tests is worth more than nothing.
-10. **Cost:** Claude lanes run on Sonnet (`model: "sonnet"`) and don't need further subagents for this size of work. Codex: use the cheapest coding model available.
+1. **Agents never merge and never push to `main`.**
+   - Each lane works on its own branch in its own worktree, pushes to `origin`, and opens a PR against `main` using `.github/pull_request_template.md`.
+   - The body says `Closes #<issue>`; the PR check fails without it.
+   - The owner merges.
+2. **One writer per file.**
+   - Each lane owns the files in its row of the table.
+   - Shared files are edited only by the coordinator, after the lanes finish: `AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/redesign/README.md`, `docs/agents/`, `package.json`, `package-lock.json`, `jest.config.js`, `tests/components/setup.ts`, `.github/`.
+   - A lane that needs a change to a shared file writes it under "For the coordinator" in its report.
+   - `tests/e2e/helpers.ts` and `tests/e2e/navigation.spec.ts` are shared too. A lane that must change them says so, and the coordinator tells the other lanes to merge `main` after it lands.
+3. **One local Supabase stack, shared through a lock.** `project_id = "wya"` fixes the container names and ports, and `scripts/test-db.sh` and `scripts/test-e2e.sh` start with `supabase stop`.
+   - **Take the lock:** `until mkdir /private/tmp/wya-local-stack.lock 2>/dev/null; do sleep 60; done`. Run it in the background or with Monitor, never as a long foreground sleep.
+   - **Release it:** `rmdir /private/tmp/wya-local-stack.lock`, the moment your `test-db.sh`, `test:e2e` or `supabase gen types` run is done.
+   - Hold the lock only while you use the stack. Never `supabase stop` while someone else holds it.
+   - Our stack's database container is exactly `supabase_db_wya`. Check it with `docker ps --filter name=^supabase_db_wya$`. Other stacks on the machine (for example Codex's `wya-r2-resume`, on ports 563xx) aren't ours: leave them alone.
+   - **A stale lock:** if a lane stopped while holding the lock and nothing is using the stack (no `supabase_db_wya` container, no Playwright or `test-db` process), the coordinator may remove it. Lanes may not.
+4. **Before saying a lane is done**, run and paste the real output:
+   - `npm run typecheck`: 0 errors.
+   - `npm run lint`: 0 errors. Old warnings are fine.
+   - `npm test`: needs Node 22 or later, because Node 20 can't expand the test glob.
+   - `npm run test:components`.
+   - `bash scripts/test-db.sh` if the database changed.
+   - The e2e specs that touch the screens you changed.
+
+   Then:
+   - Revert-proof each new test: break it once, see it fail, put it back.
+   - Render any flow file you changed (`docs/flows/README.md` has the command).
+5. **Redesign jobs**:
+   - Follow `docs/redesign/README.md`, including "Definition of done", `docs/redesign/MOTION.md` and the job's row in `docs/simplify/PLAN.md` (what it deletes, its freeze list).
+   - Put screenshots in `docs/redesign/previews/<job>-phone.jpg` and `<job>-desktop.jpg`, light and dark side by side, and link them in the PR by their raw GitHub URL.
+   - Look at them yourself against the mockup before saying they match.
+   - Where a mockup is silent, don't invent: list it under "Owner decision" in the PR.
+6. **Database changes**:
+   - Make each one a new, re-runnable migration with checks in `rls_check.py` (`supabase/CLAUDE.md`).
+   - Regenerate `lib/database.types.ts` in the same PR.
+   - Apply only to the local stack. `wya-dev` and production need the owner's OK, and that happens after merge, not in the lane.
+7. **Cost:** subagents run on Sonnet (`model: "sonnet"`). If a lane hits its usage limit, resume it with a message once the limit resets; its work is on disk and in its worktree.
+8. **Public repo:** no secrets, personal data or receipt photos. Use synthetic fixtures (`@wya.test`, made-up names). Never print `.env` values.
+
+## The coordinator's job
+
+- Start each lane with a short brief: its issue, the files it owns, what done means, and a pointer to this file.
+- When a lane reports, check it yourself before telling the owner it's ready:
+  - Review it on two axes (standards and spec) with two Sonnet subagents per PR, and verify each finding against the code before passing it on. Subagents have reported false findings.
+  - Re-run typecheck, lint and the component tests in the lane's worktree.
+  - Look at its screenshots.
+  - Check CI.
+- Send each fix back to the lane that owns the file; don't edit lane files yourself.
+- Mark a PR ready only when CI is green and your checks pass.
+- After merges:
+  - Tell the open lanes to merge `origin/main` before their final test run.
+  - Ask the owner before applying the merged migrations to `wya-dev`.
+  - Update `AGENTS.md` "Where it stands", `CLAUDE.md`'s code map, `docs/redesign/README.md` and the epics (#313, #105).
 
 ## Lanes
 
-| Lane | Who | Issue | Owns (only these files) | Suite to run |
+Start the unblocked rows now. Start the rest once #334 is decided and the row each one depends on has merged.
+
+| Lane | Issue | Needs first | Owns (only these files) | Database |
 |---|---|---|---|---|
-| A1 | Claude | #256 (part of #195) | `tests/e2e/money*.spec.ts`, `tests/e2e/collect*.spec.ts`, `tests/e2e/helpers.ts` | `npm run test:e2e` (owns the local stack) |
-| A2 | Claude, after A1 | #194 | `scripts/check-contract.mjs`, `supabase/tests/contract/`, `.github/workflows/ci.yml` (one new step) | `bash scripts/test-db.sh`, then the new check |
-| B | Claude | #257 (part of #196) | `tests/components/cards/`, `tests/components/fixtures/` | `npm run test:components` |
-| C | Codex | #258 (part of #196) | `tests/components/ui/` | `npm run test:components` |
-| D | Codex | #259 (part of #193) | new files `supabase/tests/unit_*.mjs` | `npm test` |
-| E | Claude | #260 (part of #196) | `tests/components/auth/` | `npm run test:components` |
+| 1 · J8 finish | #322 | nothing (in progress) | its branch's files: `app/(tabs)/money.tsx`, `app/money/`, `components/money/`, `lib/dues.ts`, its migration | yes: `get_my_dues` |
+| 2 · J13 leftovers | #327 | nothing | `app/(auth)/welcome.tsx`, `app/+not-found.tsx` | no |
+| 3 · Follow-ups | #351, #361 | nothing | only the files each checklist item names. Don't touch lane 1's or lane 2's files | maybe (`invite_people` rate limit) |
+| 4 · J4 guest event page and tabs | #318 | #334 decided | `app/event/[id].tsx` (split it), `components/event/EventHero.tsx`, `components/event/RsvpBar.tsx`, new `components/event/*` it creates | no |
+| 5 · J5 host page, Who's coming, Manage | #319 | J4 merged | `components/event/HostTools.tsx`, `components/GuestList.tsx`, `components/InviteSettings.tsx`, `app/event/edit/[id].tsx` | no |
+| 6 · J12 chats, albums, viewer, Activity | #326 | J4 merged | `app/(tabs)/chats.tsx`, `components/event/EventChat.tsx`, `app/(tabs)/photos.tsx`, `components/album/*`, `app/activity.tsx` | no |
+| 7 · J10 asking for money, receipts, event Money tab | #324 | J4 and J8 merged | `components/collect/CollectForm.tsx`, `components/receipts/*`, the event's Money tab | maybe (#334 decision 4) |
 
-Lane B owns `tests/components/fixtures/`; others put their fixtures inside their own folder.
+- **Order:** 1, 2 and 3 start now. 4 starts once #334 is decided. 5, 6 and 7 start once J4 merges, at the same time, because their files don't overlap.
+- **Test lanes:** test lanes from epic #190 can run alongside, as long as they don't touch the screens being rebuilt (the "Write now" list in `AGENTS.md`).
+- **After the build:** J13 is the last redesign job. Then Phase 7 (the owner's two testers), then the launch checks in #105.
 
-## How each kind of test is written here
+## Each lane's report
 
-- **Component (B, C, E):** copy the pattern of `tests/components/ConfirmPayments.test.tsx`: mock only at the seams (`@/lib/supabase`, `@/lib/alert`, the data hook the component uses), with `jest.mock` inside the test file and mock variables named `mock…`. Reanimated, Worklets and AsyncStorage are already mocked in `setup.ts`; if you need another global mock, put it in your own file. Testing Library v13 (SDK 57). Jest finds `tests/components/**/*.test.tsx` by itself. Don't raise the coverage floor in `jest.config.js`; it's raised once after the merges.
-- **Unit (D):** `node:test` and `node:assert/strict`, importing the `.ts` file directly as `supabase/tests/app_logic.mjs` does (Node strips the types). `npm test` runs every `supabase/tests/*.mjs`, so a new file needs no `package.json` change. A file that imports React Native can't run here: skip it and say so.
-- **End-to-end (A1):** read `tests/e2e/helpers.ts` and `CLAUDE.md` → Gotchas (visible-only matching, wait for the write before a reload, one worker). Two people = two `browser.newContext()` in one test. Each test makes its own event and people with unique names. Check private data on the network response, not only the screen. Run the whole file 3 times (`--repeat-each=3`) before the PR; a test that fails once is flaky and doesn't go in.
-- **Contract check (A2):** what #194 asks, reading the schema from the local stack that `scripts/test-db.sh` builds. Its own fixtures prove it catches a renamed argument, a missing function, a direct `events.address` select and an unknown hint.
-
-## PR body extras
-
-Besides the template, every lane's PR adds:
-
-- **Coverage rows:** a table of flow ID → test name.
-- **Bugs found:** each with its issue (or "none").
-- **Merge order:** "Merge #255 and the overnight docs PR first." Lane PRs don't depend on each other.
+When a lane finishes, it reports:
+- its PR link;
+- the check results, pasted;
+- whether the screenshots match the mockups;
+- what wasn't verified (a real iPhone, VoiceOver, Reduce Motion, Android);
+- any "Owner decision" items;
+- "For the coordinator": anything that needs a shared-file change.
