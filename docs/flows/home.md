@@ -21,10 +21,8 @@ flowchart TD
   s2 -->|"no"| HOMEE1["HOME-E1: Sent to Welcome; the tab isn't remembered"]:::err
   s2 -->|"yes"| tabs["That tab, with the bar"]
 
-  %% src: app/+not-found.tsx; app/_layout.tsx redirects anything outside auth, invite, c and reset when signed out
-  U(["Opens a link that matches no page, e.g. the old wallet"]) --> s3{"Signed in?"}
-  s3 -->|"no"| HOMEE3["HOME-E3: Sent to Welcome; Page not found never shows"]:::err
-  s3 -->|"yes"| HOMEE2["HOME-E2: Page not found"]:::err
+  %% src: app/+not-found.tsx; app/_layout.tsx leaves it in place when signed out
+  U(["Opens a link that matches no page, e.g. the old wallet, signed in or out"]) --> HOMEE2["HOME-E2: Page not found"]:::err
   HOMEE2 -->|"Go home: replace with /"| idx
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -285,9 +283,9 @@ flowchart TD
 | HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H7 | Deep link into a pushed page while signed in | The page opens | none |
-| HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | none |
-| HOME-E2 | Signed in opens an unknown link | Page not found, Go home | none |
-| HOME-E3 | Signed out opens an unknown link | Welcome | none |
+| HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") |
+| HOME-E2 | Opens an unknown link, signed in or out | Page not found, Go home | `notFound.test.tsx`, `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` (signed out) |
+| HOME-E3 | (retired) Signed out opens an unknown link | Sent to Welcome until J13 (#327); now HOME-E2 | — |
 | HOME-E4 | Home's reads fail | A message with Try again, not "Nothing planned yet" (fixed in #288) | `Home.test.tsx` ("failed reads say so with Try again, not \"Nothing planned yet\" (HOME-E4)", "Try again reloads and shows the events (HOME-E4)") |
 | HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; past events below | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
 | HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no poster (HOME-E6)") |
