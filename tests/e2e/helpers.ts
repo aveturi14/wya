@@ -19,8 +19,9 @@ export { button, field };
 /** From an open sign-in page: the code comes first (J11), so switch to the password option, then sign in. */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await button(page, 'Set a password? Use it instead').click();
-  await field(page, 'Email').fill(email);
+  // Password first: it only exists once the steps have crossfaded; the old step's email box is still there until then
   await field(page, 'Password').fill(password);
+  await field(page, 'Email').fill(email);
   await button(page, 'Sign in').click();
 }
 
@@ -115,8 +116,8 @@ export async function newEvent(host: Person, title: string, going: Person[] = []
 export async function signInAs(page: Page, person: Person) {
   await page.goto('/login');
   await button(page, 'Set a password? Use it instead').click();
+  await field(page, 'Password').fill(person.password); // first, as in signIn
   await field(page, 'Email').fill(person.email);
-  await field(page, 'Password').fill(person.password);
   await expect(async () => {
     const [answer] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/auth/v1/token'), { timeout: 30_000 }),
