@@ -158,8 +158,8 @@ export default function AccountScreen() {
           title="Email reminders"
           trailing={<Switch value={reminders ?? true} disabled={reminders == null} onValueChange={toggleReminders} accessibilityLabel="Email reminders" />}
         />
-        {/* Supabase doesn't tell the app whether a password exists, so the row says it's optional either way */}
-        <ListRow title="Password" trailing={value('Optional')} chevron onPress={() => setSheet('password')} />
+        {/* Supabase doesn't tell the app whether a password exists, so the wording has to be true either way */}
+        <ListRow title="Password" trailing={value('Set or change')} chevron onPress={() => setSheet('password')} />
       </ListGroup>
 
       <ListGroup>

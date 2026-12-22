@@ -57,9 +57,9 @@ export default function AppTabBar({ state, navigation }: BottomTabBarProps) {
       navigation.navigate(route.name);
     }
   };
-  return isWide
-    ? <TopBar active={activeName} onPress={go} badgeFor={badgeFor} />
-    : <BottomBar active={activeName} onPress={go} badgeFor={badgeFor} />;
+  if (isWide) return <TopBar active={activeName} onPress={go} badgeFor={badgeFor} />;
+  // On phones Photos is a page you go back from, with no bar (A1)
+  return activeName === 'photos' ? null : <BottomBar active={activeName} onPress={go} badgeFor={badgeFor} />;
 }
 
 type BarProps = { active?: string; onPress: (name: string) => void; badgeFor: (name: string) => number | undefined };

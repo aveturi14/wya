@@ -1,8 +1,8 @@
 import AuthShell from '@/components/AuthShell';
 import { LAST_EMAIL_KEY, useEmailCode } from '@/components/auth/useEmailCode';
+import { useStepFade } from '@/components/auth/useStepFade';
 import Button from '@/components/ui/Button';
 import TextField from '@/components/ui/TextField';
-import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles } from '@/hooks/useTheme';
@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 /**
  * Sign in (S1, J11): the email code first, a password only for those who set one.
@@ -49,7 +49,9 @@ export default function LoginScreen() {
   };
 
   const switchTo = (password: boolean) => { setUsePassword(password); setPassword(''); c.setError(''); };
-  const step = usePassword ? 'password' : c.step;
+  // The heading, fields and footer all follow the step on screen, so they change together mid-fade
+  const fade = useStepFade(usePassword ? 'password' : c.step);
+  const step = fade.shown;
 
   return (
     <AuthShell
@@ -70,35 +72,37 @@ export default function LoginScreen() {
       ) : undefined}
     >
       {/* M20: the steps crossfade over `fast`; the page stays put and the active box takes focus */}
-      <Animated.View key={step} entering={FadeIn.duration(Motion.fast)} style={styles.step}>
-        {step === 'code' ? (
-          <>
-            <TextField label="Code" value={c.code} onChangeText={c.setCode} placeholder="12345678" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoFocus onSubmitEditing={() => c.verify()} />
-            <Button title="Continue" size="lg" onPress={() => c.verify()} loading={c.loading} />
-            <Button title={c.wait > 0 ? `Send a new code in ${c.wait}s` : 'Send a new code'} variant="ghost" disabled={c.wait > 0 || c.loading} onPress={c.send} />
-            <Button title="Change email" variant="ghost" onPress={c.backToDetails} />
-          </>
-        ) : (
-          <>
-            <TextField
-              label="Email" value={c.email} onChangeText={(v) => { c.setEmail(v); setRemembered(false); }}
-              hint={remembered ? 'Last used on this device' : undefined}
-              placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
-              autoFocus={step === 'details'} onSubmitEditing={step === 'details' ? c.send : undefined}
-            />
-            {step === 'password' ? (
-              <>
-                <TextField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secure autoFocus autoComplete="current-password" textContentType="password" onSubmitEditing={passwordSignIn} />
-                <View style={styles.forgot}>
-                  <Button title="Forgot password?" variant="ghost" size="sm" onPress={() => router.push({ pathname: '/(auth)/forgot', params: c.email ? { email: c.email.trim() } : {} })} />
-                </View>
-                <Button title="Sign in" size="lg" onPress={passwordSignIn} loading={signingIn} />
-              </>
-            ) : (
-              <Button title="Email me a code" size="lg" onPress={c.send} loading={c.loading} />
-            )}
-          </>
-        )}
+      <Animated.View style={fade.style}>
+        <View key={step} style={styles.step}>
+          {step === 'code' ? (
+            <>
+              <TextField label="Code" value={c.code} onChangeText={c.setCode} placeholder="12345678" keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" autoFocus onSubmitEditing={() => c.verify()} />
+              <Button title="Continue" size="lg" onPress={() => c.verify()} loading={c.loading} />
+              <Button title={c.wait > 0 ? `Send a new code in ${c.wait}s` : 'Send a new code'} variant="ghost" disabled={c.wait > 0 || c.loading} onPress={c.send} />
+              <Button title="Change email" variant="ghost" onPress={c.backToDetails} />
+            </>
+          ) : (
+            <>
+              <TextField
+                label="Email" value={c.email} onChangeText={(v) => { c.setEmail(v); setRemembered(false); }}
+                hint={remembered ? 'Last used on this device' : undefined}
+                placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
+                autoFocus={step === 'details'} onSubmitEditing={step === 'details' ? c.send : undefined}
+              />
+              {step === 'password' ? (
+                <>
+                  <TextField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" secure autoFocus autoComplete="current-password" textContentType="password" onSubmitEditing={passwordSignIn} />
+                  <View style={styles.forgot}>
+                    <Button title="Forgot password?" variant="ghost" size="sm" onPress={() => router.push({ pathname: '/(auth)/forgot', params: c.email ? { email: c.email.trim() } : {} })} />
+                  </View>
+                  <Button title="Sign in" size="lg" onPress={passwordSignIn} loading={signingIn} />
+                </>
+              ) : (
+                <Button title="Email me a code" size="lg" onPress={c.send} loading={c.loading} />
+              )}
+            </>
+          )}
+        </View>
       </Animated.View>
     </AuthShell>
   );

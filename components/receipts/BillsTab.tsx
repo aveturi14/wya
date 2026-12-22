@@ -1,12 +1,10 @@
 import { ReceiptSummary } from '@/components/chat/ReceiptCard';
-import DuesPanel from '@/components/dues/DuesPanel';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import EmptyState from '@/components/ui/EmptyState';
 import { Fonts, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { formatMoney, isAwaiting, isOpen, Obligation } from '@/lib/pledges';
-import { useDues } from '@/lib/dues';
 import { friendlyError } from '@/lib/errors';
 import { billMoney } from '@/lib/receipts';
 import { supabase } from '@/lib/supabase';
@@ -23,7 +21,7 @@ type SplitRow = { id: string; payer_id: string; description: string; total_cents
  * and why), "Paid the bill?" to start one (photo, or type it), then every bill.
  * Itemised bills open the receipt page; even splits (/split 120) show what you owe.
  */
-export default function BillsTab({ eventId, myId, canStart, onStart, starting, obligations, version, onPaid }: {
+export default function BillsTab({ eventId, myId, canStart, onStart, starting, obligations, version }: {
   eventId: string;
   myId: string | undefined;
   // Anyone on the event (host or guest, not waiting to be let in), any time
@@ -32,7 +30,7 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
   starting: boolean;
   obligations: Obligation[];
   version: number;
-  // Something was paid: the page reloads its debts
+  // Unused since the dues moved to the Money tab (J8); the event page still passes it
   onPaid?: () => void;
 }) {
   const { theme } = useTheme();
@@ -41,7 +39,6 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
   const [bills, setBills] = useState<BillRow[] | null>(null);
   const [splits, setSplits] = useState<SplitRow[]>([]);
   const [loadError, setLoadError] = useState<unknown>(null);
-  const { dues, reload: reloadDues } = useDues(eventId, version);
 
   const load = useCallback(async () => {
     const [{ data: b, error: billsError }, { data: s, error: splitsError }] = await Promise.all([
@@ -92,16 +89,6 @@ export default function BillsTab({ eventId, myId, canStart, onStart, starting, o
       {/* First thing in the tab: anyone on the event can add a bill, before, during or after */}
       {canStart && start}
 
-      {dues && dues.length > 0 && (
-        <View style={{ gap: Space.sm }}>
-          <View style={styles.duesHead}>
-            <Text style={theme.type.label}>Your dues here</Text>
-            <Button title="Open Money" size="sm" variant="ghost" onPress={() => router.push('/(tabs)/money')} />
-          </View>
-          <DuesPanel dues={dues} scoped onPaid={() => { reloadDues(); load(); onPaid?.(); }} />
-        </View>
-      )}
-
       {empty && (
         <EmptyState icon="receipt-outline" title="No bills yet" body="Bills for this event show up here, away from the chat." />
       )}
@@ -151,5 +138,4 @@ const useStyles = makeStyles((t) => ({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, alignItems: 'center' },
   choice: { flexGrow: 1, flexBasis: 160 },
   split: { gap: Space.xs },
-  duesHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 }));

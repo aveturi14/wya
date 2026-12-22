@@ -26,7 +26,11 @@ beforeEach(async () => {
 });
 
 const email = (v: string) => fireEvent.changeText(screen.getByPlaceholderText('you@example.com'), v);
-const toPassword = () => fireEvent.press(screen.getByText('Set a password? Use it instead'));
+// The steps crossfade (M20), so wait for the password step to be drawn
+const toPassword = async () => {
+  fireEvent.press(screen.getByText('Set a password? Use it instead'));
+  await screen.findByPlaceholderText('Your password');
+};
 
 test('S1: Welcome back, the email box and one button; new people use the same one', () => {
   render(<LoginScreen />);
@@ -71,13 +75,15 @@ test('M20: Change email goes back with the address still editable', async () => 
   email('gary@wya.test');
   fireEvent.press(screen.getByText('Email me a code'));
   fireEvent.press(await screen.findByText('Change email'));
+  // Both ways: the code step is still there while it fades out, then the address is back
+  expect(screen.queryByText('Email me a code')).toBeNull();
+  expect(await screen.findByText('Email me a code')).toBeTruthy();
   expect(screen.getByDisplayValue('gary@wya.test')).toBeTruthy();
-  expect(screen.getByText('Email me a code')).toBeTruthy();
 });
 
-test('AUTH-E9: password sign-in with a field empty asks for both and sends nothing', () => {
+test('AUTH-E9: password sign-in with a field empty asks for both and sends nothing', async () => {
   render(<LoginScreen />);
-  toPassword();
+  await toPassword();
   email('gary@wya.test');
   fireEvent.press(screen.getByText('Sign in'));
   expect(screen.getByText('Enter your email and password')).toBeTruthy();
@@ -87,7 +93,7 @@ test('AUTH-E9: password sign-in with a field empty asks for both and sends nothi
 test('AUTH-H3: Use it instead signs in with the typed email and password', async () => {
   mockSignIn.mockResolvedValue({ error: null });
   render(<LoginScreen />);
-  toPassword();
+  await toPassword();
   email('gary@wya.test');
   fireEvent.changeText(screen.getByPlaceholderText('Your password'), 'correct-horse');
   fireEvent.press(screen.getByText('Sign in'));
@@ -97,7 +103,7 @@ test('AUTH-H3: Use it instead signs in with the typed email and password', async
 test("AUTH-E10: a wrong password shows Auth's message", async () => {
   mockSignIn.mockResolvedValue({ error: { message: 'Invalid login credentials', status: 400 } });
   render(<LoginScreen />);
-  toPassword();
+  await toPassword();
   email('gary@wya.test');
   fireEvent.changeText(screen.getByPlaceholderText('Your password'), 'wrong-pass');
   fireEvent.press(screen.getByText('Sign in'));
@@ -107,19 +113,19 @@ test("AUTH-E10: a wrong password shows Auth's message", async () => {
 test('AUTH-E27: offline shows the friendly connection message (bug #263)', async () => {
   mockSignIn.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   render(<LoginScreen />);
-  toPassword();
+  await toPassword();
   email('gary@wya.test');
   fireEvent.changeText(screen.getByPlaceholderText('Your password'), 'correct-horse');
   fireEvent.press(screen.getByText('Sign in'));
   expect(await screen.findByText(/Can't reach wya right now/)).toBeTruthy();
 });
 
-test('Forgot password? carries the typed email over; Email me a code instead goes back', () => {
+test('Forgot password? carries the typed email over; Email me a code instead goes back', async () => {
   render(<LoginScreen />);
-  toPassword();
+  await toPassword();
   email('gary@wya.test');
   fireEvent.press(screen.getByText('Forgot password?'));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/(auth)/forgot', params: { email: 'gary@wya.test' } });
   fireEvent.press(screen.getByText('Email me a code instead'));
-  expect(screen.getByText('Email me a code')).toBeTruthy();
+  expect(await screen.findByText('Email me a code')).toBeTruthy();
 });

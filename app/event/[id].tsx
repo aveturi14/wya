@@ -53,7 +53,10 @@ const tabFrom = (t?: string): Tab => (t === 'chat' || t === 'photos' || t === 'b
 
 export default function EventScreen() {
   const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
-  const { user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer } = useEventPage(id);
+  const {
+    user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer,
+    isHost, isGoing, canChat, nameOf,
+  } = useEventPage(id);
   const userId = user?.id;
   const [arrival, setArrival] = useState<{ eventId: string; userId: string }>();
   useEffect(() => {
@@ -74,11 +77,8 @@ export default function EventScreen() {
   usePageTitle(event?.title);
   const guestActions = useGuestActions(id, reload);
 
-  const isHost = !!event && event.host_id === userId;
-  const isGoing = isHost || (rsvp?.status === 'yes' && rsvp.attended !== false);
   // On the event's bills: the host or any guest, except someone still asking to join or marked absent (8.18)
   const onBills = isHost || (!!rsvp && rsvp.status !== 'requested' && rsvp.attended !== false);
-  const canChat = isHost || rsvp?.status === 'yes' || rsvp?.status === 'maybe';
   // Declined and waiting guests have no album (the database refuses it too)
   const seesPhotos = isHost || (!!rsvp && rsvp.status !== 'no' && rsvp.status !== 'requested');
   const tab: Tab = (chosenTab === 'bills' && !onBills) || (chosenTab === 'photos' && !seesPhotos) ? 'details' : chosenTab;
@@ -122,13 +122,6 @@ export default function EventScreen() {
   const share = inviteCode && !isHost ? () => shareInvite(event, host?.full_name, inviteCode) : undefined;
   const mute = !isHost && rsvp && host ? { hostId: host.id, hostName: hostFirst } : undefined;
   const openMenu = share || mute || (canInvite && !isHost) ? () => setSheet('menu') : undefined;
-
-  // First names for poll voters and open-event answers: the host, plus Going/Maybe guests
-  const nameOf = (who: string | null) => {
-    if (!who) return null;
-    const full = who === event.host_id ? host?.full_name : guests.find((g) => g.user_id === who)?.full_name;
-    return full?.split(' ')[0] ?? null;
-  };
 
   const remind = async () => {
     const { data, error } = await supabase.rpc('remind_unanswered', { p_event_id: id });
@@ -226,7 +219,7 @@ export default function EventScreen() {
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.tabBody]}>
             {tab === 'bills'
               ? <MoneyTab eventId={id} userId={userId} canStart={onBills} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} />
-              : <PhotosTab eventId={id} theme={event.theme} />}
+              : <PhotosTab eventId={id} />}
           </ScrollView>
         )}
         {extras}

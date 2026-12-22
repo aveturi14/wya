@@ -23,8 +23,6 @@ export type Notification = {
     | 'direct_invite'
     // Itemised bills (Phase 8.18): open the bill
     | 'receipt_to_claim' | 'receipt_ready' | 'receipt_reopened'
-    // Wallet (9.11): someone paid you from their wya wallet
-    | 'wallet_paid'
     // Collect before you book (stage 1.1): open the collection
     | 'collect_started' | 'collect_paid' | 'collect_confirmed' | 'collect_funded' | 'collect_unfunded' | 'collect_booked'
     | 'collect_expired' | 'collect_cancelled' | 'collect_refund_requested' | 'collect_refunded' | 'collect_reminder'
@@ -137,8 +135,6 @@ export function describe(n: Notification, theme: Theme) {
       return { text: `Everyone's confirmed ${n.data.description ?? 'the bill'} at ${title}. Lock it so they can pay you`, icon: 'lock-closed' as const, ...good };
     case 'receipt_reopened':
       return { text: `${who} reopened ${n.data.description ?? 'the bill'} at ${title}. Check your share`, icon: 'receipt' as const, ...info };
-    case 'wallet_paid':
-      return { text: `${who} paid you ${amount} from their wallet for ${n.data.description ?? title}`, icon: 'wallet' as const, ...good };
     case 'collect_started':
       return { text: `${who} is collecting ${amount} each for ${n.data.collection_title ?? title}. Are you in?`, icon: 'cash' as const, ...info };
     case 'collect_paid':
@@ -197,5 +193,8 @@ export function describe(n: Notification, theme: Theme) {
     }
     case 'maybe_expired':
       return { text: `You didn't decide on ${title} in time, so you're marked as not going`, icon: 'time' as const, color: c.surfaceAlt, onColor: c.textSecondary };
+    // Old rows of a retired type, or one newer than this app
+    default:
+      return { text: `Something changed at ${title}`, icon: 'notifications' as const, color: c.surfaceAlt, onColor: c.textSecondary };
   }
 }

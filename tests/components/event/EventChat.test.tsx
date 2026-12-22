@@ -5,14 +5,14 @@ import { suggestCommands } from '@/lib/commands';
 import { ChatMessage } from '@/lib/types';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
-import { FlatList, Text } from 'react-native';
+import { FlatList, StyleSheet, Text } from 'react-native';
+import { Themes } from '@/constants/theme';
 import { makeMessage } from '@/tests/components/support/fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://img.wya.test/${p}` } }) }) } } }));
 // The cards have their own tests; here we only check which card a message kind picks
 jest.mock('@/components/chat/PollCard', () => ({ __esModule: true, default: () => { const { Text: T } = require('react-native'); return <T>[poll card]</T>; } }));
 jest.mock('@/components/chat/SplitCard', () => ({ __esModule: true, default: () => { const { Text: T } = require('react-native'); return <T>[split card]</T>; } }));
-jest.mock('@/components/chat/PlanCard', () => ({ __esModule: true, default: () => { const { Text: T } = require('react-native'); return <T>[plan card]</T>; } }));
 jest.mock('@/components/chat/ReceiptCard', () => ({ __esModule: true, default: () => { const { Text: T } = require('react-native'); return <T>[receipt card]</T>; } }));
 jest.mock('@/components/collect/CollectCard', () => ({ __esModule: true, default: ({ collectionId }: { collectionId: string }) => { const { Text: T } = require('react-native'); return <T>[collect card {collectionId}]</T>; } }));
 jest.mock('@/components/ui/ImageLightbox', () => ({ __esModule: true, default: ({ images, startIndex }: { images: string[]; startIndex: number | null }) => { const { Text: T } = require('react-native'); return startIndex == null ? null : <T>{`[viewer ${startIndex} of ${images.length}]`}</T>; } }));
@@ -21,8 +21,8 @@ type Props = React.ComponentProps<typeof EventChat>;
 const setup = (over: Partial<Props> = {}) => {
   const fns = { onDraftChange: jest.fn(), onSend: jest.fn(), onPickImage: jest.fn(), onUseCommand: jest.fn() };
   const props: Props = {
-    eventId: 'e1', eventTheme: 'sunset', header: <Text>[header]</Text>, canChat: true, messages: [], myId: 'u-me', isHost: false,
-    nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, planTick: 0, receiptTick: 0,
+    header: <Text>[header]</Text>, canChat: true, messages: [], myId: 'u-me', isHost: false,
+    nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, receiptTick: 0,
     draft: '', sending: false, sendingImage: false, suggestions: [], ...fns, ...over,
   };
   render(<EventChat {...props} />);
@@ -41,7 +41,7 @@ describe('who can chat (CHAT-E24)', () => {
   test('a member sees the composer', () => {
     setup();
     expect(screen.getByLabelText('Message')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Message, or / for commands')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Message')).toBeTruthy();
   });
 });
 
@@ -90,16 +90,46 @@ describe('messages', () => {
   });
 });
 
+describe('bubbles', () => {
+  const flat = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
+  const bubble = (text: string) => {
+    let node = screen.getByText(text).parent;
+    while (node && !StyleSheet.flatten(node.props.style)?.backgroundColor) node = node.parent;
+    return StyleSheet.flatten(node?.props.style)?.backgroundColor;
+  };
+  test("yours are ink, never the event's colour; others are on the surface", () => {
+    setup({ messages: [makeMessage({ id: 'm1', content: 'Theirs' }), makeMessage({ id: 'm2', user_id: 'u-me', content: 'Mine', profile: null })] });
+    expect(bubble('Mine')).toBe(Themes.light.colors.primary);
+    expect(flat('Mine').color).toBe(Themes.light.colors.onPrimary);
+    expect(bubble('Theirs')).toBe(Themes.light.colors.surface);
+    expect(flat('Theirs').color).toBe(Themes.light.colors.text);
+  });
+});
+
+describe('live arrivals (M10)', () => {
+  test('what was there on load is still; a message that arrives later fades in', () => {
+    const one = makeMessage({ id: 'm1', content: 'First' });
+    const props = { header: null, canChat: true, myId: 'u-me', isHost: false, nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, receiptTick: 0, draft: '', onDraftChange: jest.fn(), onSend: jest.fn(), sending: false, onPickImage: jest.fn(), sendingImage: false, suggestions: [], onUseCommand: jest.fn() };
+    const view = render(<EventChat {...props} messages={[one]} />);
+    expect(screen.queryByTestId('live-in')).toBeNull();
+    view.rerender(<EventChat {...props} messages={[one, makeMessage({ id: 'm2', content: 'Second' })]} />);
+    expect(screen.getAllByTestId('live-in')).toHaveLength(1);
+  });
+});
+
 describe('cards by kind', () => {
   test.each([
     ['poll', '[poll card]'],
     ['split', '[split card]'],
-    ['plan', '[plan card]'],
     ['receipt', '[receipt card]'],
   ] as const)('a %s message draws its card, not a bubble', (kind, text) => {
     setup({ messages: [makeMessage({ kind, content: 'raw' })] });
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText('raw')).toBeNull();
+  });
+  test('an old plan message gets the polite placeholder', () => {
+    setup({ messages: [makeMessage({ kind: 'plan', content: 'raw' })] });
+    expect(screen.getByText('Update wya to see this message')).toBeTruthy();
   });
   test('a collect message draws the collection card', () => {
     setup({ messages: [makeMessage({ kind: 'collect', data: { collection_id: 'c9', status: 'open' } })] });
@@ -142,15 +172,21 @@ describe('the composer', () => {
     fireEvent.changeText(screen.getByLabelText('Message'), 'hi there');
     expect(onDraftChange).toHaveBeenCalledWith('hi there');
   });
-  test('the image button picks an image, and is off while one uploads', () => {
-    const { onPickImage } = setup();
-    fireEvent.press(screen.getByLabelText('Send image'));
+  test('+ offers a photo or a poll', () => {
+    const { onPickImage, onUseCommand } = setup();
+    expect(screen.queryByLabelText('Photo')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Add to the chat'));
+    fireEvent.press(screen.getByLabelText('Photo'));
     expect(onPickImage).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText('Poll')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Add to the chat'));
+    fireEvent.press(screen.getByLabelText('Poll'));
+    expect(onUseCommand).toHaveBeenCalledWith('poll');
   });
   test('no second image pick while uploading (CHAT-E2)', () => {
-    const { onPickImage } = setup({ sendingImage: true });
-    fireEvent.press(screen.getByLabelText('Send image'));
-    expect(onPickImage).not.toHaveBeenCalled();
+    setup({ sendingImage: true });
+    fireEvent.press(screen.getByLabelText('Add to the chat'));
+    expect(screen.queryByLabelText('Photo')).toBeNull();
   });
 });
 

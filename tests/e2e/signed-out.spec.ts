@@ -30,3 +30,26 @@ test('an unknown invite code says so', async ({ page }) => {
   await page.goto('/invite/nope-not-a-code');
   await expect(page.getByRole('button', { name: 'Go home' })).toBeVisible();
 });
+
+test('an unknown address says Page not found, and Go home leads to Welcome (AUTH-E26)', async ({ page }) => {
+  await page.goto('/wallet');
+  await expect(page.getByText('Page not found')).toBeVisible();
+  await expect(page).toHaveURL(/\/wallet$/);
+  await page.getByRole('button', { name: 'Go home' }).click();
+  await expect(page.getByRole('heading', { name: /Plans that actually happen/ })).toBeVisible();
+});
+
+test('the public pages open signed out', async ({ page }) => {
+  for (const [path, seen] of [['/invite/seedinvite', 'Hannah Host'], ['/c/not-a-code', 'Go home'], ['/reset-password', 'password']] as const) {
+    await page.goto(path);
+    await expect(page.getByText(seen).filter({ visible: true }).first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+  }
+});
+
+test('a tab link still sends you to Welcome, and a money link to sign in', async ({ page }) => {
+  await page.goto('/chats');
+  await expect(page).toHaveURL(/\/welcome/);
+  await page.goto('/dues');
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fdues/);
+});

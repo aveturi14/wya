@@ -21,10 +21,8 @@ flowchart TD
   s2 -->|"no"| HOMEE1["HOME-E1: Sent to Welcome; the tab isn't remembered"]:::err
   s2 -->|"yes"| tabs["That tab, with the bar"]
 
-  %% src: app/+not-found.tsx; app/_layout.tsx redirects anything outside auth, invite, c and reset when signed out
-  U(["Opens a link that matches no page, e.g. the old wallet"]) --> s3{"Signed in?"}
-  s3 -->|"no"| HOMEE3["HOME-E3: Sent to Welcome; Page not found never shows"]:::err
-  s3 -->|"yes"| HOMEE2["HOME-E2: Page not found"]:::err
+  %% src: app/+not-found.tsx; app/_layout.tsx leaves it in place when signed out
+  U(["Opens a link that matches no page, e.g. the old wallet, signed in or out"]) --> HOMEE2["HOME-E2: Page not found"]:::err
   HOMEE2 -->|"Go home: replace with /"| idx
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -43,8 +41,7 @@ flowchart TD
   q -->|"an rsvps row whose event RLS hides: asking to join"| HOMEE10["HOME-E10: That event isn't on Home at all; the Asked to join label never shows"]:::err
   q -->|"a query fails, e.g. offline"| HOMEE4["HOME-E4: Home says it couldn't load, with Try again (fixed in #288)"]:::err
   q -->|"rows"| addr[["get_event_addresses: only addresses I may see"]]:::sys
-  addr --> mark[["Hosted events from start to 7 days after: read Going rows; unmarked if none has attendance marked"]]:::sys
-  mark --> any{"Anything coming up?"}
+  addr --> any{"Anything coming up?"}
   any -->|"no"| HOMEE5["HOME-E5 (K2): Hey name, nothing planned; Plans that actually happen; Plan something; then Past, if any"]:::err
   HOMEE5 -->|"Plan something"| create(("New event tab: see create.md"))
   HOMEE5 -->|"tap a past event"| ev(("Event page: see event.md"))
@@ -72,11 +69,11 @@ flowchart TD
 
   P --> chips{"Filter chip"}
   chips -->|"Upcoming, default"| all["Upcoming, minus the next up event"]
-  chips -->|"Hosting"| hosting["Upcoming I host"]
+  chips -->|"Hosting"| hosting["Upcoming I host, minus the next up event"]
   chips -->|"Invites, with a count"| invited["Upcoming I haven't answered"]
   chips -->|"Past"| past["Before now, newest first"]
   all & hosting & invited & past --> rows{"Anything in it?"}
-  rows -->|"no, Upcoming: the next up card is everything"| nothing["Nothing more below"]
+  rows -->|"no, the next up card was the only one in Upcoming or Hosting"| nothing["Says your next one is above"]
   rows -->|"no"| HOMEE11["HOME-E11: One line per filter, e.g. Nothing hosted coming up, or No invites waiting"]:::err
   rows -->|"yes"| row["Row: 48pt thumbnail, date, where I stand: Hosting, You're in, Maybe, Can't go, Invited. One poster per page (rule 7)"]
   row -->|"Invited: Answer button, or tap"| ev
@@ -96,7 +93,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx needsYou; components/NeedsYou.tsx order owe, confirm, bill, collect, attendance, invite
+  %% src: home.tsx needsYou; components/NeedsYou.tsx order owe, confirm, bill, collect, invite
   N(["Home builds Needs you"]) --> owe{"A split or collection debt where I'm the guest, owed or not received? Pledge debts are left out"}
   owe -->|"yes"| pay["Pay: You owe name amount, or Pay name amount for a collection; Not received says name hasn't received it"]
   pay -->|"Pay"| payp(("Pay page: see dues.md"))
@@ -118,14 +115,12 @@ flowchart TD
   col -->|"on the event, not in it, collection open"| c5["Name is collecting amount each, See"]
   c1 & c2 & c3 & c4 & c5 -->|"tap"| cp(("Collection: see collections.md"))
 
-  N --> att{"I host an event that started in the last 7 days, with Going guests and nobody marked?"}
-  att -->|"yes"| m["Mark who came"]
   N --> inv{"Upcoming event where my RSVP is invited?"}
   inv -->|"yes"| a["Are you coming? Answer"]
-  m & a -->|"tap"| ev(("Event page: see event.md"))
+  a -->|"tap"| ev(("Event page: see event.md"))
 
-  pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & m & a --> grp[["HOME-H3: Same kind twice or more: one row, Are you coming? · 3, first one and 2 more; debts, payments to check and collections stay one per row. Then only the first 3 rows, each its own card; only Pay is filled"]]:::sys
-  grp -->|"more than 3 rows"| HOMEE12["HOME-E12: The rest wait until these are done"]:::err
+  pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & a --> grp[["HOME-H3: Same kind twice or more: one row, Are you coming? · 3, first one and 2 more; debts, payments to check and collections stay one per row. Then only the first 3 rows, each its own card; only Pay is filled"]]:::sys
+  grp -->|"more than 3 rows"| HOMEE12["HOME-E12: The first 3, then See all N, which shows the rest in place; Show fewer puts them away"]
   grp -->|"nothing at all"| none["Needs you isn't drawn"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -163,9 +158,9 @@ flowchart TD
   %% src: phones: the bell on Home; desktop: Activity in the top bar; app/_layout.tsx guards /activity
   A(["Bell on Home, or Activity in the desktop top bar, or a link to /activity"]) --> si{"Signed in?"}
   si -->|"no"| login(("Login with returnTo: see auth.md"))
-  si -->|"yes"| ld[["Newest 60 of my notifications, then the posters of their events"]]:::sys
+  si -->|"yes"| ld[["Newest 60 of my notifications, then the names of their events"]]:::sys
   ld -->|"none, or the read fails"| HOMEE13["HOME-E13: Nothing yet"]:::err
-  ld -->|"rows"| list["HOME-H4: Today, then Earlier; unread rows have a dot; 12 min ago, Yesterday, weekday, date"]
+  ld -->|"rows"| list["HOME-H4: Today, then Earlier; an icon per kind; unread rows have a pink dot; 12 min ago, Yesterday, weekday, date"]
   list -->|"more than 60"| HOMEE18["HOME-E18: Only the newest 60 show; the bell still counts every unread one"]:::err
 
   list -->|"tap a row"| read[["Mark that row read, refresh the bell"]]:::sys
@@ -177,7 +172,7 @@ flowchart TD
   nkind -->|"photos_added"| photos(("Event page, Photos tab"))
   nkind -->|"anything else"| ev(("Event page"))
   ev -->|"event I can no longer see"| HOMEE15["HOME-E15: Event not found: EVT-E1 in event.md"]:::err
-  list -->|"row whose event was deleted: no event id"| HOMEE14["HOME-E14: Icon instead of a poster; not tappable"]:::err
+  list -->|"row whose event was deleted: no event id"| HOMEE14["HOME-E14: Name from the notification; not tappable"]:::err
 
   list -->|"Mark all read, shown while any row is unread"| mar[["mark_notifications_read, refresh the bell"]]:::sys
   mar -->|"fails, e.g. offline"| HOMEE19["HOME-E19: Dots clear on screen; the bell keeps its count"]:::err
@@ -206,7 +201,7 @@ flowchart TD
 
   %% src: components/nav/AppTabBar.tsx
   S --> wide{"Window 1024 px or wider?"}
-  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You"]
+  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You; no bar on Photos, which has Back"]
   homePhotos(["Recent photos on Home"]) -->|"See all"| albums(("Photos"))
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]
@@ -255,7 +250,7 @@ flowchart TD
 | Role | Home shows |
 |---|---|
 | Signed out | Never reaches Home: Welcome (HOME-E1) |
-| Host | Event under Upcoming and Hosting as Hosting; can be next up; Mark who came for 7 days after the start; organiser tasks for its collections in Needs you |
+| Host | Event under Upcoming and Hosting as Hosting; can be next up; organiser tasks for its collections in Needs you |
 | Going (`yes`) | Under Upcoming as You're in; can be next up |
 | Maybe | Under Upcoming as Maybe; never next up |
 | Invited, not answered | Under Upcoming and Invites with an Answer button; Are you coming? in Needs you |
@@ -280,14 +275,14 @@ flowchart TD
 |---|---|---|---|
 | HOME-H1 | Signed-in person opens the app or `/` | Welcome redirect, then Home | none |
 | HOME-H2 | Next up card | Soonest fixed event I host or am Going to, with its day and countdown; colour card with a glow | `Home.test.tsx` ("the soonest fixed event I host is the poster…", "the poster says the day and countdown above it…", "one poster per page…") |
-| HOME-H3 | Needs you lists debts, payments to check, bills, collections, Who came and invites, most urgent first | Each item opens its page | `Home.test.tsx` ("Needs you comes before the next-up poster, most urgent first (K1)", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
+| HOME-H3 | Needs you lists debts, payments to check, bills, collections and invites, most urgent first (never Who came: decision 15) | Each item opens its page | `Home.test.tsx` ("Needs you comes before the next-up poster, most urgent first (K1)", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
 | HOME-H4 | Activity lists my items, newest first | Today and Earlier; only my rows | `rls_check.py` ("nobody can read someone else's notifications") |
 | HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H7 | Deep link into a pushed page while signed in | The page opens | none |
-| HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | none |
-| HOME-E2 | Signed in opens an unknown link | Page not found, Go home | none |
-| HOME-E3 | Signed out opens an unknown link | Welcome | none |
+| HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") |
+| HOME-E2 | Opens an unknown link, signed in or out | Page not found, Go home | `notFound.test.tsx`, `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` (signed out) |
+| HOME-E3 | (retired) Signed out opens an unknown link | Sent to Welcome until J13 (#327); now HOME-E2 | — |
 | HOME-E4 | Home's reads fail | A message with Try again, not "Nothing planned yet" (fixed in #288) | `Home.test.tsx` ("failed reads say so with Try again, not \"Nothing planned yet\" (HOME-E4)", "Try again reloads and shows the events (HOME-E4)") |
 | HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; past events below | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
 | HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no poster (HOME-E6)") |
@@ -295,8 +290,8 @@ flowchart TD
 | HOME-E8 | Open event whose earliest candidate time has passed | Listed under Past, still Time TBD | `Home.test.tsx` ("… listed under Past, still Time TBD (HOME-E8)") |
 | HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `Home.test.tsx` ("a declined event stays on the list as \"Can't go\" (HOME-E9)", "Hosting, Invites and Past each narrow the list…") |
 | HOME-E10 | Asking to join | Event not on Home | `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
-| HOME-E11 | A filter with nothing in it | Its own empty line | `Home.test.tsx` ("%s with nothing in it has its own line (HOME-E11)") |
-| HOME-E12 | More than 3 Needs you rows after grouping | First 3 only | `Home.test.tsx`, `NeedsYou.test.tsx` ("only 3 Needs you rows show…", "never more than 3 rows (HOME-E12)") |
+| HOME-E11 | A filter with nothing in it, including when its only event is the next up card | Its own empty line | `Home.test.tsx` ("%s with nothing in it has its own line (HOME-E11)", "Hosting leaves the next-up event out…") |
+| HOME-E12 | More than 3 Needs you rows after grouping | First 3, then See all | `Home.test.tsx`, `NeedsYou.test.tsx` ("only 3 Needs you rows show…", "never more than 3 rows (HOME-E12)", "See all shows the rest in place…") |
 | HOME-E13 | Activity empty or its read fails | Nothing yet | none |
 | HOME-E14 | Item about a deleted event | Icon, not tappable | `rls_check.py` ("guests are notified when an event is cancelled": the row's event id is null) |
 | HOME-E15 | Tap an item about an event I can no longer see | Event not found | `rls_check.py` ("removed guest loses access to the event", the read only) |

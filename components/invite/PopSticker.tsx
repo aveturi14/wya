@@ -8,7 +8,12 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
  * (damping 12, stiffness 260), after `delay` ms. With Reduce Motion it just sits there, tilted.
  * Stickers mean news (rule 5): "Hana invited you", "see you there!".
  */
-export default function PopSticker({ label, tone = 'light', delay = 0 }: { label: string; tone?: keyof typeof STICKER_TONES; delay?: number }) {
+export default function PopSticker({ label, tone = 'light', delay = 0, wobble }: {
+  label: string;
+  tone?: keyof typeof STICKER_TONES | null; // null: sticker pink
+  delay?: number;
+  wobble?: boolean; // the occasional idle rock, once it has landed
+}) {
   const reduceMotion = useReducedMotion();
   const pop = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
@@ -16,12 +21,12 @@ export default function PopSticker({ label, tone = 'light', delay = 0 }: { label
   }, [reduceMotion, delay, pop]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, pop.get() * 4),
-    transform: [{ rotate: `${-12 + 6 * pop.get()}deg` }, { scale: 0.6 + 0.4 * pop.get() }],
+    transform: [{ rotate: `${-6 + 6 * pop.get()}deg` }, { scale: 0.6 + 0.4 * pop.get() }],
   }));
-  const { bg, fg } = STICKER_TONES[tone];
+  const colours = tone ? STICKER_TONES[tone] : undefined;
   return (
     <Animated.View style={style}>
-      <Sticker label={label} bg={bg} fg={fg} />
+      <Sticker label={label} bg={colours?.bg} fg={colours?.fg} tilt={-6} wobble={wobble} />
     </Animated.View>
   );
 }

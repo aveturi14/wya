@@ -48,8 +48,8 @@ test('Gus pays Hana by PayID and says so; only Hana confirms, and both of them s
 
   // M4: Hana, and only Hana, gets the question. "Not yet" tells Gus and leaves the debt open
   const host = await open(browser, hana);
-  const check = () => host.getByRole('button', { name: /Gus says they paid \$15\.00\. Check your bank/ }).filter({ visible: true });
-  await host.goto('/dues');
+  const check = () => host.getByRole('button', { name: /^Gus says they paid \$15\.00\..*Check$/ }).filter({ visible: true });
+  await host.goto('/money');
   await check().click();
   await expect(visible(host, 'Did Gus pay you?')).toBeVisible();
   await expect(visible(host, `Reference ${debt.reference}`)).toBeVisible();

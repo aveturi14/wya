@@ -120,6 +120,6 @@ const useStyles = makeStyles((t) => ({
   // Same side padding as chat bubbles (msgRow in app/event/[id].tsx)
   row: { flexDirection: 'row', paddingHorizontal: Space.lg },
   card: { gap: Space.md, padding: Space.md + 2, borderRadius: Radius.lg, backgroundColor: t.colors.surface, ...t.shadow(4) },
-  chatCard: { width: '86%', maxWidth: 420 },
+  chatCard: { width: '86%', maxWidth: 420, borderWidth: 1, borderColor: t.colors.outline, boxShadow: 'none' },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: Space.sm },
 }));

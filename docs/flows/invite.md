@@ -60,7 +60,7 @@ flowchart TD
   %% src: [code].tsx onAnswer; components/invite/DeclineSheet.tsx send, rpc decline_invite (signed out allowed)
   poster -->|"Can't go, not on the event: signed out, or signed in on an approval link"| letKnow["G5: Let the host know? Optional name and note; no email, no code"]
   letKnow -->|"close"| poster
-  letKnow -->|"Send"| decline[["decline_invite code, name, note: writes a link_declines row, returns nothing"]]:::sys
+  letKnow -->|"Send"| decline[["decline_invite code, name, note: writes a link_declines row, returns nothing; the host gets an Activity item (system.md SYS-H19)"]]:::sys
   decline -->|"refused: invite_invalid, already_member, rate_limited (10 per link per 10 min), decline_cap, too_long"| INVE32["INV-E32: The reason shows in the sheet; nothing recorded"]:::err
   INVE32 -->|"edit or close"| letKnow
   decline -->|"ok, light haptic"| passed["INV-H13: G6 Host knows you can't make it; host's list shows it, marked no account"]
@@ -202,14 +202,12 @@ flowchart TD
   ld -->|"nobody left"| INVE25["INV-E25: Once you've been to events with people, they'll show up here. Invite button disabled"]:::err
   ld -->|"people"| list["Ticks for each person; circle chips on top"]
   list -->|"tap a circle chip: adds members not already on the event"| list
-  list -->|"tick one or more, Invite N people"| prop[["propose_action invite_people, lasts 10 minutes"]]:::sys
-  prop -->|"refused: not on the event, or not 1 to 50 people"| INVE17["INV-E17: Could not invite, with the message"]:::err
-  prop -->|"ok"| appr[["approve_action at once"]]:::sys
-  appr -->|"can_invite false, e.g. re-sharing turned off since the page loaded"| INVE18["INV-E18: Could not invite: Only the host can invite people"]:::err
-  appr -->|"expired or already handled: API only"| INVE21["INV-E21: P0001 expired or already_handled"]:::err
-  appr -->|"51st direct invite today: whole batch rolls back"| INVE20["INV-E20: Could not invite: You're doing that a lot"]:::err
-  appr -->|"ok"| each{"For each person"}
-  each -->|"already on, removed, muted you, or never shared an event"| INVE19["INV-E19: Skipped with a reason; a mute shows as can't be invited right now"]:::err
+  list -->|"tick one or more, Invite them"| inv[["invite_people, one transaction"]]:::sys
+  inv -->|"refused: not 1 to 50 people"| INVE17["INV-E17: Could not invite, with the message"]:::err
+  inv -->|"may no longer invite, e.g. re-sharing turned off since the page loaded"| INVE18["INV-E18: Could not invite"]:::err
+  inv -->|"51st invite today: the whole call rolls back"| INVE20["INV-E20: Could not invite: You're doing that a lot"]:::err
+  inv -->|"ok"| each{"For each person"}
+  each -->|"already on, removed, muted you, or never shared an event"| INVE19["INV-E19: Skipped with a reason, not counted in the 50 a day; a mute shows as can't be invited right now"]:::err
   each -->|"otherwise"| ins[["RSVP invited; direct_invite note in their Activity; host's joined note is suppressed"]]:::sys
   ins & INVE19 --> done(("INV-H8: N people invited alert, with any skips; sheet closes"))
 
@@ -219,14 +217,15 @@ flowchart TD
   cc -->|"a member can't be added"| INVE31["INV-E31: Skipped silently, no message"]:::err
   cc -->|"ok"| INVH10(("INV-H10: Circle chip appears; ticks stay"))
 
-  %% src: InvitePeople handOff: propose_action share_link then approve_action; lib/links.ts
-  list -->|"WhatsApp or Text"| sh[["propose_action share_link, approve_action: text and /invite/code"]]:::sys
-  sh -->|"get_invite_code null"| INVE22["INV-E22: Could not share: Only the host can share the link"]:::err
-  sh -->|"ok"| open{"Opens wa.me or sms with the message"}
-  open -->|"opens"| mark[["mark_action_executed"]]:::sys
-  mark --> INVH9(("INV-H9: Person picks the chat and sends it themselves"))
-  open -->|"fails"| INVE23["INV-E23: Could not open it. Is WhatsApp installed? or no messages app"]:::err
+  %% src: InvitePeople and ItsLive; lib/inviteHandOff.ts (useInviteHandOff)
+  list -->|"WhatsApp, Text or Copy link"| sh[["get_invite_code: inviter, title and /invite/code"]]:::sys
+  sh -->|"no code"| INVE22["INV-E22: Could not share"]:::err
+  sh -->|"ok"| open{"Opens wa.me or sms with the message, or copies it"}
+  open -->|"works"| INVH9(("INV-H9: Person picks the chat and sends it themselves"))
+  open -->|"fails"| INVE23["INV-E23: Could not open it (Is WhatsApp installed? or no messages app), or Could not copy it"]:::err
   list -->|"Link, when a code exists"| lnk(("The same link as section 4"))
+
+  API(["API only: propose_action, approve_action (older builds)"]) -->|"expired or already handled"| INVE21["INV-E21: P0001 expired or already_handled"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -274,7 +273,7 @@ flowchart TD
 | INV-H6 | Declined guest (`no`) reopens the link, even a stopped one | Event page as declined | none |
 | INV-H7 | Signed out on a stopped link, already on the event, signs in | Back to the invite, then the event | none |
 | INV-H8 | Invite people: tick past people, Invite | `invited` rows, `direct_invite` notes, skips listed | `test_8_08_agent_actions.py` ("approving invites the people you know", "Gary now has an invite", "…and an Activity item") |
-| INV-H9 | WhatsApp or Text hand-off | App opens with the message; action marked executed | `test_8_08` ("approving a share returns the text and the invite link", "the app marks it sent after the share sheet") |
+| INV-H9 | WhatsApp, Text or Copy link hand-off | App opens with the message, or it is copied | `InvitePeople.test.tsx`, `ItsLive.test.tsx` |
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
 | INV-H11 | Host changes link settings in Manage | Saved one at a time | `Manage.test.tsx`; `tests/e2e/host.spec.ts` (guest limit); `atomic_create.py` ("the host's edit saves"); `test_8_01` ("host can limit an invite link to one use") |
 | INV-H12 | One-person link reopened by the person who claimed it | Open, not used up | `test_8_01` ("the person it's for can use it"); none for reopening |
@@ -295,13 +294,13 @@ flowchart TD
 | INV-E14 | 51st one-person link in a day (API only now) | `rate_limited` | none |
 | INV-E15 | Invited (unanswered) guest with re-sharing on | Share invite and Invite people both show (#236, approved) | `app_logic.mjs` ("invite sharing includes unanswered guests only when the host permits it"); `rls_check.py` ("unanswered invitee gets the share code") |
 | INV-E16 | Signed-in removed or refused person on a stopped link | The link's own card (expired, used up, full), not "You can't join" | none |
-| INV-E17 | `propose_action` refused | "Could not invite" with the message | `test_8_08` ("logged-out visitors can't propose") |
-| INV-E18 | Direct invite when the person may no longer invite | "Only the host can invite people" | `test_8_08` ("a guest can't invite people when the host turned that off") |
-| INV-E19 | Ticked person already on, removed, muted, or not connected | Skipped with a reason in the alert | `test_8_08` ("…and skips people you don't (not_connected)", "someone removed from the event isn't invited back", "a muted invite is skipped as 'unavailable' (the mute stays private)") |
+| INV-E17 | `invite_people` refused | "Could not invite" with the message | `rls_check.py` ("logged-out visitors can't call invite_people", "inviting more than 50 people is refused") |
+| INV-E18 | Direct invite when the person may no longer invite | "Could not invite" (part of INV-E17) | `rls_check.py` ("a guest can't invite while the host has switched guest invites off") |
+| INV-E19 | Ticked person already on, removed, muted, or not connected | Skipped with a reason in the alert, not counted in the daily limit | `test_8_08` ("…and skips people you don't (not_connected)", "someone removed from the event isn't invited back", "a muted invite is skipped as 'unavailable' (the mute stays private)"); `rls_check.py` ("someone added mid-call is skipped as already on, even at the daily limit") |
 | INV-E20 | 51st direct invite in a day | Whole batch refused, nobody invited | none |
 | INV-E21 | Proposal expired or approved twice (API only) | Refused | `test_8_08` ("an expired proposal can't be approved", "it can't run twice", "a cancelled proposal can't be approved") |
 | INV-E22 | WhatsApp or Text without the right to share | "Could not share" | none |
-| INV-E23 | WhatsApp or the messages app won't open | "Could not open it"; action stays approved, not executed | none |
+| INV-E23 | WhatsApp, the messages app or the clipboard fails | "Could not open it" or "Could not copy it" | `InvitePeople.test.tsx`, `ItsLive.test.tsx` |
 | INV-E24 | Circle name over 40 characters | "Could not save" | none |
 | INV-E25 | No past people to show | Empty text; Invite disabled until someone is ticked | none |
 | INV-E26 | Limit or uses out of range | Save is off and the range is shown | `tests/components/event/Manage.test.tsx` |

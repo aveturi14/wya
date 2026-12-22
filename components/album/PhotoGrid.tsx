@@ -1,12 +1,13 @@
+import LiveIn, { useFirstIds } from '@/components/chat/LiveIn';
 import PressableScale from '@/components/ui/PressableScale';
-import { Radius } from '@/constants/theme';
+import { Space } from '@/constants/theme';
 import { makeStyles } from '@/hooks/useTheme';
 import { Photo, SignedUrls } from '@/lib/album';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-const GAP = 4;
+const GAP = 3;
 
 /**
  * Square thumbnails, newest first. A wrapping View rather than a FlatList,
@@ -20,13 +21,14 @@ export default function PhotoGrid({ photos, urls, columns, onOpen }: {
 }) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
+  const first = useFirstIds(photos.map((p) => p.id), true);
   const size = width ? Math.floor((width - GAP * (columns - 1)) / columns) : 0;
 
   return (
     <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {size > 0 && photos.map((p, i) => (
+        <LiveIn key={p.id} fresh={!!first && !first.has(p.id)} style={{ width: size, height: size }}>
         <PressableScale
-          key={p.id}
           onPress={() => onOpen(i)}
           scaleTo={0.97}
           style={[styles.tile, { width: size, height: size }]}
@@ -42,6 +44,7 @@ export default function PhotoGrid({ photos, urls, columns, onOpen }: {
             />
           )}
         </PressableScale>
+        </LiveIn>
       ))}
     </View>
   );
@@ -49,5 +52,5 @@ export default function PhotoGrid({ photos, urls, columns, onOpen }: {
 
 const useStyles = makeStyles((t) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: { borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt },
+  tile: { borderRadius: Space.xs, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt },
 }));

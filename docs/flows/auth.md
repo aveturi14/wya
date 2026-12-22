@@ -2,7 +2,7 @@
 
 How someone gets an account and a session: the emailed code (`send-code`, the main way in since J11 #325, and how new accounts are made), password sign-in for those who set one, forgot and reset, where the root layout sends people afterwards (`returnTo`), app start, losing the session mid-use, links opened signed out, and what a code-only account can do.
 
-Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx` (code first), `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
+Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/welcome.tsx`, `login.tsx` (code first), `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `components/auth/AskName.tsx` (asks a nameless account for a name), `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
 
 Legend, ID scheme and colours: [README](README.md#how-to-read-these).
 
@@ -21,7 +21,7 @@ flowchart TD
   %% src: app/_layout.tsx, list of protected first segments
   signed -->|"no"| prot{"First segment is pay, collect, event, receipt, dues or activity?"}
   prot -->|"yes"| toLogin["Login, with returnTo = current path"]
-  prot -->|"no"| open{"In (auth), invite, c or reset-password?"}
+  prot -->|"no"| open{"In (auth), invite, c, reset-password or Page not found?"}
   open -->|"yes"| stay(("Stays on the page"))
   open -->|"no: tabs, index, anything else"| toWelcome["Welcome"]
 
@@ -47,10 +47,8 @@ flowchart TD
   toWelcome -.->|"was a tab page"| AUTHE24
 
   %% src: app/+not-found.tsx
-  nf(["Opens a link wya doesn't have"]) --> nfs{"Signed in?"}
-  nfs -->|"no"| AUTHE26a["AUTH-E26: Welcome"]:::err
-  nfs -->|"yes"| nfp["Page not found"]
-  nfp -->|"Go home: / then the redirect above"| home
+  nf(["Opens a link wya doesn't have, signed in or out"]) --> nfp["AUTH-E26: Page not found"]:::err
+  nfp -->|"Go home: / then the redirect above, to Welcome if signed out"| root
   %% src: app/index.tsx when signed in
   root -.->|"signed in: Welcome is an (auth) page"| home
 
@@ -76,15 +74,21 @@ flowchart TD
   has -->|"yes"| fn[["send-code with the email alone (section 4)"]]:::sys
   fn -->|"refused or offline"| sec4["Messages as in section 4: AUTH-E18 to E22, E29"]:::err
   fn -->|"sent"| keep[["Email kept on this device (AsyncStorage), never on a server"]]:::sys
-  keep --> c["Code step, crossfades in (M20): We sent a code to X"]
+  keep --> c["Code step, the steps crossfade (M20): We sent a code to X"]
   c -->|"Continue"| vo[["verifyOtp type email"]]:::sys
   vo -->|"ok"| layout(("Root layout: returnTo or Home"))
   vo -->|"wrong, short or offline"| errs["AUTH-E5, E6, E28 as in section 4"]:::err
-  c -->|"Change email: the address stays editable"| e
+  c -->|"Change email: the steps crossfade both ways (M20); the address stays editable"| e
   c -->|"Send a new code, after 60 s"| fn
   e -->|"Set a password? Use it instead"| P["Password option (section 3)"]
   %% src: send-code makes the account when the address is new
-  vo -.->|"address was new"| AUTHE40["AUTH-E40: Account made with no name; You says Set your name"]:::err
+  %% src: components/auth/AskName.tsx, mounted once in app/_layout.tsx (#361)
+  layout -.->|"profile loaded, name blank; not on reset-password"| AUTHE40["AUTH-E40: Required sheet What's your name?"]
+  AUTHE40 -->|"Save name, or Return"| nb{"Blank?"}
+  nb -->|"yes"| AUTHE41["AUTH-E41: Nothing is sent; Save name stays off"]:::err
+  nb -->|"no"| up[["profiles update full_name"]]:::sys
+  up -->|"ok"| AUTHH11["AUTH-H11: Sheet closes for good; the page stays"]
+  up -->|"fails"| AUTHE42["AUTH-E42: Why it failed; the typed name stays"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -175,7 +179,7 @@ flowchart TD
   vo -->|"ok: new or existing account"| sess(("Session appears; the page that holds the form re-runs"))
   vo -->|"fail"| AUTHE6b["AUTH-E6: That code is wrong or has expired"]:::err
   c -->|"Send a new code, after 60 s"| fn
-  c -->|"Change email; keep the name and email filled in"| d
+  c -->|"Change email; the steps crossfade both ways (M20); name and email stay filled in"| d
   c -->|"close the invite sheet"| C
 
   AUTHE23["AUTH-E23: Calling Auth's /otp endpoint directly skips take_code_slot; only Auth's own limits apply"]:::undecided
@@ -245,7 +249,7 @@ Every route, and where it lands (`app/_layout.tsx`).
 | `/reset-password` | Stays (section 3) | n/a |
 | `/home`, `/chats`, `/create`, `/photos`, `/account`, `/account?payid=1` | Welcome | Home; the target is lost (AUTH-E24) |
 | `/` | Welcome | Home |
-| Anything else | Welcome (AUTH-E26) | Page not found, Go home |
+| Anything else | Stays: Page not found (AUTH-E26) | Page not found, Go home |
 
 ```mermaid
 flowchart TD
@@ -327,13 +331,13 @@ flowchart TD
 | AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | none |
 | AUTH-E22 | Auth can't send | 502 | none |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
-| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo") |
+| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo") |
 | AUTH-H7 | Code-only person sets a password: Forgot and the web reset page, or You → Password | Password set; password sign-in works | `account.test.tsx` ("ACC-H13: …") covers the You route |
 | AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |
 | AUTH-H9 | Emailed code for an address that already has an account | Signed in to it; typed name ignored | `login.test.tsx` ("AUTH-H4/H9: …", the client half); `tests/e2e/account.spec.ts` (stubbed) |
-| AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | none |
+| AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | `rootRedirect.test.tsx` ("signed out, … goes to Welcome") and `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") cover the redirect |
 | AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
-| AUTH-E26 | Unknown link | Signed out: Welcome. Signed in: Page not found, Go home | none |
+| AUTH-E26 | Unknown link | Page not found, signed in or out; Go home leads to Home or Welcome | `rootRedirect.test.tsx`, `notFound.test.tsx`; `tests/e2e/signed-out.spec.ts` ("an unknown address says Page not found…") |
 | AUTH-E27 | No connection on Sign in, Send reset link or Save new password | "Can't reach wya" (fixed in #294) | `login.test.tsx`, `forgot.test.tsx`, `resetPassword.test.tsx` ("AUTH-E27: … offline shows the friendly connection message") |
 | AUTH-E28 | No connection on Continue with a code | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290) | `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
 | AUTH-E29 | No connection on Email me a code | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
@@ -348,4 +352,7 @@ flowchart TD
 | AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("S1: …", "AUTH-H4/H9: …") |
 | AUTH-H10 | Login after a code or password sign-in on this device | Email filled in, "Last used on this device". Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |
 | AUTH-E39 | Email me a code on Login with no `@` | "Enter your email", no request | `login.test.tsx` ("AUTH-E39: …") |
-| AUTH-E40 | New account made from Login (no name asked) | Profile has no name; You says "Set your name" | none; follow-up noted in #325's PR |
+| AUTH-E40 | Signed in with a blank name (a new account from Login, or an older one) | A required sheet asks for it over the page, until saved | `AskName.test.tsx` ("AUTH-E40: …", "stays away when …"); `tests/e2e/ask-name.spec.ts` |
+| AUTH-H11 | Save name | Trimmed name saved; the sheet never returns | `AskName.test.tsx` ("AUTH-H11: …"); `tests/e2e/ask-name.spec.ts` |
+| AUTH-E41 | Save name with a blank field | Nothing sent | `AskName.test.tsx` ("AUTH-E41: …") |
+| AUTH-E42 | Saving the name fails (offline) | Message in the sheet; typed name kept | `AskName.test.tsx` ("AUTH-E42: …") |

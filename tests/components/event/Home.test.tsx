@@ -283,6 +283,25 @@ describe('filters (HOME-E9, HOME-E11)', () => {
   });
 });
 
+describe('the poster\'s event and the chips', () => {
+  test('Hosting leaves the next-up event out, like Upcoming, and says where it went', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
+    await open();
+    expect(screen.getByText('Nothing else coming up. Your next one is above.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Hosting'));
+    expect(screen.queryByLabelText(/^Soon thing, /)).toBeNull();
+    expect(screen.getByText("Nothing else you're hosting. Your next one is above.")).toBeTruthy();
+  });
+
+  test('other hosted events still list under Hosting', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' }), at(60, { id: 'later', title: 'Later thing' })];
+    await open();
+    fireEvent.press(screen.getByText('Hosting'));
+    expect(screen.getByLabelText(/^Later thing, /)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Soon thing, /)).toBeNull();
+  });
+});
+
 describe('Needs you on Home', () => {
   // Needs you is drawn only once there is something planned (the first-time page has none)
   beforeEach(() => { hosted = [at(300, { id: 'plan1', title: 'Plan one' })]; });
@@ -351,32 +370,12 @@ describe('Needs you on Home', () => {
     expect(screen.getByText("Sunday dinner · Someone's bill")).toBeTruthy();
   });
 
-  test('a host with an unmarked, started event is asked to mark who came', async () => {
-    hosted = [makeEvent({ id: 'past1', title: 'Last night', date: new Date(Date.now() - 3 * hour).toISOString() })];
-    mockFrom.mockImplementation((table: string) => ({
-      select: (cols: string, opts?: { head?: boolean }) => {
-        if (opts?.head) return query({ count: 0 });
-        if (table === 'events') return query({ data: hosted });
-        if (cols.includes('attendance_marked_at')) return query({ data: [{ event_id: 'past1', attendance_marked_at: null }] });
-        return query({ data: [] });
-      },
-    }));
+  test('a started event I host never asks who came (decision 15)', async () => {
+    hosted.push(makeEvent({ id: 'past1', title: 'Last night', date: new Date(Date.now() - 3 * hour).toISOString() }));
     await open();
-    expect(await screen.findByText('Mark who came')).toBeTruthy();
-  });
-
-  test('an event with attendance already marked is not asked about', async () => {
-    hosted = [makeEvent({ id: 'past1', title: 'Last night', date: new Date(Date.now() - 3 * hour).toISOString() })];
-    mockFrom.mockImplementation((table: string) => ({
-      select: (cols: string, opts?: { head?: boolean }) => {
-        if (opts?.head) return query({ count: 0 });
-        if (table === 'events') return query({ data: hosted });
-        if (cols.includes('attendance_marked_at')) return query({ data: [{ event_id: 'past1', attendance_marked_at: '2026-12-10T22:00:00Z' }] });
-        return query({ data: [] });
-      },
-    }));
-    await open();
-    expect(screen.queryByText('Mark who came')).toBeNull();
+    expect(screen.queryByText(/who came/i)).toBeNull();
+    expect(mockFrom).not.toHaveBeenCalledWith('rsvps', expect.anything());
+    expect(screen.queryByLabelText(/^Mark: /)).toBeNull();
   });
 
   test('a collection waiting on me shows as a row with its action', async () => {
@@ -393,5 +392,7 @@ describe('Needs you on Home', () => {
     mockObligations = [1, 2, 3, 4].map((i) => ({ id: `o${i}`, role: 'guest', kind: 'split', status: 'owed', amount_cents: 100 * i, other_name: 'Hannah Host', description: 'Dinner', event_title: 'Sunday dinner', event_id: 'e1' }));
     await open();
     expect(screen.getAllByLabelText(/^Pay: /).length).toBe(3);
+    fireEvent.press(screen.getByText('See all 4'));
+    expect(screen.getAllByLabelText(/^Pay: /).length).toBe(4);
   });
 });

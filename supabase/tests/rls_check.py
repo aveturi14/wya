@@ -18,7 +18,9 @@ import json
 import pathlib
 import re
 import os
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -367,6 +369,18 @@ if decline_event:
         check("host sees the trimmed name and the note",
               any(r["full_name"] == "Pat" and r["additional_details"] == "Have fun! Next time." for r in anon), anon)
         check("without a name the row has no name (the app shows Someone)", any(r["full_name"] is None for r in anon), anon)
+        # #351: the two declines above each tell the host once, and nobody else
+        said = f"event_id=eq.{decline_event}&type=eq.rsvp&select=actor_id,data"
+        status, rows = get("notifications", host, said)
+        check("the host gets exactly one Activity item per decline, with no actor",
+              status == 200 and len(rows) == 2 and all(r["actor_id"] is None and r["data"]["status"] == "no" for r in rows)
+              and sorted(r["data"]["actor_name"] or "" for r in rows) == ["", "Pat"], (status, rows))
+        check("the note is not copied into Activity", "Next time" not in json.dumps(rows), rows)
+        for who, token in (("a guest", guest), ("a stranger", stranger), ("another account", joiner)):
+            status, rows = get("notifications", token, said)
+            check(f"{who} gets no item and can't see the name", status == 200 and rows == [], (status, rows))
+        status, rows = get("notifications", None, said)
+        check("signed out: can't read the items", denied(status) or rows == [], (status, rows))
         rpc("accept_invite", {"p_code": dcode}, guest)
         status, rows = rpc("get_guest_list", {"p_event_id": decline_event}, guest)
         check("a guest never sees the no-account declines", status == 200 and not any(r.get("no_account") for r in rows), (status, rows))
@@ -1041,6 +1055,38 @@ if di_event:
     check("the propose / approve route still answers", status == 200 and "invited" in body, (status, body))
     rpc("delete_event", {"p_event_id": di_event}, host)
 
+# #351, local stack only (it reads and sets the private rate counter with psql, as test-db.sh allows)
+DB_URL = os.environ.get("SUPABASE_DB_URL", "")
+if urllib.parse.urlparse(URL).hostname in ("127.0.0.1", "localhost") and urllib.parse.urlparse(DB_URL).hostname in ("127.0.0.1", "localhost"):
+    print("Direct invites: the daily limit counts only real invites (#351)")
+    psql = ["psql", DB_URL, "-XAtq", "-v", "ON_ERROR_STOP=1"]
+    status, body = request("POST", "/rest/v1/events?select=id", host,
+                           {"host_id": HOST_ID, "title": "RLS temp event: invite limit", "date": "2030-01-01T19:00:00Z", "address": "Nowhere"},
+                           {"Prefer": "return=representation"})
+    limit_event = body[0]["id"] if status == 201 else None
+    check("host can create the event for the limit check", limit_event is not None, (status, body))
+    if limit_event:
+        hits_key = f"direct_invite:{HOST_ID}"
+        day = "to_timestamp(floor(extract(epoch from now()) / 86400) * 86400)"
+        subprocess.check_output(psql + ["-c", f"insert into private.rate_limits (key, window_start, hits) values ('{hits_key}', {day}, 50) "
+                                              "on conflict (key, window_start) do update set hits = 50"])
+        # Someone else adds the guest and has not committed yet: invite_people passes its check, then meets the row
+        other = subprocess.Popen(psql, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        other.stdin.write(f"begin; insert into public.rsvps (event_id, user_id, status) values ('{limit_event}', '{GUEST_ID}', 'invited'); select 'held';\n")
+        other.stdin.flush()
+        other.stdout.readline()
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            call = pool.submit(rpc, "invite_people", {"p_event_id": limit_event, "p_user_ids": [GUEST_ID]}, host)
+            time.sleep(2)  # long enough to reach the insert and wait on the held row
+            other.communicate("commit;\n", timeout=10)
+            status, body = call.result(timeout=20)
+        check("someone added mid-call is skipped as already on, even at the daily limit",
+              status == 200 and body["skipped"] == [{"user_id": GUEST_ID, "reason": "already_on"}], (status, body))
+        status, body = rpc("invite_people", {"p_event_id": limit_event, "p_user_ids": [JOINER_ID]}, host)
+        check("a real invite past the limit is still refused", status != 200 and body.get("hint") == "rate_limited", (status, body))
+        subprocess.check_output(psql + ["-c", f"delete from private.rate_limits where key = '{hits_key}'"])
+        rpc("delete_event", {"p_event_id": limit_event}, host)
+
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")
 
@@ -1068,6 +1114,46 @@ check("no test Activity items are left", not any(from_tests(n) for t in (host, g
 check("Activity items from before the run are kept", before == {"host": kept(host), "guest": kept(guest)})
 status, body = rpc("clear_test_notifications", {"p_since": RUN_STARTED})
 check("logged-out visitors can't call clear_test_notifications", denied(status), (status, body))
+
+# J8 (#322): the Money tab's totals count collections, so get_my_dues must list collect shares,
+# to the two people in them only
+print("Money tab: collect shares are in get_my_dues")
+status, body = request("POST", "/rest/v1/events?select=id", host,
+                       {"host_id": HOST_ID, "title": "RLS temp event: collect dues", "date": iso(72), "address": "Test St"},
+                       {"Prefer": "return=representation"})
+cd_event = body[0]["id"] if status == 201 else None
+cd_code = get("event_invites", host, f"event_id=eq.{cd_event}&select=code")[1][0]["code"] if cd_event else None
+if cd_event:
+    rpc("accept_invite", {"p_code": cd_code}, guest)
+    rsvp(cd_event, GUEST_ID, guest, "yes")
+    status, cd_coll = rpc("create_collection", {"p_event_id": cd_event, "p_title": "RLS dues deposit", "p_per_person_cents": 2000,
+                                                "p_min_people": 1, "p_deadline": iso(48)}, host)
+    status, cd_debt = rpc("join_collection", {"p_id": cd_coll}, guest)
+    check("Gary joins a collection for the dues check", status == 200 and isinstance(cd_debt, str), (status, cd_debt))
+    def collect_dues(token):
+        status, rows = rpc("get_my_dues", {"p_event_id": cd_event}, token)
+        return [r for r in rows if r.get("obligation_id") == cd_debt] if status == 200 and isinstance(rows, list) else ("error", status, rows)
+    mine = collect_dues(guest)
+    check("Gary's dues list his collect share as one he owes", isinstance(mine, list) and len(mine) == 1
+          and mine[0]["kind"] == "collect" and mine[0]["direction"] == "owe" and mine[0]["amount_cents"] == 2000, mine)
+    theirs = collect_dues(host)
+    check("Hannah's dues list it as owed to her", isinstance(theirs, list) and len(theirs) == 1 and theirs[0]["direction"] == "owed", theirs)
+    check("Sam's dues don't list it", collect_dues(stranger) == [], collect_dues(stranger))
+    check("Jo's dues don't list it", collect_dues(joiner) == [], collect_dues(joiner))
+    # A paid share being refunded is no longer owed to the organiser: it drops out of both lists
+    rpc("claim_paid", {"p_obligation_id": cd_debt}, guest)
+    check("a reported collect share still counts", len(collect_dues(guest)) == 1, collect_dues(guest))
+    status, body = rpc("cancel_collection", {"p_id": cd_coll}, host)
+    check("cancelling flags the paid share for a refund", status in (200, 204), (status, body))
+    check("a share with a refund asked for is out of Gary's dues", collect_dues(guest) == [], collect_dues(guest))
+    check("...and out of Hannah's", collect_dues(host) == [], collect_dues(host))
+    status, body = rpc("mark_refunded", {"p_obligation_id": cd_debt}, host)
+    check("...and stays out once it's refunded", status in (200, 204) and collect_dues(guest) == [], (status, body, collect_dues(guest)))
+    request("DELETE", f"/rest/v1/events?id=eq.{cd_event}", host)
+else:
+    check("host can create the event for the collect dues check", False)
+status, body = rpc("get_my_dues", {})
+check("logged-out visitors can't call get_my_dues", denied(status), (status, body))
 
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 # #96: a link or a forwarded email alone never authorizes a money action; it takes a session
