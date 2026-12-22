@@ -14,7 +14,7 @@ flowchart TD
   home(["Home"]) -->|"See all under Recent photos"| T
   you(["You"]) -->|"Albums"| T
   desk(["Desktop top bar"]) -->|"Photos"| T
-  T(["Photos page, on every focus or pull to refresh"]) --> spin["Spinner on the first load"]
+  T(["Albums page (headed Photos on desktop), on every focus or pull to refresh"]) --> spin["Spinner on the first load"]
   spin --> ma[["get_my_albums: events you host or have an RSVP on, not requested or no; hidden collection events left out"]]:::sys
   ma -->|"listed only if it has photos, or started less than 30 days ago"| which{"Any albums?"}
   ma -->|"upcoming with no photos, or closed with none"| PHOE12["PHO-E12: Not listed, though you can already add photos on the event"]

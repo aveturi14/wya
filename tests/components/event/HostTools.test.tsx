@@ -23,17 +23,6 @@ test('Invite, Remind and Edit each call their handler', () => {
   expect(f.onEdit).toHaveBeenCalled();
 });
 
-test('"Who came" only appears when the page says the event has started (EVT-E30)', () => {
-  setup();
-  expect(screen.queryByLabelText('Who came')).toBeNull();
-});
-test('"Who came" calls its handler when given', () => {
-  const onWhoCame = jest.fn();
-  setup({ onWhoCame });
-  fireEvent.press(screen.getByLabelText('Who came'));
-  expect(onWhoCame).toHaveBeenCalled();
-});
-
 test('the bar counts people who were invited, not those asking to join', () => {
   setup();
   expect(screen.getByText('5 invited')).toBeTruthy();

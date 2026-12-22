@@ -47,7 +47,7 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(/\/account/);
     await page.getByText('Albums', { exact: true }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/photos/);
-    await expect(page.getByRole('heading', { name: 'Photos' }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Albums' }).filter({ visible: true })).toBeVisible();
   });
 
   test('an old /dues link lands on Money, and You no longer lists dues (HOME-H7)', async ({ page }) => {

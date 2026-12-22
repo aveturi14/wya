@@ -21,8 +21,8 @@ type Props = React.ComponentProps<typeof EventChat>;
 const setup = (over: Partial<Props> = {}) => {
   const fns = { onDraftChange: jest.fn(), onSend: jest.fn(), onPickImage: jest.fn(), onUseCommand: jest.fn() };
   const props: Props = {
-    eventId: 'e1', eventTheme: 'sunset', header: <Text>[header]</Text>, canChat: true, messages: [], myId: 'u-me', isHost: false,
-    nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, planTick: 0, receiptTick: 0,
+    header: <Text>[header]</Text>, canChat: true, messages: [], myId: 'u-me', isHost: false,
+    nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, receiptTick: 0,
     draft: '', sending: false, sendingImage: false, suggestions: [], ...fns, ...over,
   };
   render(<EventChat {...props} />);
@@ -98,7 +98,7 @@ describe('bubbles', () => {
     return StyleSheet.flatten(node?.props.style)?.backgroundColor;
   };
   test("yours are ink, never the event's colour; others are on the surface", () => {
-    setup({ eventTheme: 'ocean', messages: [makeMessage({ id: 'm1', content: 'Theirs' }), makeMessage({ id: 'm2', user_id: 'u-me', content: 'Mine', profile: null })] });
+    setup({ messages: [makeMessage({ id: 'm1', content: 'Theirs' }), makeMessage({ id: 'm2', user_id: 'u-me', content: 'Mine', profile: null })] });
     expect(bubble('Mine')).toBe(Themes.light.colors.primary);
     expect(flat('Mine').color).toBe(Themes.light.colors.onPrimary);
     expect(bubble('Theirs')).toBe(Themes.light.colors.surface);
@@ -109,7 +109,7 @@ describe('bubbles', () => {
 describe('live arrivals (M10)', () => {
   test('what was there on load is still; a message that arrives later fades in', () => {
     const one = makeMessage({ id: 'm1', content: 'First' });
-    const props = { eventId: 'e1', eventTheme: 'sunset', header: null, canChat: true, myId: 'u-me', isHost: false, nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, planTick: 0, receiptTick: 0, draft: '', onDraftChange: jest.fn(), onSend: jest.fn(), sending: false, onPickImage: jest.fn(), sendingImage: false, suggestions: [], onUseCommand: jest.fn() };
+    const props = { header: null, canChat: true, myId: 'u-me', isHost: false, nameOf: () => null, listRef: createRef<FlatList>(), pollVersions: {}, focusTick: 0, receiptTick: 0, draft: '', onDraftChange: jest.fn(), onSend: jest.fn(), sending: false, onPickImage: jest.fn(), sendingImage: false, suggestions: [], onUseCommand: jest.fn() };
     const view = render(<EventChat {...props} messages={[one]} />);
     expect(screen.queryByTestId('live-in')).toBeNull();
     view.rerender(<EventChat {...props} messages={[one, makeMessage({ id: 'm2', content: 'Second' })]} />);

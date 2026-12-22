@@ -21,16 +21,14 @@ test('CHAT-H14 empty split and bill select the itemised bill path', () => {
   assert.deepEqual(parseCommand('/bill pizza 12', false), { name: 'bill', text: 'pizza 12' });
 });
 
-test('CHAT-H13 command lists and suggestions respect the host role', () => {
-  assert.ok(commandsFor(true).some((c) => c.name === 'remind'));
-  assert.ok(commandsFor(false).every((c) => c.name !== 'remind'));
+test('CHAT-H13 command lists and suggestions: poll, split and bill, for the host and guests', () => {
+  for (const isHost of [true, false]) assert.deepEqual(commandsFor(isHost).map((c) => c.name), ['poll', 'split', 'bill', 'help']);
   assert.deepEqual(parseCommand('/help', false), { name: 'help' });
-  assert.deepEqual(suggestCommands('/re', false), []);
-  assert.deepEqual(suggestCommands('/RE', true).map((c) => c.name), ['remind']);
+  assert.deepEqual(suggestCommands('/PO', false).map((c) => c.name), ['poll']);
   for (const text of ['hello', '/poll ']) assert.deepEqual(suggestCommands(text, true), []);
   assert.equal(parseCommand('hello', true), null);
   assert.equal(parseCommand('/polls', false).suggestion.name, 'poll');
-  assert.equal(parseCommand('/remind', false).name, 'unknown');
+  for (const gone of ['/remind', '/here', '/plan']) assert.equal(parseCommand(gone, true).name, 'unknown');
 });
 
 test('CHAT-H3 poll questions support question marks, colons, commas and slash options', () => {

@@ -25,6 +25,12 @@ test('no albums shows the empty state (PHO-E10)', async () => {
   expect(await screen.findByText('No albums yet')).toBeTruthy();
 });
 
+test('the phone heading is Albums, as on A1 (#326)', async () => {
+  mockRpc.mockResolvedValue({ data: [], error: null });
+  render(<PhotosScreen />);
+  expect(await screen.findByText('Albums')).toBeTruthy();
+});
+
 test('a failed read says so with Try again, not "No albums yet" (PHO-E10)', async () => {
   mockRpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
   render(<PhotosScreen />);

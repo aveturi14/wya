@@ -9,15 +9,14 @@ import { Text, View } from 'react-native';
 type Tool = { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
 
 /**
- * Under the host's poster: Invite · Remind · Who came? · Edit in one row, then one bar
+ * Under the host's poster: Invite · Remind · Edit in one row, then one bar
  * for how the guest list stands (In, Maybe, Waiting) that opens the guest list.
  */
-export default function HostTools({ guests, maxGuests, onInvite, onRemind, onWhoCame, onEdit, onGuests }: {
+export default function HostTools({ guests, maxGuests, onInvite, onRemind, onEdit, onGuests }: {
   guests: Guest[];
   maxGuests: number | null;
   onInvite: () => void;
   onRemind: () => void;
-  onWhoCame?: () => void; // only once the event has started
   onEdit: () => void;
   onGuests: () => void;
 }) {
@@ -27,7 +26,6 @@ export default function HostTools({ guests, maxGuests, onInvite, onRemind, onWho
   const tools: Tool[] = [
     { key: 'invite', icon: 'people-outline', label: 'Invite', onPress: onInvite },
     { key: 'remind', icon: 'megaphone-outline', label: 'Remind', onPress: onRemind },
-    ...(onWhoCame ? [{ key: 'came', icon: 'flag-outline' as const, label: 'Who came', onPress: onWhoCame }] : []),
     { key: 'edit', icon: 'create-outline', label: 'Edit', onPress: onEdit },
   ];
 

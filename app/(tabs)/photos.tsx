@@ -53,7 +53,7 @@ export default function PhotosScreen() {
       <View style={styles.header}>
         {/* Phones have no bar here; desktop keeps the top bar */}
         {!isWide && <IconButton icon="chevron-back" label="Back" onPress={goBack} />}
-        <Text style={theme.type.title} accessibilityRole="header">Photos</Text>
+        <Text style={theme.type.title} accessibilityRole="header">{isWide ? 'Photos' : 'Albums'}</Text>
       </View>
 
       {loadError ? (

@@ -30,9 +30,6 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
   poll: 'stats-chart-outline',
   split: 'cash-outline',
   bill: 'receipt-outline',
-  plan: 'list-outline',
-  here: 'hand-right-outline',
-  remind: 'megaphone-outline',
   help: 'help-circle-outline',
 };
 
@@ -47,9 +44,6 @@ export default function EventChat({
   pollVersions, focusTick, receiptTick,
   draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand,
 }: {
-  // eventId, eventTheme and planTick are unused but still passed by the event page
-  eventId: string;
-  eventTheme: string;
   header: ReactElement | null;
   canChat: boolean;
   messages: ChatMessage[];
@@ -59,7 +53,6 @@ export default function EventChat({
   listRef: RefObject<FlatList | null>;
   pollVersions: Record<string, number>;
   focusTick: number;
-  planTick: number;
   receiptTick: number;
   draft: string;
   onDraftChange: (v: string) => void;

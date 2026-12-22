@@ -26,7 +26,6 @@ export default function AlbumTab({ eventId, album, urls, reload, error }: {
   reload: () => void;
   // Why the album didn't load, if it didn't
   error?: string | null;
-  accent?: { bg: string; fg: string }; // unused: Add is ink inside an event (rule 4)
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
