@@ -1,3 +1,4 @@
+import { rise } from '@/components/home/rise';
 import { Avatar } from '@/components/ui/Avatar';
 import Money from '@/components/ui/Money';
 import PressableScale from '@/components/ui/PressableScale';
@@ -7,12 +8,8 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { billMoney } from '@/lib/receipts';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { direction, Person, personName } from './people';
-
-/** M9: rows fade in and rise 6pt on first load only, 50 ms apart, capped at the sixth. */
-const entrance = (i: number) => FadeInUp.delay(Math.min(i, 5) * Motion.stagger).duration(Motion.base)
-  .withInitialValues({ opacity: 0, transform: [{ translateY: 6 }] });
 
 /**
  * One row per person (M1, D6): name, what's open, and the netted amount in Geist Mono
@@ -20,12 +17,12 @@ const entrance = (i: number) => FadeInUp.delay(Math.min(i, 5) * Motion.stagger).
  */
 export default function PeopleList({ people, selectedId, onSelect }: { people: Person[]; selectedId?: string | null; onSelect: (p: Person) => void }) {
   const styles = useStyles();
-  // First load only: people who turn up later (a reload, a live change) just appear
+  // M9, first load only: people who turn up later (a reload, a live change) just appear
   const [firstLoad] = useState(() => new Set(people.map((p) => p.id)));
   return (
     <View style={styles.list}>
       {people.map((p, i) => (
-        <Animated.View key={p.id} entering={firstLoad.has(p.id) ? entrance(i) : undefined}>
+        <Animated.View key={p.id} entering={firstLoad.has(p.id) ? rise(i) : undefined}>
           <PersonRow person={p} selected={p.id === selectedId} onPress={() => onSelect(p)} last={i === people.length - 1} />
         </Animated.View>
       ))}

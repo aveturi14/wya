@@ -1005,7 +1005,11 @@ check("logged-out visitors can't call clear_test_notifications", denied(status),
 # J8 (#322): the Money tab's totals count collections, so get_my_dues must list collect shares,
 # to the two people in them only
 print("Money tab: collect shares are in get_my_dues")
-cd_event, cd_code = make_event("RLS temp event: collect dues", start_in_hours=72, mode="none", cents=0)
+status, body = request("POST", "/rest/v1/events?select=id", host,
+                       {"host_id": HOST_ID, "title": "RLS temp event: collect dues", "date": iso(72), "address": "Test St"},
+                       {"Prefer": "return=representation"})
+cd_event = body[0]["id"] if status == 201 else None
+cd_code = get("event_invites", host, f"event_id=eq.{cd_event}&select=code")[1][0]["code"] if cd_event else None
 if cd_event:
     rpc("accept_invite", {"p_code": cd_code}, guest)
     rsvp(cd_event, GUEST_ID, guest, "yes")
