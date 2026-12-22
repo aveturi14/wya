@@ -21,7 +21,7 @@ flowchart TD
   %% src: app/_layout.tsx, list of protected first segments
   signed -->|"no"| prot{"First segment is pay, collect, event, receipt, dues or activity?"}
   prot -->|"yes"| toLogin["Login, with returnTo = current path"]
-  prot -->|"no"| open{"In (auth), invite, c or reset-password?"}
+  prot -->|"no"| open{"In (auth), invite, c, reset-password or Page not found?"}
   open -->|"yes"| stay(("Stays on the page"))
   open -->|"no: tabs, index, anything else"| toWelcome["Welcome"]
 
@@ -47,10 +47,8 @@ flowchart TD
   toWelcome -.->|"was a tab page"| AUTHE24
 
   %% src: app/+not-found.tsx
-  nf(["Opens a link wya doesn't have"]) --> nfs{"Signed in?"}
-  nfs -->|"no"| AUTHE26a["AUTH-E26: Welcome"]:::err
-  nfs -->|"yes"| nfp["Page not found"]
-  nfp -->|"Go home: / then the redirect above"| home
+  nf(["Opens a link wya doesn't have, signed in or out"]) --> nfp["AUTH-E26: Page not found"]:::err
+  nfp -->|"Go home: / then the redirect above, to Welcome if signed out"| root
   %% src: app/index.tsx when signed in
   root -.->|"signed in: Welcome is an (auth) page"| home
 
@@ -245,7 +243,7 @@ Every route, and where it lands (`app/_layout.tsx`).
 | `/reset-password` | Stays (section 3) | n/a |
 | `/home`, `/chats`, `/create`, `/photos`, `/account`, `/account?payid=1` | Welcome | Home; the target is lost (AUTH-E24) |
 | `/` | Welcome | Home |
-| Anything else | Welcome (AUTH-E26) | Page not found, Go home |
+| Anything else | Stays: Page not found (AUTH-E26) | Page not found, Go home |
 
 ```mermaid
 flowchart TD
@@ -327,13 +325,13 @@ flowchart TD
 | AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | none |
 | AUTH-E22 | Auth can't send | 502 | none |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
-| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo") |
+| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo") |
 | AUTH-H7 | Code-only person sets a password: Forgot and the web reset page, or You → Password | Password set; password sign-in works | `account.test.tsx` ("ACC-H13: …") covers the You route |
 | AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |
 | AUTH-H9 | Emailed code for an address that already has an account | Signed in to it; typed name ignored | `login.test.tsx` ("AUTH-H4/H9: …", the client half); `tests/e2e/account.spec.ts` (stubbed) |
-| AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | none |
+| AUTH-E24 | Tab link (`/chats`, `/account?payid=1`) opened signed out | Welcome; target forgotten after sign-in | `rootRedirect.test.tsx` ("signed out, … goes to Welcome") and `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") cover the redirect |
 | AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
-| AUTH-E26 | Unknown link | Signed out: Welcome. Signed in: Page not found, Go home | none |
+| AUTH-E26 | Unknown link | Page not found, signed in or out; Go home leads to Home or Welcome | `rootRedirect.test.tsx`, `notFound.test.tsx`; `tests/e2e/signed-out.spec.ts` ("an unknown address says Page not found…") |
 | AUTH-E27 | No connection on Sign in, Send reset link or Save new password | "Can't reach wya" (fixed in #294) | `login.test.tsx`, `forgot.test.tsx`, `resetPassword.test.tsx` ("AUTH-E27: … offline shows the friendly connection message") |
 | AUTH-E28 | No connection on Continue with a code | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290) | `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
 | AUTH-E29 | No connection on Email me a code | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
