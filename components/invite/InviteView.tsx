@@ -33,12 +33,14 @@ const RAIL = 340; // the desktop answer card (D1)
  * page, I'm in / Maybe / Can't go come first and nothing is asked until an answer is chosen.
  * On a laptop the answer card sits beside the title. The one sticker says who invited you.
  * `onSignIn` is only for visitors who already have an account (it is absent once signed in).
+ * `after` takes the answer's place once one is given without an account (G6, J3).
  */
-export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
+export default function InviteView({ preview, busy, onAnswer, onSignIn, after }: {
   preview: InvitePreview;
   busy?: boolean;
   onAnswer: (a: Answer) => void;
   onSignIn?: () => void;
+  after?: ReactNode;
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -90,11 +92,15 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
       <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }} showsVerticalScrollIndicator={false}>
         {field({})}
         <View style={styles.body}>
-          {counts}
-          {answers}
-          {notes}
-          {noteCard}
-          {onSignIn && <Button title="I already have an account" variant="ghost" onPress={onSignIn} />}
+          {after ?? (
+            <>
+              {counts}
+              {answers}
+              {notes}
+              {noteCard}
+              {onSignIn && <Button title="I already have an account" variant="ghost" onPress={onSignIn} />}
+            </>
+          )}
         </View>
       </ScrollView>
     );
@@ -135,9 +141,13 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn }: {
                   <Text style={{ color: theme.colors.textSecondary }}> invited you</Text>
                 </Text>
               </View>
-              <Text style={styles.ask}>Are you coming?</Text>
-              {answers}
-              {notes}
+              {after ?? (
+                <>
+                  <Text style={styles.ask}>Are you coming?</Text>
+                  {answers}
+                  {notes}
+                </>
+              )}
             </View>
           </View>
         </View>

@@ -331,6 +331,73 @@ if temp_id:
     check("guests are notified when an event is cancelled", status == 200 and len(rows) == 1 and rows[0]["event_id"] is None, (status, rows))
 
 # ---------------------------------------------------------------------------
+# J3 (#317): Can't go needs no account. The one write signed-out visitors may make; it reads nothing back.
+print("Can't go without an account (on a temporary event, deleted at the end)")
+status, body = request("POST", "/rest/v1/events?select=id", host,
+                       {"host_id": HOST_ID, "title": "RLS temp event", "date": "2030-01-01T19:00:00Z", "address": "Nowhere"},
+                       {"Prefer": "return=representation"})
+decline_event = body[0]["id"] if status == 201 else None
+check("host can create an event for the decline checks", decline_event is not None, (status, body))
+if decline_event:
+    try:
+        _, invite = get("event_invites", host, f"event_id=eq.{decline_event}&select=code")
+        dcode = invite[0]["code"]
+        status, body = rpc("decline_invite", {"p_code": dcode, "p_name": "  Pat  ", "p_note": "Have fun! Next time."})
+        check("signed out: can say Can't go with a name and note", status in (200, 204) and body in (None, ""), (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode})
+        check("signed out: name and note are optional", status in (200, 204), (status, body))
+        status, body = rpc("decline_invite", {"p_code": "not-a-code"})
+        check("signed out: a wrong code is refused", denied(status) and body.get("hint") == "invite_invalid", (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode, "p_name": "x" * 61})
+        check("signed out: a name over 60 characters is refused", denied(status), (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode, "p_note": "x" * 281})
+        check("signed out: a note over 280 characters is refused", denied(status), (status, body))
+        status, rows = get("link_declines")
+        check("signed out: can't read declines", denied(status), (status, rows))
+        status, body = request("POST", "/rest/v1/link_declines", None, {"event_id": decline_event, "code": dcode})
+        check("signed out: can't write a decline directly", denied(status), (status, body))
+        status, body = request("POST", "/rest/v1/link_declines", stranger, {"event_id": decline_event, "code": dcode})
+        check("signed in: can't write a decline directly either", denied(status), (status, body))
+        status, rows = get("link_declines", stranger, f"event_id=eq.{decline_event}")
+        check("a stranger can't read the event's declines", status == 200 and rows == [], (status, rows))
+        status, rows = rpc("get_guest_list", {"p_event_id": decline_event}, host)
+        anon = [r for r in rows if r.get("no_account")] if status == 200 else []
+        check("host sees both declines as Can't go, marked no account",
+              len(anon) == 2 and all(r["status"] == "no" for r in anon), (status, rows))
+        check("host sees the trimmed name and the note",
+              any(r["full_name"] == "Pat" and r["additional_details"] == "Have fun! Next time." for r in anon), anon)
+        check("without a name the row has no name (the app shows Someone)", any(r["full_name"] is None for r in anon), anon)
+        rpc("accept_invite", {"p_code": dcode}, guest)
+        status, rows = rpc("get_guest_list", {"p_event_id": decline_event}, guest)
+        check("a guest never sees the no-account declines", status == 200 and not any(r.get("no_account") for r in rows), (status, rows))
+        status, body = rpc("decline_invite", {"p_code": dcode}, guest)
+        check("someone on the event can't decline through the link", denied(status) and body.get("hint") == "already_member", (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode}, host)
+        check("the host can't decline their own event through the link", denied(status) and body.get("hint") == "already_member", (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode}, stranger)
+        check("a signed-in stranger (no RSVP) can still decline through the link", status in (200, 204), (status, body))
+        # Cap: no more declines than the link has places
+        rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": None, "p_max_uses": 4, "p_requires_approval": False}, host)
+        status, body = rpc("decline_invite", {"p_code": dcode})
+        check("a link for 4 takes a fourth decline", status in (200, 204), (status, body))
+        status, body = rpc("decline_invite", {"p_code": dcode})
+        check("the cap holds: a fifth is refused", denied(status) and body.get("hint") == "decline_cap", (status, body))
+        rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": None, "p_max_uses": None, "p_requires_approval": False}, host)
+        # Rate limit: 10 declines per link per 10 minutes (4 used above)
+        results = [rpc("decline_invite", {"p_code": dcode}) for _ in range(7)]
+        check("the rate limit holds: the 11th decline in 10 minutes is refused",
+              all(s in (200, 204) for s, _ in results[:6]) and denied(results[6][0]) and results[6][1].get("hint") == "rate_limited",
+              [(s, b) for s, b in results])
+        status, rows = request("DELETE", f"/rest/v1/link_declines?event_id=eq.{decline_event}&select=id", host, headers={"Prefer": "return=representation"})
+        check("host can clear their event's declines", status == 200 and len(rows) == 10, (status, rows))
+        # A stopped link takes no decline
+        rpc("set_invite_limits", {"p_event_id": decline_event, "p_expires_at": "2000-01-01T00:00:00Z", "p_max_uses": None, "p_requires_approval": False}, host)
+        status, body = rpc("decline_invite", {"p_code": dcode})
+        check("an expired link takes no decline", denied(status) and body.get("hint") == "invite_invalid", (status, body))
+    finally:
+        rpc("delete_event", {"p_event_id": decline_event}, host)
+
+# ---------------------------------------------------------------------------
 print("Chats")
 status, rows = rpc("get_my_chats", {}, guest)
 check("guest's chat list includes the seed event", status == 200 and SEED_EVENT in [r["event_id"] for r in rows], (status, rows))

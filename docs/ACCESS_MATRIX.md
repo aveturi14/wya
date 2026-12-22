@@ -22,6 +22,7 @@ whatever the sign-in method._
 | What | Anonymous | Pending | Member | Declined | Withdrawn | Removed | Host |
 |---|---|---|---|---|---|---|---|
 | Invite preview (title, date, counts, optional public note on open links) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Say Can't go with an optional name and note, without an account (J3, #317; open or full link) | Yes | n/a | n/a | n/a | Yes | Signed out only | n/a |
 | Event details | No | No | Yes | Yes | No | No | Yes |
 | Address | No | No | Yes | No | No | No | Yes |
 | Who's going (names, photos) | No | No | Yes | Yes | No | No | Yes |
@@ -34,6 +35,15 @@ whatever the sign-in method._
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
 
 The host sets the public note in Create or Edit. The preview returns it to anyone who has a working invite code. The address, event description, guest notes and guest names have their own access rules.
+
+Can't go without an account is the one thing a signed-out visitor can write (redesign decision 1). `decline_invite` takes a working invite code, records the optional name and note for the host, and returns nothing, so it reveals no more than the preview. It is limited to 10 per link per 10 minutes and to the link's places (its max uses, 1 for a one-person link, else 50). Only the host reads these rows (in `get_guest_list`, marked `no_account`) and can clear them. Someone signed in who is already on the event (host, member, declined, asking or removed) is refused (`already_member`) and answers on the event page. A removed person with no session can't be told apart from anyone else, so the database can't stop them saying no this way; they gain nothing by it.
+
+Known limits, accepted for the beta:
+
+- Anyone holding the link can use up its 10-per-10-minutes allowance or its cap, which blocks real declines until the window passes or the host clears rows.
+- Clearing rows frees the cap again (the cap counts rows that exist).
+- The host isn't notified; the decline only shows in the guest list.
+- Someone who says no without an account and later says I'm in leaves their old decline row beside their real answer (INV-E33).
 
 Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 

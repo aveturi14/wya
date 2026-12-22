@@ -74,7 +74,6 @@ describe('a signed-out visitor', () => {
   test.each([
     ["I'm in", "You're in for Sunday dinner."],
     ['Maybe', "You're a maybe for Sunday dinner."],
-    ["Can't go", "You can't make it to Sunday dinner."],
   ])('%s opens "Save your answer" that says what is being saved', async (button, words) => {
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText(button));

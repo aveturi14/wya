@@ -1,3 +1,5 @@
+import DeclineSheet from '@/components/invite/DeclineSheet';
+import Declined from '@/components/invite/Declined';
 import InviteView, { InvitePreview } from '@/components/invite/InviteView';
 import SaveAnswerSheet from '@/components/invite/SaveAnswerSheet';
 import { Answer } from '@/components/ui/AnswerButtons';
@@ -11,6 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
+import { haptics } from '@/lib/haptics';
 import { markInviteArrival } from '@/lib/inviteArrival';
 import { supabase } from '@/lib/supabase';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,6 +44,9 @@ async function findMembership(eventId: string, userId: string): Promise<{ failed
  * after a dropped connection); a new link or a sign-out clears it. Joining (accept_invite, which uses the
  * link) happens only when someone who isn't on the event has chosen; people already on it, even through
  * a stopped link, just answer or go to the event. A request to join is never turned into an answer.
+ * Can't go from someone not on the event needs no account (J3): a name and note go to the host
+ * through decline_invite, and the invite turns into the confirmation (G5, G6). Signed in on an open
+ * link, it joins and saves a no like the other answers.
  */
 export default function InviteScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -69,8 +75,9 @@ export default function InviteScreen() {
   // Saving a held answer after sign-in: the invite isn't shown meanwhile
   const [finishing, setFinishing] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Can't go on a link the host approves: nothing to ask the host, so nobody joins and no request is filed
-  const [passed, setPassed] = useState(false);
+  // Can't go without joining (G5, then G6 once the host has it)
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const userId = session?.user.id;
   const requestGeneration = useRef(0);
   usePageTitle(preview ? `You're invited to ${preview.title}` : "You're invited");
@@ -84,7 +91,7 @@ export default function InviteScreen() {
   useEffect(() => () => {
     answerRef.current = null;
     setAnswer(null); setSheetOpen(false); setWaiting(false); setError(''); setOffline(false);
-    setCheckedFor(null); setIsMember(false); setWaitingForAnswer(false); setFinishing(false); setSaving(false); setPassed(false);
+    setCheckedFor(null); setIsMember(false); setWaitingForAnswer(false); setFinishing(false); setSaving(false); setDeclineOpen(false); setDeclined(false);
   }, [code]);
 
   // Works logged out: only shows what the invite screen needs, never the address
@@ -189,7 +196,9 @@ export default function InviteScreen() {
     const generation = requestGeneration.current;
     const alive = () => requestGeneration.current === generation;
     if (userId && isMember && waitingForAnswer) { saveAnswer(preview.event_id, a, userId, alive, true); return; }
-    if (a === 'not_going' && preview.requires_approval && !isMember) { answerRef.current = null; setPassed(true); return; }
+    // No account and no request: the host just hears it (a member's no is saved on their RSVP above)
+    if (a === 'not_going' && !isMember && (!userId || preview.requires_approval)) { answerRef.current = null; setDeclineOpen(true); return; }
+    setDeclined(false);
     if (userId && !isMember) { joinAndSave(a, code, userId, alive); return; }
     answerRef.current = a;
     setAnswer(a);
@@ -245,19 +254,6 @@ export default function InviteScreen() {
     );
   }
 
-  if (passed) return (
-    <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>
-      <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} line="maybe next time" date={preview.date} open={preview.kind === 'open'} place={preview.venue_name} height={230} />
-      <View style={{ gap: Space.sm }}>
-        <Text style={theme.type.heading} accessibilityRole="header">No worries</Text>
-        <Text style={theme.type.bodySecondary}>You haven't asked to join {preview.title}, so {hostFirst} won't get a request.</Text>
-      </View>
-      <View style={{ flex: 1 }} />
-      <Button title="Changed my mind" variant="ghost" size="lg" onPress={() => setPassed(false)} />
-      <Button title="Go home" variant="soft" size="lg" onPress={goHome} />
-    </Screen>
-  );
-
   if (waiting) return (
     <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>
       <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} line="you've asked to join" date={preview.date} open={preview.kind === 'open'} place={preview.venue_name} height={230} stickers={[{ label: 'waiting', tone: 'light' }]} />
@@ -272,7 +268,26 @@ export default function InviteScreen() {
 
   return (
     <Screen maxWidth={MAX_WIDE_CONTENT_WIDTH}>
-      <InviteView preview={preview} busy={saving} onAnswer={onAnswer} onSignIn={session ? undefined : signIn} />
+      <InviteView
+        preview={preview}
+        busy={saving}
+        onAnswer={onAnswer}
+        onSignIn={session ? undefined : signIn}
+        after={declined ? (
+          <Declined
+            hostFirst={hostFirst}
+            onChangeMind={() => onAnswer('going')}
+            onMakeEvent={() => router.push(session ? '/(tabs)/create' : { pathname: '/(auth)/register', params: { returnTo: '/(tabs)/create' } })}
+          />
+        ) : undefined}
+      />
+      <DeclineSheet
+        visible={declineOpen}
+        onClose={() => setDeclineOpen(false)}
+        onSent={() => { haptics.tap(); setDeclineOpen(false); setDeclined(true); }}
+        code={code}
+        hostFirst={hostFirst}
+      />
       {/* No password: a session appearing runs the check above, which joins and saves the answer (#96) */}
       {!session && answer && (
         <SaveAnswerSheet
