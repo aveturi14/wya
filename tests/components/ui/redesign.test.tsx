@@ -20,6 +20,8 @@ import { TestTheme } from './theme';
 
 // Phone or desktop layout, per test
 let mockWide = false;
+// AmountTotal formats with billMoney, whose module reaches the Supabase client
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390, height: 800, contentWidth: 0 }) }));
 afterEach(() => { mockWide = false; jest.restoreAllMocks(); });
 
@@ -138,11 +140,11 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     const view = render(<AmountTotal oweCents={2000} owedCents={4500} />, { wrapper: wrap });
     expect(screen.getByText('You owe')).toBeTruthy();
     expect(screen.getByText('Owed to you')).toBeTruthy();
-    expect(screen.getByText('$20')).toBeTruthy();
-    expect(screen.getByText('$45')).toHaveStyle({ color: c.successText });
+    expect(screen.getByText('$20.00')).toBeTruthy();
+    expect(screen.getByText('$45.00')).toHaveStyle({ color: c.successText });
     view.rerender(<AmountTotal oweCents={0} owedCents={0} />);
-    expect(screen.getAllByText('$0')).toHaveLength(2);
-    expect(screen.getAllByText('$0')[1]).toHaveStyle({ color: c.text });
+    expect(screen.getAllByText('$0.00')).toHaveLength(2);
+    expect(screen.getAllByText('$0.00')[1]).toHaveStyle({ color: c.text });
   });
 
   test('DayPicker reads full dates, marks the chosen day and keeps limits', () => {

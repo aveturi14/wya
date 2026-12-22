@@ -1115,6 +1115,46 @@ check("Activity items from before the run are kept", before == {"host": kept(hos
 status, body = rpc("clear_test_notifications", {"p_since": RUN_STARTED})
 check("logged-out visitors can't call clear_test_notifications", denied(status), (status, body))
 
+# J8 (#322): the Money tab's totals count collections, so get_my_dues must list collect shares,
+# to the two people in them only
+print("Money tab: collect shares are in get_my_dues")
+status, body = request("POST", "/rest/v1/events?select=id", host,
+                       {"host_id": HOST_ID, "title": "RLS temp event: collect dues", "date": iso(72), "address": "Test St"},
+                       {"Prefer": "return=representation"})
+cd_event = body[0]["id"] if status == 201 else None
+cd_code = get("event_invites", host, f"event_id=eq.{cd_event}&select=code")[1][0]["code"] if cd_event else None
+if cd_event:
+    rpc("accept_invite", {"p_code": cd_code}, guest)
+    rsvp(cd_event, GUEST_ID, guest, "yes")
+    status, cd_coll = rpc("create_collection", {"p_event_id": cd_event, "p_title": "RLS dues deposit", "p_per_person_cents": 2000,
+                                                "p_min_people": 1, "p_deadline": iso(48)}, host)
+    status, cd_debt = rpc("join_collection", {"p_id": cd_coll}, guest)
+    check("Gary joins a collection for the dues check", status == 200 and isinstance(cd_debt, str), (status, cd_debt))
+    def collect_dues(token):
+        status, rows = rpc("get_my_dues", {"p_event_id": cd_event}, token)
+        return [r for r in rows if r.get("obligation_id") == cd_debt] if status == 200 and isinstance(rows, list) else ("error", status, rows)
+    mine = collect_dues(guest)
+    check("Gary's dues list his collect share as one he owes", isinstance(mine, list) and len(mine) == 1
+          and mine[0]["kind"] == "collect" and mine[0]["direction"] == "owe" and mine[0]["amount_cents"] == 2000, mine)
+    theirs = collect_dues(host)
+    check("Hannah's dues list it as owed to her", isinstance(theirs, list) and len(theirs) == 1 and theirs[0]["direction"] == "owed", theirs)
+    check("Sam's dues don't list it", collect_dues(stranger) == [], collect_dues(stranger))
+    check("Jo's dues don't list it", collect_dues(joiner) == [], collect_dues(joiner))
+    # A paid share being refunded is no longer owed to the organiser: it drops out of both lists
+    rpc("claim_paid", {"p_obligation_id": cd_debt}, guest)
+    check("a reported collect share still counts", len(collect_dues(guest)) == 1, collect_dues(guest))
+    status, body = rpc("cancel_collection", {"p_id": cd_coll}, host)
+    check("cancelling flags the paid share for a refund", status in (200, 204), (status, body))
+    check("a share with a refund asked for is out of Gary's dues", collect_dues(guest) == [], collect_dues(guest))
+    check("...and out of Hannah's", collect_dues(host) == [], collect_dues(host))
+    status, body = rpc("mark_refunded", {"p_obligation_id": cd_debt}, host)
+    check("...and stays out once it's refunded", status in (200, 204) and collect_dues(guest) == [], (status, body, collect_dues(guest)))
+    request("DELETE", f"/rest/v1/events?id=eq.{cd_event}", host)
+else:
+    check("host can create the event for the collect dues check", False)
+status, body = rpc("get_my_dues", {})
+check("logged-out visitors can't call get_my_dues", denied(status), (status, body))
+
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 # #96: a link or a forwarded email alone never authorizes a money action; it takes a session
 print("Money actions need a signed-in person")

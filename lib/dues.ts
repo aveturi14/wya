@@ -4,15 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 
 /**
  * Dues (Phase 8.18): everything you owe and are owed, and why, from one database
- * function (get_my_dues). Covers itemised bills, even splits and pledges, plus
- * bills still being claimed, whose amounts are estimates ('pending').
+ * function (get_my_dues). Covers itemised bills, even splits, collections and pledges,
+ * plus bills still being claimed, whose amounts are estimates ('pending').
  */
 // units: how many you had of a line with a quantity ("2 of 3 Wine"); null = shared
 export type DueItem = { name: string; quantity: number; amount_cents: number; shared_by: number; my_cents: number; units?: number | null };
 
 export type Due = {
   key: string;
-  kind: 'bill' | 'split' | 'pledge';
+  kind: 'bill' | 'split' | 'collect' | 'pledge';
   // owe: you pay them · owed: they pay you
   direction: 'owe' | 'owed';
   state: 'pending' | 'owed' | 'excuse_pending' | 'disputed' | 'awaiting' | 'paid' | 'waived';
@@ -25,10 +25,12 @@ export type Due = {
   event_id: string;
   event_title: string;
   event_date: string;
+  event_theme?: string | null;
   venue_name: string | null;
   obligation_id?: string | null;
   receipt_id?: string | null;
   split_id?: string | null;
+  collection_id?: string | null;
   created_at: string;
   paid_at?: string | null;
   paid_via?: 'payid' | 'wallet' | null;
@@ -44,17 +46,6 @@ export type Due = {
 
 export const isOpenDue = (d: Due) => d.state === 'owed' || d.state === 'disputed' || d.state === 'excuse_pending';
 export const isSettledDue = (d: Due) => d.state === 'paid' || d.state === 'waived';
-
-/** Totals for the header: what you owe now, what's owed to you, and bills not final yet. */
-export function sumDues(dues: Due[]) {
-  const sum = (f: (d: Due) => boolean) => dues.filter(f).reduce((t, d) => t + d.amount_cents, 0);
-  return {
-    owe: sum((d) => d.direction === 'owe' && isOpenDue(d)),
-    owed: sum((d) => d.direction === 'owed' && isOpenDue(d)),
-    pendingOwe: sum((d) => d.direction === 'owe' && d.state === 'pending'),
-    pendingOwed: sum((d) => d.direction === 'owed' && d.state === 'pending'),
-  };
-}
 
 /** Dues for one event, or every event when eventId is undefined. Reloads on focus and when `version` changes. */
 export function useDues(eventId?: string, version = 0) {

@@ -182,7 +182,7 @@ flowchart TD
   T(["Bills tab"]) --> ld[["receipts and split_bills for the event, by row security; useDues"]]:::sys
   ld -->|"error"| BILLE30["BILL-E30: Couldn't load the bills, Try again"]:::err
   ld -->|"nothing"| empty["No bills yet"]
-  ld -->|"rows"| list["BILL-H10: Your dues here, then each bill summary and each even split not already a bill"]
+  ld -->|"rows"| list["BILL-H10: each bill summary and each even split not already a bill"]
   list -->|"bill summary button"| rp(("Receipt page"))
   list -->|"even split, I owe and it's open"| payS(("Pay page: dues.md"))
   list -->|"even split, payer"| status["N still to pay you, N to confirm, or Everyone has settled up"]
