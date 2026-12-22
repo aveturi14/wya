@@ -176,7 +176,7 @@ flowchart TD
   Y -->|"Your groups"| ACCH11["ACC-H11: Sheet listing each saved group and how many people; none yet says how to make one"]
   ACCH11 -.->|"groups are made and used in Invite people (InvitePeople)"| inv(("event.md"))
   Y -->|"Activity"| ACCH14(("ACC-H14: Activity page"))
-  Y -->|"Password, Optional"| pw["Password sheet: You don't need one"]
+  Y -->|"Password, Set or change"| pw["Password sheet: You don't need one"]
   pw -->|"Save password"| len{"8+ characters?"}
   len -->|"no"| short["Too short; nothing sent"]:::err
   len -->|"yes: Email me a code"| re[["auth.reauthenticate: a code to the account's email"]]:::sys
@@ -184,7 +184,7 @@ flowchart TD
   re -->|"error or offline"| ree["Couldn't send a code"]:::err
   up -->|"ok"| ACCH13(("ACC-H13: Password set; Login's Use it instead works (auth.md AUTH-H7)"))
   up -->|"wrong code, error or offline"| ACCE41["ACC-E41: Couldn't set your password; the sheet stays open"]:::err
-  C(["Code-only person on the You tab"]) --> ACCE37["ACC-E37: Same page; Password stays Optional, since the app can't tell whether one is set"]
+  C(["Code-only person on the You tab"]) --> ACCE37["ACC-E37: Same page; Password reads Set or change, true either way since the app can't tell whether one is set"]
   ACCE37 --> pw
 
   X(["Session has expired, tap a button"]) --> which{"Which button?"}
@@ -254,7 +254,7 @@ flowchart TD
 | ACC-E34 | Files after delete | Album, chat images, receipts, avatar removed; event covers and venue photos kept | none |
 | ACC-E35 | Download my data on the web | File link revoked right after the click | none |
 | ACC-E36 | Avatar upload offline | "Can't reach wya" | none |
-| ACC-E37 | Code-only person on the You tab | Same page; Password reads Optional and can be set (ACC-H13); email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
+| ACC-E37 | Code-only person on the You tab | Same page; Password reads Set or change and can be set (ACC-H13); email change, PayID, export and delete work | `code_only_account.py` ("a code account can set a PayID", "their export has the email, the event and the payment", "deletes the account") |
 | ACC-E38 | Expired session on a You tab button | Photo, export, email: "Your sign-in has expired". Profile: plain words (#294); PayID: raw words. Delete: "Sign in first." | none |
 | ACC-E39 | Sign-out after a successful delete | Signs out on this device only and the button stops spinning (fixed in #311: the deleted user's `infinity` ban made Auth answer 500, so the session stayed) | `DeleteAccount.test.tsx` ("ACC-H4: … signs out on this device only", "ACC-E39: the button stops spinning"); `delete_account.py` ("signing out afterwards doesn't break Auth") |
 | ACC-H11 | Your groups | Sheet lists each group and its size; empty says how to make one | `account.test.tsx` ("ACC-H11: …") |

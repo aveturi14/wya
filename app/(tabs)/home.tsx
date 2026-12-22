@@ -22,7 +22,7 @@ import { useUnread } from '@/hooks/useUnread';
 import { firstName as first, useMyCollections } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
-import { canMarkAttendance, formatMoney, isAwaiting } from '@/lib/pledges';
+import { formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
 import { format, formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
@@ -77,8 +77,6 @@ export default function HomeScreen() {
   const { activity: unreadActivity } = useUnread();
   usePageTitle('Your events');
   const [events, setEvents] = useState<EventWithRole[]>([]);
-  // Hosted events that have started and whose Who came? hasn't been filled in
-  const [toMark, setToMark] = useState<EventWithRole[]>([]);
   // Bills waiting for you to tick what you had (8.18)
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,21 +111,7 @@ export default function HomeScreen() {
       .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));
     const unique = [...hosted, ...rsvped].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i);
 
-    // Who came? is open from the start until 7 days after; one cheap read of the
-    // Going rows (hosts can read their events' RSVPs) tells which are still unmarked
-    const markable = hosted.filter(canMarkAttendance);
-    let unmarked: Row[] = [];
-    if (markable.length > 0) {
-      const { data: going } = await supabase.from('rsvps').select('event_id, attendance_marked_at')
-        .in('event_id', markable.map((e) => e.id)).eq('status', 'yes');
-      unmarked = markable.filter((e) => {
-        const rows = (going ?? []).filter((r) => r.event_id === e.id);
-        return rows.length > 0 && rows.every((r) => r.attendance_marked_at == null);
-      });
-    }
-
     setEvents(await withAddresses(unique));
-    setToMark(unmarked as EventWithRole[]);
     setLoading(false);
     setRefreshing(false);
   }, [user]);
@@ -148,7 +132,7 @@ export default function HomeScreen() {
   const past = events.filter((e) => new Date(e.date) < now).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   const lists: Record<Filter, EventWithRole[]> = {
     upcoming: upcomingAll.filter((e) => e.id !== nextUp?.id),
-    hosting: upcomingAll.filter((e) => e.role === 'host'),
+    hosting: upcomingAll.filter((e) => e.role === 'host' && e.id !== nextUp?.id),
     invites: upcomingAll.filter((e) => e.rsvpStatus === 'invited'),
     past,
   };
@@ -213,12 +197,6 @@ export default function HomeScreen() {
       }
       return [];
     }),
-    ...toMark.map((e): NeedsYouItem => ({
-      key: `attendance:${e.id}`, kind: 'attendance', action: 'Mark', onPress: () => openEvent(e.id),
-      title: 'Mark who came',
-      subtitle: `${e.title} · started ${formatDistanceToNowStrict(new Date(e.date))} ago`,
-      about: e.title,
-    })),
     ...upcomingAll
       .filter((e) => e.rsvpStatus === 'invited')
       .map((e): NeedsYouItem => ({
@@ -281,9 +259,12 @@ export default function HomeScreen() {
     />
   );
 
+  // Upcoming and Hosting leave out the poster's event, so an empty one says where it went
   const emptyText = {
-    upcoming: null, // only the next-up event is coming up: it's the poster above
-    hosting: 'Nothing hosted coming up. Plan something and invite your people.',
+    upcoming: 'Nothing else coming up. Your next one is above.',
+    hosting: nextUp?.role === 'host'
+      ? "Nothing else you're hosting. Your next one is above."
+      : 'Nothing hosted coming up. Plan something and invite your people.',
     invites: "No invites waiting. When someone invites you, it'll land here.",
     past: 'Events you host or go to show up here afterwards.',
   }[filter];
@@ -301,7 +282,7 @@ export default function HomeScreen() {
     );
   };
 
-  const list = shown.length > 0 ? rows(shown) : emptyText ? <Text style={[theme.type.bodySecondary, styles.emptyLine]}>{emptyText}</Text> : null;
+  const list = shown.length > 0 ? rows(shown) : <Text style={[theme.type.bodySecondary, styles.emptyLine]}>{emptyText}</Text>;
 
   // K2: one clear way to start, then past events
   const planSomething = (

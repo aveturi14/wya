@@ -133,6 +133,10 @@ test('Use a different email goes back and clears the error', async () => {
   fireEvent.press(screen.getByText('Continue'));
   expect(screen.getByRole('alert')).toBeTruthy();
   fireEvent.press(screen.getByText('Use a different email'));
-  expect(screen.getByText('Email me a code')).toBeTruthy();
+  // M20 both ways: the code step fades out before the email step is drawn
+  expect(screen.queryByText('Email me a code')).toBeNull();
+  expect(await screen.findByText('Email me a code')).toBeTruthy();
+  expect(screen.queryByText('Continue')).toBeNull();
+  expect(screen.getByPlaceholderText('you@example.com').props.value).toBe('jo@wya.test');
   expect(screen.queryByRole('alert')).toBeNull();
 });

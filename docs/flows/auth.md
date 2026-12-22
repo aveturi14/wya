@@ -74,11 +74,11 @@ flowchart TD
   has -->|"yes"| fn[["send-code with the email alone (section 4)"]]:::sys
   fn -->|"refused or offline"| sec4["Messages as in section 4: AUTH-E18 to E22, E29"]:::err
   fn -->|"sent"| keep[["Email kept on this device (AsyncStorage), never on a server"]]:::sys
-  keep --> c["Code step, crossfades in (M20): We sent a code to X"]
+  keep --> c["Code step, the steps crossfade (M20): We sent a code to X"]
   c -->|"Continue"| vo[["verifyOtp type email"]]:::sys
   vo -->|"ok"| layout(("Root layout: returnTo or Home"))
   vo -->|"wrong, short or offline"| errs["AUTH-E5, E6, E28 as in section 4"]:::err
-  c -->|"Change email: the address stays editable"| e
+  c -->|"Change email: the steps crossfade both ways (M20); the address stays editable"| e
   c -->|"Send a new code, after 60 s"| fn
   e -->|"Set a password? Use it instead"| P["Password option (section 3)"]
   %% src: send-code makes the account when the address is new
@@ -173,7 +173,7 @@ flowchart TD
   vo -->|"ok: new or existing account"| sess(("Session appears; the page that holds the form re-runs"))
   vo -->|"fail"| AUTHE6b["AUTH-E6: That code is wrong or has expired"]:::err
   c -->|"Send a new code, after 60 s"| fn
-  c -->|"Change email; keep the name and email filled in"| d
+  c -->|"Change email; the steps crossfade both ways (M20); name and email stay filled in"| d
   c -->|"close the invite sheet"| C
 
   AUTHE23["AUTH-E23: Calling Auth's /otp endpoint directly skips take_code_slot; only Auth's own limits apply"]:::undecided
