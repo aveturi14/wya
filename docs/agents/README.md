@@ -1,29 +1,51 @@
 # Parallel lanes: the brief for the next run
 
-> **Written 2026-12-22 for the run that takes over after Round 3.** A new coordinating session starts here. The earlier runs (the overnight test lanes, 2026-12-11; redesign Rounds 2 and 3, 2026-12-19 to 2026-12-22) are done and merged. Their rules are folded in below; their lane tables are in git history.
+> **Written 2026-12-22 (evening) for the session that finishes the redesign.** Start here. One job is in review (J5) and one is left to build (J10). Earlier lane tables are in git history.
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
 ## First moves for the new coordinator
 
-1. **J8 [#365](https://github.com/aveturi14/wya/pull/365) is still a draft.** Its CI was running on 2026-12-22. When it's green, run `gh pr ready 365`. If something is red, send the fix to a lane working on `claude/322-j8-money-998e3f`.
-2. **Ask the owner** for these, each as its own question:
-   - OK to apply `20261219120000_link_declines.sql` to `wya-dev` (#362, #167). Use the Supabase MCP `apply_migration` on project `gvfcjxldokhodgnmmqar`, then run `rls_check.py` against `wya-dev`.
-   - The same for J8's `20261219000000_dues_include_collections.sql`, once #365 merges.
-3. **Start lanes 2, 3 and 4** from the table below. Each lane gets its own session and worktree.
-4. The Round 3 lane sessions (J7, J11, J3, J8) are finished. The owner can archive them.
+1. **J5 #319 is [#375](https://github.com/aveturi14/wya/pull/375).** Check its CI and its "Not verified" and "Owner decision" sections. Send any fix to branch `claude/319-j5-host` (worktree `.claude/worktrees/319-j5-host`). The owner merges.
+2. **Then build J10 #324**, from the brief below, on a new branch from `main`.
+3. **Then the clean-up list** below, as one small PR with its own issue.
+4. **Then Phase 7** (the owner's two testers) and the launch checks in #105.
+
+One agent at a time is enough now: J10 touches the host page J5 built, so they can't run together.
 
 ## Where things stand
 
-- **Merged:** J0 (#337), Round 2 (J1 #340, J6 #341, J2 #343, J9 #342) and Round 3 (J7 #355, J11 #354, J3 #356). The record is `docs/redesign/ROUND-3-HANDOFF.md`.
-- **In review:** J8 #322 (Money tab and one person) is [#365](https://github.com/aveturi14/wya/pull/365), on branch `claude/322-j8-money-998e3f`.
-  - Its code review is done and the fixes are in.
-  - The lane ran: `test-db.sh` (483 passed), 19 e2e tests, 158 unit tests and 1,091 component tests. The coordinator re-ran typecheck, lint and the component tests.
-  - Lane 1 is whatever the owner's merge of it leaves: fixes from CI or the owner, then the `wya-dev` migration once the owner OKs it.
-- **No longer blocked:** the owner made the four decisions in **#334** on 2026-12-22 (decisions 15 to 18 in `docs/redesign/README.md`). J4 #318 can start; J5 #319, J10 #324 and J12 #326 follow it.
-- **Needs the owner's OK:** migrations on `wya-dev` (#167). These are pending:
-  - `20261219120000_link_declines.sql` (J3, merged).
-  - J8's `20261219000000_dues_include_collections.sql`, once it merges.
+- **Merged:** J0 (#337), J1 #340, J6 #341, J2 #343, J9 #342, J7 #355, J11 #354, J3 #356, J8 #365, J13 #367, follow-ups #370, J4 #372, ask for a name #373, J12 #374.
+- **In review:** J5 ([#375](https://github.com/aveturi14/wya/pull/375)).
+- **Not started:** J10 #324.
+- **Databases:** every migration on `main` is on `wya-dev` (the last three on 2026-12-22; `rls_check.py` passed there, 313 checks). Production gets them with the next `v*` tag, and is still on `v1.0.3`.
+- **Never tried on a real iPhone:** anything in the redesign. See #350 and #362.
+- **Parked by the owner:** the event poster's fade (#371).
+
+## Brief for J10 (#324)
+
+Read the issue, mockups M5, M6 (`pages/07-home-money.html`), E1, E2 (`pages/08-chats-photos-activity.html`), and decisions 15 to 18 in `docs/redesign/README.md`.
+
+- **One "Ask for money" sheet, two kinds:** before (a deposit) and after (a bill). "Split evenly" sits inside after. The three backends stay.
+- `/split` and `/bill` open that sheet, already filled in.
+- **Only the host collects before an event.** Remove the guest's "Collect money" row in `components/event/DetailsTab.tsx`. Anyone Going can add a bill after. If the database has to enforce this, that's a migration: ask the owner first.
+- **The event's Money tab** (`components/event/MoneyTab.tsx`, which still shows `components/receipts/BillsTab.tsx`): one card per ask, with progress and your one action.
+- **The chat's "+" menu** gets "Ask for money" (J12 left it out on purpose).
+- **Home's Needs you:** decide with the owner whether collection items stay there or live only in the Money tab (#361).
+- **Manage** (`app/event/manage/[id].tsx`) shows "Collect money before booking: Off" but it can't be tapped yet. Make it open the sheet.
+- Receipt claims use motion M19.
+- **Owns:** `components/collect/CollectForm.tsx`, `components/receipts/*`, `components/event/MoneyTab.tsx`, `components/event/useMoneyRows.tsx`, the money rows in `DetailsTab.tsx` and `HostTools.tsx`, `lib/commands.ts`.
+
+## Clean-up list
+
+Tracked in [#376](https://github.com/aveturi14/wya/issues/376).
+
+- Delete `components/pledges/PledgeNote.tsx` and `PledgesPanel.tsx`, `components/ui/EventHeader.tsx`, the helpers in `lib/pledges.ts` that nothing uses any more, and the `onPaid` prop `MoneyTab` passes and `BillsTab` ignores. Check each has no caller first.
+- The You page should trim a name and refuse a blank one, as the name sheet does.
+- `docs/flows/journeys.md` and the counts in `docs/flows/README.md` still describe some old paths.
+- `invite_note` can move into `EVENT_COLUMNS` once production has `20261213120000_public_invite_note.sql` (#351).
+- A very long title wraps awkwardly in the desktop poster (`components/ui/PosterField.tsx`).
+- Motion not built: the Create poster growing into It's live (M14, it crossfades today), the photo growing from its thumbnail (M16), and pull to close on chat images.
 
 ## The rules
 
@@ -80,23 +102,13 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
   - Ask the owner before applying the merged migrations to `wya-dev`.
   - Update `AGENTS.md` "Where it stands", `CLAUDE.md`'s code map, `docs/redesign/README.md` and the epics (#313, #105).
 
-## Lanes
+## Lessons from the last run
 
-Start the unblocked rows now. Start the rest once the row each one depends on has merged.
-
-| Lane | Issue | Needs first | Owns (only these files) | Database |
-|---|---|---|---|---|
-| 1 · J8 finish | #322 (PR #365) | nothing (in review) | its branch's files: `app/(tabs)/money.tsx`, `app/money/`, `components/money/`, `lib/dues.ts`, its migration | yes: `get_my_dues` |
-| 2 · J13 leftovers | #327 | nothing | `app/(auth)/welcome.tsx`, `app/+not-found.tsx` | no |
-| 3 · Follow-ups | #351, #361 | nothing | only the files each checklist item names. Don't touch lane 1's or lane 2's files | maybe (`invite_people` rate limit) |
-| 4 · J4 guest event page and tabs | #318 | nothing (#334 is decided) | `app/event/[id].tsx` (split it), `components/event/EventHero.tsx`, `components/event/RsvpBar.tsx`, new `components/event/*` it creates | no |
-| 5 · J5 host page, Who's coming, Manage | #319 | J4 merged | `components/event/HostTools.tsx`, `components/GuestList.tsx`, `components/InviteSettings.tsx`, `app/event/edit/[id].tsx` | no |
-| 6 · J12 chats, albums, viewer, Activity | #326 | J4 merged | `app/(tabs)/chats.tsx`, `components/event/EventChat.tsx`, `app/(tabs)/photos.tsx`, `components/album/*`, `app/activity.tsx` | no |
-| 7 · J10 asking for money, receipts, event Money tab | #324 | J4 and J8 merged | `components/collect/CollectForm.tsx`, `components/receipts/*`, the event's Money tab | maybe (decision 18: only the host collects before) |
-
-- **Order:** 1, 2, 3 and 4 start now. 5, 6 and 7 start once J4 merges, at the same time, because their files don't overlap.
-- **Test lanes:** test lanes from epic #190 can run alongside, as long as they don't touch the screens being rebuilt (the "Write now" list in `AGENTS.md`).
-- **After the build:** J13 is the last redesign job. Then Phase 7 (the owner's two testers), then the launch checks in #105.
+- **Squash merges conflict with stacked branches.** A branch built on another lane's commits conflicts with `main` after that lane is squash-merged. If `main`'s version of a file is identical to the lane's (`git rev-parse origin/main:<file>` against the lane's branch), keep yours; otherwise merge by hand.
+- **PR titles are 72 characters at most**, or the PR check fails.
+- **Component tests time out on a busy machine.** Use `--maxWorkers=3` and rerun a timed-out suite alone before calling it a failure.
+- **Apply migrations with the Supabase MCP one at a time.** Two sent together clash on the version number and one is refused.
+- **Test the open PRs combined** before telling the owner to merge several. That caught a failure each PR's own CI couldn't see.
 
 ## Each lane's report
 
