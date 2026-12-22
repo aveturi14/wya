@@ -324,7 +324,7 @@ flowchart TD
   rep -->|"Got it"| ok["PAY-H11: confirmed"]
   rep -->|"Not received"| dis["PAY-H2: owes again"]
   dis --> pay
-  ok --> dues["PAY-H3, PAY-H8: both see it in Your dues"]
+  ok --> dues["PAY-H3, PAY-H8: both see it in Money"]
   start -.->|"payer cancels"| can["BILL-H9, BILL-E41: cancelled"]
 ```
 

@@ -171,7 +171,7 @@ flowchart TD
   list -->|"tap a row"| read[["Mark that row read, refresh the bell"]]:::sys
   read --> nkind{"Kind of item"}
   nkind -->|"collection item"| cp(("Collection"))
-  nkind -->|"payment_claimed"| dues(("Your dues"))
+  nkind -->|"payment_claimed"| dues(("Money"))
   nkind -->|"split_owed"| payp(("Pay page"))
   nkind -->|"bill to claim, ready or reopened"| rc(("Bill"))
   nkind -->|"photos_added"| photos(("Event page, Photos tab"))
@@ -218,7 +218,7 @@ flowchart TD
   top -->|"New event"| create
 
   %% src: WithTopBar wraps app/event/_layout.tsx, activity, dues, pay, collect, receipt
-  P(["Event page, Activity, Your dues, a pay page, a collection or a bill on desktop"]) --> wtb["Same top bar over the page; Events lit on event pages, Activity on Activity, nothing lit elsewhere"]
+  P(["Event page, Activity, Money, a pay page, a collection or a bill on desktop"]) --> wtb["Same top bar over the page; Events lit on event pages, Activity on Activity, nothing lit elsewhere"]
   P -->|"phones"| nobar["No bar: a Back button instead"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000

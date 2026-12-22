@@ -1,6 +1,6 @@
 # The wya redesign: handoff
 
-Round 2 is merged. Its [handoff](ROUND-2-HANDOFF.md) has the verification record; what's still open is in #350 (phone and email checks) and #351 (follow-ups).
+Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND-2-HANDOFF.md](ROUND-2-HANDOFF.md) and [ROUND-3-HANDOFF.md](ROUND-3-HANDOFF.md). The next run's brief and lane table are in [`docs/agents/README.md`](../agents/README.md). Open checks: #350 and #362 (owner); follow-ups: #351 and #361.
 
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
@@ -27,7 +27,7 @@ Last updated 12 December 2026, at the end of the design work.
 - **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
 - **Four simplification decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). They block J4, J5, J10 and J12 only.
 - **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
-- **Next:** Round 3: J7 #321, J8 #322, J11 #325 and J3 #317. J4 #318 joins once #334 is settled. J0 (#314) and Round 2 (#340, #341, #342, #343) are merged. Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
+- **Next (2026-12-22):** merge J8 #365; J13 #327 and the follow-ups (#351, #361) now; J4 #318 once #334 is settled, then J5 #319, J10 #324 and J12 #326 together. J0, Round 2 and Round 3 (J7 #355, J11 #354, J3 #356) are merged. Owner decision this round: Can't go on an approval link tells the host (2026-12-20). Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
 - **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
 **When:** the redesign is built **before the iOS launch**, as the top priority. Every job is P0 and in the Free beta milestone. Launch work that doesn't touch these screens (deploys, privacy, email, the database tests) carries on alongside, one lane at a time on the local Supabase stack.
@@ -63,6 +63,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 11 | The glass pill (selected tab and day) gets a 1.5pt ink ring at 55% (MOTION.md, "Glass") | Owner, 12 December 2026, after a design-basics review: the glass alone was 1.0:1 on the light calendar, so the selected day was hard to see. The ring reaches 3:1 and keeps the glass |
 | 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
 | 13 | Hosts can add an optional public invite note in Create or Edit | Anyone with an open invite link can read the note before deciding. The app keeps the event description separate. |
+| 14 | Can't go on a link that needs approval tells the host (J3's no-account decline), instead of J2's private "No worries" | Owner, 20 December 2026 (#351): the host should know who can't make it, whatever kind of link they shared |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. Four simplifications found after sign-off are open in #334; record each answer here when it's made.
 
