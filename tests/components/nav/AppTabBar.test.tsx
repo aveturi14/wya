@@ -43,6 +43,15 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
     expect(screen.queryByText('Bills')).toBeNull();
   });
 
+  test('PHO-H2: phones get no bar on Photos, desktop keeps the top bar', () => {
+    const { props } = bar('photos');
+    const view = render(<AppTabBar {...props} />, { wrapper: wrap });
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    mockWide = true;
+    view.rerender(<AppTabBar {...props} />);
+    expect(screen.getByRole('tab', { name: 'Photos' })).toBeTruthy();
+  });
+
   test('HOME-H5: the selected phone tab says so to VoiceOver', () => {
     const { props } = bar('money');
     render(<AppTabBar {...props} />, { wrapper: wrap });

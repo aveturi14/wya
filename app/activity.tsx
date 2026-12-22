@@ -1,13 +1,12 @@
 import { WithTopBar } from '@/components/nav/AppTabBar';
 import Button from '@/components/ui/Button';
-import { IconSquare, ListGroup } from '@/components/ui/ListRow';
-import { PosterThumb } from '@/components/ui/Poster';
+import { ListGroup } from '@/components/ui/ListRow';
 import EmptyState from '@/components/ui/EmptyState';
 import IconButton from '@/components/ui/IconButton';
 import PressableScale from '@/components/ui/PressableScale';
 import TabScreen from '@/components/ui/TabScreen';
 import Screen from '@/components/ui/Screen';
-import { Fonts, Space } from '@/constants/theme';
+import { Fonts, Radius, Space, TOUCH } from '@/constants/theme';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
@@ -15,6 +14,7 @@ import { describe, Notification, notificationHref } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 import { differenceInCalendarDays, format, formatDistanceToNowStrict, isToday, isYesterday } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 
@@ -35,8 +35,8 @@ export default function ActivityScreen() {
   const { refresh: refreshBadges } = useUnread();
   usePageTitle('Activity');
   const [items, setItems] = useState<Notification[]>([]);
-  // Each row wears its event's poster; cancelled events are gone, so they keep an icon
-  const [posters, setPosters] = useState<Record<string, { title: string; theme: string; cover_image: string | null }>>({});
+  // Event names for each row's second line
+  const [titles, setTitles] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -45,8 +45,8 @@ export default function ActivityScreen() {
     setItems((data ?? []) as Notification[]);
     const ids = [...new Set((data ?? []).map((n) => n.event_id).filter((id): id is string => !!id))];
     if (ids.length > 0) {
-      const { data: evs } = await supabase.from('events').select('id, title, theme, cover_image').in('id', ids);
-      setPosters(Object.fromEntries((evs ?? []).map((e) => [e.id, e])));
+      const { data: evs } = await supabase.from('events').select('id, title').in('id', ids);
+      setTitles(Object.fromEntries((evs ?? []).map((e) => [e.id, e.title])));
     }
     setLoading(false);
     setRefreshing(false);
@@ -84,15 +84,19 @@ export default function ActivityScreen() {
         {list.map((n) => {
           const d = describe(n, theme);
           const unread = !n.read_at;
-          const ev = n.event_id ? posters[n.event_id] : undefined;
+          // A cancelled event is gone, so its name comes from the notification
+          const name = (n.event_id ? titles[n.event_id] : undefined) ?? n.data.title;
           const row = (
             <>
-              {ev ? <PosterThumb title={ev.title} theme={ev.theme} imageUrl={ev.cover_image} /> : <IconSquare icon={d.icon} size={44} />}
+              {/* One icon per kind, on a wash of its colour so the icon itself stays readable */}
+              <View style={[styles.icon, { backgroundColor: `${d.color}33` }]} testID={`kind-${d.icon}`}>
+                <Ionicons name={d.icon} size={16} color={theme.colors.text} />
+              </View>
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>
                   <Emphasis text={d.text} words={[n.data.actor_name?.split(' ')[0], n.data.title]} />
                 </Text>
-                <Text style={theme.type.caption} numberOfLines={1}>{ev ? `${ev.title} · ` : ''}{when(n.created_at)}</Text>
+                <Text style={theme.type.caption} numberOfLines={1}>{name ? `${name} · ` : ''}{when(n.created_at)}</Text>
               </View>
               {unread && <View style={styles.dot} accessibilityLabel="Unread" />}
             </>
@@ -120,9 +124,9 @@ export default function ActivityScreen() {
     >
       <View style={styles.topRow}>
         <IconButton icon="chevron-back" label="Back" onPress={goBack} />
-        {anyUnread && <Button title="Mark all read" variant="ghost" size="sm" onPress={markAllRead} />}
+        <Text style={[theme.type.heading, styles.heading]} accessibilityRole="header">Activity</Text>
+        {anyUnread ? <Button title="Mark all read" variant="soft" size="sm" onPress={markAllRead} /> : <View style={styles.side} />}
       </View>
-      <Text style={theme.type.title} accessibilityRole="header">Activity</Text>
       {items.length === 0 ? (
         <EmptyState
           icon="notifications-outline"
@@ -159,7 +163,10 @@ function Emphasis({ text, words }: { text: string; words: (string | null | undef
 const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center' },
   content: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm },
+  heading: { flex: 1, textAlign: 'center' },
+  side: { width: TOUCH },
+  icon: { width: 32, height: 32, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
   group: { gap: Space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.md, paddingHorizontal: Space.md + 2 },
   rowHover: { backgroundColor: t.colors.surfaceAlt },

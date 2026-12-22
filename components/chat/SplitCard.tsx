@@ -105,7 +105,7 @@ const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', paddingHorizontal: Space.lg },
   card: {
     width: '86%', maxWidth: 420, gap: Space.sm, padding: Space.md, borderRadius: Radius.lg,
-    backgroundColor: t.colors.surface, ...t.shadow(4),
+    backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.outline,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));

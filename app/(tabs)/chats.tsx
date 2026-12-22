@@ -1,10 +1,11 @@
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
-import { ListGroup } from '@/components/ui/ListRow';
-import { PosterThumb } from '@/components/ui/Poster';
+import EventThumb, { EVENT_THUMB_SIZE } from '@/components/ui/EventThumb';
 import PressableScale from '@/components/ui/PressableScale';
 import Screen from '@/components/ui/Screen';
 import TabScreen from '@/components/ui/TabScreen';
+import TextField from '@/components/ui/TextField';
+import { StoredTheme } from '@/constants/eventThemes';
 import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -48,6 +49,7 @@ export default function ChatsScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('get_my_chats');
@@ -61,6 +63,8 @@ export default function ChatsScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
+
+  const shown = chats.filter((chat) => chat.title.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <TabScreen
@@ -82,40 +86,42 @@ export default function ChatsScreen() {
             body="Each event you host, or say Going or Maybe to, gets a group chat. They'll all show up here."
           />
         ) : (
-          <ListGroup>
-            {chats.map((chat) => {
-              const unread = chat.unread > 0;
-              const sender = chat.last_sender_id === user?.id ? 'You' : chat.last_sender_name?.split(' ')[0];
-              return (
-                <PressableScale
-                  key={chat.event_id}
-                  scaleTo={0.99}
-                  onPress={() => router.push({ pathname: '/event/[id]', params: { id: chat.event_id, tab: 'chat' } })}
-                  style={styles.row}
-                  hoverStyle={styles.rowHover}
-                  accessibilityLabel={`${chat.title}${unread ? `, ${chat.unread} unread` : ''}`}
-                >
-                  <PosterThumb title={chat.title} theme={chat.theme} imageUrl={chat.cover_image} />
-                  <View style={styles.rowText}>
-                    <View style={styles.rowTop}>
-                      <Text style={[theme.type.value, styles.title, { fontFamily: unread ? Fonts.bodyBold : Fonts.bodySemiBold }]} numberOfLines={1}>{chat.title}</Text>
-                      {chat.last_message_at && <Text style={theme.type.micro}>{when(chat.last_message_at)}</Text>}
-                    </View>
-                    <View style={styles.rowTop}>
-                      <Text style={[theme.type.caption, { flex: 1 }, unread && { color: theme.colors.text }]} numberOfLines={1}>
+          <View style={{ gap: Space.sm }}>
+            <TextField value={search} onChangeText={setSearch} placeholder="Search chats" accessibilityLabel="Search chats" />
+            {shown.length === 0 && <Text style={[theme.type.bodySecondary, styles.none]}>No chats match.</Text>}
+            <View>
+              {shown.map((chat, i) => {
+                const unread = chat.unread > 0;
+                const sender = chat.last_sender_id === user?.id ? 'You' : chat.last_sender_name?.split(' ')[0];
+                return (
+                  <PressableScale
+                    key={chat.event_id}
+                    scaleTo={0.99}
+                    onPress={() => router.push({ pathname: '/event/[id]', params: { id: chat.event_id, tab: 'chat' } })}
+                    style={[styles.row, i > 0 && styles.divider]}
+                    hoverStyle={styles.rowHover}
+                    accessibilityLabel={`${chat.title}${unread ? `, ${chat.unread} unread` : ''}`}
+                  >
+                    <EventThumb title={chat.title} theme={chat.theme as StoredTheme} imageUrl={chat.cover_image} />
+                    <View style={styles.rowText}>
+                      <Text style={[theme.type.value, { fontFamily: unread ? Fonts.bodyBold : Fonts.bodySemiBold }]} numberOfLines={1}>{chat.title}</Text>
+                      <Text style={[theme.type.caption, unread && { color: theme.colors.text }]} numberOfLines={1}>
                         {chat.last_message ? `${sender ? `${sender}: ` : ''}${chat.last_message}` : 'No messages yet. Say hi!'}
                       </Text>
+                    </View>
+                    <View style={styles.meta}>
+                      {chat.last_message_at && <Text style={theme.type.micro}>{when(chat.last_message_at)}</Text>}
                       {unread && (
                         <View style={styles.badge}>
                           <Text style={styles.badgeText}>{chat.unread > 9 ? '9+' : chat.unread}</Text>
                         </View>
                       )}
                     </View>
-                  </View>
-                </PressableScale>
-              );
-            })}
-          </ListGroup>
+                  </PressableScale>
+                );
+              })}
+            </View>
+          </View>
         )}
     </TabScreen>
   );
@@ -125,11 +131,13 @@ const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center' },
   // Phones: TabScreen sets the top and bottom padding (safe area, floating bar)
   content: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.md, paddingHorizontal: Space.md + 2 },
+  none: { textAlign: 'center', padding: Space.lg },
+  // The thumb sets the height, so the row is comfortably over 44pt
+  row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.md, minHeight: EVENT_THUMB_SIZE },
+  divider: { borderTopWidth: 1, borderTopColor: t.colors.border },
   rowHover: { backgroundColor: t.colors.surfaceAlt },
   rowText: { flex: 1, gap: 3, minWidth: 0 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  title: { flex: 1 },
+  meta: { alignItems: 'flex-end', gap: 5 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: t.colors.secondary, justifyContent: 'center', alignItems: 'center' },
   badgeText: { fontFamily: Fonts.bodyBold, fontSize: 11, color: t.colors.onSecondary },
 }));

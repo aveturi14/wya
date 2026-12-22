@@ -19,14 +19,14 @@ import PhotoViewer from './PhotoViewer';
 const when = (iso: string) => format(new Date(iso), 'EEE d MMM, h:mm a');
 
 /** The event's Photos tab: what you can do, Add photos with progress, the grid and the viewer. */
-export default function AlbumTab({ eventId, album, urls, reload, accent, error }: {
+export default function AlbumTab({ eventId, album, urls, reload, error }: {
   eventId: string;
   album: Album | null;
   urls: SignedUrls;
   reload: () => void;
   // Why the album didn't load, if it didn't
   error?: string | null;
-  accent?: { bg: string; fg: string }; // the event's colour, for Add
+  accent?: { bg: string; fg: string }; // unused: Add is ink inside an event (rule 4)
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -35,6 +35,7 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [failed, setFailed] = useState<UploadResult['failed']>([]);
   const [viewing, setViewing] = useState<number | null>(null);
+  const [savingAll, setSavingAll] = useState(false);
 
   if (!album && error) {
     return (
@@ -68,6 +69,17 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
     if (!result.canceled) upload(result.assets.slice(0, left));
   };
 
+  const fileName = (p: Photo) => `wya-${p.id.slice(0, 8)}.jpg`;
+  const uploaders = new Set(album.photos.map((p) => p.user_id)).size;
+  const saveAll = async () => {
+    setSavingAll(true);
+    try {
+      for (const p of album.photos) await savePhoto(urls[p.path], fileName(p));
+      if (Platform.OS !== 'web') { haptics.success(); showAlert('Saved', 'The photos are in your library.'); }
+    } catch (e) { showAlert('Could not save', friendlyError(e)); }
+    setSavingAll(false);
+  };
+
   const status = album.can_add
     ? left > 0 ? `You can add ${left} more` : "You've added all the photos you can"
     : !albumOpen(album) ? `Opens ${when(album.opens_at)}`
@@ -80,10 +92,14 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
       <View style={{ gap: Space.md }}>
         <View style={styles.head}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={theme.type.sectionHeading}>{count === 1 ? '1 photo' : `${count} photos`}</Text>
+            <View style={styles.counts}>
+              <Text style={theme.type.sectionHeading}>{count === 1 ? '1 photo' : `${count} photos`}</Text>
+              {uploaders > 1 && <Text style={theme.type.caption}>from {uploaders} people</Text>}
+            </View>
             <Text style={theme.type.caption}>{status}</Text>
           </View>
-          {album.can_add && left > 0 && !progress && <Button title="Add" icon="camera-outline" size="sm" color={accent} onPress={pick} />}
+          {count > 1 && <Button title="Save all" variant="ghost" size="sm" loading={savingAll} onPress={saveAll} />}
+          {album.can_add && left > 0 && !progress && <Button title="Add" icon="camera-outline" size="sm" onPress={pick} />}
         </View>
 
         {progress && (
@@ -117,7 +133,7 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
             : 'Photos people add will show up here. Say I\'m in to add yours.'
           }
           action={album.can_add && left > 0 && !progress
-            ? <Button title="Add photos" icon="images-outline" color={accent} onPress={pick} style={{ alignSelf: 'stretch' }} />
+            ? <Button title="Add photos" icon="images-outline" onPress={pick} style={{ alignSelf: 'stretch' }} />
             : undefined}
         />
       ) : (
@@ -136,7 +152,7 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
         }}
         onSave={async (p) => {
           try {
-            await savePhoto(urls[p.path], `wya-${p.id.slice(0, 8)}.jpg`);
+            await savePhoto(urls[p.path], fileName(p));
             if (Platform.OS !== 'web') { haptics.success(); showAlert('Saved', 'The photo is in your library.'); }
           } catch (e) { showAlert('Could not save', friendlyError(e)); }
         }}
@@ -147,6 +163,7 @@ export default function AlbumTab({ eventId, album, urls, reload, accent, error }
 
 const useStyles = makeStyles((t) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Space.sm },
   track: { height: 6, borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radius.pill, backgroundColor: t.colors.primary },
 }));
