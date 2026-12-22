@@ -5,7 +5,7 @@ import { billMoney, firstName } from '@/lib/receipts';
  * The Money tab's maths (J8, #322), kept out of the screens so it can be tested on its own.
  * People think "Gus still owes me", not "split #3" (B5, B6): dues are grouped by person,
  * and each person's amount is what's still open between you, netted. The two totals are
- * added up from those rows, so they always match what's on screen.
+ * not netted: each counts every open due in its direction in full.
  */
 
 /** Still owed, so it counts in the totals: open, or reported paid but not yet confirmed (it stops counting once the person paid confirms it). */
@@ -46,12 +46,11 @@ export function groupPeople(dues: Due[]): Person[] {
     || (a.name ?? '').localeCompare(b.name ?? ''));
 }
 
-/** The two totals, added up from the people rows. */
+/** The two totals. Money going both ways with one person counts in both, so "You owe" covers every Pay under it. */
 export function moneyTotals(people: Person[]) {
-  return {
-    owe: people.reduce((t, p) => t + Math.max(0, -p.net), 0),
-    owed: people.reduce((t, p) => t + Math.max(0, p.net), 0),
-  };
+  const open = people.flatMap((p) => p.dues).filter(counts);
+  const sum = (dir: Due['direction']) => open.reduce((t, d) => t + (d.direction === dir ? d.amount_cents : 0), 0);
+  return { owe: sum('owe'), owed: sum('owed') };
 }
 
 /** "you owe" / "owes you" / "square": words for the direction, never colour alone (rule 8). */

@@ -19,7 +19,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 /**
  * The Money tab (M1, D6; J8 #322): what you owe and are owed across every event,
- * collections included. Two totals, then what needs you, then one row per person.
+ * collections included. Two totals (each direction in full), then what needs you, then one row per person (netted).
  * On a phone a person opens on their own page (/money/<id>, M2); on a laptop the
  * people sit on the left and the selected person on the right. Old `/dues` links land here.
  */

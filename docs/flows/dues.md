@@ -30,7 +30,7 @@ flowchart TD
   ld2 -->|"either read fails on the first load"| PAYE8["PAY-E8: Couldn't load your money, with Try again"]:::err
   ld2 -->|"no rows"| PAYH7["PAY-H7: $0.00 and $0.00, You're all square"]
   ld2 -->|"rows"| grp[["Grouped by person; open and awaiting amounts netted per person; bills being split stay out as estimates"]]:::sys
-  grp -->|"added up from the rows"| tot["MON-H1: You owe and Owed to you totals, in Geist Mono"]
+  grp -->|"open and awaiting amounts added up by direction, not netted"| tot["MON-H1: You owe and Owed to you totals, in Geist Mono"]
   grp -->|"something to do"| need{"Needs you"}
   need -->|"I owe, owed or disputed"| r3["Pay X: opens /pay/id"]
   need -->|"X says they paid me, split or bill"| cp(("Did X pay you? sheet: section 3"))
@@ -226,7 +226,7 @@ flowchart TD
 | PAY-E11 | Waive a reported, confirmed or already waived debt | "This is already settled" | `waive_payment_concurrency.py` (a stale waiver refuses after confirmation) |
 | PAY-E12 | Pay page obligations fail to load | "Couldn't load this payment" with Try again | `tests/components/pay/PayScreen.test.tsx` |
 | PAY-H14 | A code-only guest asks to be paid and confirms the money arrived | Works as for any account | `code_only_account.py` ("a code account can ask to be paid", "...and confirm the money arrived") |
-| MON-H1 | Totals and people rows | Each person netted, with you owe / owes you in words; the two totals are the sum of the rows, collections included | `tests/components/money/people.test.tsx`, `MoneyTab.test.tsx` ("the two totals equal the sum of the people rows") |
+| MON-H1 | Totals and people rows | Each person netted, with you owe / owes you in words; the two totals count each direction in full (money both ways with one person is in both), collections included | `tests/components/money/people.test.tsx`, `MoneyTab.test.tsx` ("money both ways with one person counts in full in each total") |
 | MON-H2 | One person on a phone | Big amount in words, open and settled items with event and reason, short history; Remind only while they owe you, share sheet or copied on the web | `tests/components/money/MoneyTab.test.tsx`, `people.test.tsx` |
 | MON-H3 | Money on a laptop | People left, the selected person right, without leaving the page | `tests/components/money/MoneyTab.test.tsx` |
 | MON-E1 | A person's page with nothing between you | "Nothing between you", Back to Money | `tests/components/money/MoneyTab.test.tsx` |

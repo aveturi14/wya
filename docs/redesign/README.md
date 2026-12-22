@@ -80,7 +80,7 @@ These came out of the sign-off rounds. A screen that breaks one isn't done.
 8. **Money is never decorated.** No event colour, stickers or glow. Amounts in Geist Mono, always with words for direction ("you owe", "owes you"), never a red or green number alone. Every amount names its event and what it was for.
 9. **Only the person paid confirms.** The payer can only say "I've paid".
 10. **A photo is never behind text.** See decision 8.
-11. **Every amount, count and total must add up on screen.** The mockups were checked for this (4 of 6 paid = $80 of $120; the receipt lines add up to its total). Do the same with real data.
+11. **Every amount, count and total must add up on screen.** The mockups were checked for this (4 of 6 paid = $80 of $120; the receipt lines add up to its total). Do the same with real data. One exception (owner, 2026-12-22): Money's two totals count each direction in full while each person's row is netted, so "You owe" always covers every Pay button under it.
 
 12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines when asking for money or extending the deadline. Voting on proposed times uses the existing choices.
 

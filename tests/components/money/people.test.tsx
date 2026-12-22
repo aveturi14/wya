@@ -13,7 +13,7 @@ test.each([
   expect(counts(due({ state }))).toBe(yes);
 });
 
-test('MON-H1 dues are grouped by person and netted; the totals are the sum of the people rows', () => {
+test('MON-H1 dues are grouped by person and netted; the totals count each direction in full', () => {
   const people = groupPeople([
     due({ key: 'a', other_id: HANNAH, direction: 'owe', amount_cents: 2000, created_at: at(1) }),
     due({ key: 'b', other_id: HANNAH, direction: 'owed', amount_cents: 500, created_at: at(2) }),
@@ -28,7 +28,8 @@ test('MON-H1 dues are grouped by person and netted; the totals are the sum of th
   expect(people.find((p) => p.id === GARY)).toMatchObject({ waiting: 1, open: 1 });
   expect(people.find((p) => p.id === JO)).toMatchObject({ pending: 1, open: 1 });
   const totals = moneyTotals(people);
-  expect(totals).toEqual({ owe: 1500, owed: 4500 });
+  // Hannah's row is netted to -1500, but her $20 and $5 count in full, one in each total
+  expect(totals).toEqual({ owe: 2000, owed: 5000 });
   expect(totals.owed - totals.owe).toBe(people.reduce((t, p) => t + p.net, 0));
 });
 

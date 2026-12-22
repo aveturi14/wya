@@ -70,7 +70,7 @@ test('nothing between you and anyone: zero totals and all square', () => {
   expect(screen.getByText("You're all square")).toBeTruthy();
 });
 
-test('MON-H1 the two totals equal the sum of the people rows, each with words for its direction', () => {
+test('MON-H1 with money one way per person, the totals match the rows, each with words for its direction', () => {
   set(sample());
   render(<MoneyScreen />);
   expect(screen.getByRole('header', { name: 'Money' })).toBeTruthy();
@@ -89,6 +89,22 @@ test('MON-H1 the two totals equal the sum of the people rows, each with words fo
   expect(screen.getAllByText('$20.00')).toHaveLength(2);
   expect(screen.getAllByText('$45.00')).toHaveLength(1);
   expect(screen.getByText('1 waiting for you')).toBeTruthy();
+});
+
+test('MON-H1 money both ways with one person counts in full in each total; the row and page stay netted', () => {
+  set([...sample(), due({ key: 'hana-owes', other_id: HANNAH, other_name: 'Hana Ito', direction: 'owed', state: 'owed', amount_cents: 3000, obligation_id: 'o-hana2', description: 'Tickets', event_title: 'Friday dinner' })]);
+  render(<MoneyScreen />);
+  // You owe is Hana's $20 (her row is netted, so only the total says it); owed is Gus $15 + Mia $30 + Hana $30
+  expect(screen.getByText('$20.00')).toBeTruthy();
+  expect(screen.getByText('$75.00')).toBeTruthy();
+  expect(screen.getByLabelText(/^Hana: owes you \$10\.00/)).toBeTruthy();
+  expect(screen.getByText('Pay Hana $20.00')).toBeTruthy();
+  mockId = HANNAH;
+  render(<PersonScreen />);
+  expect(screen.getByText('Hana owes you')).toBeTruthy();
+  expect(screen.getByText('$10.00')).toBeTruthy();
+  expect(screen.getByLabelText(/^Tickets, .*\$30\.00 owes you$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Deposit, .*\$20\.00 you owe$/)).toBeTruthy();
 });
 
 test('PAY-H3 Needs you: Pay opens the pay page; Check on a collection opens the collection', () => {
