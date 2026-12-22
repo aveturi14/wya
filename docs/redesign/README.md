@@ -25,9 +25,9 @@ Last updated 12 December 2026, at the end of the design work.
 
 - **The redesign comes before launch** (owner, 12 December 2026). It's the top priority: the app goes to the App Store only after the redesigned screens pass Phase 7. The full order is in epic #105, "Start here".
 - **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
-- **Four simplification decisions are open in #334** (attendance chain, what "Ask for money" holds, slash commands, who collects). They block J4, J5, J10 and J12 only.
+- **The four simplification decisions in #334 are made** (2026-12-22): decisions 15 to 18 in the table below. J4 can start; J5, J10 and J12 follow it.
 - **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
-- **Next (2026-12-22):** merge J8 #365; J13 #327 and the follow-ups (#351, #361) now; J4 #318 once #334 is settled, then J5 #319, J10 #324 and J12 #326 together. J0, Round 2 and Round 3 (J7 #355, J11 #354, J3 #356) are merged. Owner decision this round: Can't go on an approval link tells the host (2026-12-20). Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
+- **Next (2026-12-22):** merge J8 #365; J4 #318, J13 #327 and the follow-ups (#351, #361) now; then J5 #319, J10 #324 and J12 #326 together. J0, Round 2 and Round 3 (J7 #355, J11 #354, J3 #356) are merged. Owner decision this round: Can't go on an approval link tells the host (2026-12-20). Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan) comes after the build and before launch.
 - **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
 **When:** the redesign is built **before the iOS launch**, as the top priority. Every job is P0 and in the Free beta milestone. Launch work that doesn't touch these screens (deploys, privacy, email, the database tests) carries on alongside, one lane at a time on the local Supabase stack.
@@ -40,7 +40,7 @@ Last updated 12 December 2026, at the end of the design work.
 4. The design pages your job links to, in a browser. Look at every screen named in the issue, in light and dark, phone and laptop.
 5. [MOTION.md](MOTION.md) if your job moves anything (almost every job does).
 6. The current code for the screens you're changing. The issues name the files.
-7. Your job's rows in [`docs/simplify/PLAN.md`](../simplify/PLAN.md): which old paths and leftovers it removes, and anything waiting on #334.
+7. Your job's rows in [`docs/simplify/PLAN.md`](../simplify/PLAN.md): which old paths and leftovers it removes, and the #334 decisions it builds (15 to 18 below).
 
 ## The redesign in one paragraph
 
@@ -64,8 +64,12 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 12 | wya draws its own glass from four layers (fill, shine, ring, depth): no system `GlassView`, no blur (MOTION.md, "Glass") | Owner, 12 December 2026: one look on iPhone and the web that we control, with no second fallback to keep in step. Blur showed nothing on the flat track anyway ([Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/): glass needs something behind it) |
 | 13 | Hosts can add an optional public invite note in Create or Edit | Anyone with an open invite link can read the note before deciding. The app keeps the event description separate. |
 | 14 | Can't go on a link that needs approval tells the host (J3's no-account decline), instead of J2's private "No worries" | Owner, 20 December 2026 (#351): the host should know who can't make it, whatever kind of link they shared |
+| 15 | The attendance chain goes from the app: Who came, `/here`, track records, Came to / Hosted. The tables stay | Owner, 22 December 2026 (#334): it priced no-shows for pledges, which are off, so it records data nobody sees. This replaces "hidden" in decision 5 |
+| 16 | "Ask for money" has two kinds: before (a deposit) and after (a bill). "Split evenly" is a choice inside "after". The three backends (collection, receipt, split) stay as they are | Owner, 22 December 2026 (#334): one simple choice for people; merging the data models is work nobody would see |
+| 17 | Slash commands: keep `/poll` and `/help`; `/split` and `/bill` open the Ask for money sheet already filled in; drop `/remind`, `/here` and `/plan` | Owner, 22 December 2026 (#334): the Remind tile already does `/remind`, `/here` goes with decision 15, and nothing in the redesign shows `/plan` |
+| 18 | On an event, only the host collects before it (a deposit); anyone Going can add a bill after | Owner, 22 December 2026 (#334): a guest could start a collection the host couldn't see (COL-E28, ROLE-D16) |
 
-Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. Four simplifications found after sign-off are open in #334; record each answer here when it's made.
+Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
 ## The rules every screen follows
 

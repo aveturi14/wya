@@ -10,8 +10,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 2. **Ask the owner** for these, each as its own question:
    - OK to apply `20261219120000_link_declines.sql` to `wya-dev` (#362, #167). Use the Supabase MCP `apply_migration` on project `gvfcjxldokhodgnmmqar`, then run `rls_check.py` against `wya-dev`.
    - The same for J8's `20261219000000_dues_include_collections.sql`, once #365 merges.
-   - The four decisions in #334, which unblock J4.
-3. **Start lanes 2 and 3** from the table below. Each lane gets its own session and worktree.
+3. **Start lanes 2, 3 and 4** from the table below. Each lane gets its own session and worktree.
 4. The Round 3 lane sessions (J7, J11, J3, J8) are finished. The owner can archive them.
 
 ## Where things stand
@@ -21,9 +20,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
   - Its code review is done and the fixes are in.
   - The lane ran: `test-db.sh` (483 passed), 19 e2e tests, 158 unit tests and 1,091 component tests. The coordinator re-ran typecheck, lint and the component tests.
   - Lane 1 is whatever the owner's merge of it leaves: fixes from CI or the owner, then the `wya-dev` migration once the owner OKs it.
-- **Blocked on the owner:**
-  - J4 #318, J5 #319, J10 #324 and J12 #326 wait on the four decisions in **#334**. Each has a recommended option.
-  - Ask the owner to settle #334 before starting any of those four. Don't guess.
+- **No longer blocked:** the owner made the four decisions in **#334** on 2026-12-22 (decisions 15 to 18 in `docs/redesign/README.md`). J4 #318 can start; J5 #319, J10 #324 and J12 #326 follow it.
 - **Needs the owner's OK:** migrations on `wya-dev` (#167). These are pending:
   - `20261219120000_link_declines.sql` (J3, merged).
   - J8's `20261219000000_dues_include_collections.sql`, once it merges.
@@ -85,19 +82,19 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Lanes
 
-Start the unblocked rows now. Start the rest once #334 is decided and the row each one depends on has merged.
+Start the unblocked rows now. Start the rest once the row each one depends on has merged.
 
 | Lane | Issue | Needs first | Owns (only these files) | Database |
 |---|---|---|---|---|
 | 1 · J8 finish | #322 (PR #365) | nothing (in review) | its branch's files: `app/(tabs)/money.tsx`, `app/money/`, `components/money/`, `lib/dues.ts`, its migration | yes: `get_my_dues` |
 | 2 · J13 leftovers | #327 | nothing | `app/(auth)/welcome.tsx`, `app/+not-found.tsx` | no |
 | 3 · Follow-ups | #351, #361 | nothing | only the files each checklist item names. Don't touch lane 1's or lane 2's files | maybe (`invite_people` rate limit) |
-| 4 · J4 guest event page and tabs | #318 | #334 decided | `app/event/[id].tsx` (split it), `components/event/EventHero.tsx`, `components/event/RsvpBar.tsx`, new `components/event/*` it creates | no |
+| 4 · J4 guest event page and tabs | #318 | nothing (#334 is decided) | `app/event/[id].tsx` (split it), `components/event/EventHero.tsx`, `components/event/RsvpBar.tsx`, new `components/event/*` it creates | no |
 | 5 · J5 host page, Who's coming, Manage | #319 | J4 merged | `components/event/HostTools.tsx`, `components/GuestList.tsx`, `components/InviteSettings.tsx`, `app/event/edit/[id].tsx` | no |
 | 6 · J12 chats, albums, viewer, Activity | #326 | J4 merged | `app/(tabs)/chats.tsx`, `components/event/EventChat.tsx`, `app/(tabs)/photos.tsx`, `components/album/*`, `app/activity.tsx` | no |
-| 7 · J10 asking for money, receipts, event Money tab | #324 | J4 and J8 merged | `components/collect/CollectForm.tsx`, `components/receipts/*`, the event's Money tab | maybe (#334 decision 4) |
+| 7 · J10 asking for money, receipts, event Money tab | #324 | J4 and J8 merged | `components/collect/CollectForm.tsx`, `components/receipts/*`, the event's Money tab | maybe (decision 18: only the host collects before) |
 
-- **Order:** 1, 2 and 3 start now. 4 starts once #334 is decided. 5, 6 and 7 start once J4 merges, at the same time, because their files don't overlap.
+- **Order:** 1, 2, 3 and 4 start now. 5, 6 and 7 start once J4 merges, at the same time, because their files don't overlap.
 - **Test lanes:** test lanes from epic #190 can run alongside, as long as they don't touch the screens being rebuilt (the "Write now" list in `AGENTS.md`).
 - **After the build:** J13 is the last redesign job. Then Phase 7 (the owner's two testers), then the launch checks in #105.
 

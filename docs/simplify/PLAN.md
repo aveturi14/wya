@@ -2,7 +2,7 @@
 
 Drafted 2026-12-12. This is a decision document: it changes no code. It answers one question: **which paths in today's app should we stop building on, delete or decide about now, so no work goes into something the redesign (epic #313) replaces?**
 
-**The redesign now comes before the App Store launch** (owner, 2026-12-12). So nothing here is "after launch": each removal is done by the redesign job that already owns those files, and the four open decisions are in #334.
+**The redesign now comes before the App Store launch** (owner, 2026-12-12). So nothing here is "after launch": each removal is done by the redesign job that already owns those files, and the four decisions it needed were made on 2026-12-22 (#334).
 
 ## What it's built from
 
@@ -21,7 +21,7 @@ Drafted 2026-12-12. This is a decision document: it changes no code. It answers 
 The redesign already fixes the five root causes, and its screen map says **"Nothing is deleted; hidden things stay in the code until a removal issue is signed off."** Nobody has written those removal issues yet, and four areas fall outside the mockups altogether. Three things follow from that.
 
 1. **Test work is the biggest risk of waste, not feature work.** Epic #190's open suites (#195 e2e, #196 component, #201 visual baselines) target screens that J2, J4, J5, J6, J8, J10 and J11 rewrite. Of today's 50 component suites, `HostTools`, `RsvpBar`, `DuesPanel`, `Bills`, `DuesScreen`, `register`, `login`, `AttendanceCard` and `SplitWhoSheet` test screens that are going away or changing shape. See "Freeze list".
-2. **Money still has nine ways to start and three ways to store it.** The redesign gives it one button ("Ask for money"), but its own pages disagree on what's inside: two kinds (J10) or three (the structure page's `/dues` row). Settle that before J10, not during it.
+2. **Money still has nine ways to start and three ways to store it.** The redesign gives it one button ("Ask for money"), but its own pages disagree on what's inside: two kinds (J10) or three (the structure page's `/dues` row). Settled 2026-12-22: two kinds (cut 4).
 3. **A whole leftover chain from pledges is still live**, even with pledges switched off: Who came, `/here` check-in, track records and Came to / Hosted. The redesign hides two of its screens and quietly drops the button that starts it. Delete the chain on purpose rather than leaving it half visible.
 
 ## Freeze list: don't build or test these until their redesign job lands
@@ -53,20 +53,20 @@ Verdict means what happens to the path. **Keep**: survives as is. **Reshape**: s
 | 8 | Ask to join → host lets in (`approve_join` / `decline_join`) | Kept, own card (J5) | Keep | — | Bug INV-E28 (requester sees "Event not found") survives the redesign, so **fixing its data side now isn't wasted** |
 | 9 | Guest RSVP card plus the collection's "I'm in, $20" | Status line plus money row (J4) | Replace | J4 | `RsvpBar.tsx`, `CollectCard.tsx` |
 | 10 | Stop direct invites (`mute_host`); no way to undo it (EVT-E27) | Moves into ••• (J4) | Reshape | J4 | Add "Let Hana invite me again" to the same ••• menu (cut 7) |
-| 11 | **Who came** → `AttendanceCard` → `record_attendance`; `/here` → `check_in`; "No track record yet"; Came to / Hosted (`get_host_record`, `get_reliability`) | Stats hidden (decision 5), track record hidden (J5), Who came missing from the host tiles | **Delete (decide)** | #334, then J4, J5, J11 | `AttendanceCard.tsx`, `Reliability.tsx`, `PledgeNote.tsx`, `/here` in `lib/commands.ts`; tests `AttendanceCard.test.tsx`, parts of `EventPage`, `GuestList`, `account`, `EventHero` tests, `test_8_04_check_in.py`, `test_8_05_track_records.py`, `stress_pledges.py`. Tables stay (no migration needed to hide them) |
+| 11 | **Who came** → `AttendanceCard` → `record_attendance`; `/here` → `check_in`; "No track record yet"; Came to / Hosted (`get_host_record`, `get_reliability`) | Stats hidden (decision 5), track record hidden (J5), Who came missing from the host tiles | **Delete** (decided) | J4, J5, J11 | `AttendanceCard.tsx`, `Reliability.tsx`, `PledgeNote.tsx`, `/here` in `lib/commands.ts`; tests `AttendanceCard.test.tsx`, parts of `EventPage`, `GuestList`, `account`, `EventHero` tests, `test_8_04_check_in.py`, `test_8_05_track_records.py`, `stress_pledges.py`. Tables stay (no migration needed to hide them) |
 | 12 | Pledge branches: `PledgesPanel`, pledge `PayCard`s on the event, "this counts as a flake" alert, Home's excuse rows, pledge line on the hero, pledged amounts in the guest list | Not in any mockup; pledges are off in the database | **Delete** | J4, J5, J7 (each in its own files) | `app/event/[id].tsx`, `home.tsx`, `RsvpBar.tsx`, `EventHero.tsx`, `GuestList.tsx`, `lib/pledges.ts` (pledge-only helpers), `EventPage.test.tsx`. **Keep `PayCard` and `GetPaidCard`**: they're the live pay page and PayID card, just stored in `components/pledges/`. Move them to `components/dues/` |
 | 13 | Edit (`/event/edit/[id]`) | Becomes Manage (J5) | Replace | J5 | — |
 | 14 | Event tabs Details · Chat · Bills · Photos | Bills renamed Money (J1, J4) | Reshape | J1/J4 | — |
 | 15 | Create: one long form, about 23 options | Two steps, then It's live (J6) | Replace | J6 | `EventForm.tsx`, `create.tsx` |
 | 16 | "Just collecting money?" on Create | Money → Ask for money | Replace | J10 | `create.tsx` |
 | 17 | Open events: Find a time, vote, lock (`set_availability`, `lock_event`) | Calendar only; timing rules wait on #308 | Keep, frozen | After #308 | Don't extend until #308 is decided |
-| 18 | Slash commands: `/poll`, `/split 120`, `/split`, `/bill …`, `/remind`, `/plan`, `/here`, `/help` | Only the poll and split cards' look (J12) | **Decide** | #334, then J10, J12 | See cut 5 |
-| 19 | Three money models: even split (`create_split`, `SplitCard`, `SplitWhoSheet`), itemised bill (`create_receipt`, `/receipt/[id]`), collection (`create_collection`, `/collect/[id]`) | J10: "two kinds, before and after"; structure page: "collect before booking, split a cost, add a bill" | **Decide** | #334, then J10 | See cut 4 |
+| 18 | Slash commands: `/poll`, `/split 120`, `/split`, `/bill …`, `/remind`, `/plan`, `/here`, `/help` | Only the poll and split cards' look (J12) | **Replace** (decided) | J10, J12 | See cut 5 |
+| 19 | Three money models: even split (`create_split`, `SplitCard`, `SplitWhoSheet`), itemised bill (`create_receipt`, `/receipt/[id]`), collection (`create_collection`, `/collect/[id]`) | J10: "two kinds, before and after"; structure page: "collect before booking, split a cost, add a bill" | **Reshape** (decided) | J10 | See cut 4 |
 | 20 | Nine ways to start money: Bills → Scan, Upload, Type it in, Use a photo you took; `/split 120`, `/split`, `/bill`; Collect money on the event; Just collecting money on Create | One "Ask for money" button | Replace | J10 | `BillsTab.tsx`, `CollectForm.tsx`, commands |
 | 21 | Nine call sites open `/pay/[id]` (Home, collection ×2, receipt, the receipt, split and collection cards, dues, Bills) | Reached from Money and the event | Keep | — | Many doors into one page is fine; no change |
 | 22 | Dues shown in four places: Home Needs you, `/dues`, top of Bills, You → Your dues; totals leave collections out | One Money tab (J8) | Replace | J8 | `dues.tsx`, `DuesPanel.tsx`, `account.tsx`. **The `get_my_dues` bug is a fix for now** (cut 2) |
 | 23 | Collection page, link page (`/collect/[id]`, `/c/[code]`) | Look only | Keep | — | COL-E29/30/31 (wrong link states) survive, so **fixing them now isn't wasted** |
-| 24 | A guest can start a collection on someone's event; the host then can't see it (COL-E28, ROLE-D16) | Collect money sits with the host (H-screens) | **Decide** | #334, then J10 | See cut 6 |
+| 24 | A guest can start a collection on someone's event; the host then can't see it (COL-E28, ROLE-D16) | Collect money sits with the host (H-screens) | **Delete** (decided) | J10 | See cut 6 |
 | 25 | Standalone collection (hidden `kind 'collection'` event) | Ask for money without an event | Keep | — | — |
 | 26 | Home: Needs you, Collecting, pledge excuse rows | Needs you plus one money line (J7) | Replace | J7 | Pledge rows go with cut 1 |
 | 27 | Photos tab on the phone bar | Leaves the bar; route kept (J1) | Reshape | J1 | — |
@@ -82,14 +82,14 @@ The redesign is built before launch, so every cut rides on the job that already 
 
 Cut 1 (pledge and wallet leftovers) and cut 2 (`get_my_dues` leaving out collections) are no longer separate PRs: they're in the job table below.
 
-### Settle first (owner): #334
+### Decided by the owner, 2026-12-22: #334
 
-These block four jobs, so answer them while J0 is being built.
+The owner took the recommendation on all four, and dropped `/plan`.
 
-3. **Retire the attendance chain** (row 11): Who came, `/here`, track records, Came to / Hosted. Recommendation: **delete**. It existed to price flakes for pledges; with pledges off it records data nobody sees. If you'd rather keep "I'm here" as a friendly arrival ping, keep `/here` and the chat line and drop the rest.
-4. **One money model in the UI** (rows 19, 20). Recommendation: the "Ask for money" sheet has **two kinds** (before: a deposit; after: a bill). "Split evenly" is a choice inside "after", not a third kind. Keep the three backends: merging the data models is real work with no user-visible gain. Then fix the structure page's `/dues` row to say two kinds.
-5. **Slash commands** (row 18). Recommendation: keep `/poll` and `/help`. Make `/split` and `/bill` open the Ask for money sheet already filled in, so the parser (`lib/billText.ts`) feeds the sheet instead of running its own path. Drop `/here` with cut 3, and drop `/remind` (it duplicates the Remind tile). Keep `/plan` only if you use it: nothing in the redesign shows it.
-6. **Who can collect on an event** (row 24). Recommendation: **only the host** collects *before* (a deposit); anyone Going can add a bill *after*. That removes COL-E28 and ROLE-D16 without a new screen.
+3. **Retire the attendance chain** (row 11): Who came, `/here`, track records, Came to / Hosted. **Delete it** from the app; the tables stay. It existed to price flakes for pledges; with pledges off it records data nobody sees.
+4. **One money model in the UI** (rows 19, 20). The "Ask for money" sheet has **two kinds** (before: a deposit; after: a bill). "Split evenly" is a choice inside "after", not a third kind. Keep the three backends: merging the data models is real work with no user-visible gain.
+5. **Slash commands** (row 18). Keep `/poll` and `/help`. Make `/split` and `/bill` open the Ask for money sheet already filled in, so the parser (`lib/billText.ts`) feeds the sheet instead of running its own path. Drop `/here` with cut 3, and drop `/remind` (it duplicates the Remind tile). Drop `/plan` too: nothing in the redesign shows it.
+6. **Who can collect on an event** (row 24). **Only the host** collects *before* (a deposit); anyone Going can add a bill *after*. That removes COL-E28 and ROLE-D16 without a new screen.
 
 ### What each job removes
 
@@ -98,14 +98,14 @@ These block four jobs, so answer them while J0 is being built.
 | J0 #314 | Nothing; adds the shared pieces | — |
 | J1 #315 | Photos from the phone bar; `/dues` becomes the Money tab | — |
 | J2 #316 | Sign in before answering; the second "I'm in" on the invite | — |
-| J4 #318 | Pledge branches in `app/event/[id].tsx`, `RsvpBar.tsx` and `EventHero.tsx` (cut 1); Who came and `AttendanceCard` (cut 3); the collection's own "I'm in, $20"; folds in #45. Adds "Let them invite me again" in ••• (EVT-E27) | #334 (1) |
-| J5 #319 | Three invite entry points become one; pledged amounts and "No track record yet" in `GuestList.tsx` | #334 (1) |
+| J4 #318 | Pledge branches in `app/event/[id].tsx`, `RsvpBar.tsx` and `EventHero.tsx` (cut 1); Who came and `AttendanceCard` (cut 3); the collection's own "I'm in, $20"; folds in #45. Adds "Let them invite me again" in ••• (EVT-E27) | — |
+| J5 #319 | Three invite entry points become one; pledged amounts and "No track record yet" in `GuestList.tsx` | J4 |
 | J6 #320 | Create's access step; "Just collecting money?"; the propose / approve / mark-executed round trips in Invite people (a migration: ask first); folds in #49 | — |
 | J7 #321 | Home's Collecting section and pledge excuse rows | — |
 | J8 #322 | `DuesPanel` at the top of Bills; Your dues under You. Fixes `get_my_dues` leaving out collections (cut 2, a migration: ask first) | — |
-| J10 #324 | Bills tab's four start buttons; `/split` and `/bill` as separate paths; guest-started collections | #334 (2, 3, 4) |
-| J11 #325 | `register.tsx` (merged into code sign-in); Came to / Hosted (deleted, not hidden) | #334 (1) |
-| J12 #326 | `wallet_paid` in `lib/notifications.ts`; `/remind` and `/here` | #334 (3) |
+| J10 #324 | Bills tab's four start buttons; `/split` and `/bill` as separate paths; guest-started collections | J4, J8 |
+| J11 #325 | `register.tsx` (merged into code sign-in); Came to / Hosted (deleted, not hidden) | — |
+| J12 #326 | `wallet_paid` in `lib/notifications.ts`; `/remind`, `/here` and `/plan` | J4 |
 | J13 #327 | Welcome shown for unknown links | — |
 
 After J13, check that `components/pledges/` holds nothing (move `PayCard` and `GetPaidCard` to `components/dues/` in J9 #323) and that `grep -rn "pledge" app components` finds nothing but money helpers still in use.
@@ -119,7 +119,7 @@ These paths keep their behaviour through the redesign (look only), so a fix isn'
 | Gap | Nearest signed-off pattern |
 |---|---|
 | Slash commands: what each does after J10 | Ask for money sheet (M5/M6) |
-| On the day: `/plan` card, "I'm here" | None. Decided by cut 3 and cut 5 |
+| On the day: `/plan` card, "I'm here" | None needed: both go (cuts 3 and 5) |
 | Even split inside Ask for money | M5/M6, plus a "Split evenly" choice |
 | Undo "stop direct invites" | The ••• menu in G7 |
 | Withdraw a join request (INV-E29) | The Asking to join card in H5 |
@@ -205,6 +205,6 @@ Record what each person did, what they said and your reading of it, separately. 
 
 ## Where the draft issues went
 
-- The four decisions are filed together as **#334**.
+- The four decisions were filed together as **#334** and made on 2026-12-22.
 - The pledge and wallet cleanup and the `get_my_dues` fix are folded into the jobs above (J4, J5, J7, J8, J9, J12), each noted on its issue.
 - Re-scoping the tests is on #190 (and #195, #196, #201): test now what survives; screen tests come with each job; visual baselines after J13.

@@ -63,4 +63,4 @@ The single local e2e failure is in `money.spec.ts`. A second browser gets stuck 
   - The M20 fade-out.
   - The Photos tab highlight.
   - The others listed there.
-- **Blocked:** J4, J5, J10 and J12 wait on the four decisions in [#334](https://github.com/aveturi14/wya/issues/334).
+- **Unblocked 2026-12-22:** the four decisions in [#334](https://github.com/aveturi14/wya/issues/334) are made. J4 can start; J5, J10 and J12 follow it.
