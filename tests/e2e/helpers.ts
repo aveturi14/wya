@@ -16,19 +16,21 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 
 export { button, field };
 
+/** From an open sign-in page: the code comes first (J11), so switch to the password option, then sign in. */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await button(page, 'Set a password? Use it instead').click();
   await field(page, 'Email').fill(email);
   await field(page, 'Password').fill(password);
   await button(page, 'Sign in').click();
 }
 
-/** From an open sign-in page: register with a password (local Auth has email confirmation off, so no code). */
+/**
+ * From an open sign-in page: a new account. Registering merged into code sign-in (J11), and local Auth has no
+ * mail catcher, so the account is made through the API with a password and then signs in on the page.
+ */
 export async function register(page: Page, name: string, email: string, password = 'e2e-password-1') {
-  await button(page, 'New here? Create an account').click();
-  await field(page, 'Your name').fill(name);
-  await field(page, 'Email').fill(email);
-  await field(page, 'Password').fill(password);
-  await button(page, 'Create account').click();
+  await api('/auth/v1/signup', { body: { email, password, data: { full_name: name } } });
+  await signIn(page, email, password);
 }
 
 /**
