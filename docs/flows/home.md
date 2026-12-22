@@ -158,9 +158,9 @@ flowchart TD
   %% src: phones: the bell on Home; desktop: Activity in the top bar; app/_layout.tsx guards /activity
   A(["Bell on Home, or Activity in the desktop top bar, or a link to /activity"]) --> si{"Signed in?"}
   si -->|"no"| login(("Login with returnTo: see auth.md"))
-  si -->|"yes"| ld[["Newest 60 of my notifications, then the posters of their events"]]:::sys
+  si -->|"yes"| ld[["Newest 60 of my notifications, then the names of their events"]]:::sys
   ld -->|"none, or the read fails"| HOMEE13["HOME-E13: Nothing yet"]:::err
-  ld -->|"rows"| list["HOME-H4: Today, then Earlier; unread rows have a dot; 12 min ago, Yesterday, weekday, date"]
+  ld -->|"rows"| list["HOME-H4: Today, then Earlier; an icon per kind; unread rows have a pink dot; 12 min ago, Yesterday, weekday, date"]
   list -->|"more than 60"| HOMEE18["HOME-E18: Only the newest 60 show; the bell still counts every unread one"]:::err
 
   list -->|"tap a row"| read[["Mark that row read, refresh the bell"]]:::sys
@@ -172,7 +172,7 @@ flowchart TD
   nkind -->|"photos_added"| photos(("Event page, Photos tab"))
   nkind -->|"anything else"| ev(("Event page"))
   ev -->|"event I can no longer see"| HOMEE15["HOME-E15: Event not found: EVT-E1 in event.md"]:::err
-  list -->|"row whose event was deleted: no event id"| HOMEE14["HOME-E14: Icon instead of a poster; not tappable"]:::err
+  list -->|"row whose event was deleted: no event id"| HOMEE14["HOME-E14: Name from the notification; not tappable"]:::err
 
   list -->|"Mark all read, shown while any row is unread"| mar[["mark_notifications_read, refresh the bell"]]:::sys
   mar -->|"fails, e.g. offline"| HOMEE19["HOME-E19: Dots clear on screen; the bell keeps its count"]:::err
@@ -201,7 +201,7 @@ flowchart TD
 
   %% src: components/nav/AppTabBar.tsx
   S --> wide{"Window 1024 px or wider?"}
-  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You"]
+  wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You; no bar on Photos, which has Back"]
   homePhotos(["Recent photos on Home"]) -->|"See all"| albums(("Photos"))
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]

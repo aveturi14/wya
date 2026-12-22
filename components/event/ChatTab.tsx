@@ -26,8 +26,6 @@ export default function ChatTab({ chat, event, host, guests, userId, isHost, isG
   return (
     <>
       <EventChat
-        eventId={event.id}
-        eventTheme={event.theme}
         header={null}
         canChat={canChat}
         messages={chat.messages}
@@ -37,7 +35,6 @@ export default function ChatTab({ chat, event, host, guests, userId, isHost, isG
         listRef={chat.listRef}
         pollVersions={chat.pollVersions}
         focusTick={focusTick}
-        planTick={chat.planTick}
         receiptTick={chat.receiptTick}
         draft={chat.draft}
         onDraftChange={chat.setDraft}

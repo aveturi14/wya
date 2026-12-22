@@ -1,4 +1,4 @@
-import PlanCard from '@/components/chat/PlanCard';
+import LiveIn, { useFirstIds } from '@/components/chat/LiveIn';
 import PollCard from '@/components/chat/PollCard';
 import ReceiptCard from '@/components/chat/ReceiptCard';
 import CollectCard from '@/components/collect/CollectCard';
@@ -9,14 +9,13 @@ import ImageLightbox from '@/components/ui/ImageLightbox';
 import { IconSquare } from '@/components/ui/ListRow';
 import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
-import { eventTheme } from '@/constants/eventThemes';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Command, CommandName } from '@/lib/commands';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage, ChatMessageKind } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
-import { format, isSameDay } from 'date-fns';
+import { format, isSameDay, isToday } from 'date-fns';
 import { Image } from 'expo-image';
 import { ReactElement, RefObject, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
@@ -25,7 +24,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView
 export const chatImageUrl = (path: string) => supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl;
 
 // Kinds this version of the app can draw; anything newer gets a polite placeholder
-const DRAWN_KINDS: ChatMessageKind[] = ['text', 'image', 'poll', 'split', 'plan', 'bot', 'system', 'receipt', 'collect'];
+const DRAWN_KINDS: ChatMessageKind[] = ['text', 'image', 'poll', 'split', 'bot', 'system', 'receipt', 'collect'];
 
 const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
   poll: 'stats-chart-outline',
@@ -36,17 +35,15 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 
 /**
  * The event chat: messages under a header (the slim event header on phones), your
- * bubbles in the event's colour, cards for polls, plans and splits, and a composer
- * whose "/" opens the list of things you can type. Drawing only: sending, commands
+ * bubbles in ink (never the event's colour), outlined cards for polls and splits,
+ * and a composer: "+" for a photo or a poll, "/" for the things you can type. Drawing only: sending, commands
  * and Realtime stay in the event page.
  */
 export default function EventChat({
-  eventId, eventTheme: themeName, header, canChat, messages, myId, isHost, nameOf, listRef,
-  pollVersions, focusTick, planTick, receiptTick,
+  header, canChat, messages, myId, isHost, nameOf, listRef,
+  pollVersions, focusTick, receiptTick,
   draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand,
 }: {
-  eventId: string;
-  eventTheme: string;
   header: ReactElement | null;
   canChat: boolean;
   messages: ChatMessage[];
@@ -56,7 +53,6 @@ export default function EventChat({
   listRef: RefObject<FlatList | null>;
   pollVersions: Record<string, number>;
   focusTick: number;
-  planTick: number;
   receiptTick: number;
   draft: string;
   onDraftChange: (v: string) => void;
@@ -69,7 +65,8 @@ export default function EventChat({
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
-  const t = eventTheme(themeName);
+  const [adding, setAdding] = useState(false);
+  const first = useFirstIds(messages.map((m) => m.id), messages.length > 0);
   const [viewer, setViewer] = useState<number | null>(null);
 
   // On phones the chat scrolls under the header; scrolling mid-layout is unreliable, so wait a frame
@@ -93,26 +90,24 @@ export default function EventChat({
           onLayout={scrollToEnd}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
-          extraData={[pollVersions, focusTick, planTick, receiptTick]}
+          extraData={[pollVersions, focusTick, receiptTick, first]}
           renderItem={({ item, index }) => {
             const prev = messages[index - 1];
             const dayBreak = !prev || !isSameDay(new Date(prev.created_at), new Date(item.created_at));
             const body = item.kind === 'poll'
-              ? <PollCard message={item} myId={myId} isHost={isHost} nameOf={nameOf} version={pollVersions[item.id] ?? 0} accent={t.a} />
+              ? <PollCard message={item} myId={myId} isHost={isHost} nameOf={nameOf} version={pollVersions[item.id] ?? 0} />
               : item.kind === 'split'
                 ? <SplitCard message={item} myId={myId} version={focusTick} />
-                : item.kind === 'plan'
-                  ? <PlanCard message={item} eventId={eventId} myId={myId} isHost={isHost} version={planTick + focusTick} />
-                  : item.kind === 'receipt'
+                : item.kind === 'receipt'
                     ? <ReceiptCard message={item} myId={myId} version={receiptTick + focusTick} />
                     : item.kind === 'collect' && item.data?.collection_id
                       ? <View style={styles.cardRow}><CollectCard key={item.data.status} collectionId={item.data.collection_id} version={focusTick} /></View>
-                      : <ChatBubble message={item} isMe={item.user_id === myId} showName={prev?.user_id !== item.user_id || dayBreak} accent={{ bg: t.a, fg: t.ink }} onImagePress={openImage} />;
+                      : <ChatBubble message={item} isMe={item.user_id === myId} showName={prev?.user_id !== item.user_id || dayBreak} onImagePress={openImage} />;
             return (
-              <View>
-                {dayBreak && <Text style={styles.day}>{format(new Date(item.created_at), 'EEEE d MMM')}</Text>}
+              <LiveIn fresh={!!first && !first.has(item.id)}>
+                {dayBreak && <Text style={styles.day}>{isToday(new Date(item.created_at)) ? 'Today' : format(new Date(item.created_at), 'EEEE d MMM')}</Text>}
                 {body}
-              </View>
+              </LiveIn>
             );
           }}
           ListEmptyComponent={<Text style={[theme.type.bodySecondary, styles.empty]}>No messages yet. Say hi 👋</Text>}
@@ -139,26 +134,40 @@ export default function EventChat({
         </View>
       )}
 
+      {canChat && adding && suggestions.length === 0 && (
+        <View style={styles.slash}>
+          {([
+            ['Photo', 'image-outline', onPickImage],
+            ['Poll', 'stats-chart-outline', () => onUseCommand('poll')],
+          ] as const).map(([label, icon, run]) => (
+            <PressableScale key={label} onPress={() => { setAdding(false); run(); }} scaleTo={0.99} style={styles.cmdRow} hoverStyle={styles.cmdHover} accessibilityLabel={label}>
+              <IconSquare icon={icon} size={32} />
+              <Text style={theme.type.value}>{label}</Text>
+            </PressableScale>
+          ))}
+        </View>
+      )}
+
       {canChat && (
         <View style={styles.compose}>
-          <PressableScale onPress={onPickImage} disabled={sendingImage} style={styles.attach} accessibilityLabel="Send image">
+          <PressableScale onPress={() => setAdding((a) => !a)} disabled={sendingImage} style={styles.attach} accessibilityLabel="Add to the chat">
             {sendingImage
               ? <ActivityIndicator size="small" color={theme.colors.textSecondary} />
-              : <Ionicons name="image-outline" size={21} color={theme.colors.textSecondary} />}
+              : <Ionicons name={adding ? 'close' : 'add'} size={22} color={theme.colors.text} />}
           </PressableScale>
           <TextInput
             style={[styles.input, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }]}
             value={draft}
             onChangeText={onDraftChange}
-            placeholder="Message, or / for commands"
+            placeholder="Message"
             placeholderTextColor={theme.colors.textMuted}
             multiline
             // React Native Web starts a multiline input two rows tall; start at one and let it grow
             numberOfLines={Platform.OS === 'web' ? 1 : undefined}
             accessibilityLabel="Message"
           />
-          <PressableScale onPress={onSend} disabled={!draft.trim() || sending} style={[styles.send, { backgroundColor: t.a }]} accessibilityLabel="Send message">
-            <Ionicons name="arrow-up" size={20} color={t.ink} />
+          <PressableScale onPress={onSend} disabled={!draft.trim() || sending} style={[styles.send, !draft.trim() && { opacity: 0.4 }]} accessibilityLabel="Send message">
+            <Ionicons name="arrow-up" size={20} color={theme.colors.onPrimary} />
           </PressableScale>
         </View>
       )}
@@ -167,19 +176,18 @@ export default function EventChat({
   );
 }
 
-function ChatBubble({ message, isMe, showName, accent, onImagePress }: {
+function ChatBubble({ message, isMe, showName, onImagePress }: {
   message: ChatMessage;
   isMe: boolean;
   showName: boolean;
-  accent: { bg: string; fg: string };
   onImagePress: (path: string) => void;
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
   const c = theme.colors;
-  const onAccent = isMe && !message.image_path;
+  const onInk = isMe && !message.image_path;
   const timeLabel = (
-    <Text style={[styles.time, onAccent && { color: accent.fg, opacity: 0.7 }]}>{format(new Date(message.created_at), 'h:mm a')}</Text>
+    <Text style={[styles.time, onInk && { color: c.onPrimary, opacity: 0.7 }]}>{format(new Date(message.created_at), 'h:mm a')}</Text>
   );
   if (message.kind === 'bot' || message.kind === 'system') {
     const askedBy: string | undefined = message.data?.asked_by_name;
@@ -209,8 +217,8 @@ function ChatBubble({ message, isMe, showName, accent, onImagePress }: {
   return (
     <View style={[styles.row, isMe && styles.mine]}>
       {!isMe && (showName
-        ? <Avatar name={message.profile?.full_name ?? null} url={message.profile?.avatar_url} seed={message.user_id ?? message.id} size={28} />
-        : <View style={{ width: 28 }} />)}
+        ? <Avatar name={message.profile?.full_name ?? null} url={message.profile?.avatar_url} seed={message.user_id ?? message.id} size={22} />
+        : <View style={{ width: 22 }} />)}
       <View style={{ maxWidth: '78%', gap: 2, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
         {!isMe && showName && <Text style={[styles.name, { marginLeft: 4 }]}>{message.profile?.full_name?.split(' ')[0] ?? 'Unknown'}</Text>}
         {message.image_path ? (
@@ -221,8 +229,8 @@ function ChatBubble({ message, isMe, showName, accent, onImagePress }: {
             {timeLabel}
           </View>
         ) : (
-          <View style={[styles.bubble, isMe ? [styles.me, { backgroundColor: accent.bg }] : styles.them]}>
-            <Text style={[theme.type.body, isMe && { color: accent.fg }]}>{message.content}</Text>
+          <View style={[styles.bubble, isMe ? styles.me : styles.them]}>
+            <Text style={[theme.type.body, isMe && { color: c.onPrimary }]}>{message.content}</Text>
             {timeLabel}
           </View>
         )}
@@ -240,8 +248,8 @@ const useStyles = makeStyles((t) => ({
   // Collect cards (stage 1.1): same side padding as bubbles
   cardRow: { paddingHorizontal: Space.lg, maxWidth: 460 },
   bubble: { borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8, gap: 1 },
-  me: { borderBottomRightRadius: 6 },
-  them: { backgroundColor: t.colors.surfaceAlt, borderBottomLeftRadius: 6 },
+  me: { backgroundColor: t.colors.primary, borderBottomRightRadius: 6 },
+  them: { backgroundColor: t.colors.surface, borderBottomLeftRadius: 6, ...t.shadow(1) },
   name: { fontFamily: Fonts.bodySemiBold, fontSize: 12, color: t.colors.textSecondary },
   time: { ...t.type.micro, alignSelf: 'flex-end', color: t.colors.textMuted },
   image: { width: 210, height: 210, borderRadius: Radius.md },
@@ -261,5 +269,5 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: Space.lg, paddingTop: 11, paddingBottom: 11, borderWidth: 1, borderColor: t.isDark ? t.colors.outline : t.colors.border,
     outlineStyle: 'none',
   } as any,
-  send: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+  send: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', backgroundColor: t.colors.primary },
 }));

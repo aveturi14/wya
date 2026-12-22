@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ChatsScreen from '@/app/(tabs)/chats';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { Themes } from '@/constants/theme';
 
 jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
@@ -87,4 +89,23 @@ test('loading the list also refreshes the tab badges', async () => {
   render(<ChatsScreen />);
   await screen.findByText('No chats yet');
   expect(mockRefresh).toHaveBeenCalled();
+});
+
+test('the unread badge is ink on pink, and a read chat has none', async () => {
+  mockRpc.mockResolvedValue({ data: [chat({ unread: 3 }), chat({ event_id: 'e2', title: 'Pub', unread: 0 })] });
+  render(<ChatsScreen />);
+  const count = await screen.findByText('3');
+  expect(StyleSheet.flatten(count.props.style).color).toBe(Themes.light.colors.onSecondary);
+  expect(StyleSheet.flatten(count.parent?.parent?.props.style).backgroundColor).toBe(Themes.light.colors.secondary);
+  expect(screen.queryByText('0')).toBeNull();
+});
+
+test('search narrows the list by event name', async () => {
+  mockRpc.mockResolvedValue({ data: [chat(), chat({ event_id: 'e2', title: 'Pub quiz' })] });
+  render(<ChatsScreen />);
+  fireEvent.changeText(await screen.findByLabelText('Search chats'), 'pub');
+  expect(screen.getByText('Pub quiz')).toBeTruthy();
+  expect(screen.queryByText('Sunday dinner')).toBeNull();
+  fireEvent.changeText(screen.getByLabelText('Search chats'), 'zzz');
+  expect(screen.getByText('No chats match.')).toBeTruthy();
 });

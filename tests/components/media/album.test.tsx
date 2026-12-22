@@ -3,6 +3,8 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import AlbumTab from '@/components/album/AlbumTab';
 import PhotoGrid from '@/components/album/PhotoGrid';
 import PhotoViewer from '@/components/album/PhotoViewer';
+import { dismisses } from '@/components/album/useDismissPull';
+import { canDelete } from '@/lib/album';
 import { album, photo, urls } from '@/tests/components/support/fixtures';
 
 const mockUpload = jest.fn(); const mockDelete = jest.fn(); const mockSave = jest.fn();
@@ -83,9 +85,9 @@ test('PHO-H3 / PHO-H5 save and delete use the selected photo, and cancellation p
   fireEvent.press(screen.getByLabelText('Photo from Ava Guest')); fireEvent.press(screen.getByLabelText('Save photo'));
   await waitFor(() => expect(mockSave).toHaveBeenCalledWith(urls[photo.path], 'wya-photo-1.jpg'));
   if (Platform.OS !== 'web') await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Saved', 'The photo is in your library.'));
-  mockConfirm.mockResolvedValueOnce(false); fireEvent.press(screen.getByLabelText('Delete photo'));
+  mockConfirm.mockResolvedValueOnce(false); fireEvent.press(screen.getByLabelText('More')); fireEvent.press(screen.getByLabelText('Delete photo'));
   await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(1)); expect(mockDelete).not.toHaveBeenCalled();
-  await act(async () => {}); fireEvent.press(screen.getByLabelText('Delete photo'));
+  await act(async () => {}); fireEvent.press(screen.getByLabelText('More')); fireEvent.press(screen.getByLabelText('Delete photo'));
   await waitFor(() => expect(mockDelete).toHaveBeenCalledWith(photo.id)); expect(reload).toHaveBeenCalledTimes(1);
 });
 
@@ -94,7 +96,7 @@ test('PHO-E9 / PHO-E20 save failure and refused deletion show messages and keep 
   const reload = jest.fn(); render(<AlbumTab eventId="event" album={album} urls={{}} reload={reload} />); layoutGrid();
   fireEvent.press(screen.getByLabelText('Photo from Ava Guest')); fireEvent.press(screen.getByLabelText('Save photo'));
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not save', 'Synthetic expired link'));
-  fireEvent.press(screen.getByLabelText('Delete photo')); await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not delete', 'Photo not found'));
+  fireEvent.press(screen.getByLabelText('More')); fireEvent.press(screen.getByLabelText('Delete photo')); await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not delete', 'Photo not found'));
   expect(reload).not.toHaveBeenCalled();
 });
 
@@ -114,7 +116,7 @@ test('PHO-E19 viewer stays on the current photo on insert, clamps after delete a
   view.rerender(<PhotoViewer {...props} photos={[{ ...photo, id: 'new' }, photo, second]} />);
   expect(screen.getByText(/3 of 3/)).toBeTruthy();
   view.rerender(<PhotoViewer {...props} photos={[photo]} />); expect(screen.getByText(/1 of 1/)).toBeTruthy();
-  expect(screen.queryByLabelText('Delete photo')).toBeNull(); view.rerender(<PhotoViewer {...props} photos={[]} />); expect(onClose).toHaveBeenCalled();
+  expect(screen.queryByLabelText('More')).toBeNull(); expect(screen.queryByLabelText('Delete photo')).toBeNull(); view.rerender(<PhotoViewer {...props} photos={[]} />); expect(onClose).toHaveBeenCalled();
 });
 
 test('PHO-H1 upload progress hides Add until the upload finishes', async () => {
@@ -143,4 +145,32 @@ test.each([false, true])('PHO-E4 empty album closed=%s explains whether photos c
   render(<AlbumTab eventId="event" album={{ ...album, photos: [], can_add: !closed, closes_at: closed ? '2020-01-02T00:00:00Z' : album.closes_at }} urls={{}} reload={jest.fn()} />);
   expect(screen.getByText(closed ? 'No photos were added' : 'No photos yet')).toBeTruthy();
   expect(screen.queryByText('Add photos') != null).toBe(!closed);
+});
+
+test('PHO-H9 Save all saves every photo, and the header says how many people added them', async () => {
+  const second = { ...photo, id: 'photo-2', user_id: 'other', path: 'event/other/photo-2.jpg' };
+  render(<AlbumTab eventId="event" album={{ ...album, photos: [photo, second] }} urls={{ ...urls, [second.path]: 'https://example.test/2.jpg' }} reload={jest.fn()} />);
+  expect(screen.getByText('from 2 people')).toBeTruthy();
+  fireEvent.press(screen.getByText('Save all'));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
+  expect(mockSave).toHaveBeenLastCalledWith('https://example.test/2.jpg', 'wya-photo-2.jpg');
+});
+
+test('PHO-E23 only the uploader or the host is offered Delete, under More', () => {
+  const props = { urls, startIndex: 0, onClose: jest.fn(), onSave: jest.fn(), onDelete: jest.fn(), photos: [photo] };
+  const view = render(<PhotoViewer {...props} canDelete={(p) => canDelete(album, p, 'someone-else')} />);
+  expect(screen.queryByLabelText('More')).toBeNull();
+  view.rerender(<PhotoViewer {...props} canDelete={(p) => canDelete(album, p, photo.user_id)} />);
+  expect(screen.queryByLabelText('Delete photo')).toBeNull();
+  fireEvent.press(screen.getByLabelText('More'));
+  expect(screen.getByLabelText('Delete photo')).toBeTruthy();
+  view.rerender(<PhotoViewer {...props} canDelete={(p) => canDelete({ ...album, is_host: true }, p, 'host')} />);
+  expect(screen.getByLabelText('More')).toBeTruthy();
+});
+
+test('PHO-H10 (M16) a short pull settles back and a longer one or a flick dismisses', () => {
+  expect(dismisses(60, 100)).toBe(false);
+  expect(dismisses(160, 0)).toBe(true);
+  expect(dismisses(60, 1200)).toBe(true);
+  expect(dismisses(10, 2000)).toBe(false);
 });

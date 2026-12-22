@@ -19,25 +19,26 @@ import { FlatList, Keyboard } from 'react-native';
  * An event chat's messages, Realtime, sending and commands. Held by the event page, not the
  * Chat tab, so a half-typed message survives a look at another tab.
  */
-export function useEventChat({ id, userId, isHost, active, onOpenBills }: {
+export function useEventChat({ id, userId, isHost, active, onOpenBills, drafts }: {
   id: string;
   userId: string | undefined;
   isHost: boolean;
   active: boolean; // the Chat tab is showing and this person may chat
   onOpenBills: () => void;
+  drafts?: Map<string, string>; // half-typed messages by event, so they outlive this chat (D7)
 }) {
   const router = useRouter();
   const { refresh: refreshBadges } = useUnread();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraftState] = useState(() => drafts?.get(id) ?? '');
+  // Written straight to the map too: a send that finishes after you switch chats must still clear it
+  const setDraft = (v: string) => { drafts?.set(id, v); setDraftState(v); };
   const [sendingImage, setSendingImage] = useState(false);
   const [sending, setSending] = useState(false);
   // "/split 120 Dinner" waiting for the payer to pick who's in
   const [splitDraft, setSplitDraft] = useState<{ description: string; totalCents: number } | null>(null);
   // Bumped per poll when a vote arrives over Realtime, so that poll reloads its results
   const [pollVersions, setPollVersions] = useState<Record<string, number>>({});
-  // Bumped when the plan changes over Realtime (8.9), so plan cards reload
-  const [planTick, setPlanTick] = useState(0);
   // Bumped when someone ticks or confirms on a bill (8.18), so bill cards reload
   const [receiptTick, setReceiptTick] = useState(0);
   const listRef = useRef<FlatList>(null);
@@ -84,9 +85,6 @@ export function useEventChat({ id, userId, isHost, active, onOpenBills }: {
       // DELETEs can't be filtered and carry only the primary key (which includes message_id)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'poll_votes' },
         (payload) => bumpPoll(payload.old.message_id))
-      // The plan (8.9): any change reloads the plan cards; deletes can't be filtered, so any delete does too
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'plan_items', filter: `event_id=eq.${id}` }, () => setPlanTick((n) => n + 1))
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'plan_items' }, () => setPlanTick((n) => n + 1))
       // Bills (8.18): ticks and confirmations move the card's progress line
       .on('postgres_changes', { event: '*', schema: 'public', table: 'receipt_claims', filter: `event_id=eq.${id}` }, () => setReceiptTick((n) => n + 1))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'receipt_claims' }, () => setReceiptTick((n) => n + 1))
@@ -200,5 +198,5 @@ export function useEventChat({ id, userId, isHost, active, onOpenBills }: {
     setDraft('');
   };
 
-  return { messages, draft, setDraft, send, sending, pickImage, sendingImage, splitDraft, setSplitDraft, sendSplit, pollVersions, planTick, receiptTick, listRef };
+  return { messages, draft, setDraft, send, sending, pickImage, sendingImage, splitDraft, setSplitDraft, sendSplit, pollVersions, receiptTick, listRef };
 }

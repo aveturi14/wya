@@ -14,17 +14,16 @@ flowchart TD
   home(["Home"]) -->|"See all under Recent photos"| T
   you(["You"]) -->|"Albums"| T
   desk(["Desktop top bar"]) -->|"Photos"| T
-  T(["Photos page, on every focus or pull to refresh"]) --> spin["Spinner on the first load"]
+  T(["Albums page (headed Photos on desktop), on every focus or pull to refresh"]) --> spin["Spinner on the first load"]
   spin --> ma[["get_my_albums: events you host or have an RSVP on, not requested or no; hidden collection events left out"]]:::sys
   ma -->|"listed only if it has photos, or started less than 30 days ago"| which{"Any albums?"}
   ma -->|"upcoming with no photos, or closed with none"| PHOE12["PHO-E12: Not listed, though you can already add photos on the event"]
   ma -->|"call fails, e.g. offline"| PHOE10["PHO-E10: Couldn't load your albums, with Try again"]:::err
   which -->|"none"| empty["No albums yet: once an event starts, everyone going can add photos"]
-  which -->|"albums"| feat["Big card with open now: an album you can still add to, one with photos first"]
-  feat --> mosaic["The rest in a grid, 2 across on phones, 4 on desktop; newest event first"]
-  mosaic --> tiles[["Signed links for up to 6 thumbnails each"]]:::sys
+  which -->|"albums"| feat["Phones: newest event big, the rest in pairs. Desktop: three per row"]
+  feat --> tiles[["Signed links for the thumbnails; a mosaic shows three"]]:::sys
   tiles -->|"signing fails"| PHOE11["PHO-E11: Tiles in the event's colours, no pictures; retried next focus"]:::err
-  tiles -->|"ok"| shown["Mosaics, +N on the last tile; an album with no photos shows the event poster"]
+  tiles -->|"ok"| shown["Mosaic, name, count and date; an album with no photos shows its cover or the event colours"]
   shown -->|"tap"| ev(("Event page, Photos tab"))
 
   %% src: hooks/useAlbum.ts, live only while the tab is open
@@ -37,7 +36,9 @@ flowchart TD
   sign --> grid["Grid: 3 columns on phones, 5 on desktop"]
   grid -->|"someone adds or deletes a photo, live: section 5"| grid
   ga -->|"no photos"| none["No photos yet; or No photos were added once closed"]
-  grid -->|"tap"| viewer["Full-screen viewer, swipe"]
+  grid -->|"tap"| viewer["Black viewer: swipe, who and when, Save"]
+  grid -->|"Save all, shown from two photos"| all[["Saves each photo in turn"]]:::sys
+  viewer -->|"Close, or a long pull down (M16)"| grid
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -82,13 +83,13 @@ flowchart TD
 flowchart TD
   %% src: AlbumTab, PhotoViewer; lib/album.ts canDelete; delete_photo
   V(["Photo viewer"]) --> del{"I added it, or I'm the host?"}
-  del -->|"yes: Delete, then confirm"| dp[["delete_photo, then remove both files"]]:::sys
+  del -->|"yes: More, Delete photo, then confirm"| dp[["delete_photo, then remove both files"]]:::sys
   dp -->|"not mine and not host, or already gone"| PHOE7["PHO-E7: Could not delete, Photo not found"]:::err
   dp -->|"ok"| gone(("Removed for everyone, live"))
   dp -->|"row deleted, file removal fails"| PHOE21["PHO-E21: Photo gone; files may stay in storage, not reported"]:::err
   gone -->|"viewer open"| PHOE19["PHO-E19: Viewer moves to the nearest photo; closes when none are left"]
   V -->|"cancel the confirm"| V
-  del -->|"no"| nodel["No delete button"]
+  del -->|"no"| nodel["No More button"]
 
   V -->|"Save"| plat{"Platform"}
   plat -->|"web"| dl["PHO-H6: Browser download, no message"]
@@ -152,8 +153,9 @@ flowchart TD
 - **Saving:** the web downloads the file (`lib/savePhoto.ts`); iPhone asks for photo library access and saves with `expo-media-library` (`lib/savePhoto.native.ts`).
 - **Picking:** both use `expo-image-picker` with multiple selection and a limit equal to the room left; on the web the result is `blob:` URLs.
 - **Grid:** 5 columns at 1024 px and wider, 3 on phones.
-- **Photos tab:** 4 albums across and a taller big card at 1024 px and wider, 2 across on phones.
-- **Viewer:** arrows on wide screens, swipe on phones (`useGalleryControls`).
+- **Photos tab:** three albums per row at 1024 px and wider; one big, then pairs, on phones.
+- **Viewer:** arrows on wide screens, swipe on phones (`useGalleryControls`); pull down with a finger to close (`useDismissPull`). A mouse drag downwards does nothing; desktop has Close and Esc.
+- **Back:** phones show no tab bar on Photos, with Back to the previous screen, or Home when there is none. Desktop keeps the top bar.
 - **Shrinking:** both re-encode to JPEG with `expo-image-manipulator` (full 2560 px long edge, thumb 720 px), which also drops location data.
 - **Saved message:** iPhone says "Saved"; the web shows nothing beyond the browser's download.
 
@@ -191,3 +193,6 @@ flowchart TD
 | PHO-E20 | Save with a missing or expired link | "Could not save" | none |
 | PHO-E21 | File removal fails after `delete_photo` | Photo gone; files may stay | none |
 | PHO-E22 | Album not yet open ("Opens …") | Unreachable today: `opens_at` is when the event was made | Not applicable |
+| PHO-E23 | Guest views someone else\'s photo | No More button; only the uploader or host can delete | `tests/components/media/album.test.tsx` |
+| PHO-H9 | Save all | Every photo saved in turn | `tests/components/media/album.test.tsx` |
+| PHO-H10 | Pull the photo down in the viewer | A short pull settles back, a long one closes | `tests/components/media/album.test.tsx` (the threshold only) |

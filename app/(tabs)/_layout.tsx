@@ -8,6 +8,8 @@ export default function TabsLayout() {
     <Tabs
       // One component draws both the phone bottom bar and the desktop top bar; both float over the page
       tabBar={(props) => <AppTabBar {...props} />}
+      // Back from Photos returns to where you opened it (You, Home), not always to Events
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarPosition: 'bottom',

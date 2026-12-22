@@ -93,5 +93,16 @@ export function useEventPage(id: string) {
     return true;
   };
 
-  return { user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer };
+  // Who you are here, shared by the event page and the desktop Chats pane so they can't disagree
+  const isHost = !!event && event.host_id === user?.id;
+  const isGoing = isHost || (rsvp?.status === 'yes' && rsvp.attended !== false);
+  const canChat = isHost || rsvp?.status === 'yes' || rsvp?.status === 'maybe';
+  // First names for poll voters and open-event answers: the host, plus Going/Maybe guests
+  const nameOf = (who: string | null) => {
+    if (!who) return null;
+    const full = who === event?.host_id ? host?.full_name : guests.find((g) => g.user_id === who)?.full_name;
+    return full?.split(' ')[0] ?? null;
+  };
+
+  return { user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer, isHost, isGoing, canChat, nameOf };
 }

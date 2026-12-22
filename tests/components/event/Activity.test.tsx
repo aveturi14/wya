@@ -107,3 +107,17 @@ describe('Back (HOME-E16, HOME-E21)', () => {
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/home');
   });
 });
+
+test('each row wears its kind\'s icon and names the event', async () => {
+  notifications = [note('n1'), note('n2', { type: 'split_owed', data: { actor_name: 'Hana', title: 'Sunday dinner', amount_cents: 2000 } })];
+  render(<ActivityScreen />);
+  expect(await screen.findByTestId('kind-checkmark')).toBeTruthy();
+  expect(screen.getByTestId('kind-receipt')).toBeTruthy();
+  expect(screen.getAllByText(/^Sunday dinner · /)).toHaveLength(2);
+});
+
+test('an old row of a retired kind still shows instead of crashing', async () => {
+  notifications = [note('n1', { type: 'wallet_paid', data: { actor_name: 'Gus', title: 'Sunday dinner' } })];
+  render(<ActivityScreen />);
+  expect(await screen.findByText(/Something changed at/)).toBeTruthy();
+});

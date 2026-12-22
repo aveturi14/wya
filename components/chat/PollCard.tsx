@@ -19,20 +19,17 @@ type PollResult = { option_id: string; label: string; votes: number; voter_ids: 
  * A poll in the event chat (Phase 8.2). Results come from get_poll_results;
  * `version` changes when a vote arrives over Realtime, which reloads them.
  */
-export default function PollCard({ message, myId, isHost, nameOf, version, accent }: {
+export default function PollCard({ message, myId, isHost, nameOf, version }: {
   message: ChatMessage;
   myId: string | undefined;
   isHost: boolean;
   // First names for voters and the poll's starter (from the guest list)
   nameOf: (userId: string | null) => string | null;
   version: number;
-  // The event's colour: your pick is outlined in it and the bars fill with it
-  accent?: string;
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
   const c = theme.colors;
-  const ev = accent ?? c.primary;
   const [results, setResults] = useState<PollResult[] | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -98,22 +95,16 @@ export default function PollCard({ message, myId, isHost, nameOf, version, accen
                   disabled={closed}
                   scaleTo={0.98}
                   haptic={false}
-                  style={[styles.option, picked && { borderColor: ev }]}
+                  style={[styles.option, picked && { borderColor: c.text }]}
                   accessibilityRole={multi ? 'checkbox' : 'radio'}
                   accessibilityState={{ checked: picked, disabled: closed }}
                   accessibilityLabel={`${r.label}, ${r.votes} ${r.votes === 1 ? 'vote' : 'votes'}`}
                 >
+                  {/* The share of voters, as a fill behind the words */}
+                  <View style={[styles.fill, { width: `${Math.round(share * 100)}%` }]} />
                   <View style={styles.optionTop}>
-                    <Ionicons
-                      name={picked ? (multi ? 'checkbox' : 'radio-button-on') : (multi ? 'square-outline' : 'radio-button-off')}
-                      size={18}
-                      color={picked ? ev : c.textMuted}
-                    />
-                    <Text style={[theme.type.value, { flex: 1 }, winner && { fontFamily: Fonts.bodyBold }]}>{r.label}</Text>
+                    <Text style={[theme.type.value, { flex: 1 }, (picked || winner) && { fontFamily: Fonts.bodyBold }]}>{r.label}</Text>
                     <Text style={theme.type.money}>{r.votes}</Text>
-                  </View>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${Math.round(share * 100)}%`, backgroundColor: picked || winner ? ev : c.chipStrong }]} />
                   </View>
                   {names.length > 0 && (
                     <Text style={theme.type.caption} numberOfLines={1}>
@@ -141,12 +132,11 @@ export default function PollCard({ message, myId, isHost, nameOf, version, accen
 const useStyles = makeStyles((t) => ({
   // Same side padding as chat bubbles (msgRow in app/event/[id].tsx)
   row: { flexDirection: 'row', paddingHorizontal: Space.lg },
-  card: { width: '86%', maxWidth: 420, gap: Space.sm, padding: Space.md + 2, borderRadius: Radius.lg, backgroundColor: t.colors.surface, ...t.shadow(4) },
+  card: { width: '86%', maxWidth: 420, gap: Space.sm, padding: Space.md + 2, borderRadius: Radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.outline },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   options: { gap: Space.sm },
-  option: { gap: 6, padding: Space.sm + 2, borderRadius: Radius.md, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: t.colors.surfaceAlt },
+  option: { gap: 4, padding: Space.sm + 2, minHeight: 44, justifyContent: 'center', borderRadius: Radius.sm, borderWidth: 2, borderColor: 'transparent', backgroundColor: t.colors.surfaceAlt, overflow: 'hidden' },
   optionTop: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  track: { height: 6, borderRadius: Radius.pill, backgroundColor: t.colors.background, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: Radius.pill },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: t.colors.chipStrong },
   footer: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
 }));
