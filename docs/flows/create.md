@@ -41,7 +41,7 @@ flowchart TD
   busy -->|"no"| rpc[["create_event: one transaction, stable event id on retry"]]:::sys
   rpc -->|"refused"| CRT13["CRT-E13: Error; remove only new uploads, keep the form"]:::err
   rpc -->|"network result unknown"| CRT26["CRT-E26: Keep form and uploads; retry uses same id"]:::err
-  rpc -->|"saved"| live["It's live: full poster, event date and place, ‘it's live!’ sticker"]
+  rpc -->|"saved"| live["It's live: full poster, event date and place; the ‘it's live!’ sticker pops in once (M7)"]
   live -->|"invite code loading"| loading["Share tiles remain reachable; tap gives a loading message"]
   loading -->|"code arrives"| ready["WhatsApp, Text and Copy link carry inviter, event title and URL"]
   loading -->|"lookup fails"| failed["Invite link didn't load; Try again"]:::err

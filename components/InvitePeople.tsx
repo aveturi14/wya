@@ -6,16 +6,13 @@ import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import Sheet from '@/components/ui/Sheet';
 import TextField from '@/components/ui/TextField';
 import { Fonts, Space } from '@/constants/theme';
-import { useAuth } from '@/hooks/useAuth';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
-import { smsUrl, webUrl, whatsappUrl } from '@/lib/links';
+import { ShareChannel, useInviteHandOff } from '@/lib/inviteHandOff';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
-import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -43,9 +40,8 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
   onClose: () => void;
 }) {
   const { theme } = useTheme();
-  const { user } = useAuth();
   const styles = useStyles();
-  const [copied, setCopied] = useState(false);
+  const { copied, send } = useInviteHandOff();
   const [people, setPeople] = useState<Person[] | null>(null);
   const [circles, setCircles] = useState<Circle[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -93,31 +89,14 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
     load();
   };
 
-  // WhatsApp, a text or Copy link: wya prepares the message and link; the person chooses the chat and sends it.
   // The link comes from get_invite_code, which applies the same "may this person invite?" rule.
-  const handOff = async (channel: 'whatsapp' | 'sms' | 'other') => {
-    const [{ data: code, error }, { data: event }, { data: me }] = await Promise.all([
+  const handOff = async (channel: ShareChannel) => {
+    const [{ data: code, error }, { data: event }] = await Promise.all([
       supabase.rpc('get_invite_code', { p_event_id: eventId }),
       supabase.from('events').select('title').eq('id', eventId).maybeSingle(),
-      user ? supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (error || !code) { showAlert('Could not share', error ? friendlyError(error, "You can't share the link for this event.") : "You can't share the link for this event."); return; }
-    const inviter = me?.full_name ? `${me.full_name.split(' ')[0]} invited you` : "You're invited";
-    const message = `${inviter} to ${event?.title ?? 'an event'}: ${webUrl(`invite/${code}`)}`;
-    try {
-      if (channel === 'other') {
-        await Clipboard.setStringAsync(message);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } else {
-        await Linking.openURL(channel === 'whatsapp' ? whatsappUrl(message) : smsUrl(message));
-      }
-    } catch {
-      showAlert(
-        channel === 'other' ? 'Could not copy it' : 'Could not open it',
-        channel === 'other' ? 'Copy the link from the event page instead.' : channel === 'whatsapp' ? 'Is WhatsApp installed?' : 'This device has no messages app.',
-      );
-    }
+    await send(channel, code as string, event?.title ?? 'an event');
   };
 
   // First names, in the order they appear in the list, for the button
@@ -141,7 +120,7 @@ export default function InvitePeople({ eventId, existing, visible, onClose }: {
       <ActionTiles tiles={[
         { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={theme.colors.shareWhatsapp} icon="logo-whatsapp" /> },
         { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={theme.colors.shareText} icon="chatbubble" /> },
-        { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('other'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
+        { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('copy'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
       ]} />
       {people !== null && people.length > 0 && <Text style={theme.type.label}>People you've been out with</Text>}
       {circles.length > 0 && (

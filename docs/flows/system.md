@@ -2,7 +2,7 @@
 
 Everything wya does without the person tapping: the triggers that write Activity items and who gets each one, the email queue, the scheduled jobs, the live updates on open pages, rate limits, the reserved ids of deleted events, and what deleting an account removes.
 
-Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `hooks/useUnread.tsx`, `hooks/useAlbum.ts`, `lib/collections.ts` (`useCollection`), `app/event/[id].tsx`, `app/receipt/[id].tsx`, `app/c/[code].tsx`, `lib/realtime.ts`, `supabase/functions/delete-account/index.ts`.
+Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_link_decline` (`20261222000100_notify_link_decline.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `hooks/useUnread.tsx`, `hooks/useAlbum.ts`, `lib/collections.ts` (`useCollection`), `app/event/[id].tsx`, `app/receipt/[id].tsx`, `app/c/[code].tsx`, `lib/realtime.ts`, `supabase/functions/delete-account/index.ts`.
 
 Legend: [README](README.md#how-to-read-these). What each item says and where tapping it goes is in `lib/notifications.ts` and [home.md](home.md) section 6. Pledge jobs and items (`process_pledge_deadlines`, `pledge_*`, `excuse_*`, `maybe_*`, `excuse_prompt`, `debt_waived` on pledges) are out of scope: pledges are off (`private.pledge_config`), though the `wya-pledge-deadlines` job is still scheduled. The wallet's `wallet_paid` is out of scope too.
 
@@ -23,6 +23,9 @@ flowchart TD
   op -->|"changed to invited: the host let them in"| SYSE3["SYS-E3: No rsvp item; approve_join sends join_approved to the person"]:::err
   %% src: make_collection_guest inserts invited, then updates to yes
   jo -->|"taking a share in an event collection"| SYSE4["SYS-E4: The host gets two items: joined, then going"]:::err
+
+  %% src: notify_link_decline, trigger on_link_decline_notify: after insert on link_declines
+  L(["Can't go without an account: a link_declines row is added"]) --> ld[["SYS-H19: rsvp to the host, status no, no actor, with the name if one was given; never emailed"]]:::sys
 
   %% src: decline_join, remove_guest
   D(["Host declines a request, or removes a guest"]) --> SYSE5["SYS-E5: Nothing tells the person"]:::err
@@ -262,7 +265,7 @@ flowchart TD
 | `joined` | `notify_rsvp_change` (rsvps added) | Host | The host's own row; direct invites |
 | `join_requested` | `notify_rsvp_change` (added as requested) | Host | |
 | `join_approved` | `approve_join` | The person let in | |
-| `rsvp` | `notify_rsvp_change` (status to yes, maybe or no) | Host | Changes to invited or requested |
+| `rsvp` | `notify_rsvp_change` (status to yes, maybe or no); `notify_link_decline` (Can't go without an account) | Host | Changes to invited or requested; the decline's note |
 | `direct_invite` | `approve_action` (invite people) | Each person invited | Already on, removed, muted the inviter, never shared an event |
 | `event_updated` | `notify_event_change` (time of a fixed event, place, name) | Every rsvps row | `no`, `requested`, the host |
 | `event_cancelled` | `notify_event_change` (before delete) | Every rsvps row | `no`, `requested` |
@@ -318,6 +321,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-H16 | New item or message | Badges recount | none |
 | SYS-H17 | Event deleted | Id kept | `event_delete_money.py` ("a deleted event identifier stays reserved on direct insert") |
 | SYS-H18 | Account deleted | Personal data gone, history kept | `delete_account.py` ("deletes the account", "the friend still has the payment history") |
+| SYS-H19 | Can't go without an account | The host gets one item, `Name can't make it to title` (Someone with no name); nobody else does | `rls_check.py` ("the host gets exactly one Activity item per decline, with no actor") |
 | SYS-E1 | Host's own RSVP row | Nothing | none |
 | SYS-E2 | Direct invite | Host not told `joined` | none |
 | SYS-E3 | Host lets someone in | `join_approved`, no `rsvp` | none |

@@ -113,6 +113,18 @@ def run(h):
     h.check("…a $60 collect debt to Hannah", d.get("kind") == "collect" and d.get("reason") == "collection"
             and d.get("amount_cents") == 6000 and d.get("host_id") == hannah and d.get("status") == "owed", d)
     h.check("the amount is still $60 after a join", coll(cid).get("per_person_cents") == 6000)
+    # Money tab (J8, #322): collect shares count in get_my_dues, for both sides
+    _, dues = h.rpc("get_my_dues", {"p_event_id": event}, guest)
+    row = next((r for r in dues if r.get("obligation_id") == gdebt), {}) if isinstance(dues, list) else {}
+    h.check("Gary's collect share is in his dues: $60 he owes Hannah, for the collection",
+            row.get("kind") == "collect" and row.get("direction") == "owe" and row.get("state") == "owed"
+            and row.get("amount_cents") == 6000 and row.get("other_id") == hannah
+            and row.get("collection_id") == cid and row.get("description") == "Karting at Kart World", dues)
+    _, dues = h.rpc("get_my_dues", {"p_event_id": event}, host)
+    h.check("…and in Hannah's, owed to her", isinstance(dues, list) and any(
+        r.get("obligation_id") == gdebt and r.get("direction") == "owed" and r.get("other_id") == gary for r in dues), dues)
+    _, dues = h.rpc("get_my_dues", {}, stranger)
+    h.check("…and not in a stranger's", isinstance(dues, list) and not any(r.get("obligation_id") == gdebt for r in dues), dues)
 
     # Collect debts never block RSVPs or touch reliability ---------------------------------------
     event2, code2 = h.make_event("collect two", 96)
@@ -302,8 +314,5 @@ def run(h):
     # Lists and stats ------------------------------------------------------------------------------------
     _, mine = h.rpc("get_my_collections", {}, guest)
     h.check("get_my_collections lists what Gary joined", isinstance(mine, list) and any(m["id"] == cid for m in mine), mine)
-    _, dues = h.rpc("get_my_dues", {"p_event_id": event}, guest)
-    h.check("collect shares stay out of the wallet's dues list", isinstance(dues, list) and not any(
-        r.get("obligation_id") == gdebt for r in dues), dues)
     status, body = h.rpc("get_collect_stats", {}, host)
     h.check("only the service role can read the stats", h.refused(status, body), (status, body))

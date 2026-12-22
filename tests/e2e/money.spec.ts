@@ -70,10 +70,10 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
   expect((await reported).ok()).toBe(true);
   await expect(visible(guest, 'Waiting for Hana')).toBeVisible();
 
-  // PAY-H2: Hana sees it under Needs you on the Bills tab, opens "Did Gus pay you?" and says not yet (J9 sheet)
-  const checkRow = () => host.getByRole('button', { name: /Gus says they paid \$45\.00\. Check your bank/ }).filter({ visible: true });
-  await host.goto(`/event/${eventId}?tab=bills`);
-  await expect(visible(host, 'Gus says they paid $45.00')).toBeVisible();
+  // PAY-H2: Hana sees it under Needs you on the Money tab (J8), opens "Did Gus pay you?" and says not yet (J9 sheet)
+  const checkRow = () => host.getByRole('button', { name: /^Gus says they paid \$45\.00\..*Check$/ }).filter({ visible: true });
+  await host.goto('/money');
+  await expect(visible(host, /^Gus says they paid \$45\.00$/)).toBeVisible();
   await checkRow().click();
   await expect(visible(host, 'Did Gus pay you?')).toBeVisible();
   const disputed = host.waitForResponse((r) => r.url().includes('/rpc/dispute_payment'));
@@ -91,7 +91,7 @@ test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not rec
 
   // PAY-H11: Hana confirms it arrived
   await host.reload();
-  await expect(visible(host, 'Gus says they paid $45.00')).toBeVisible();
+  await expect(visible(host, /^Gus says they paid \$45\.00$/)).toBeVisible();
   await checkRow().click();
   const confirmed = host.waitForResponse((r) => r.url().includes('/rpc/confirm_received'));
   await button(host, "Yes, it's in").click();

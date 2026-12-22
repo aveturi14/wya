@@ -1,4 +1,5 @@
 import { useEmailCode } from '@/components/auth/useEmailCode';
+import { useStepFade } from '@/components/auth/useStepFade';
 import Sheet from '@/components/ui/Sheet';
 import Button from '@/components/ui/Button';
 import PressableScale from '@/components/ui/PressableScale';
@@ -10,7 +11,7 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { haptics } from '@/lib/haptics';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 export const CODE_LENGTH = 8; // Supabase emails 8 digits
 
@@ -55,6 +56,7 @@ export default function SaveAnswerSheet({ visible, onClose, answer, eventTitle, 
     },
   });
 
+  const fade = useStepFade(c.step);
   const send = async () => { if (await c.send()) setFocusKey((k) => k + 1); };
   const onCode = (raw: string) => {
     const next = raw.replace(/\D/g, '').slice(0, CODE_LENGTH);
@@ -75,40 +77,42 @@ export default function SaveAnswerSheet({ visible, onClose, answer, eventTitle, 
       centeredOnWide
       title={
         <Text style={theme.type.heading} accessibilityRole="header">
-          {c.step === 'details' ? <>Save your <Text style={accent}>answer</Text></> : <>Check your <Text style={accent}>email</Text></>}
+          {fade.shown === 'details' ? <>Save your <Text style={accent}>answer</Text></> : <>Check your <Text style={accent}>email</Text></>}
         </Text>
       }
     >
-      <Animated.View key={c.step} entering={FadeIn.duration(Motion.fast)} style={{ gap: Space.md }}>
-        {c.step === 'details' ? (
-          <>
-            <Text style={theme.type.bodySecondary}>{what}{approval} Tell {hostFirst} who you are; we'll email you a code, no password.</Text>
-            <TextField label="Your name" value={c.name} onChangeText={c.setName} placeholder="Alex Rivera" autoCapitalize="words" autoComplete="name" textContentType="name" autoFocus={!focusEmail} returnKeyType="next" />
-            <TextField key={focusKey} label="Email" value={c.email} onChangeText={c.setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoFocus={focusEmail} returnKeyType="send" onSubmitEditing={send} />
-            <Button title="Email me a code" size="lg" onPress={send} loading={c.loading} />
-            <Text style={[theme.type.caption, { textAlign: 'center' }]}>Already used wya? Same email, same account.</Text>
-          </>
-        ) : (
-          <>
-            <Text style={theme.type.bodySecondary}>
-              We sent an {CODE_LENGTH}-digit code to <Text style={{ color: theme.colors.text, fontFamily: Fonts.bodySemiBold }}>{c.email}</Text>.
-            </Text>
-            <Animated.View style={shakeStyle}>
-              <CodeBoxes key={focusKey} value={c.code} onChange={onCode} onSubmit={() => c.verify()} disabled={c.loading} />
-            </Animated.View>
-            <Text style={theme.type.caption}>It can take a minute. On iPhone, Mail fills the code in.</Text>
-            <Button title="Confirm" size="lg" onPress={() => c.verify()} loading={c.loading} disabled={c.code.length < CODE_LENGTH} />
-            <View style={styles.links}>
-              <PressableScale onPress={send} disabled={c.wait > 0 || c.loading} haptic={false} style={styles.link} accessibilityRole="button" accessibilityLabel={c.wait > 0 ? `Resend in ${clock(c.wait)}` : 'Resend code'}>
-                <Text style={[styles.linkText, c.wait > 0 && { color: theme.colors.textMuted }]}>{c.wait > 0 ? `Resend in ${clock(c.wait)}` : 'Resend code'}</Text>
-              </PressableScale>
-              <PressableScale onPress={changeEmail} haptic={false} style={styles.link} accessibilityRole="button" accessibilityLabel="Change email">
-                <Text style={styles.linkText}>Change email</Text>
-              </PressableScale>
-            </View>
-          </>
-        )}
-        {!!c.error && <Text style={[theme.type.caption, { color: theme.colors.dangerText }]} accessibilityRole="alert">{c.error}</Text>}
+      <Animated.View style={fade.style}>
+        <View key={fade.shown} style={{ gap: Space.md }}>
+          {fade.shown === 'details' ? (
+            <>
+              <Text style={theme.type.bodySecondary}>{what}{approval} Tell {hostFirst} who you are; we'll email you a code, no password.</Text>
+              <TextField label="Your name" value={c.name} onChangeText={c.setName} placeholder="Alex Rivera" autoCapitalize="words" autoComplete="name" textContentType="name" autoFocus={!focusEmail} returnKeyType="next" />
+              <TextField key={focusKey} label="Email" value={c.email} onChangeText={c.setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoFocus={focusEmail} returnKeyType="send" onSubmitEditing={send} />
+              <Button title="Email me a code" size="lg" onPress={send} loading={c.loading} />
+              <Text style={[theme.type.caption, { textAlign: 'center' }]}>Already used wya? Same email, same account.</Text>
+            </>
+          ) : (
+            <>
+              <Text style={theme.type.bodySecondary}>
+                We sent an {CODE_LENGTH}-digit code to <Text style={{ color: theme.colors.text, fontFamily: Fonts.bodySemiBold }}>{c.email}</Text>.
+              </Text>
+              <Animated.View style={shakeStyle}>
+                <CodeBoxes key={focusKey} value={c.code} onChange={onCode} onSubmit={() => c.verify()} disabled={c.loading} />
+              </Animated.View>
+              <Text style={theme.type.caption}>It can take a minute. On iPhone, Mail fills the code in.</Text>
+              <Button title="Confirm" size="lg" onPress={() => c.verify()} loading={c.loading} disabled={c.code.length < CODE_LENGTH} />
+              <View style={styles.links}>
+                <PressableScale onPress={send} disabled={c.wait > 0 || c.loading} haptic={false} style={styles.link} accessibilityRole="button" accessibilityLabel={c.wait > 0 ? `Resend in ${clock(c.wait)}` : 'Resend code'}>
+                  <Text style={[styles.linkText, c.wait > 0 && { color: theme.colors.textMuted }]}>{c.wait > 0 ? `Resend in ${clock(c.wait)}` : 'Resend code'}</Text>
+                </PressableScale>
+                <PressableScale onPress={changeEmail} haptic={false} style={styles.link} accessibilityRole="button" accessibilityLabel="Change email">
+                  <Text style={styles.linkText}>Change email</Text>
+                </PressableScale>
+              </View>
+            </>
+          )}
+          {!!c.error && <Text style={[theme.type.caption, { color: theme.colors.dangerText }]} accessibilityRole="alert">{c.error}</Text>}
+        </View>
       </Animated.View>
     </Sheet>
   );
