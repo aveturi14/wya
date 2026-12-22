@@ -108,9 +108,22 @@ export async function newEvent(host: Person, title: string, going: Person[] = []
   return id;
 }
 
-/** Signs this person in on the web app and waits for Home. */
+/**
+ * Signs this person in on the web app and waits for Home. Under load local Auth can answer 504 and the page
+ * stays on /login, so this waits for the session itself and asks again if it never came.
+ */
 export async function signInAs(page: Page, person: Person) {
   await page.goto('/login');
-  await signIn(page, person.email, person.password);
+  await button(page, 'Set a password? Use it instead').click();
+  await field(page, 'Email').fill(person.email);
+  await field(page, 'Password').fill(person.password);
+  await expect(async () => {
+    const [answer] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/auth/v1/token'), { timeout: 30_000 }),
+      button(page, 'Sign in').click(),
+    ]);
+    expect(answer.status()).toBe(200);
+  }).toPass({ timeout: 90_000 });
+  await page.waitForFunction(() => Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)));
   await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
 }

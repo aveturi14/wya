@@ -3,8 +3,8 @@ import ActionTiles from '@/components/ui/ActionTiles';
 import { AvatarStack } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
+import PopSticker from '@/components/invite/PopSticker';
 import PosterField from '@/components/ui/PosterField';
-import Sticker from '@/components/ui/Sticker';
 import { Motion } from '@/constants/motion';
 import { StoredTheme } from '@/constants/eventThemes';
 import { Fonts, Space } from '@/constants/theme';
@@ -13,12 +13,9 @@ import { useLayout } from '@/hooks/useLayout';
 import { TOP_BAR_SPACE, useTabBarSpace } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
-import { friendlyError } from '@/lib/errors';
-import { smsUrl, webUrl, whatsappUrl } from '@/lib/links';
+import { ShareChannel, useInviteHandOff } from '@/lib/inviteHandOff';
 import { supabase } from '@/lib/supabase';
 import { format } from 'date-fns';
-import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -64,7 +61,7 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
   const [failed, setFailed] = useState(false);
   const [people, setPeople] = useState<Person[]>([]);
   const [inviting, setInviting] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, send } = useInviteHandOff();
   // Stable, so the Invite sheet doesn't reload its people on every render here
   const userId = user?.id;
   const onTheEvent = useMemo(() => (userId ? [userId] : []), [userId]);
@@ -83,30 +80,12 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
   const when = open ? 'Time to be decided' : format(new Date(date), 'EEE d MMM · h:mm a');
   const meta = [when, place].filter(Boolean).join(' · ');
 
-  const message = async () => {
+  const handOff = async (channel: ShareChannel) => {
     if (!code) {
       showAlert('One moment', failed ? "The invite link didn't load. Tap Try again, then send it." : 'The invite link is still loading.');
-      return null;
+      return;
     }
-    const { data: me } = user ? await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle() : { data: null };
-    const inviter = me?.full_name ? `${me.full_name.split(' ')[0]} invited you` : "You're invited";
-    return `${inviter} to ${title}: ${webUrl(`invite/${code}`)}`;
-  };
-
-  const handOff = async (channel: 'whatsapp' | 'sms' | 'copy') => {
-    const text = await message();
-    if (!text) return;
-    try {
-      if (channel === 'copy') {
-        await Clipboard.setStringAsync(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } else {
-        await Linking.openURL(channel === 'whatsapp' ? whatsappUrl(text) : smsUrl(text));
-      }
-    } catch (e) {
-      showAlert(channel === 'copy' ? 'Could not copy it' : 'Could not open it', channel === 'whatsapp' ? 'Is WhatsApp installed?' : channel === 'sms' ? 'This device has no messages app.' : friendlyError(e, 'Try again.'));
-    }
+    await send(channel, code, title);
   };
 
   return (
@@ -121,7 +100,7 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
             title={title}
             meta={meta}
             top={isWide ? <View style={{ height: TOP_BAR_SPACE }} /> : undefined}
-            sticker={<Animated.View style={bodyStyle}><Sticker label="it's live!" tilt={-6} wobble /></Animated.View>}
+            sticker={<PopSticker label="it's live!" tone={null} delay={spec.bodyDelay} wobble />}
           />
         </Animated.View>
         <Animated.View testID="live-body" style={bodyStyle}>

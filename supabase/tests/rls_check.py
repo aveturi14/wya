@@ -18,7 +18,9 @@ import json
 import pathlib
 import re
 import os
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -367,6 +369,18 @@ if decline_event:
         check("host sees the trimmed name and the note",
               any(r["full_name"] == "Pat" and r["additional_details"] == "Have fun! Next time." for r in anon), anon)
         check("without a name the row has no name (the app shows Someone)", any(r["full_name"] is None for r in anon), anon)
+        # #351: the two declines above each tell the host once, and nobody else
+        said = f"event_id=eq.{decline_event}&type=eq.rsvp&select=actor_id,data"
+        status, rows = get("notifications", host, said)
+        check("the host gets exactly one Activity item per decline, with no actor",
+              status == 200 and len(rows) == 2 and all(r["actor_id"] is None and r["data"]["status"] == "no" for r in rows)
+              and sorted(r["data"]["actor_name"] or "" for r in rows) == ["", "Pat"], (status, rows))
+        check("the note is not copied into Activity", "Next time" not in json.dumps(rows), rows)
+        for who, token in (("a guest", guest), ("a stranger", stranger), ("another account", joiner)):
+            status, rows = get("notifications", token, said)
+            check(f"{who} gets no item and can't see the name", status == 200 and rows == [], (status, rows))
+        status, rows = get("notifications", None, said)
+        check("signed out: can't read the items", denied(status) or rows == [], (status, rows))
         rpc("accept_invite", {"p_code": dcode}, guest)
         status, rows = rpc("get_guest_list", {"p_event_id": decline_event}, guest)
         check("a guest never sees the no-account declines", status == 200 and not any(r.get("no_account") for r in rows), (status, rows))
@@ -1040,6 +1054,38 @@ if di_event:
     status, body = rpc("approve_action", {"p_action_id": action}, host) if status == 200 else (status, action)
     check("the propose / approve route still answers", status == 200 and "invited" in body, (status, body))
     rpc("delete_event", {"p_event_id": di_event}, host)
+
+# #351, local stack only (it reads and sets the private rate counter with psql, as test-db.sh allows)
+DB_URL = os.environ.get("SUPABASE_DB_URL", "")
+if urllib.parse.urlparse(URL).hostname in ("127.0.0.1", "localhost") and urllib.parse.urlparse(DB_URL).hostname in ("127.0.0.1", "localhost"):
+    print("Direct invites: the daily limit counts only real invites (#351)")
+    psql = ["psql", DB_URL, "-XAtq", "-v", "ON_ERROR_STOP=1"]
+    status, body = request("POST", "/rest/v1/events?select=id", host,
+                           {"host_id": HOST_ID, "title": "RLS temp event: invite limit", "date": "2030-01-01T19:00:00Z", "address": "Nowhere"},
+                           {"Prefer": "return=representation"})
+    limit_event = body[0]["id"] if status == 201 else None
+    check("host can create the event for the limit check", limit_event is not None, (status, body))
+    if limit_event:
+        hits_key = f"direct_invite:{HOST_ID}"
+        day = "to_timestamp(floor(extract(epoch from now()) / 86400) * 86400)"
+        subprocess.check_output(psql + ["-c", f"insert into private.rate_limits (key, window_start, hits) values ('{hits_key}', {day}, 50) "
+                                              "on conflict (key, window_start) do update set hits = 50"])
+        # Someone else adds the guest and has not committed yet: invite_people passes its check, then meets the row
+        other = subprocess.Popen(psql, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        other.stdin.write(f"begin; insert into public.rsvps (event_id, user_id, status) values ('{limit_event}', '{GUEST_ID}', 'invited'); select 'held';\n")
+        other.stdin.flush()
+        other.stdout.readline()
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            call = pool.submit(rpc, "invite_people", {"p_event_id": limit_event, "p_user_ids": [GUEST_ID]}, host)
+            time.sleep(2)  # long enough to reach the insert and wait on the held row
+            other.communicate("commit;\n", timeout=10)
+            status, body = call.result(timeout=20)
+        check("someone added mid-call is skipped as already on, even at the daily limit",
+              status == 200 and body["skipped"] == [{"user_id": GUEST_ID, "reason": "already_on"}], (status, body))
+        status, body = rpc("invite_people", {"p_event_id": limit_event, "p_user_ids": [JOINER_ID]}, host)
+        check("a real invite past the limit is still refused", status != 200 and body.get("hint") == "rate_limited", (status, body))
+        subprocess.check_output(psql + ["-c", f"delete from private.rate_limits where key = '{hits_key}'"])
+        rpc("delete_event", {"p_event_id": limit_event}, host)
 
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")

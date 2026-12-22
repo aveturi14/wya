@@ -166,7 +166,11 @@ describe('G3: check your email', () => {
     await toCode();
     fireEvent.changeText(screen.getByLabelText('8-digit code'), '1234');
     fireEvent.press(screen.getByLabelText('Change email'));
-    expect(screen.getByText(/Save your/)).toBeTruthy();
+    // M20 both ways: the code step is still there while it fades out, never both at once
+    expect(screen.getByLabelText('8-digit code')).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(await screen.findByText(/Save your/)).toBeTruthy();
+    expect(screen.queryByLabelText('8-digit code')).toBeNull();
     expect(screen.getByLabelText('Your name').props.value).toBe('Alex Rivera');
     expect(screen.getByLabelText('Email').props.value).toBe('alex@example.com');
     expect(screen.getByLabelText('Email').props.autoFocus).toBe(true);

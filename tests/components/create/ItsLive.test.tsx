@@ -5,6 +5,11 @@ import ItsLive, { revealSpec } from '@/components/create/ItsLive';
 import { Motion } from '@/constants/motion';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+const mockPop = jest.fn();
+jest.mock('@/components/invite/PopSticker', () => {
+  const Real = jest.requireActual('@/components/invite/PopSticker').default;
+  return { __esModule: true, default: (props: object) => { mockPop(props); return <Real {...props} />; } };
+});
 jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 jest.mock('@/hooks/useTabBarSpace', () => ({ TOP_BAR_SPACE: 92, useTabBarSpace: () => 0 }));
@@ -141,6 +146,16 @@ describe('sending it', () => {
     await waitFor(() => expect(screen.queryByText("The invite link didn't load.")).toBeNull());
     fireEvent.press(screen.getByLabelText('Copy link'));
     await waitFor(() => expect(mockCopy).toHaveBeenCalledWith(expect.stringContaining('invite/zzz999')));
+  });
+});
+
+describe('M7 the sticker', () => {
+  test('pops in on the M3 spring, once the field is in, and keeps its idle wobble', async () => {
+    const spring = jest.spyOn(require('react-native-reanimated'), 'withSpring');
+    await setup();
+    expect(spring).toHaveBeenCalledWith(1, { damping: 12, stiffness: 260 });
+    expect(mockPop).toHaveBeenLastCalledWith(expect.objectContaining({ label: "it's live!", delay: Motion.base, wobble: true }));
+    spring.mockRestore();
   });
 });
 
