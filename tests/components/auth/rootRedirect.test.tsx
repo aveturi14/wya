@@ -20,6 +20,7 @@ jest.mock('@/hooks/useAuth', () => ({
 }));
 jest.mock('@/hooks/useUnread', () => ({ UnreadProvider: ({ children }: { children: unknown }) => children }));
 jest.mock('@/components/ui/DialogHost', () => () => null);
+jest.mock('@/components/auth/AskName', () => () => null);
 
 beforeEach(() => mockRouter.replace.mockClear());
 
