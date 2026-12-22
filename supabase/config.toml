@@ -16,3 +16,9 @@ enabled = false
 # Deploying without this would turn the check back on and break code sign-in.
 [functions.send-code]
 verify_jwt = false
+
+# Setting a password from You asks for an emailed code (reauthenticate). With this on, Auth insists on the code too,
+# except for sessions signed in within the last 24 hours (Auth's own exemption), so it narrows the gap, not closes it.
+# The hosted projects don't read this file: switch "Secure password change" on in each dashboard as well.
+[auth.email]
+secure_password_change = true

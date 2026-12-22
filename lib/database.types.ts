@@ -273,6 +273,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"link_declines": {
+                  Row: {
+                    "code": string,"created_at": string,"event_id": string,"id": string,"name": string | null,"note": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"event_id": string,"id"?: string,"name"?: string | null,"note"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string | null,"note"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "link_declines_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "actor_id": string | null,"created_at": string,"data": NonNullable<Json>,"event_id": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
@@ -819,6 +839,9 @@ isOneToOne: false
 "create_standalone_collection":
 { Args: { "p_deadline": string,"p_max_people"?: number,"p_merchant_note"?: string,"p_min_people": number,"p_per_person_cents": number,"p_target_cents"?: number,"p_title": string }; Returns: string
                            },
+"decline_invite":
+{ Args: { "p_code": string,"p_name"?: string,"p_note"?: string }; Returns: undefined
+                           },
 "decline_join":
 { Args: { "p_event_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -879,7 +902,7 @@ isOneToOne: false
                            },
 "get_guest_list":
 { Args: { "p_event_id": string }; Returns: {
-              "additional_details": string,"attended": boolean,"avatar_url": string,"checked_in_at": string,"full_name": string,"pledge_cents": number,"reliability": Json,"status": string,"user_id": string
+              "additional_details": string,"attended": boolean,"avatar_url": string,"checked_in_at": string,"full_name": string,"no_account": boolean,"pledge_cents": number,"reliability": Json,"status": string,"user_id": string
             }[]
                            },
 "get_host_record":
