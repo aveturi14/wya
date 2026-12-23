@@ -26,6 +26,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [flows/](flows/README.md) | Planning tests or checking what a change touches: every user path as a diagram, with IDs and coverage |
 | [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
 | [GUEST_ACCESS.md](GUEST_ACCESS.md) | How guests sign in with an email code (#96) |
+| [TRY_IT.md](TRY_IT.md) | Testing by hand: watch the browser tests run, put the app on your iPhone, the checklist before launch |
 | [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) | Hand-run checklist: a host and a guest on two devices (#96, run under #99) |
 
 ## Archive (don't plan from these)

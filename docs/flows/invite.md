@@ -267,11 +267,11 @@ flowchart TD
 |---|---|---|---|
 | INV-H1 | Signed-out visitor opens a good link | Poster, counts and optional public invite note on open links | `InviteView.test.tsx` (shows a note and hides an empty one); `rls_check.py` (v1 and v2, note visibility and private fields) |
 | INV-H2 | Chooses an answer, then signs in (code or password) | Link used only after choice; own RSVP gets answer; event opens | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/e2e/invite.spec.ts`; `rls_check.py` ("accepting the invite returns the event id") |
-| INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | none directly (every test helper re-accepts, `phase8/_harness.py`) |
+| INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | `tests/e2e/everyday.spec.ts` (INV-H3) |
 | INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event"); `tests/e2e/host.spec.ts` ("the host lets in someone who asked to join") |
-| INV-H5 | Requested person reopens the link | Waiting screen again; no second use counted | none |
-| INV-H6 | Declined guest (`no`) reopens the link, even a stopped one | Event page as declined | none |
-| INV-H7 | Signed out on a stopped link, already on the event, signs in | Back to the invite, then the event | none |
+| INV-H5 | Requested person reopens the link | Waiting screen again; no second use counted | `tests/e2e/everyday.spec.ts` (INV-H5) |
+| INV-H6 | Declined guest (`no`) reopens the link, even a stopped one | Event page as declined | `tests/e2e/everyday.spec.ts` (INV-H6) |
+| INV-H7 | Signed out on a stopped link, already on the event, signs in | Back to the invite, then the event | `tests/e2e/everyday.spec.ts` (INV-H7) |
 | INV-H8 | Invite people: tick past people, Invite | `invited` rows, `direct_invite` notes, skips listed | `test_8_08_agent_actions.py` ("approving invites the people you know", "Gary now has an invite", "…and an Activity item") |
 | INV-H9 | WhatsApp, Text or Copy link hand-off | App opens with the message, or it is copied | `InvitePeople.test.tsx`, `ItsLive.test.tsx` |
 | INV-H10 | Save ticked people as a circle | Circle chip appears | `test_8_08` ("host makes a circle", "…adds Gary") |
