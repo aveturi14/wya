@@ -57,11 +57,9 @@ def run(h):
     # Who can start one -------------------------------------------------------------------------
     status, body = create(stranger, event)
     h.check("a stranger can't start a collection", h.refused(status, body), (status, body))
-    _, rows = h.get("payment_methods", guest, "select=value")
-    if not rows:
-        status, body = create(guest, event)
-        h.check("a going guest without a PayID is told to add one (needs_payid)",
-                h.refused(status, body) and h.mentions(body, "needs_payid"), (status, body), assumes="C-1")
+    status, body = create(guest, event)
+    h.check("a going guest can't start one: only the host collects before an event",
+            h.refused(status, body) and h.mentions(body, "Only the host"), (status, body))
     status, body = create(host, event, deadline=h.iso(-1))
     h.check("a deadline in the past is refused", h.refused(status, body) and h.mentions(body, "deadline"), (status, body))
     status, body = create(host, event, deadline=h.iso(24 * 61))

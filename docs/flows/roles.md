@@ -22,7 +22,7 @@ RSVP statuses in the database are `invited`, `requested`, `yes`, `maybe` and `no
 | Requester | RSVP `requested` (accepted a link that needs approval) | Excluded from every helper: not a guest |
 | Removed guest | Host ran `remove_guest`, or `decline_join` on their request | RSVP row deleted, row in `event_removed_guests` (blocks `accept_invite`) |
 | Marked absent | Host ticked them as not there (`record_attendance`), `attended = false` | Drops out of `is_going`, `bill_people`, `can_add_photos` and split eligibility |
-| Collection organiser | Started a collection (`create_collection` needs host or Going; standalone needs nobody) | `collections.organiser_id`, `collection_for_organiser`; recipient on every share |
+| Collection organiser | Started a collection (`create_collection` needs the host; standalone needs nobody) | `collections.organiser_id`, `collection_for_organiser`; recipient on every share |
 | Collection member | Has a share (`obligations.kind = 'collect'`) | State from the share: in, says paid, confirmed, disputed, refund asked, refunded |
 | Collection requester | Tapped I'm in on `/c/<code>` and isn't an event guest | `collection_requests.status`: requested, approved, declined, withdrawn |
 | Event guest, not in the collection | Any `is_event_guest` on a collection's event (includes Unanswered and Declined) | Sees the collection; `can_join` |
@@ -123,7 +123,7 @@ stateDiagram-v2
   state "Cancelled" as cancelled
   state "Expired" as expired
 
-  [*] --> open : host or Going guest, create_collection, or anyone, create_standalone_collection
+  [*] --> open : host, create_collection, or anyone, create_standalone_collection
   open --> open : organiser, extend_deadline
   open --> funded : system, check_collection_funding when enough payments are confirmed
   open --> funded : organiser, go_ahead_anyway (at least one confirmed)
@@ -355,7 +355,7 @@ Read from the code, not run. Each is a possible bug or an outdated document; rep
 | ROLE-D13 | Small inconsistency | The plan (`get_plan`, `plan_items` policy) can be read by any `is_event_guest`, Declined and Unanswered included, but the plan card only appears in the chat, which they can't open. | `20261017000900_plans.sql` |
 | ROLE-D14 | ACCESS_MATRIX vs code | "Nobody can delete an event that has open, reported or paid debts". The trigger exempts wallet test mode plus a `@wya.test` host (on in `wya-dev`), which is why `rls_check.py` "deleting an event deletes its debts" passes there. | `20261209000500_event_delete_keeps_money.sql` |
 | ROLE-D15 | Not in ACCESS_MATRIX | A declined or unanswered guest can join an event's collection, and joining switches their RSVP to Going. | `make_collection_guest`, `join_collection` |
-| ROLE-D16 | Screen vs database | The host of an event can't see a collection that a Going guest started on it: the host has no RSVP row, so `can_see_collection` and the collections policy say no. The event page shows the host no collect card but still offers "Collect money", which then fails with `already_collecting`. | `20261022000000_collection_links.sql` (`can_see_collection`, policy), `app/event/[id].tsx:179`, `:638` |
+| ROLE-D16 | Screen vs database | The host of an event can't see a collection that a Going guest started on it: the host has no RSVP row, so `can_see_collection` and the collections policy say no. Guests can no longer start one (20261223000000), so this is only older collections. The event page shows the host no collect card but still offers "Collect money", which then fails with `already_collecting`. | `20261022000000_collection_links.sql` (`can_see_collection`, policy), `app/event/[id].tsx:179`, `:638` |
 | ROLE-D17 | Not in ACCESS_MATRIX | Any collection request row grants sight of the collection, so a declined or withdrawn requester keeps seeing its page, with every member's name and payment state. | `20261022000000_collection_links.sql` (`can_see_collection`, `get_collection` `people`) |
 
 ## Platform differences

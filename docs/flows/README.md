@@ -78,7 +78,7 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 | Money | [ROLE-D3](roles.md#4-disagreements) | Through the API, a Maybe, unanswered or declined guest can post a split and create debts |
 | Money | [COL-E33](collections.md#coverage) | Through the API, the organiser can dispute a share flagged for refund on a closed collection, making it owed again |
 | Money | [BILL-E36](bills.md#coverage), [BILL-E37](bills.md#coverage), [BILL-E41](bills.md#coverage) | A removed claimer blocks a lock for good; editing a line resets its quantity and surcharge link; a cancelled bill says nobody owes when paid shares remain |
-| Access | [ROLE-D16](roles.md#4-disagreements), [COL-E28](collections.md#coverage) | The host can't see or join a collection a guest started on their event; "Collect money" then fails |
+| Access | [ROLE-D16](roles.md#4-disagreements), [COL-E28](collections.md#coverage) | Only collections made before 20261223000000: the host can't see or join one a guest started; "Collect money" then fails |
 | Access | [ROLE-D17](roles.md#4-disagreements) | A declined or withdrawn collection requester can still see every member and their payment state |
 | Access | [ROLE-D5](roles.md#4-disagreements), [BILL-E42](bills.md#coverage) | Receipt photos are readable by everyone on the bill before it's sent |
 | Access | [PHO-E17](photos.md#coverage) | Someone who loses access keeps seeing the album already on screen; links last an hour |

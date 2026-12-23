@@ -26,7 +26,7 @@ flowchart TD
   which -->|"yes"| cc[["create_collection"]]:::sys
   which -->|"no"| cs[["create_standalone_collection: hidden event kind collection, dated at the deadline, plus a link"]]:::sys
 
-  cc & cs -->|"not host or Going guest"| COLE1["COL-E1: 42501 Only the host or someone going can collect"]:::err
+  cc -->|"not the host"| COLE1["COL-E1: 42501 Only the host can collect money for this event"]:::err
   cc & cs -->|"no PayID: needs_payid"| COLE2["COL-E2: Add your PayID first, so people can pay you"]:::err
   cc & cs -->|"title, note, amount, min, max, target or deadline out of range"| COLE3["COL-E3: Couldn't start collecting, with the rule"]:::err
   cc & cs -->|"max over 200"| COLE27["COL-E27: Can't be more than 200, shown under the field; the button stays off (fixed in #287)"]:::err
@@ -34,7 +34,6 @@ flowchart TD
   cc & cs -->|"10 an hour per event, or per person standalone"| COLE5["COL-E5: rate_limited"]:::err
   cc -->|"ok"| post[["Collect card posted in the chat; host and guests told collect_started, except requested and declined; nobody owes yet"]]:::sys
   cs -->|"ok"| link[["Link code made; no chat card; nobody told"]]:::sys
-  post -.->|"made through the API by a Going guest; the app no longer offers it"| COLH11["COL-H11: The host is told too, but can't open it: COL-E28 in section 7"]
   post & link -->|"form clears"| page(("Opens /collect/id"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -232,8 +231,8 @@ flowchart TD
   %% src: private.can_see_collection and get_collection can_join (20261022000000_collection_links.sql); private.is_event_guest; make_collection_guest (20261210000200_collection_full_event.sql); collections RLS policy
   R(["Someone opens /collect/id, or the event page looks for its collection"]) -->|"get_collection or RLS"| who{"Who are they?"}
   who -->|"signed out"| login(("Login, returnTo: auth.md"))
-  who -->|"the organiser: the host, or a Going guest"| org(("Organiser view: section 5"))
-  who -->|"the event host, when a guest is organising"| COLE28["COL-E28: The host has no RSVP row, so isn't a guest: Ask the organiser for the link; no card on the event page; Collect money shows again and fails with already_collecting"]:::err
+  who -->|"the organiser"| org(("Organiser view: section 5"))
+  who -->|"the event host, for a collection a guest started before 20261223000000"| COLE28["COL-E28: The host has no RSVP row, so isn't a guest: Ask the organiser for the link; no card on the event page; Collect money shows again and fails with already_collecting"]:::err
   COLE28 -->|"asks through /c/code"| COLH18["COL-H18: A request; once let in, the host gets a share; the RSVP step skips the host"]
   who -->|"guest of an event collection"| g{"RSVP"}
   g -->|"going"| j1["Sees it; I'm in; RSVP stays going"]
@@ -351,7 +350,7 @@ flowchart TD
 | COL-H8 | Leave after paying | Refund requested; organiser refunds | `test_s1_1` ("Gary leaves after paying: a refund request", "Hannah marks Gary refunded") |
 | COL-H9 | Organiser disputes a payment report | Unconfirmed report can be disputed; confirmed payment refuses and funding stays unchanged (#233) | `test_s1_1` ("'Not received' works on an unconfirmed collect payment", "a refused dispute keeps the collection funded and its counts unchanged") |
 | COL-H10 | Removed guest let into the collection | Not added back to the event | `test_s1_1b` ("a removed guest let into the collection is not added back to the event") |
-| COL-H11 | A Going guest, not the host, starts a collection | Card in chat; host and guests told; the guest is the organiser | none (the only guest attempt tested is refused for no PayID) |
+| COL-H11 | A Going guest, not the host, starts a collection | Retired: refused since 20261223000000 (COL-E1) | `rls_check.py` ("a Going guest can't collect money before the event"); `test_s1_1` |
 | COL-H12 | Start a new collection after the last one was booked, expired or cancelled | Allowed; the event page shows only the latest; a cancelled one isn't shown | none |
 | COL-H13 | Collect card's one next step for each role and state | As drawn in section 9 | none |
 | COL-H14 | Home lists collections in Needs you and Collecting | Organiser tasks, ones you could join, ones you're in or asked to join | `test_s1_1` ("get_my_collections lists what Gary joined") for the data; none for the screen |
@@ -362,7 +361,7 @@ flowchart TD
 | COL-H19 | Organiser extends the deadline | 24 h and 2 h reminders can go out again | none (`test_s1_1` "Hannah extends the deadline" doesn't check reminders) |
 | COL-E26 | Ask for a deposit with no PayID | Form replaced by "add your PayID first" | e2e `collect.spec.ts`; `AskSheet.test.tsx` |
 | COL-E27 | Maximum over 200 | The form blocks it and says "Can't be more than 200" (fixed in #287); the database still refuses | `AskSheet.test.tsx` ("COL-E3 / COL-E27 a maximum of exactly 200 is allowed") |
-| COL-E28 | The event host opens a collection a guest started | The app no longer offers guests a deposit (#324); the database still allows it, then the host is refused | `AskSheet.test.tsx` (no offer); none for the database |
+| COL-E28 | The event host opens a collection a guest started | Only possible for collections made before 20261223000000: the host is refused | none |
 | COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
 | COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
 | COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | none |

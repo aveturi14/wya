@@ -21,7 +21,7 @@ Role names are the ones in [roles.md section 1](roles.md#1-whos-who). "Passes th
 | **Person asking to join** (event link needing approval, or `/c/<code>`) | Get in when the host or organiser agrees | A clear "waiting" state | Not knowing if anyone saw it | Phone browser | Requester, Collection requester, then Unanswered or Going guest |
 | **Payer who splits a bill** | Put a restaurant bill on the group and get it back | Scan or type lines, each person picks theirs, debts made once locked | Lines that don't add up, people who don't pick, no PayID saved | iPhone (scans), web (types) | Person on the bill, Bill payer, Person being paid |
 | **Person who owes money** | Pay quickly and have it counted | The payee's PayID, "I've paid", a clear "confirmed" | Paying and being told it didn't arrive | Either | Person on the bill or collection member, Debtor |
-| **Collection organiser who isn't the host** | Collect for part of an event the host isn't running the money for | Start a collection as a Going guest, confirm payments | Host can't see it (ROLE-D16, `COL-E28`) | iPhone | Going guest, Collection organiser |
+| **Collection organiser who isn't the host** | Only collections started before 20261223000000 (guests can no longer start one). Collect for part of an event the host isn't running the money for | Start a collection as a Going guest, confirm payments | Host can't see it (ROLE-D16, `COL-E28`) | iPhone | Going guest, Collection organiser |
 | **Person deleting their account** | Leave and take their data | An export, a clear list of what blocks deletion | Leaving debts behind, files lingering | Either | Any account, Code-only account |
 
 ## 2. Journeys
@@ -146,7 +146,7 @@ flowchart TD
 Allowed, and why:
 
 - **Event first, then a collection by the host** (COL-H1). Host asks from the Money tab or Manage after the event exists. Needs a PayID (COL-E2, COL-E26); only one live at a time (COL-E4); a new one is fine after the last was booked, expired or cancelled (COL-H12).
-- **Collection organised by a Going guest instead of the host** (COL-H11). The guest becomes the organiser and receives the money. The host and guests are told (COL-H11). But the host has no RSVP row, so the host can't open it and is offered "Collect money" again that then fails (COL-E28, ROLE-D16). That is a possible bug in the code, not intended behaviour.
+- **Collection organised by a Going guest instead of the host** (COL-H11). Only collections started before 20261223000000 (guests can no longer start one). The guest becomes the organiser and receives the money. The host and guests are told (COL-H11). But the host has no RSVP row, so the host can't open it and is offered "Collect money" again that then fails (COL-E28, ROLE-D16). That is a possible bug in the code, not intended behaviour.
 - **Standalone collection** via **Just collecting money?** on the + tab (COL-H3). It gets a hidden event and a share link that works signed out (COL-H3, COL-H5); there is no guest list, chat or bills tab.
 
 The combinations the code does **not** allow (collections.md, "What the code doesn't do"):
@@ -154,7 +154,7 @@ The combinations the code does **not** allow (collections.md, "What the code doe
 - No collection step when creating an event: the event form has none and `create_event` makes none (CRT-H1, collections.md intro). Add it after, from the event page.
 - A standalone collection's hidden event (`kind 'collection'`) can never become a real event, and nothing makes an event for an existing collection. To have both, start an event and collect on it.
 - A second live collection on one event (COL-E4).
-- A collection started by someone who isn't the host or Going (COL-E1, COL-E6).
+- A collection started by someone who isn't the host (COL-E1, COL-E6).
 
 ### JRN-4. Collection outcomes
 
@@ -405,7 +405,7 @@ Rows are where a thing starts. Columns are what you can do to it later. Cells: *
 | **Fixed event** | yes, INV-H8 | yes, INV-H4 (host sets it, INV-H11) | yes, CHAT-H1 | yes, CHAT-H3 | yes, CHAT-H4 | yes, BILL-H1 | yes, added later, COL-H1 | yes, PHO-H1 | yes, EVT-H5 | if no money on it, EVT-E14 |
 | **Open event (Time TBD)** | yes, INV-H8 | yes, INV-H4 | yes, CHAT-H1 | yes, CHAT-H3 | yes, CHAT-H4 | yes, BILL-H1 | yes, COL-H1 | if open, Going guests only; album opens at the start, PHO-E22 | pick by locking, CRT-H4; later edits too, EVT-H5 | if no money, EVT-E14 |
 | **Collection on an event, organised by the host** | yes, link and invite as the event | yes, COL-H4 for non-guests; event approval separately, INV-H4 | yes, CHAT-H15 (card in the chat) | yes | yes | yes | one live only, COL-E4; new after booked, expired or cancelled, COL-H12 | yes | yes, EVT-H5 | if no debts; collection shares block it, EVT-E14 |
-| **Collection on an event, organised by a guest** | yes, same event | yes, COL-H4 | yes, CHAT-H15 | yes | yes | yes | one live only, COL-E4 | yes | host only, EVT-H5; organiser can't, EVT-E12 | host only, if no money, EVT-E14; host also can't see it, COL-E28 |
+| **Collection on an event, organised by a guest** (before 20261223000000) | yes, same event | yes, COL-H4 | yes, CHAT-H15 | yes | yes | yes | one live only, COL-E4 | yes | host only, EVT-H5; organiser can't, EVT-E12 | host only, if no money, EVT-E14; host also can't see it, COL-E28 |
 | **Standalone collection** | the link only, `/c/<code>`, COL-H3; no event invite | yes, COL-H4 | no, no chat or tabs | no | no | no | itself; a second one is a new collection, COL-E5 (10 an hour) | no | no, there is no event page; extend the deadline instead, COL-H19 | cancel instead, COL-E25 for booked; hidden event can't be turned into one, collections.md |
 | **Bill on an event** | n/a, the bill is inside the event | n/a | card in the Money tab, not the chat, BILL-H10 | n/a | n/a, it is one | one at a time per payer, BILL-H1 | yes, independent | yes | yes, EVT-H5 | no once locked into debts; yes if cancelled or reopened, BILL-H9, EVT-E14 |
 

@@ -199,7 +199,7 @@ def run(h):
     _, rows = h.get("events", joiner, f"id=eq.{event}&select=id")
     h.check("a removed guest let into the collection is not added back to the event", rows == [], rows)
 
-    # The host's guest limit holds for collections too (#223): any guest can start a collection, so a
+    # The host's guest limit holds for collections too (#223): a collection link lets people in, so a
     # seat can't get around it. Refused before any debt is made, with a message about the collection.
     full, fcode = h.make_event("collect full", 72, extra={"max_guests": 1})
     h.join(fcode, h.GUEST)
