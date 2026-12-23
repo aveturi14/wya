@@ -117,11 +117,14 @@ test('Profile opens with the current name, and Save writes name and phone', asyn
   await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
 });
 
-test('ACC-E22: Save with the name emptied is allowed and saves it blank', async () => {
+test('ACC-E22: a blank name is refused, and a name is trimmed', async () => {
   openProfile();
-  fireEvent.changeText(screen.getByDisplayValue('Gary Guest'), '');
+  fireEvent.changeText(screen.getByDisplayValue('Gary Guest'), '   ');
   fireEvent.press(screen.getByText('Save'));
-  await waitFor(() => expect(mockCalls).toContainEqual(['update', { full_name: '', phone: '0400 000 000' }]));
+  expect(mockCalls.filter((c) => c[0] === 'update')).toEqual([]);
+  fireEvent.changeText(screen.getByDisplayValue('   '), '  Gary G ');
+  fireEvent.press(screen.getByText('Save'));
+  await waitFor(() => expect(mockCalls).toContainEqual(['update', { full_name: 'Gary G', phone: '0400 000 000' }]));
 });
 
 test('ACC-E2: a failed profile save shows a message and does not refresh', async () => {
