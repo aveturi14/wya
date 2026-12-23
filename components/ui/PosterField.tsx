@@ -122,7 +122,8 @@ function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, c
         accessibilityRole="header"
         accessibilityLabel={title}
       >
-        {width > 0 ? fit.lines.join('\n') : title}
+        {/* Too long even at the smallest size: let it wrap on its own, or each forced line wraps again */}
+        {width > 0 && fit.fits ? fit.lines.join('\n') : title}
       </Text>
       {!!meta && <Text style={[styles.meta, wide && styles.metaWide, keepClear, { color: ink }]}>{meta}</Text>}
       {children}

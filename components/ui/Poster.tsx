@@ -30,7 +30,7 @@ function lineWidth(text: string) {
  */
 export function fitTitle(title: string, width: number, height: number, maxSize: number, minSize = 12) {
   const words = title.toUpperCase().trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0 || width <= 0) return { lines: [title.toUpperCase()], size: minSize };
+  if (words.length === 0 || width <= 0) return { lines: [title.toUpperCase()], size: minSize, fits: true };
   let best = { lines: [words.join(' ')], size: 0 };
   for (let n = 1; n <= Math.min(3, words.length); n++) {
     const lines = balance(words, n);
@@ -39,7 +39,8 @@ export function fitTitle(title: string, width: number, height: number, maxSize: 
     // A second or third line has to earn its place by making the type noticeably bigger
     if (size > best.size * 1.12 || best.size === 0) best = { lines, size };
   }
-  return { lines: best.lines, size: Math.max(minSize, Math.floor(best.size)) };
+  // fits: false means these line breaks are too wide even at minSize
+  return { lines: best.lines, size: Math.max(minSize, Math.floor(best.size)), fits: best.size >= minSize };
 }
 
 // The split of `words` into `n` lines whose longest line is shortest
