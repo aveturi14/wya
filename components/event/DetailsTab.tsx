@@ -1,4 +1,3 @@
-import CollectForm from '@/components/collect/CollectForm';
 import { openDirections } from '@/components/event/eventLinks';
 import OpenEventSlots from '@/components/OpenEventSlots';
 import Button from '@/components/ui/Button';
@@ -11,34 +10,27 @@ import Sheet from '@/components/ui/Sheet';
 import TextField from '@/components/ui/TextField';
 import { Radius, Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { CollectionStatus, isLive } from '@/lib/collections';
 import { Event, Rsvp } from '@/lib/types';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { ReactElement, ReactNode, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 /** The Details tab under the tabs: place, money, who's going, the host's note and the venue. */
-export default function DetailsTab({ event, rsvp, isHost, isGoing, userId, hostName, collection, money, whosGoing, nameOf, onChanged, onCollectionCreated, onSaveNote }: {
+export default function DetailsTab({ event, rsvp, isHost, userId, hostName, money, whosGoing, nameOf, onChanged, onSaveNote }: {
   event: Event;
   rsvp: Rsvp | null;
   isHost: boolean;
-  isGoing: boolean;
   userId?: string;
   hostName: string;
-  collection: { status: CollectionStatus } | null;
   // Phones only: on a laptop these two sit in the rail
   money?: { rows: ReactElement[]; card: ReactNode };
   whosGoing?: ReactNode;
   nameOf: (userId: string | null) => string | null;
   onChanged: () => void;
-  onCollectionCreated: () => void;
   onSaveNote: (note: string) => Promise<boolean>;
 }) {
   const { theme } = useTheme();
-  const router = useRouter();
   const [venueViewer, setVenueViewer] = useState<number | null>(null); // index into event.venue_images
-  const [collecting, setCollecting] = useState(false);
   const [note, setNote] = useState<string | null>(null); // the note sheet's draft; null when closed
   const answered = !isHost && (rsvp?.status === 'yes' || rsvp?.status === 'maybe' || rsvp?.status === 'no');
   const address = event.address; // null means the database withheld it
@@ -100,18 +92,6 @@ export default function DetailsTab({ event, rsvp, isHost, isGoing, userId, hostN
           onPress={() => setNote(rsvp?.additional_details ?? '')}
         />
       )}
-      {isGoing && !(collection && isLive(collection.status)) && (
-        <ListGroup>
-          <ListRow
-            icon="cash-outline"
-            title="Collect money"
-            subtitle="Everyone pays you their share before you book"
-            chevron
-            onPress={() => setCollecting(true)}
-          />
-        </ListGroup>
-      )}
-
       {answered && (
         <Sheet
           visible={note !== null}
@@ -121,16 +101,6 @@ export default function DetailsTab({ event, rsvp, isHost, isGoing, userId, hostN
         >
           <TextField label="Your note" optional value={note ?? ''} onChangeText={setNote} placeholder="Dietary needs, +1s, running late…" multiline />
         </Sheet>
-      )}
-      {isGoing && (
-        <CollectForm
-          eventId={event.id}
-          eventTitle={event.title}
-          eventDate={event.kind === 'open' ? undefined : event.date}
-          visible={collecting}
-          onClose={() => setCollecting(false)}
-          onCreated={(cid) => { setCollecting(false); onCollectionCreated(); router.push(`/collect/${cid}`); }}
-        />
       )}
     </View>
   );

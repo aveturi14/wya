@@ -1,7 +1,8 @@
+import type { AskPrefill } from '@/components/money/AskSheet';
 import { useUnread } from '@/hooks/useUnread';
 import { showAlert } from '@/lib/alert';
 import { shrink } from '@/lib/album';
-import { billTotal, parseBillText } from '@/lib/billText';
+import { parseBillText } from '@/lib/billText';
 import { commandsFor, ParsedCommand, parseCommand } from '@/lib/commands';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
@@ -11,7 +12,6 @@ import { supabase } from '@/lib/supabase';
 import { ChatMessage, PROFILE_COLUMNS } from '@/lib/types';
 import { uploadFile } from '@/lib/upload';
 import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard } from 'react-native';
 
@@ -19,15 +19,13 @@ import { FlatList, Keyboard } from 'react-native';
  * An event chat's messages, Realtime, sending and commands. Held by the event page, not the
  * Chat tab, so a half-typed message survives a look at another tab.
  */
-export function useEventChat({ id, userId, isHost, active, onOpenBills, drafts }: {
+export function useEventChat({ id, userId, isHost, active, drafts }: {
   id: string;
   userId: string | undefined;
   isHost: boolean;
   active: boolean; // the Chat tab is showing and this person may chat
-  onOpenBills: () => void;
   drafts?: Map<string, string>; // half-typed messages by event, so they outlive this chat (D7)
 }) {
-  const router = useRouter();
   const { refresh: refreshBadges } = useUnread();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraftState] = useState(() => drafts?.get(id) ?? '');
@@ -35,8 +33,10 @@ export function useEventChat({ id, userId, isHost, active, onOpenBills, drafts }
   const setDraft = (v: string) => { drafts?.set(id, v); setDraftState(v); };
   const [sendingImage, setSendingImage] = useState(false);
   const [sending, setSending] = useState(false);
-  // "/split 120 Dinner" waiting for the payer to pick who's in
-  const [splitDraft, setSplitDraft] = useState<{ description: string; totalCents: number } | null>(null);
+  // The "Ask for money" sheet, filled in by /split, /bill or the + menu; null when closed
+  const [ask, setAsk] = useState<AskPrefill | null>(null);
+  // Something was asked for: the command that opened the sheet has done its job
+  const asked = () => { if (draft.startsWith('/')) setDraft(''); };
   // Bumped per poll when a vote arrives over Realtime, so that poll reloads its results
   const [pollVersions, setPollVersions] = useState<Record<string, number>>({});
   // Bumped when someone ticks or confirms on a bill (8.18), so bill cards reload
@@ -114,28 +114,20 @@ export function useEventChat({ id, userId, isHost, active, onOpenBills, drafts }
         showAlert('Almost', cmd.message);
         return;
       case 'bill': {
-        // "/bill" on its own opens Money; with lines, it becomes a draft the payer checks before sending
-        if (!cmd.text) { setDraft(''); onOpenBills(); return; }
+        // "/bill" on its own opens the sheet; with lines, the payer checks them there first
+        if (!cmd.text) { setDraft(''); setAsk({ kind: 'after' }); return; }
         const parsed = parseBillText(cmd.text);
         if (!parsed.lines.some((l) => l.kind === 'item')) {
           showAlert('Almost', 'Add each thing with its price, like: /bill pizza 24, 2 beers 26, service 10%');
           return;
         }
-        setSending(true);
-        const { data: rid, error: failed } = await supabase.rpc('create_bill', {
-          p_event_id: id, p_items: parsed.lines, p_total_cents: billTotal(parsed.lines), p_description: parsed.description ?? undefined,
-        });
-        setSending(false);
-        if (failed) { showAlert("Couldn't start the bill", failed.message); return; }
-        setDraft('');
-        router.push(`/receipt/${rid}`);
+        setAsk({ kind: 'after', lines: parsed.lines, what: parsed.description ?? undefined });
         return;
       }
       case 'split': {
         // "/split" on its own: split the bill item by item (8.18)
-        if (cmd.scan) { setDraft(''); onOpenBills(); return; }
-        // Pick who shared it first, so someone who had none of it isn't asked to pay
-        setSplitDraft({ description: cmd.description, totalCents: cmd.totalCents });
+        if (cmd.scan) { setDraft(''); setAsk({ kind: 'after' }); return; }
+        setAsk({ kind: 'after', how: 'split', what: cmd.description, total: (cmd.totalCents / 100).toFixed(2) });
         return;
       }
       case 'poll': {
@@ -181,22 +173,5 @@ export function useEventChat({ id, userId, isHost, active, onOpenBills, drafts }
     }
   };
 
-  const sendSplit = async (participants: string[] | null) => {
-    if (!splitDraft) return;
-    setSending(true);
-    const { error } = await supabase.rpc('create_split', {
-      p_event_id: id, p_description: splitDraft.description, p_total_cents: splitDraft.totalCents, p_participants: participants ?? undefined,
-    });
-    setSending(false);
-    if (error) {
-      if (error.hint === 'payid_required') offerPayidSetup(error.message);
-      else showAlert('Could not split the bill', error.message);
-      return;
-    }
-    haptics.success();
-    setSplitDraft(null);
-    setDraft('');
-  };
-
-  return { messages, draft, setDraft, send, sending, pickImage, sendingImage, splitDraft, setSplitDraft, sendSplit, pollVersions, receiptTick, listRef };
+  return { messages, draft, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
 }

@@ -214,7 +214,7 @@ flowchart TD
   c1 --> ccard["Collect card reloads"]
   EV -->|"Chat tab, people who can chat"| c2[["chat_messages added or changed; poll_votes; plan_items; receipt_claims; receipt_confirmations"]]:::sys
   c2 --> chat["New message appended; cards change in place; poll, plan and bill cards reload"]
-  EV -->|"Bills tab"| c3[["receipts, receipt_claims, receipt_confirmations"]]:::sys
+  EV -->|"Money tab"| c3[["receipts, receipt_claims, receipt_confirmations"]]:::sys
   c3 --> bills["Bills list reloads"]
   AL(["Event's Photos tab"]) --> c4[["photos added: reload at most every 1.5 s; photos deleted: drop by id"]]:::sys
   RC(["A bill open, past draft"]) --> c5[["receipt_claims, receipt_confirmations, receipt_items, the receipt row"]]:::sys

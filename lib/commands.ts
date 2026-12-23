@@ -16,8 +16,8 @@ export type Command = {
 
 export const COMMANDS: Command[] = [
   { name: 'poll', usage: '/poll Where should we eat? Thai / Pizza / Sushi', description: 'Start a poll (2 to 6 options, split with /)' },
-  { name: 'split', usage: '/split 120 Dinner', description: "Split a bill you paid evenly; on its own, /split lets everyone tick what they had. They pay you back by PayID" },
-  { name: 'bill', usage: '/bill pizza 24, 2 beers 26, service 10%', description: 'Type out a bill you paid; everyone ticks what they had (on its own, /bill opens Bills)' },
+  { name: 'split', usage: '/split 120 Dinner', description: "Split a bill you paid evenly; on its own, /split asks for a bill where everyone ticks what they had. They pay you back by PayID" },
+  { name: 'bill', usage: '/bill pizza 24, 2 beers 26, service 10%', description: 'Type out a bill you paid; everyone ticks what they had (on its own, /bill asks for one)' },
   { name: 'help', usage: '/help', description: 'What you can type here' },
 ];
 

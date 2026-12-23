@@ -4,7 +4,7 @@ What each kind of person sees and can do on `/event/<id>`: the host, a guest who
 
 Sources: `app/event/_layout.tsx` (stack inside `WithTopBar`), `app/event/[id].tsx` (which tabs and layout you get, `remind`, `goBack`), `hooks/useEventPage.ts` (loading, the `collections:<id>` channel, answering), `hooks/useEventChat.ts`, `components/event/` (`EventPoster`, `RsvpBar`, `DetailsTab`, `useMoneyRows`, `WhosGoing`, `GuestSheet`, `EventMenu`, `ChatTab`, `MoneyTab` with the `bills:<id>` channel, `PhotosTab`, `HostTools` with `JoinRequests`, `eventLinks`), `components/GuestList.tsx`, `app/event/manage/[id].tsx` (`saveEvent`, `saveLink`, `remove`), `app/event/edit/[id].tsx` (`save`), `app/_layout.tsx` (signed-out redirect), `lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `lib/inviteAccess.ts`, `lib/album.ts` (`deleteEvent`), `lib/eventPhotos.ts` (`deleteEventPhotos`), `lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `remove_guest` (`20261010000300_guest_list.sql`), the `link_declines` host delete policy (`20261219120000_link_declines.sql`), `set_invite_limits`, `notify_rsvp_change`, `mute_host`, `unmute_host`, the `host_mutes` select policy (`20261017000800_agent_actions.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
 
-Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Money tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Collect money form ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
+Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Money tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Ask for money ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
 
 Legend: [README](README.md#how-to-read-these). Pledges and no-show fines are switched off and left out (`AGENTS.md`). Who came?, I'm here and the host's record line were removed with the redesign (#318, decision 15); their database functions and tests remain.
 
@@ -12,13 +12,13 @@ Legend: [README](README.md#how-to-read-these). Pledges and no-show fines are swi
 
 Any signed-in account counts the same, including a code-only guest with no password.
 
-| Role | Reaches the page | Answer | Address and Directions | Chat tab | Money tab | Photos tab | Guest list | Invite sharing | Collect money | Manage, edit, delete |
+| Role | Reaches the page | Answer | Address and Directions | Chat tab | Money tab | Photos tab | Guest list | Invite sharing | Deposit (Ask for money) | Manage, edit, delete |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Signed out | No: Login, then back (`returnTo`) | | | | | | | | | |
 | Stranger, removed guest | No: "Event not found" (EVT-E1, EVT-E20) | | | | | | | | | |
 | Requested (asking to join) | No: "Event not found" ([INV-E28](invite.md)) | | | | | | | | | |
-| Host | Yes | HostTools: Invite, Remind, Manage, Who's coming counts, a card per request | Yes | Yes | Yes | View and add | Who's coming: everyone, with notes, Asked to join, Remind, Remove | Always, through the Invite tool | Yes, unless a collection is live | Yes |
-| Going (`yes`) | Yes | Status line with Change | Yes | Yes | Yes | View and add | Going and Maybe, no notes | If the host allows re-sharing | Yes, unless a collection is live | No ("Event not found" on Manage and edit) |
+| Host | Yes | HostTools: Invite, Remind, Manage, Who's coming counts, a card per request | Yes | Yes | Yes | View and add | Who's coming: everyone, with notes, Asked to join, Remind, Remove | Always, through the Invite tool | Yes, one live at a time | Yes |
+| Going (`yes`) | Yes | Status line with Change | Yes | Yes | Yes | View and add | Going and Maybe, no notes | If the host allows re-sharing | No (bills only) | No ("Event not found" on Manage and edit) |
 | Maybe | Yes | Status line with Change | Yes | Yes | Yes | View only | Going and Maybe | If allowed | No | No |
 | Invited (not answered) | Yes | Three buttons: I'm in, Maybe, Can't go | Yes | Locked: "Chat is for people who are coming" | Yes | View only | Going and Maybe | If allowed (#236) | No | No |
 | Declined (`no`) | Yes | Status line with Change | No: "Address after you RSVP", venue name only | Locked | Yes (8.18: bills are for everyone) | No tab (EVT-E2) | Going and Maybe | Never | No | No |
@@ -31,7 +31,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 | Past | Answers can still change (EVT-E24); album adding closes 30 days after the start ([photos.md](photos.md)); Manage, edit and delete still allowed; deleting with Going guests counts as called off late (EVT-E23) |
 | Full (`max_guests` reached) | Guests not Going see "It's full. You can still say Maybe"; I'm in refused (EVT-E3); the host's counts show "Full at N"; the invite link says full ([INV-E5](invite.md)) |
 | Has money (owed, reported, confirmed or disputed debts) | The page looks the same; Delete is refused (EVT-E14, EVT-E15) |
-| Has a collection | A Pay row under the place (the organiser sees the collection card), unless cancelled; Collect money hidden while it's open or funded ([collections.md](collections.md)) |
+| Has a collection | A Pay row under the place (the organiser sees the collection card), unless cancelled ([collections.md](collections.md)); asking happens on the Money tab |
 | Deleted | "Event not found" on the next open; a page already open stays until it's reopened (EVT-E19) |
 
 ## 1. Opening the page
@@ -50,7 +50,7 @@ flowchart TD
   load -->|"event row"| role{"Who am I here?"}
 
   role -->|"host_id is me"| host["Host: HostTools, request cards, address, every tab, Manage"]
-  role -->|"status yes"| going["Going: status line, address, chat, money, add photos, Collect money"]
+  role -->|"status yes"| going["Going: status line, address, chat, money, add photos"]
   role -->|"status maybe"| maybe["Maybe: status line, address, chat, money, view photos"]
   role -->|"status invited"| invited["Invited: answer buttons, address, money, view photos; chat locked"]
   role -->|"status no"| declined["Declined: status line, who's going, money; no address, chat, photos or invite"]
@@ -85,7 +85,6 @@ flowchart TD
   detT -->|"Photos, not for declined"| photoT["Photos: see photos.md"]
   detT -->|"tap a venue photo"| lb["Full-screen viewer, swipe"]
   detT -->|"who's going row, or the host's Who's coming counts"| gl["Guest sheet: section 5"]
-  detT -->|"Collect money, Going or host, no live collection"| cf["Collect money sheet: collections.md"]
   detT -->|"Pay on your share"| pay["Pay page: pay.md"]
   detT -->|"collection row or card, unless cancelled"| cc["Collection: collections.md"]
   detT -->|"Back"| back{"Anything to go back to?"}
@@ -208,7 +207,7 @@ flowchart TD
   M -->|"Guest limit, Link uses, expiry or a switch"| set[["events update, or set_invite_limits: saved one at a time, see invite.md section 6"]]:::sys
   set -->|"error"| EVTE42["EVT-E42: Could not save; the saved value comes back"]:::err
   set -->|"ok"| M
-  M -->|"Collect money before booking, only when one exists"| col(("Collection: collections.md"))
+  M -->|"Collect money before booking: the collection, or Ask for money when there is none"| col(("Collection: collections.md"))
   M -->|"details row, or an old /event/edit/id link"| E["Edit page: the details form from create.md"]
   E -->|"not the host, or deleted"| EVTE10
   E -->|"Back"| M

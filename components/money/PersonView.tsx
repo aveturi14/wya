@@ -23,15 +23,16 @@ import { direction, history, Person, personName, remindText } from './people';
 export const canRemind = (p: Person) => p.dues.some((d) => d.direction === 'owed' && (d.state === 'owed' || d.state === 'disputed'));
 
 /** Remind: wya sends nothing itself. It hands a filled-in message to the share sheet, or copies it on the web. */
-export async function remind(p: Person) {
-  const message = remindText(p, (id) => webUrl(`pay/${id}`));
+export const remind = (p: Person) => shareReminder(remindText(p, (id) => webUrl(`pay/${id}`)), personName(p));
+
+export async function shareReminder(message: string, who: string) {
   if (Platform.OS !== 'web') { await Share.share({ message }).catch(() => {}); return; }
   try {
     await Share.share({ message });
   } catch {
     // Most desktop browsers have no share sheet
     await Clipboard.setStringAsync(message);
-    showAlert('Reminder copied', `Paste it to ${personName(p)} wherever you usually talk.`);
+    showAlert('Reminder copied', `Paste it to ${who} wherever you usually talk.`);
   }
 }
 

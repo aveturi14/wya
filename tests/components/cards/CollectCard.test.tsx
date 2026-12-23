@@ -30,7 +30,7 @@ describe('CollectCard: a guest', () => {
   test('can join: "Pay $60" joins and opens the pay page (no second "I\'m in")', async () => {
     mockRpc.mockResolvedValue({ data: 'o-new', error: null });
     show({ can_join: true });
-    expect(screen.getByText('Hannah is collecting')).toBeTruthy();
+    expect(screen.getByText(/^Asked by Hannah · \$60 each/)).toBeTruthy();
     expect(screen.getByText('Collecting')).toBeTruthy();
     fireEvent.press(screen.getByText('Pay $60'));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/pay/o-new'));
@@ -90,7 +90,7 @@ describe('CollectCard: the organiser', () => {
     ['funded', {}, 'funded', 'Mark as booked'],
   ] as const)('%s: "%s"', (_, c, status, button) => {
     show({ is_organiser: true, status, counts: counts(c) });
-    expect(screen.getByText('You are collecting')).toBeTruthy();
+    expect(screen.getByText(/^You asked · \$60 each/)).toBeTruthy();
     fireEvent.press(screen.getByText(button));
     expect(mockPush).toHaveBeenCalledWith('/collect/c1');
     expect(screen.queryByText(/^I'm in|^Pay /)).toBeNull();
@@ -108,7 +108,7 @@ describe('CollectCard: the organiser', () => {
   ] as const)('%s shows "%s", no deadline, no action', (status, chip) => {
     show({ is_organiser: true, status });
     expect(screen.getByText(chip)).toBeTruthy();
-    expect(screen.getByText('$60 each')).toBeTruthy();
+    expect(screen.getByText('You asked · $60 each')).toBeTruthy();
     expect(screen.queryByText(ACTIONS)).toBeNull();
   });
 });
@@ -170,4 +170,20 @@ describe('CollectProgress', () => {
     progress({ status: 'funded', counts: counts({ claimed: 5, confirmed: 2 }) });
     expect(screen.queryByText(/waiting for|^Needs/)).toBeNull();
   });
+});
+
+// E2: on the event's Money tab the organiser sees each person
+test('J10 the organiser sees who paid, who says so and who has not, with one action each', () => {
+  const p = (user_id: string, name: string, state: 'confirmed' | 'says_paid' | 'in') =>
+    ({ user_id, name, state, avatar_url: null, amount_cents: 6000, obligation_id: `o-${user_id}`, joined_at: '', paid_at: null, confirmed_at: null });
+  mockState = { collection: collection({ is_organiser: true, counts: counts({ to_confirm: 1 }), people: [p('m', 'Mia Moss', 'confirmed'), p('g', 'Gus Grey', 'says_paid'), p('a', 'Alex Ash', 'in')] }), error: null };
+  render(<CollectCard collectionId="c1" detail />);
+  expect(screen.getByText('Mia paid')).toBeTruthy();
+  expect(screen.getByText('Gus says they paid')).toBeTruthy();
+  expect(screen.getByText('Alex · not yet')).toBeTruthy();
+  expect(screen.getByLabelText('Remind Alex')).toBeTruthy();
+  expect(screen.queryByText('Confirm 1 payment')).toBeNull();
+  expect(screen.getByText(/can't delete this event/)).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("Check Gus's payment"));
+  expect(mockPush).toHaveBeenCalledWith('/collect/c1');
 });

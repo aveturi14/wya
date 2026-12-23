@@ -7,6 +7,7 @@ import { query } from '@/tests/components/support/query';
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support/screens').tabScreen);
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
+jest.mock('@/components/money/AskSheet', () => ({ __esModule: true, default: ({ visible, prefill }: { visible: boolean; prefill?: { kind: string } }) => { const { Text } = require('react-native'); return visible ? <Text>[ask: {prefill?.kind}]</Text> : null; } }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 const mockUser = { id: 'u-host' };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
@@ -162,4 +163,13 @@ test('someone who is not the host gets a dead end (EVT-E10)', async () => {
   render(<ManageEventScreen />);
   expect(await screen.findByText('Event not found')).toBeTruthy();
   expect(screen.queryByText('Who can get in')).toBeNull();
+});
+
+// J10: the money row opens "Ask for money" when there's nothing to open
+test.each([['none', null], ['a cancelled one', { id: 'c1', status: 'cancelled' }]])('with %s the money row opens "Ask for money" for a deposit', async (_, c) => {
+  collection = c;
+  await open();
+  fireEvent.press(screen.getByText('Collect money before booking'));
+  expect(screen.getByText('[ask: before]')).toBeTruthy();
+  expect(mockPush).not.toHaveBeenCalled();
 });

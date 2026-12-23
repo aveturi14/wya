@@ -57,6 +57,8 @@ export default function ReceiptScreen() {
   const [source, setSource] = useState<'model' | 'demo' | 'manual' | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
   const scanStarted = useRef(false);
+  // Ticks still being saved: they go one at a time, and a reload mustn't undo the later ones
+  const saving = useRef({ count: 0, queue: Promise.resolve() });
 
   usePageTitle(receipt?.description ?? 'Split the bill');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(receipt ? `/event/${receipt.event_id}?tab=bills` : '/(tabs)/home'));
@@ -64,6 +66,7 @@ export default function ReceiptScreen() {
   const load = useCallback(async () => {
     try {
       const r = await getReceipt(id);
+      if (saving.current.count) return;
       setReceipt(r);
       // The draft editor works on its own copy, refreshed only when the lines change underneath it (a scan)
       if (r?.status === 'draft') setDraft((d) => (d && d.lines.length > 0 ? d : draftFrom(r)));
@@ -190,14 +193,20 @@ export default function ReceiptScreen() {
     }
     return { ids, units };
   };
-  const saveClaims = async (ids: string[], units: Record<string, number>) => {
+  const saveClaims = (ids: string[], units: Record<string, number>) => {
     if (!receipt) return;
-    const { error } = await supabase.rpc('set_receipt_claims', { p_receipt_id: receipt.id, p_item_ids: ids, p_units: units });
-    if (error) {
-      showAlert(error.hint === 'receipt_locked' ? 'This bill is locked'
-        : error.hint === 'too_many_units' ? 'Someone just claimed those' : "Couldn't save that", error.message);
-    }
-    load();
+    const receiptId = receipt.id;
+    saving.current.count += 1;
+    saving.current.queue = saving.current.queue.then(async () => {
+      const { error } = await supabase.rpc('set_receipt_claims', { p_receipt_id: receiptId, p_item_ids: ids, p_units: units });
+      saving.current.count -= 1;
+      if (error) {
+        showAlert(error.hint === 'receipt_locked' ? 'This bill is locked'
+          : error.hint === 'too_many_units' ? 'Someone just claimed those' : "Couldn't save that", error.message);
+      }
+      if (!saving.current.count) await load();
+    });
+    return saving.current.queue;
   };
 
   // Ticking is instant on screen; the database has the final say (and the share)

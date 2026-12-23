@@ -1,16 +1,13 @@
 import EventChat from '@/components/event/EventChat';
-import SplitWhoSheet from '@/components/event/SplitWhoSheet';
-import { Guest } from '@/components/GuestList';
+import AskSheet from '@/components/money/AskSheet';
 import type { useEventChat } from '@/hooks/useEventChat';
 import { suggestCommands } from '@/lib/commands';
-import { Event, Profile } from '@/lib/types';
+import { Event } from '@/lib/types';
 
-/** The Chat tab: the messages and composer, and the "who's in?" sheet for /split. */
-export default function ChatTab({ chat, event, host, guests, userId, isHost, isGoing, canChat, nameOf, focusTick }: {
+/** The Chat tab: the messages and composer, and "Ask for money" for /split, /bill and the + menu. */
+export default function ChatTab({ chat, event, userId, isHost, isGoing, canChat, nameOf, focusTick }: {
   chat: ReturnType<typeof useEventChat>;
   event: Event;
-  host: Profile | null;
-  guests: Guest[];
   userId?: string;
   isHost: boolean;
   isGoing: boolean;
@@ -18,11 +15,6 @@ export default function ChatTab({ chat, event, host, guests, userId, isHost, isG
   nameOf: (userId: string | null) => string | null;
   focusTick: number;
 }) {
-  // Who can be in a split: the host and Going guests (a no-show is dropped when the host can see it; the database checks the rest)
-  const splitPeople = [
-    { id: event.host_id, name: host?.full_name ?? null, avatarUrl: host?.avatar_url },
-    ...guests.filter((g) => g.status === 'yes' && g.attended !== false).map((g) => ({ id: g.user_id, name: g.full_name, avatarUrl: g.avatar_url })),
-  ];
   return (
     <>
       <EventChat
@@ -44,19 +36,9 @@ export default function ChatTab({ chat, event, host, guests, userId, isHost, isG
         sendingImage={chat.sendingImage}
         suggestions={canChat ? suggestCommands(chat.draft, isHost) : []}
         onUseCommand={(name) => chat.setDraft(`/${name} `)}
+        onAsk={isHost || isGoing ? () => chat.setAsk({}) : undefined}
       />
-      {isGoing && userId && (
-        <SplitWhoSheet
-          visible={!!chat.splitDraft}
-          onClose={() => chat.setSplitDraft(null)}
-          description={chat.splitDraft?.description ?? ''}
-          totalCents={chat.splitDraft?.totalCents ?? 0}
-          people={splitPeople}
-          payerId={userId}
-          busy={chat.sending}
-          onConfirm={chat.sendSplit}
-        />
-      )}
+      <AskSheet eventId={event.id} visible={!!chat.ask} prefill={chat.ask ?? undefined} onClose={() => chat.setAsk(null)} onDone={chat.asked} />
     </>
   );
 }

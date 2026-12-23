@@ -54,7 +54,7 @@ const tabFrom = (t?: string): Tab => (t === 'chat' || t === 'photos' || t === 'b
 export default function EventScreen() {
   const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const {
-    user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer,
+    user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, answer,
     isHost, isGoing, canChat, nameOf,
   } = useEventPage(id);
   const userId = user?.id;
@@ -83,7 +83,7 @@ export default function EventScreen() {
   const seesPhotos = isHost || (!!rsvp && rsvp.status !== 'no' && rsvp.status !== 'requested');
   const tab: Tab = (chosenTab === 'bills' && !onBills) || (chosenTab === 'photos' && !seesPhotos) ? 'details' : chosenTab;
 
-  const chat = useEventChat({ id, userId, isHost, active: tab === 'chat' && canChat, onOpenBills: () => setTab('bills') });
+  const chat = useEventChat({ id, userId, isHost, active: tab === 'chat' && canChat });
   const money = useMoneyRows({ eventId: id, collection, obligations, version: focusTick });
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'));
@@ -214,11 +214,11 @@ export default function EventScreen() {
         <View style={[styles.pad, { paddingBottom: Space.sm }]}>{tabs}</View>
         {/* One place for each tab: Chat, Money, Photos */}
         {tab === 'chat' ? (
-          <ChatTab chat={chat} event={event} host={host} guests={guests} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
+          <ChatTab chat={chat} event={event} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
         ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.tabBody]}>
             {tab === 'bills'
-              ? <MoneyTab eventId={id} userId={userId} canStart={onBills} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} />
+              ? <MoneyTab eventId={id} userId={userId} canStart={isHost || isGoing} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} />
               : <PhotosTab eventId={id} />}
           </ScrollView>
         )}
@@ -233,15 +233,12 @@ export default function EventScreen() {
       event={event}
       rsvp={rsvp}
       isHost={isHost}
-      isGoing={isGoing}
       userId={userId}
       hostName={hostFirst}
-      collection={collection}
       money={isWide ? undefined : money}
       whosGoing={isWide || isHost ? undefined : whosGoing}
       nameOf={nameOf}
       onChanged={reload}
-      onCollectionCreated={reloadCollection}
       onSaveNote={(note) => answer(rsvp!.status, note)}
     />
   );

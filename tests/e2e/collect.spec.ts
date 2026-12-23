@@ -121,13 +121,52 @@ test('a person let in pays the organiser by PayID; the organiser confirms, then 
   await expect(visible(sidPage, /Olive got your \$30/).first()).toBeVisible();
 });
 
-// COL-E26: no PayID yet, so Collect money asks for one first
-test('Collect money on an event asks the host to add a PayID first', async ({ browser }) => {
+// COL-E26: no PayID yet, so "Ask for money" asks for one first
+test('Ask for money on an event asks the host to add a PayID first', async ({ browser }) => {
   const hana = await newPerson('Hana Host');
   const eventId = await newEvent(hana, `E2E nopayid ${Date.now()}`);
   const page = await (await browser.newContext()).newPage();
   await signInAs(page, hana);
-  await page.goto(`/event/${eventId}`);
-  await page.getByRole('button', { name: /Collect money/ }).filter({ visible: true }).click();
+  await page.goto(`/event/${eventId}?tab=bills`);
+  await page.getByRole('button', { name: /Ask for money$/ }).filter({ visible: true }).click();
   await expect(visible(page, "First, add your PayID. That's where everyone sends their share.")).toBeVisible();
+});
+
+// J10 (#324): the host asks for a deposit on the screen, a guest pays it, the host checks
+test('host asks for a deposit, guest pays, host checks it on the Money tab', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const gus = await newPerson('Gus Guest');
+  await rpc(hana, 'set_payid', { p_value: hana.email });
+  const eventId = await newEvent(hana, `E2E deposit ${Date.now()}`, [gus]);
+  const open = async (p: typeof hana) => {
+    const page = await (await browser.newContext()).newPage();
+    await signInAs(page, p);
+    await page.goto(`/event/${eventId}?tab=bills`);
+    return page;
+  };
+
+  const host = await open(hana);
+  await host.getByRole('button', { name: /Ask for money$/ }).filter({ visible: true }).click();
+  await host.getByLabel('For', { exact: true }).filter({ visible: true }).fill('Deposit for the table');
+  await host.getByLabel('Each', { exact: true }).filter({ visible: true }).fill('20');
+  const made = host.waitForResponse((r) => r.url().includes('/rpc/create_collection'));
+  await host.getByRole('button', { name: 'Ask 1 person for $20.00' }).filter({ visible: true }).click();
+  expect((await made).ok()).toBe(true);
+  await expect(host).toHaveURL(/\/collect\//);
+
+  const guest = await open(gus);
+  await guest.getByRole('button', { name: /Pay \$20$/ }).filter({ visible: true }).click();
+  await expect(guest).toHaveURL(/\/pay\//);
+  const reported = guest.waitForResponse((r) => r.url().includes('/rpc/claim_paid'));
+  await guest.getByRole('button', { name: /I've paid Hana$/ }).filter({ visible: true }).click();
+  expect((await reported).ok()).toBe(true);
+
+  await host.goto(`/event/${eventId}?tab=bills`);
+  await expect(visible(host, 'Gus says they paid')).toBeVisible();
+  await host.getByRole('button', { name: "Check Gus's payment" }).filter({ visible: true }).click();
+  const confirmed = host.waitForResponse((r) => r.url().includes('/rpc/confirm_received'));
+  await host.getByRole('button', { name: /Got it$/ }).filter({ visible: true }).click();
+  expect((await confirmed).ok()).toBe(true);
+  await host.goto(`/event/${eventId}?tab=bills`);
+  await expect(visible(host, 'Gus paid')).toBeVisible();
 });

@@ -1,5 +1,6 @@
 import { statusChip } from '@/components/collect/CollectCard';
 import { eventWhen } from '@/components/event/EventPoster';
+import AskSheet from '@/components/money/AskSheet';
 import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import EventThumb from '@/components/ui/EventThumb';
@@ -27,6 +28,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 type Invite = { expires_at: string | null; max_uses: number | null; uses: number; requires_approval: boolean };
+const BEFORE = { kind: 'before' } as const;
 type Editing = 'limit' | 'uses' | 'expiry' | null;
 
 /**
@@ -47,6 +49,7 @@ export default function ManageEventScreen() {
   const [loadError, setLoadError] = useState<unknown>(null);
   const [deleting, setDeleting] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
+  const [asking, setAsking] = useState(false);
   const [draft, setDraft] = useState('');
   usePageTitle(event ? `Manage ${event.title}` : 'Manage event');
 
@@ -183,15 +186,14 @@ export default function ManageEventScreen() {
         <Text style={theme.type.caption}>Anyone you send the link to can still forward it.</Text>
       )}
 
-      {/* Only what already exists: asking for money is J10's */}
       <Text style={theme.type.label}>Money</Text>
       <ListGroup>
         <ListRow
           title="Collect money before booking"
           titleLines={2}
           trailing={value(collection ? statusChip(collection.status, theme).label : 'Off')}
-          chevron={!!collection}
-          onPress={collection ? () => router.push(`/collect/${collection.id}`) : undefined}
+          chevron
+          onPress={() => (collection && collection.status !== 'cancelled' ? router.push(`/collect/${collection.id}`) : setAsking(true))}
         />
       </ListGroup>
 
@@ -201,6 +203,7 @@ export default function ManageEventScreen() {
       </ListGroup>
       <Text style={theme.type.caption}>Events with money owed can&apos;t be deleted until it&apos;s settled.</Text>
 
+      <AskSheet eventId={id} visible={asking} prefill={asking ? BEFORE : undefined} onClose={() => setAsking(false)} onDone={load} />
       <Sheet
         visible={editing === 'limit' || editing === 'uses'}
         onClose={() => setEditing(null)}

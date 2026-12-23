@@ -104,7 +104,7 @@ flowchart TD
   reset --> event["Event page as host"]
   event -->|"Invite people"| inv(("invite.md section 5"))
   event -->|"Find a time"| time(("section 3"))
-  event -->|"Collect money"| col(("collections.md section 1"))
+  event -->|"Ask for money"| col(("collections.md section 1"))
   event -->|"Edit or delete"| edit(("event.md section 4"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000

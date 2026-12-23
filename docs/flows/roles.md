@@ -248,7 +248,7 @@ Columns: **Out** signed out, **Str** signed-in stranger, **Host**, **Yes** Going
 | Write text or image | no | no | yes | yes | yes | no | no | no | no | insert policy + column grant (`kind` text or image, no `data`) |
 | Post a card: poll, plan | no | no | yes | yes | yes | no | no | no | no | `create_poll`, `post_plan`, `add_plan_item` (`can_chat`) |
 | Post a card: equal split | no | no | yes | yes, not absent | no | no | no | no | no | `create_split_core` eligible list |
-| Post a card: split with custom shares | no | no | yes | yes | yes | yes | yes | no | no | `create_split_core` (`is_going` when `p_shares` is sent). Screen: `/split` only for `isGoing` (ROLE-D3) |
+| Post a card: split with custom shares | no | no | yes | yes | yes | yes | yes | no | no | `create_split_core` (`is_going` when `p_shares` is sent). Screen: Ask for money only for `isGoing` or the host (ROLE-D3) |
 | Post a collect card | no | no | yes | yes, not absent | no | no | no | no | no | `create_collection` |
 | Vote in a poll / close it | no | no | vote, close any | vote, close own | same | no | no | no | no | `vote_poll` (`can_chat`), `close_poll` (starter or host) |
 | See the plan | no | no | yes | yes | yes | yes | yes | no | no | `get_plan`, policy "Event people see the plan" (`is_event_guest`) (ROLE-D13) |

@@ -1,13 +1,17 @@
+import { AmountSwap } from '@/components/money/PeopleList';
 import { Avatar } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import PressableScale from '@/components/ui/PressableScale';
+import { Motion } from '@/constants/motion';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { billMoney, firstName, Receipt, ReceiptLine } from '@/lib/receipts';
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 /**
  * "What did you have?" (Phase 8.18). Everyone going ticks their own items; a
@@ -27,6 +31,8 @@ export function ClaimList({ receipt, myId, editable, onToggle, onSetUnits, onEdi
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  // M19: a face fades in or out with its tick; the ones already there just show
+  const [first] = useState(() => new Set(receipt.lines.flatMap((l) => l.claimers.map((id) => l.id + id))));
   const people = new Map(receipt.people.map((p) => [p.user_id, p]));
   const items = receipt.lines.filter((l) => l.kind === 'item');
   const extras = receipt.lines.filter((l) => l.kind === 'adjustment');
@@ -68,9 +74,9 @@ export function ClaimList({ receipt, myId, editable, onToggle, onSetUnits, onEdi
               </View>
               <View style={styles.faces}>
                 {line.claimers.slice(0, 3).map((id, j) => (
-                  <View key={id} style={j > 0 && { marginLeft: -8 }}>
+                  <Animated.View key={id} style={j > 0 && { marginLeft: -8 }} entering={first.has(line.id + id) ? undefined : FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
                     <Avatar name={people.get(id)?.name ?? null} url={people.get(id)?.avatar_url} seed={id} size={22} />
-                  </View>
+                  </Animated.View>
                 ))}
               </View>
               <Text style={styles.amount}>{billMoney(line.amount_cents)}</Text>
@@ -146,7 +152,7 @@ export function ShareCard({ receipt, myId, onConfirm, busy }: {
     <Card style={styles.share}>
       <View style={styles.shareTop}>
         <Text style={theme.type.cardTitle}>Your share</Text>
-        <Text style={theme.type.cardTitle}>{billMoney(me.share_cents)}</Text>
+        <View style={styles.shareAmount}><AmountSwap cents={me.share_cents} size={17} /></View>
       </View>
       {!me.claimed ? (
         <Text style={theme.type.caption}>{me.is_payer ? 'Tick what you had too. Anything nobody ticks stays with you.' : 'Tick what you had above.'}</Text>
@@ -161,7 +167,7 @@ export function ShareCard({ receipt, myId, onConfirm, busy }: {
           <Text style={[theme.type.value, { fontSize: 14 }]}>Confirmed. {firstName(receipt.payer_name)} locks it once everyone has.</Text>
         </View>
       ) : (
-        <Button title="Confirm my share" onPress={() => onConfirm(me.share_cents)} disabled={!me.claimed} loading={busy} />
+        <Button title="Confirm my items" onPress={() => onConfirm(me.share_cents)} disabled={!me.claimed} loading={busy} />
       )}
     </Card>
   );
@@ -211,6 +217,7 @@ const useStyles = makeStyles((t) => ({
   fill: { height: '100%', borderRadius: Radius.pill },
   share: { gap: Space.sm },
   shareTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  shareAmount: { width: 140 },
   confirmed: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   person: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingVertical: 10, paddingHorizontal: Space.md },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt },
