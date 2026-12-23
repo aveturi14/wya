@@ -48,15 +48,12 @@ flowchart TD
   rsvp -->|"I'm in"| going["EVT-H2: Going; full event refuses with EVT-E3"]
   rsvp -->|"Maybe"| maybe["EVT-H2: Maybe, chat and address stay open"]
   rsvp -->|"Can't go"| no["EVT-H2: Declined, loses address and photos"]
-  going --> chat["CHAT-H1, CHAT-H3, CHAT-H5: chat, poll, plan"]
+  going --> chat["CHAT-H1, CHAT-H3: chat, poll"]
   maybe --> chat
-  chat --> nudge[["CHAT-H6, SYS-H7: /remind, 24-hour nudge to unanswered"]]:::sys
+  chat --> nudge[["CHAT-H6, SYS-H7: Remind, 24-hour nudge to unanswered"]]:::sys
   nudge --> day{"The day"}
-  day -->|"2 h before to the end"| here["EVT-H3: I'm here (check-in)"]
-  day -->|"outside that window"| hereE["EVT-E8: refused"]:::err
-  day -->|"find the place"| dir["EVT-H9: Directions"]
-  here --> photos["PHO-H1: Going guests and host add photos"]
-  dir --> photos
+  day --> dir["EVT-H9: Directions"]
+  dir --> photos["PHO-H1: Going guests and host add photos"]
   photos --> bill["BILL-H1: payer starts a bill, sends it, guests claim, payer locks"]
   bill --> debts[["BILL-H1: lock makes one debt per person"]]:::sys
   debts --> paid["PAY-H1: guest reports paid, Hannah confirms"]
@@ -72,8 +69,8 @@ flowchart TD
 2. She sends the link with WhatsApp or Text, or ticks past people to invite (INV-H8, INV-H9).
 3. Each guest who opens the link is Unanswered until they answer; she's told as they join (INV-H2, SYS-H1).
 4. Guests answer I'm in, Maybe or Can't go (EVT-H2). A full event refuses "I'm in" but still takes Maybe (EVT-E3).
-5. Going and Maybe guests chat, vote and plan (CHAT-H1, CHAT-H3, CHAT-H5). Unanswered and declined guests can't open the chat (CHAT-E24, EVT-E25). Hannah can nudge unanswered guests (CHAT-H6); the system also nudges within 24 hours (SYS-H7).
-6. On the day Going guests tap "I'm here" in the check-in window (EVT-H3, EVT-E8) and open Directions (EVT-H9).
+5. Going and Maybe guests chat and vote (CHAT-H1, CHAT-H3). Unanswered and declined guests can't open the chat (CHAT-E24, EVT-E25). Hannah can nudge unanswered guests (CHAT-H6); the system also nudges within 24 hours (SYS-H7).
+6. On the day Going guests open Directions (EVT-H9).
 7. Going guests and Hannah add photos (PHO-H1); Maybe and unanswered guests can only look (PHO-E13).
 8. Whoever paid starts a bill and the group claims lines (BILL-H1, see JRN-7). Locking makes debts. Each debtor pays by PayID outside wya; Hannah confirms (PAY-H1) or says not received (PAY-H2).
 9. Once the event is past, answers can still change (EVT-E24). Hannah can delete the event only when no debt is owed, reported or confirmed (EVT-E14, EVT-H6).
@@ -100,7 +97,7 @@ flowchart TD
   lock -->|"a guest tries"| lockG["CRT-E17: refused"]:::err
   lock -->|"future time"| locked[["CRT-H4, SYS-H6: event becomes fixed, everyone told It's on"]]:::sys
   locked --> after["Marking after locking is refused: CRT-E15"]:::err
-  locked --> tail(["Same as JRN-1 from the RSVP card: EVT-H2, chat, check-in, photos, bill, dues"])
+  locked --> tail(["Same as JRN-1 from the RSVP card: EVT-H2, chat, photos, bill, dues"])
   open -->|"earliest time near, nothing locked"| here["EVT-E22: I'm here works before a time is picked"]
   open -->|"earliest time has passed, still open"| stale["HOME-E8, ACC-E32: Home and account delete treat it as stale"]:::err
 ```
@@ -235,8 +232,8 @@ flowchart TD
   req -->|"host declines"| dec[["INV-H4, SYS-E5: removed, can't ask again with this link"]]:::sys
   inv --> ans{"RSVP"}
   letin --> ans
-  ans -->|"I'm in"| yes["EVT-H2: address, chat, photos upload, bills, check-in"]
-  ans -->|"Maybe"| mb["EVT-H2: address and chat yes; no photo uploads, no check-in"]
+  ans -->|"I'm in"| yes["EVT-H2: address, chat, photos upload, bills"]
+  ans -->|"Maybe"| mb["EVT-H2: address and chat yes; no photo uploads"]
   ans -->|"Can't go"| nn["EVT-H2, EVT-E2: no address, no photos, no invites; still sees who's going"]
   ans -->|"no answer"| un["EVT-E25: no chat; address and who's going yes"]
   yes --> rem{"Host removes them later"}
@@ -425,7 +422,6 @@ A journey step with no existing path ID. Strict list: each is an "unmapped" step
 
 | Step | Why unmapped | Screen or code |
 |---|---|---|
-| Host marks who came (Who came? attendance) | Mapped since: [event.md](event.md) section 8, EVT-H13 and EVT-E30 to E33 | `record_attendance`, `components/pledges/AttendanceCard.tsx` |
 | Changing RSVP to Can't go after paying into a collection | No path says what the collection does. No code ties the RSVP to a share (shown from the absence of any trigger on `rsvps` touching `obligations`). The only exit is Leave (COL-H8). Worth a flow row and a test | `rsvps` update policy, `leave_collection` |
 | Getting back into an event after leaving it | The person can't leave an event at all (ROLE-D7), so there is no "I changed my mind and left" journey beyond answering Can't go | rsvp delete revoked in `20261010000200_access_control.sql` |
 | Host opens the collection a guest organises | Drawn as an error (COL-E28, ROLE-D16) but there is no happy path for the host to follow the money | `can_see_collection`, `app/event/[id].tsx` |
@@ -447,7 +443,7 @@ Everything else in sections 2 and 3 cites an existing ID.
 
 | ID | Journey | Path IDs | End-to-end test |
 |---|---|---|---|
-| JRN-1 | Host: fixed event, invite to past event | CRT-H1, INV-H2, EVT-H2, EVT-H3, CHAT-H1, PHO-H1, BILL-H1, PAY-H1, EVT-E14 | Partly by hand: `docs/TWO_DEVICE_TEST.md` §1 to §4 (create, join, I'm in, chat, bill, pay) and `manual_checklist.md` 11.7. No photos, check-in or delete step. No script. |
+| JRN-1 | Host: fixed event, invite to past event | CRT-H1, INV-H2, EVT-H2, CHAT-H1, PHO-H1, BILL-H1, PAY-H1, EVT-E14 | Partly by hand: `docs/TWO_DEVICE_TEST.md` §1 to §4 (create, join, I'm in, chat, bill, pay) and `manual_checklist.md` 11.7. No photos, check-in or delete step. No script. |
 | JRN-2 | Host: open event, lock, same tail | CRT-H3, CRT-H4, SYS-H6, EVT-H2 | Partly by hand: `manual_checklist.md` §8.7 rows 7.1 to 7.4 (create, Time TBD, grid, lock). Not the tail. |
 | JRN-3 | Event then collection; guest organiser; standalone; disallowed combos | COL-H1, COL-H11, COL-H3, COL-E4, COL-E28 | none |
 | JRN-4 | Collection outcomes: funded, expired, cancelled, full, leave | COL-H2, COL-H6, COL-H7, COL-H8, COL-H15, COL-E23 | none |

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { parseBillText } from '../../lib/billText.ts';
 import { parseCommand } from '../../lib/commands.ts';
 import { uploadEventPhotos, discardRefusedEventPhotos } from '../../lib/eventPhotoUploads.ts';
-import { cutoffFor, formatMoney, isAwaiting } from '../../lib/pledges.ts';
+import { formatMoney, isAwaiting } from '../../lib/pledges.ts';
 
 test('bill text: items, quantities and a percentage surcharge', () => {
   const bill = parseBillText("Dinner: pizza 24, 2 beers 26, service 10%");
@@ -31,12 +31,10 @@ test('commands: empty and bad input', () => {
   assert.equal(parseCommand('/remind', false).name, 'unknown'); // removed (#318)
 });
 
-test('money and cutoff', () => {
+test('money', () => {
   assert.equal(formatMoney(500), '$5');
   assert.equal(formatMoney(550), '$5.50');
   assert.equal(formatMoney(0), '$0');
-  assert.equal(cutoffFor({ date: '2026-12-08T12:00:00Z', cutoff_hours: 24 }).toISOString(), '2026-12-07T12:00:00.000Z');
-  assert.ok(Number.isNaN(cutoffFor({ date: 'nonsense', cutoff_hours: 24 }).getTime()));
   assert.equal(isAwaiting({ status: 'paid', confirmed_at: null, paid_via: 'payid' }), true);
   assert.equal(isAwaiting({ status: 'owed', confirmed_at: null, paid_via: null }), false);
 });

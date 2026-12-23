@@ -47,7 +47,7 @@ flowchart TD
   %% src: account.tsx header, stats and saveProfile
   Y -.->|"profile didn't load"| hdr["Header says Set your name, avatar from the email"]
   %% Y1 (J11 #325): no Came to / Hosted stats and no owes flag, so ACC-E28 is retired
-  prof -->|"Save with the name emptied"| ACCE22["ACC-E22: Saved blank; the header and other people show no name"]:::err
+  prof -->|"name emptied"| ACCE22["ACC-E22: Save is off until there is a name; names are trimmed"]:::err
   sp -->|"offline or signed out"| ACCE23["ACC-E23: Can't reach wya (fixed in #294)"]:::err
   av -->|"offline"| ACCE36["ACC-E36: Could not update photo: Can't reach wya"]:::err
   uu -->|"offline"| ACCE29a["ACC-E29: Can't reach wya"]:::err
@@ -240,7 +240,7 @@ flowchart TD
 | ACC-H9 | Albums row, with the album count | Opens Photos | `account.test.tsx` ("ACC-H9/PHO-H2: …"), `navigation.spec.ts` |
 | ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
-| ACC-E22 | Save Profile with the name emptied | Saved blank; no name shown anywhere | `account.test.tsx` ("ACC-E22: …") |
+| ACC-E22 | Save Profile with the name emptied | Refused: Save is off, and a saved name is trimmed | `account.test.tsx` ("ACC-E22: …") |
 | ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |
 | ACC-E24 | PayID save or remove offline | Plain words (`friendlyError`); the PayID typed stays | `tests/components/media/payid.test.tsx` |
 | ACC-E25 | PayID read fails | Add form shows as if none saved | none |

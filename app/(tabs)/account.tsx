@@ -86,8 +86,9 @@ export default function AccountScreen() {
   };
 
   const saveProfile = async () => {
+    if (!fullName.trim()) return;
     setSaving(true);
-    const { error } = await supabase.from('profiles').update({ full_name: fullName, phone }).eq('id', user!.id);
+    const { error } = await supabase.from('profiles').update({ full_name: fullName.trim(), phone }).eq('id', user!.id);
     if (error) showAlert('Error', friendlyError(error));
     else { await refreshProfile(); setSheet(null); }
     setSaving(false);
@@ -172,8 +173,8 @@ export default function AccountScreen() {
       </ListGroup>
       <DeleteAccount />
 
-      <Sheet visible={sheet === 'profile'} onClose={() => setSheet(null)} title="Profile" footer={<Button title="Save" loading={saving} onPress={saveProfile} />}>
-        <TextField label="Name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" />
+      <Sheet visible={sheet === 'profile'} onClose={() => setSheet(null)} title="Profile" footer={<Button title="Save" loading={saving} onPress={saveProfile} disabled={!fullName.trim()} />}>
+        <TextField label="Name" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" maxLength={60} />
         <TextField label="Phone" optional value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         <ChangeEmail onDone={() => showAlert('Email changed', 'Use your new address to sign in from now on.')} />
       </Sheet>
