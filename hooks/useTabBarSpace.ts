@@ -1,5 +1,6 @@
 import { Space } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
+import { useSyncExternalStore } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // The floating bottom bar on phones: 52pt items + 5pt padding top and bottom + a hairline
@@ -33,4 +34,37 @@ export function useTabBarSpace() {
 export function useTopBarSpace() {
   const { isWide } = useLayout();
   return isWide ? TOP_BAR_SPACE : 0;
+}
+
+// Hide-on-scroll (#393): the tab pages report scrolling, the phone bar reads it
+let hidden = false;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+};
+
+export function setTabBarHidden(next: boolean) {
+  if (next === hidden) return;
+  hidden = next;
+  listeners.forEach((listener) => listener());
+}
+
+export function useTabBarHidden() {
+  return useSyncExternalStore(subscribe, () => hidden, () => hidden);
+}
+
+// Smaller moves than this are a resting thumb, not a change of direction
+const SCROLL_STEP = 8;
+
+/**
+ * Should the bar be hidden once a page scrolls from `lastY` to `y`? Down hides it,
+ * up brings it back, and the top always shows it. `null` means leave it (and keep
+ * measuring from `lastY`): a tiny move, or the iOS bounce past the end (`maxY`),
+ * whose way back would otherwise read as scrolling up.
+ */
+export function barHiddenAfter(lastY: number, y: number, maxY: number): boolean | null {
+  if (y <= TAB_BAR_HEIGHT) return false;
+  if (y > maxY || Math.abs(y - lastY) < SCROLL_STEP) return null;
+  return y > lastY;
 }

@@ -397,7 +397,7 @@ const useStyles = makeStyles((t) => ({
   section: { gap: Space.sm },
   emptyLine: { textAlign: 'center', paddingVertical: Space.lg },
   start: { alignItems: 'center', gap: Space.md, paddingVertical: Space.xl },
-  startTitle: { ...t.type.poster, fontSize: 30, lineHeight: 29, textAlign: 'center' },
+  startTitle: { ...t.type.poster, color: t.colors.text, fontSize: 30, lineHeight: 29, textAlign: 'center' },
   startTitleWide: { fontSize: 52, lineHeight: 50 },
   startBody: { textAlign: 'center', maxWidth: 260 },
   wideRow: { flexDirection: 'row', gap: Space.xxl, alignItems: 'flex-start' },

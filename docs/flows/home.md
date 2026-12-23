@@ -206,6 +206,9 @@ flowchart TD
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]
   bottom -->|"+"| create(("New event tab"))
+  %% src: barHiddenAfter in hooks/useTabBarSpace.ts
+  bottom -->|"scroll down a tab page"| away["HOME-H11: Bar slides off the bottom; VoiceOver keeps it"]
+  away -->|"scroll up, reach the top or change page"| bottom
   wide -->|"yes"| top["HOME-H6: Top bar: logo, Events · Chats · Money · Photos · Activity, New event, my avatar"]
   top -->|"logo or Events"| home(("Home"))
   top -->|"Activity: not a tab, pushed on top"| act(("Activity"))
@@ -304,4 +307,5 @@ flowchart TD
 | HOME-H8 | Next up event with a cover photo | Compact photo card, no glow (P4) | `Home.test.tsx` ("a photo event is the compact photo card, not a colour poster (P4)") |
 | HOME-H9 | Recent photos | Newest thumbnails; a photo opens its event's Photos tab; See all opens Photos | `Home.test.tsx` (Recent photos describe block) |
 | HOME-H10 | Desktop side column | Needs you, Recent photos, Plan something | none (screenshots in #355) |
+| HOME-H11 | Scroll a tab page on a phone | Down hides the bottom bar; up, the top or a tab change brings it back; it stays put under VoiceOver | `AppTabBar.test.tsx` (the rule and the page reporting; VoiceOver and the slide itself: none) |
 | HOME-E22 | No photos, or the albums read fails | No Recent photos strip | `Home.test.tsx` ("no strip at all without photos…", "a failed albums read just leaves the strip out") |

@@ -1,17 +1,19 @@
 import { Avatar } from '@/components/ui/Avatar';
 import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
+import { Motion } from '@/constants/motion';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
-import { TAB_BAR_HEIGHT, TOP_BAR_TOP, useTabBarOffset } from '@/hooks/useTabBarSpace';
+import { setTabBarHidden, TAB_BAR_HEIGHT, TOP_BAR_TOP, useTabBarHidden, useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
 import { haptics } from '@/lib/haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, usePathname, useRouter } from 'expo-router';
-import type { ComponentProps, ReactNode } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 // The props Tabs passes to a custom tab bar (the type itself isn't exported publicly)
@@ -42,6 +44,8 @@ export default function AppTabBar({ state, navigation }: BottomTabBarProps) {
   const router = useRouter();
   const badgeFor = useBadges();
   const activeName = state.routes[state.index]?.name;
+  // Every tab opens with the bar showing
+  useEffect(() => setTabBarHidden(false), [activeName]);
 
   const go = (name: string) => {
     const route = state.routes.find((r) => r.name === name);
@@ -69,11 +73,21 @@ function BottomBar({ active, onPress, badgeFor }: BarProps) {
   const styles = useStyles();
   const bottom = useTabBarOffset();
   const c = theme.colors;
+  // It slides off while you read down a page (#393), but never from under VoiceOver
+  const hidden = useTabBarHidden();
+  const screenReader = useScreenReader();
+  const away = hidden && !screenReader;
+  const shift = useSharedValue(0);
+  useEffect(() => {
+    // Far enough to take the shadow with it; leaving is quicker than arriving
+    shift.set(withTiming(away ? TAB_BAR_HEIGHT + bottom + Space.xxl : 0, { duration: away ? Motion.fast : Motion.base }));
+  }, [away, bottom, shift]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: shift.get() }] }));
   return (
     // Absolutely positioned, so the navigator reserves no space for it: pages scroll
     // behind the bar and show around its rounded ends. Tab pages pad their content
     // with useTabBarSpace() so the last item still clears it.
-    <View style={[styles.bottomWrap, { bottom }]}>
+    <Animated.View testID="bottom-bar" style={[styles.bottomWrap, { bottom }, slide]}>
       <View style={[styles.bar, styles.bottomBar]} accessibilityRole="tablist">
         {TABS.map((tab) => {
           const focused = tab.name === active;
@@ -106,8 +120,20 @@ function BottomBar({ active, onPress, badgeFor }: BarProps) {
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
+}
+
+// react-native-web always answers "yes", so only ask on phones
+function useScreenReader() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    AccessibilityInfo.isScreenReaderEnabled().then((enabled) => { if (enabled) setOn(true); });
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => sub.remove();
+  }, []);
+  return on;
 }
 
 /**
