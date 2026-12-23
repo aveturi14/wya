@@ -107,15 +107,17 @@ app/_layout.tsx            ThemeProvider → AuthProvider → UnreadProvider; au
 app/(auth)/                welcome, login (J11: code first, "Use a password instead", remembers the last email on this device), register (redirects to login), forgot (AuthShell); app/reset-password.tsx
 app/(tabs)/account.tsx     You (J11): PayID first, Albums, Your groups, Activity, Appearance, reminders, Password (emailed code first: secure password change), Sign out, Delete
 app/(tabs)/                home · chats · create · money · photos · account   (+ custom tab bar in _layout)
-app/(tabs)/money.tsx       Money tab (J1): your dues across every event (get_my_dues → components/dues/DuesPanel); J8 #322 rebuilds it
-app/(tabs)/photos.tsx      Photos tab: every album you can see (get_my_albums), mosaics, tap → event's Photos tab
+app/(tabs)/money.tsx       Money tab (J8): two totals (each direction in full), Needs you, then one netted row per person; app/money/[id].tsx is one person (components/money/*, lib/dues.ts, get_my_dues)
+app/(tabs)/photos.tsx      albums (J12): a pushed page called Albums on phones, the Photos tab on desktop (get_my_albums); tap → the event's Photos tab
+app/(tabs)/chats.tsx       Chats (J12): the list; on desktop the open chat sits beside it (components/chat/ChatPane)
 app/activity.tsx           Activity, pushed from the bell on Events (no tab bar; Today / Earlier; Mark all read)
-app/event/[id].tsx         event page: hero, RSVP card (confetti on "I'm in"), details, guest list, chat (?tab=chat)
-app/event/edit/[id].tsx    edit + delete (shares components/EventForm.tsx with create)
+app/event/[id].tsx         event page (J4): a thin shell over hooks/useEventPage (loading, roles, who can chat) and one file per tab in components/event/ (DetailsTab, ChatTab, MoneyTab, PhotosTab); hooks/useEventChat is the chat, shared with ChatPane
+app/event/edit/[id].tsx    edit the details (shares components/EventForm.tsx with create); J5 adds app/event/manage/[id].tsx: limits, link settings, approval, delete
 app/invite/[code].tsx      public invite (J2): answer first, then email code → accept_invite → saved answer → event (welcome once); Can't go on an approval link joins nothing
-components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, InviteSettings, DeleteAccount, event/* (hero, chat, RSVP bar, host tools), dues/ConfirmPayments, nav/AppTabBar (phone bar + desktop top bar), ui/*
+components/                EventForm, GuestList (+ Asking to join), AuthShell, NeedsYou, DeleteAccount, event/* (tabs, poster, RSVP bar, host tools), dues/ConfirmPayments, nav/AppTabBar (phone bar + desktop top bar), ui/*
 lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
-components/chat/          PollCard, SplitCard (8.3), PlanCard (8.9), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat
+components/chat/           PollCard, SplitCard (8.3), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat; ChatPane (desktop), LiveIn (new messages fade in). Old plan messages show "Update wya to see this message"
+components/auth/           useEmailCode, useStepFade (email ↔ code crossfade), AskName (asks once for a name after the email code, #373)
 app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Bills tab (components/receipts/BillsTab), not the chat
 app/dues.tsx               old link: redirects to the Money tab (sign-in first when signed out)
 lib/billText.ts            typed bills: /bill command + the editor's paste box share this parser
@@ -129,7 +131,7 @@ app/collect/[id].tsx       a collection (stage 1.1): progress, people and states
 app/c/[code].tsx           a collection's link (1.1b): the booking page, signed out too; I'm in = a request; Report
 components/collect/        CollectForm (the Collect money sheet), CollectCard (+ CollectProgress; event page and chat), PayIdCard
 lib/collections.ts         collection types, RPC wrappers, useCollection (live), useMyCollections (Needs you)
-lib/links.ts               webUrl(), whatsappUrl(), smsUrl() for hand-offs
+lib/links.ts               webUrl(), whatsappUrl(), smsUrl(); lib/inviteHandOff.ts is the one WhatsApp / Text / Copy link hand-off
 components/ui/TabScreen    the shared tab page: notch strip, safe-area + floating-bar padding, keyboard
 constants/                 theme.ts, eventThemes.ts, motion.ts (shared timings; see docs/redesign/MOTION.md)
 hooks/                     useAuth, useTheme (+makeStyles), useLayout, useUnread, usePageTitle, useTabBarSpace (bar height/offset/padding)
@@ -143,8 +145,8 @@ supabase/functions         delete-account, scan-receipt and send-code (emailed s
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
-components/dues/           PayCard, GetPaidCard (PayID setup), PayStatus, ConfirmPayments, DuesPanel
-components/pledges/        legacy pledge screens
+components/dues/           PayCard, GetPaidCard (PayID setup), PayStatus, ConfirmPayments
+components/pledges/        legacy, no longer used by any screen; to be deleted (docs/agents/README.md, clean-up)
 hooks/useObligations.ts    my open and settled debts (get_my_obligations), reloads on focus
 lib/album.ts               album types, shrink + upload (full 1600px + 400px thumb), signed links, delete
 lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)
