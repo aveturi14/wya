@@ -1,4 +1,4 @@
-// Sheet, ListSection, ImageLightbox, Poster and EventHeader sit below the flow level: no path in docs/flows/
+// Sheet, ListSection, ImageLightbox and Poster sit below the flow level: no path in docs/flows/
 // is about the piece itself, so tests are named by piece. Each flow's own tests cover where it opens them.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
@@ -8,7 +8,6 @@ import Sheet from '@/components/ui/Sheet';
 import ListSection from '@/components/ui/ListSection';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import Poster, { fitTitle, posterDate, PosterThumb, PosterGlow } from '@/components/ui/Poster';
-import EventHeader from '@/components/ui/EventHeader';
 import { TestTheme } from './theme';
 
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: true }) }));
@@ -126,15 +125,6 @@ describe.each(['light', 'dark'] as const)('%s overlays', (name) => {
     expect(opacityOf(0.5)).toBeCloseTo(full / 2);
   });
 
-  test('EventHeader renders subtitle, trailing content and back callback', () => {
-    const onBack = jest.fn();
-    render(<EventHeader title="Dinner" theme="ocean" subtitle="Photos" onBack={onBack} right={<Text>Share</Text>} />, { wrapper: wrap });
-    expect(screen.getByRole('header', { name: 'Dinner' })).toBeTruthy();
-    expect(screen.getByText('Photos')).toBeTruthy();
-    expect(screen.getByText('Share')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Back'));
-    expect(onBack).toHaveBeenCalledTimes(1);
-  });
 });
 
 test('fitTitle preserves every word within three lines and the configured size limits', () => {
@@ -145,7 +135,7 @@ test('fitTitle preserves every word within three lines and the configured size l
     expect(fit.size).toBeGreaterThanOrEqual(12);
     expect(fit.size).toBeLessThanOrEqual(64);
   }
-  expect(fitTitle('Dinner', 0, 150, 64)).toEqual({ lines: ['DINNER'], size: 12 });
+  expect(fitTitle('Dinner', 0, 150, 64)).toEqual({ lines: ['DINNER'], size: 12, fits: true });
 });
 
 test('posterDate marks open and undated events as time to be decided', () => {

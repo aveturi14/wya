@@ -10,18 +10,18 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 |---|---|---|---|
 | [journeys.md](journeys.md) | **Start here.** Who uses wya and what they need, and end-to-end walkthroughs that stitch the area paths together (host, guest from a link, collections, bills, leaving), plus which combinations the app allows | 11 people, 9 journeys | 4 journeys have no test at all; none runs end to end |
 | [roles.md](roles.md) | Every role, the lifecycles (RSVP, event, collection, share, bill, debt) as state diagrams, and who can do what, with where each rule is enforced | 29 rule groups | 8 |
-| [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 9 / 38 | 40 |
-| [home.md](home.md) | Home (next up, filters, list, Needs you, Collecting), Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 7 / 21 | 22 |
-| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 12 / 31 | 21 |
-| [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 13 / 33 | 23 |
-| [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 5 / 29 | 14 |
-| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 15 / 38 | 22 |
-| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 46 | 29 |
-| [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 14 / 11 | 7 |
-| [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 19 / 36 | 25 |
-| [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 8 / 22 | 15 |
-| [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 10 / 39 | 32 |
-| [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 18 / 30 | 20 |
+| [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 11 / 42 | 24 |
+| [home.md](home.md) | Home (next up, filters, list, Needs you, Collecting), Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 10 / 20 | 8 |
+| [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 13 / 33 | 19 |
+| [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
+| [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 11 |
+| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 12 |
+| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 46 | 26 |
+| [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
+| [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 19 / 36 | 21 |
+| [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |
+| [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 14 / 40 | 21 |
+| [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 19 / 30 | 20 |
 
 **Completeness check (2026-12-10).** Every screen, component, hook and `lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
 
