@@ -4,14 +4,43 @@
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
+## Next job: the new event page (read this first)
+
+**[#394](https://github.com/aveturi14/wya/issues/394). Agreed with the owner on 2026-12-23, not built.** The spec is [`docs/redesign/EVENT-PAGE.md`](../redesign/EVENT-PAGE.md), the drawing [`docs/redesign/pages/12-event-page.html`](../redesign/pages/12-event-page.html). Build what they show; don't redesign it.
+
+- **One lane, one writer:** `app/event/[id].tsx`, `app/event/_layout.tsx`, `components/event/`, `components/nav/AppTabBar.tsx`, `components/receipts/BillsTab.tsx` and their tests.
+- **Done means** the checklist at the end of the spec.
+- **The owner wants** short, plain explanations, and to see a picture and agree before anything new is built. Screenshots in the PR.
+
+### Unmerged branches
+
+| Branch | What | State | Issue |
+|---|---|---|---|
+| `feat/393-hide-tab-bar` | The phone bottom bar hides on scroll down and returns on scroll up; the Home heading is readable; this write-up | Done and checked, not tried on an iPhone. **Start the event page from this branch until it's on `main`** | [#393](https://github.com/aveturi14/wya/issues/393), [#391](https://github.com/aveturi14/wya/issues/391) |
+| `fix/389-camera-permission` | "Scan a receipt" asks for the camera | Done and checked. Without it, scanning fails on an iPhone | [#389](https://github.com/aveturi14/wya/issues/389) |
+| `test/390-everyday-web-tests` | 8 web tests, coverage rows, `docs/TRY_IT.md` | Passed; not revert-proofed | [#390](https://github.com/aveturi14/wya/issues/390) |
+| `feat/392-design-draft` | An early, rejected attempt at the colour and past-events changes | **Do not merge.** The event page spec replaces it | [#392](https://github.com/aveturi14/wya/issues/392), [#371](https://github.com/aveturi14/wya/issues/371) |
+
+`docs/handover-2026-12-23` is folded into `feat/393-hide-tab-bar`. The camera and web-test branches edit neighbouring rows of the table in `docs/flows/README.md`: keep both sets of numbers.
+
+### Also from the phone test
+
+- **Past events on their own page** ([#392](https://github.com/aveturi14/wya/issues/392)): the owner asked for it; no design is agreed yet. Show one first.
+- **Colour blobs:** the owner later called the colour posters and gradients "nice and correct". The problem was the backdrop behind uploaded photos, which the event page spec removes. Leave Home and the invite as they are.
+- No report or block option was found for chat or photos; App Review expects one for user content. No issue yet: ask the owner.
+- Small: the time on a poll card wraps onto two lines on iPhone.
+- **On an iPhone:** `docs/TRY_IT.md` (on the web-test branch). After a permission change, run `npx expo prebuild --clean -p ios` again.
+
 ## Where things stand
 
 - **The redesign is built.** Every job is merged, J10 #324 last ([#382](https://github.com/aveturi14/wya/pull/382)), then the clean-up ([#384](https://github.com/aveturi14/wya/pull/384)).
 - **Databases:** every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks). Production gets them with the next `v*` tag. The latest tag, `v1.0.4`, is from before the redesign.
-- **Never tried on a real iPhone:** anything in the redesign. See #350 and #362. Check that the camera opens from inside the "Ask for money" sheet.
+- **Barely tried on a real iPhone:** one short run on 2026-12-23 (see the handover above). #350 and #362 are still open. Check that the camera opens from inside the "Ask for money" sheet.
 - **Parked by the owner:** the event poster's fade (#371).
 
 ## What's left, in order
+
+First, build the new event page (top of this file), so the testers see it. Then:
 
 1. **The owner's checks:** #350, #362 (Secure password change, a real iPhone, real email), #167 (reset the production database password), #216 (prove Delete account on production).
 2. **Phase 7:** the owner's two testers. A failed task sends that screen back.

@@ -36,6 +36,9 @@
 | M18 | Code entry | G3, S1 | Digits fill left to right with no animation; a wrong code shakes the row once (3 × 6pt, `fast`) with an error haptic, then clears | *New* |
 | M19 | Claim a receipt item | Split a receipt | Ticking or unticking a line immediately updates its check. Your avatar fades in or out on that line while “Your share” crossfades to the recalculated amount over `fast`. Each tap uses the latest selection. [Receipt demo](glass-motion.html#receipt-claims) | Approved as shown |
 | M20 | Email to code and back | Save your answer, sign in | Keep the sheet or page in place. Crossfade the email and code steps over `fast` in both directions. Show the destination address on the code step. “Change email” restores the editable address. Focus the active input and clear the old code when requesting a new one. [Email demo](glass-motion.html#email-code) | Crossfade approved both ways |
+| M21 | Bar out of the way | Phone tab pages | Scrolling down slides the bottom bar off (`fast`); scrolling up, reaching the top or changing tab slides it back (`base`). Never hidden under VoiceOver. Reduce Motion: it just appears and disappears | Asked for by the owner (#393) |
+| M22 | Full page over the event | Phone: Chat, Money, Photos | Slides up from the bottom and covers the page (`slow`, ease-out); slides back down (`base`, ease-in). Reduce Motion: it just appears and disappears. Replaces M8's tabs on phones ([event page](EVENT-PAGE.md)) | Agreed 23 December, not built |
+| M23 | Floating back arrow out of the way | Phone event page | The same rule and timing as the bar (M21): out on scroll down, back on scroll up. Never hidden under VoiceOver | Agreed 23 December, not built |
 
 ## Glass
 
