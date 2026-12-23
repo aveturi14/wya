@@ -42,7 +42,7 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 export default function EventChat({
   header, canChat, messages, myId, isHost, nameOf, listRef,
   pollVersions, focusTick, receiptTick,
-  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand,
+  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk,
 }: {
   header: ReactElement | null;
   canChat: boolean;
@@ -62,6 +62,7 @@ export default function EventChat({
   sendingImage: boolean;
   suggestions: Command[];
   onUseCommand: (name: CommandName) => void;
+  onAsk?: () => void; // only for the host and people going
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -139,6 +140,7 @@ export default function EventChat({
           {([
             ['Photo', 'image-outline', onPickImage],
             ['Poll', 'stats-chart-outline', () => onUseCommand('poll')],
+            ...(onAsk ? [['Ask for money', 'cash-outline', onAsk] as const] : []),
           ] as const).map(([label, icon, run]) => (
             <PressableScale key={label} onPress={() => { setAdding(false); run(); }} scaleTo={0.99} style={styles.cmdRow} hoverStyle={styles.cmdHover} accessibilityLabel={label}>
               <IconSquare icon={icon} size={32} />

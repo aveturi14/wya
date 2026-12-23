@@ -236,7 +236,7 @@ flowchart TD
   HOMEE21 -->|"event, pay page, Activity"| home(("Home"))
   HOMEE21 -->|"collection I can open the event of"| ev(("Its event"))
   HOMEE21 -->|"collection otherwise"| home
-  HOMEE21 -->|"bill"| bills(("Its event's Bills tab, or Home if the bill didn't load"))
+  HOMEE21 -->|"bill"| bills(("Its event's Money tab, or Home if the bill didn't load"))
   pg -->|"legacy /dues link"| money(("Money tab"))
   HOMEE21 -->|"edit event"| evp(("The event"))
 

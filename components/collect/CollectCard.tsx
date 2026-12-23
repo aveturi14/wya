@@ -1,6 +1,8 @@
+import AskPeople from '@/components/money/AskPeople';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
+import PressableScale from '@/components/ui/PressableScale';
 import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
@@ -8,7 +10,6 @@ import { Collection, collectAction, CollectionStatus, firstName, formatDeadline,
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -66,7 +67,11 @@ export function CollectProgress({ c }: { c: Collection }) {
  * your next step ("Pay $60", "Pay Hannah", "Confirm 2 payments"). Tap for the
  * full page.
  */
-export default function CollectCard({ collectionId, version = 0 }: { collectionId: string; version?: number }) {
+export default function CollectCard({ collectionId, version = 0, detail }: {
+  collectionId: string;
+  version?: number;
+  detail?: boolean; // the event's Money tab: the organiser sees each person, with Check or Remind
+}) {
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
@@ -84,7 +89,6 @@ export default function CollectCard({ collectionId, version = 0 }: { collectionI
   }
   if (!c) return null;
 
-  const org = c.is_organiser ? 'You' : firstName(c.organiser_name);
   const amount = formatMoney(c.per_person_cents);
   const chip = statusChip(c.status, theme);
 
@@ -101,10 +105,11 @@ export default function CollectCard({ collectionId, version = 0 }: { collectionI
     setBusy(false);
   };
 
+  const rows = detail && c.is_organiser ? c.people.filter((p) => !p.state.startsWith('refund')) : [];
   let action = null;
   if (c.is_organiser) {
     if (c.counts.requests > 0) action = <Button title={`${c.counts.requests} ${c.counts.requests === 1 ? 'person wants' : 'people want'} in`} icon="hand-left-outline" onPress={open} />;
-    else if (c.counts.to_confirm > 0) action = <Button title={`Confirm ${c.counts.to_confirm} ${c.counts.to_confirm === 1 ? 'payment' : 'payments'}`} icon="checkmark-done" onPress={open} />;
+    else if (c.counts.to_confirm > 0 && !rows.length) action = <Button title={`Confirm ${c.counts.to_confirm} ${c.counts.to_confirm === 1 ? 'payment' : 'payments'}`} icon="checkmark-done" onPress={open} />;
     else if (c.counts.refunds_due > 0) action = <Button title={`Refund ${c.counts.refunds_due} ${c.counts.refunds_due === 1 ? 'person' : 'people'}`} variant="soft" onPress={open} />;
     else if (c.status === 'funded') action = <Button title="Mark as booked" icon="checkmark-circle-outline" onPress={open} />;
   } else if (c.can_join) {
@@ -124,29 +129,42 @@ export default function CollectCard({ collectionId, version = 0 }: { collectionI
   }[c.my_state] : null;
 
   return (
-    <Card onPress={open} style={styles.card} accessibilityLabel={`${c.title}. ${amount} each. Open`}>
-      <View style={styles.header}>
-        <Ionicons name="cash-outline" size={14} color={theme.colors.textSecondary} />
-        <Text style={[theme.type.caption, { flex: 1 }]} numberOfLines={1}>{org} {c.is_organiser ? 'are' : 'is'} collecting</Text>
-        <Chip label={chip.label} color={chip.color} />
-      </View>
-      <View style={{ gap: 2 }}>
-        <Text style={theme.type.cardTitle}>{c.title}</Text>
+    <Card style={styles.card}>
+      {/* The title block opens the page. The card itself isn't a button: buttons inside one can't be reached */}
+      <PressableScale onPress={open} scaleTo={0.99} haptic={false} style={styles.head} accessibilityLabel={`${c.title}. ${amount} each. Open`}>
+        <View style={styles.header}>
+          <Text style={[theme.type.cardTitle, { flex: 1 }]}>{c.title}</Text>
+          <Chip label={chip.label} color={chip.color} />
+        </View>
         <Text style={theme.type.bodySecondary}>
-          {amount} each{c.status === 'open' ? ` · by ${formatDeadline(c.deadline)}` : ''}
+          {c.is_organiser ? 'You asked' : `Asked by ${firstName(c.organiser_name)}`} · {amount} each{c.status === 'open' ? ` · due ${formatDeadline(c.deadline)}` : ''}
         </Text>
-      </View>
+      </PressableScale>
       <CollectProgress c={c} />
       {c.status === 'funded' && !c.is_organiser && <Text style={theme.type.body}>Funded! {firstName(c.organiser_name)} can book now.</Text>}
       {mine && <Text style={theme.type.value}>{mine}</Text>}
+      {rows.length > 0 && (
+        <AskPeople
+          what={c.title}
+          onCheck={open}
+          people={rows.map((p) => ({
+            id: p.user_id, name: p.name, avatarUrl: p.avatar_url, amountCents: p.amount_cents, obligationId: p.obligation_id,
+            state: p.state === 'confirmed' ? 'paid' : p.state === 'says_paid' ? 'says_paid' : 'owes',
+          }))}
+        />
+      )}
       {action}
+      {rows.length > 0 && (c.status === 'open' || c.status === 'funded') && (
+        <Text style={theme.type.caption}>You can't delete this event until the deposit is settled or refunded.</Text>
+      )}
     </Card>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   card: { gap: Space.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  head: { gap: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   track: { height: 10, borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: Radius.pill },
   claimed: { backgroundColor: t.colors.primary, opacity: 0.28 },

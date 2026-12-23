@@ -14,6 +14,7 @@ jest.mock('@/components/ui/TabScreen', () => require('@/tests/components/support
 jest.mock('@/components/ui/Screen', () => require('@/tests/components/support/screens').screen);
 jest.mock('@/components/nav/AppTabBar', () => require('@/tests/components/support/screens').topBar);
 /* eslint-enable @typescript-eslint/no-require-imports */
+jest.mock('@/components/money/AskSheet', () => ({ __esModule: true, default: ({ visible }: { visible: boolean }) => { const { Text } = require('react-native'); return visible ? <Text>[ask sheet]</Text> : null; } }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 let mockWide = false;
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide }) }));
@@ -191,4 +192,12 @@ test('a person with nothing between you says so', () => {
 test('HOME-H7 the old /dues link redirects to the Money tab', () => {
   render(<DuesRedirect />);
   expect(mockRedirect).toHaveBeenCalledWith('/(tabs)/money');
+});
+
+test('J10 "Ask for money" opens the sheet, even with nothing owed', () => {
+  set([]);
+  render(<MoneyScreen />);
+  expect(screen.queryByText('[ask sheet]')).toBeNull();
+  fireEvent.press(screen.getByText('Ask for money'));
+  expect(screen.getByText('[ask sheet]')).toBeTruthy();
 });

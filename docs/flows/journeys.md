@@ -122,7 +122,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 
-  ev(["Event exists (fixed or open)"]) --> who{"Who taps Collect money on the event page?"}
+  ev(["Event exists (fixed or open)"]) --> who{"Who asks for a deposit?"}
   who -->|"host"| h["COL-H1: host starts it, card in the chat"]
   who -->|"Going guest, not host"| g["COL-H11: guest starts it, becomes the organiser"]
   who -->|"Maybe, unanswered, declined, stranger"| no["COL-E1, COL-E6: refused, button not offered"]:::err
@@ -148,7 +148,7 @@ flowchart TD
 
 Allowed, and why:
 
-- **Event first, then a collection by the host** (COL-H1). Host starts it from the event page after the event exists. Needs a PayID (COL-E2, COL-E26); only one live at a time (COL-E4); a new one is fine after the last was booked, expired or cancelled (COL-H12).
+- **Event first, then a collection by the host** (COL-H1). Host asks from the Money tab or Manage after the event exists. Needs a PayID (COL-E2, COL-E26); only one live at a time (COL-E4); a new one is fine after the last was booked, expired or cancelled (COL-H12).
 - **Collection organised by a Going guest instead of the host** (COL-H11). The guest becomes the organiser and receives the money. The host and guests are told (COL-H11). But the host has no RSVP row, so the host can't open it and is offered "Collect money" again that then fails (COL-E28, ROLE-D16). That is a possible bug in the code, not intended behaviour.
 - **Standalone collection** via **Just collecting money?** on the + tab (COL-H3). It gets a hidden event and a share link that works signed out (COL-H3, COL-H5); there is no guest list, chat or bills tab.
 
@@ -296,7 +296,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 
-  start(["Bills tab: Add a bill, or /bill"]) --> who{"On the bill? Host or any guest not asking and not marked absent"}
+  start(["Money tab: Ask for money, or /bill"]) --> who{"Host or going"}
   who -->|"no"| e2["BILL-E2, BILL-E29: refused"]:::err
   who -->|"yes"| how{"How to get the lines"}
   how -->|"iPhone: scan"| ios["BILL-H4: Apple Vision reads the photo on the phone"]
@@ -331,7 +331,7 @@ flowchart TD
 1. Anyone on the bill (host or any guest who isn't asking to join and isn't marked absent) starts one (BILL-E2, BILL-E29).
 2. **iPhone** reads the photo on the phone (BILL-H4). **Web** calls `scan-receipt`, whose future is undecided (BILL-E18) and which may say "Scanning isn't set up yet" (BILL-E9); typing the lines always works (BILL-H5).
 3. The payer checks every line; Send stays off until the lines add up (BILL-E15) and the payer has a PayID (BILL-E16).
-4. Everyone else claims units, then confirms their share (BILL-H1, BILL-H2). Maybe, unanswered and declined guests are on the bill too (BILL-H12).
+4. Everyone else claims units, then confirms their share (BILL-H1, BILL-H2). Maybe, unanswered and declined guests can claim too, but aren't offered starting one (BILL-H12).
 5. The payer locks once nothing blocks (BILL-E26) and one debt per person is made. Reopening works only while nobody has paid (BILL-H8, BILL-E27).
 6. Each debtor sees the payer's PayID (PAY-H4), pays outside wya and taps I've paid (PAY-H1). The payer confirms (PAY-H11) or says not received (PAY-H2). A payer with no PayID can still be reported to (PAY-E2) and can't send the bill in the first place (BILL-E16).
 7. The payer who never saved a PayID is the one blocked, not the debtor: they hit BILL-E16 before anyone claims anything.
@@ -410,7 +410,7 @@ Rows are where a thing starts. Columns are what you can do to it later. Cells: *
 | **Collection on an event, organised by the host** | yes, link and invite as the event | yes, COL-H4 for non-guests; event approval separately, INV-H4 | yes, CHAT-H15 (card in the chat) | yes | yes | yes | one live only, COL-E4; new after booked, expired or cancelled, COL-H12 | yes | yes, EVT-H5 | if no debts; collection shares block it, EVT-E14 |
 | **Collection on an event, organised by a guest** | yes, same event | yes, COL-H4 | yes, CHAT-H15 | yes | yes | yes | one live only, COL-E4 | yes | host only, EVT-H5; organiser can't, EVT-E12 | host only, if no money, EVT-E14; host also can't see it, COL-E28 |
 | **Standalone collection** | the link only, `/c/<code>`, COL-H3; no event invite | yes, COL-H4 | no, no chat or tabs | no | no | no | itself; a second one is a new collection, COL-E5 (10 an hour) | no | no, there is no event page; extend the deadline instead, COL-H19 | cancel instead, COL-E25 for booked; hidden event can't be turned into one, collections.md |
-| **Bill on an event** | n/a, the bill is inside the event | n/a | card in the Bills tab, not the chat, BILL-H10 | n/a | n/a, it is one | one at a time per payer, BILL-H1 | yes, independent | yes | yes, EVT-H5 | no once locked into debts; yes if cancelled or reopened, BILL-H9, EVT-E14 |
+| **Bill on an event** | n/a, the bill is inside the event | n/a | card in the Money tab, not the chat, BILL-H10 | n/a | n/a, it is one | one at a time per payer, BILL-H1 | yes, independent | yes | yes, EVT-H5 | no once locked into debts; yes if cancelled or reopened, BILL-H9, EVT-E14 |
 
 Notes on the cells:
 
@@ -428,7 +428,7 @@ A journey step with no existing path ID. Strict list: each is an "unmapped" step
 | Host marks who came (Who came? attendance) | Mapped since: [event.md](event.md) section 8, EVT-H13 and EVT-E30 to E33 | `record_attendance`, `components/pledges/AttendanceCard.tsx` |
 | Changing RSVP to Can't go after paying into a collection | No path says what the collection does. No code ties the RSVP to a share (shown from the absence of any trigger on `rsvps` touching `obligations`). The only exit is Leave (COL-H8). Worth a flow row and a test | `rsvps` update policy, `leave_collection` |
 | Getting back into an event after leaving it | The person can't leave an event at all (ROLE-D7), so there is no "I changed my mind and left" journey beyond answering Can't go | rsvp delete revoked in `20261010000200_access_control.sql` |
-| Host opens the collection a guest organises | Drawn as an error (COL-E28, ROLE-D16) but there is no happy path for the host to follow the money | `can_see_collection`, `app/event/[id].tsx` Collect money row |
+| Host opens the collection a guest organises | Drawn as an error (COL-E28, ROLE-D16) but there is no happy path for the host to follow the money | `can_see_collection`, `app/event/[id].tsx` |
 | Receiving the queued emails | Nothing sends yet (ACC-E18, ACC-E22, SYS-E22); journeys that rely on an email (reminders, "you owe") only reach Activity today | `private.email_outbox`, issues 100 and 154 |
 
 Everything else in sections 2 and 3 cites an existing ID.

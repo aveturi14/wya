@@ -2,7 +2,7 @@
 
 Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amount per person, a minimum and maybe a maximum, and a deadline. People join, pay the organiser by PayID, and the organiser confirms each payment. The collection is funded once enough payments are confirmed, then booked. It can also be cancelled or expire, which leaves refunds to send. A collection can belong to an event or stand alone with a share link (`/c/<code>`) that works signed out.
 
-Sources: `components/collect/CollectForm.tsx` (`submit`), `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
+Sources: `components/money/AskSheet.tsx` (`collect`), `components/money/AskPeople.tsx`, `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
 
 Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation terms are still being decided (#98): the diagrams show what the code does today.
 
@@ -12,17 +12,17 @@ Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx Collect money row (Going or host, no live collection); app/(tabs)/create.tsx Just collecting money?
-  E1(["Event page: Collect money, shown to the host and Going guests while no collection is live"]) --> form
-  E2(["+ tab: Just collecting money? no event"]) --> form
-  %% src: CollectForm useMyPayid, reloaded each time the sheet opens
-  form["Collect money sheet"] -->|"opens"| pid{"PayID saved?"}
+  %% src: components/money/AskSheet.tsx (before): event Money tab, chat +, Manage (host only); Money tab (your own events or none)
+  E1(["Ask for money on your own event: Money tab, chat +, Manage; only the host sees Before: a deposit"]) --> form
+  E2(["Money tab: Ask for money, one of your events or no event"]) --> form
+  %% src: AskSheet useMyPayid, reloaded each time the sheet opens
+  form["Ask for money, Before: a deposit"] -->|"opens"| pid{"PayID saved?"}
   pid -->|"no"| COLE26["COL-E26: First, add your PayID: Get paid card, then Done, carry on"]:::err
   COLE26 -->|"Done, carry on: checks again"| pid
-  pid -->|"yes"| fields["What for, amount each, min people not counting you, max optional, deadline, where you'll book"]
+  pid -->|"yes"| fields["For, Each, Due (shared calendar), event, Need at least (everyone going, not you); More options: At most, where you'll book"]
   fields -->|"typing"| ready{"Title, $1 to $200, min 1 to 200, max not below min, deadline future and within 60 days?"}
-  ready -->|"no"| dis["Start button disabled; field hints say why"]
-  ready -->|"yes, Start"| which{"From an event?"}
+  ready -->|"no"| dis["Button disabled; field hints say why"]
+  ready -->|"yes, Ask"| which{"From an event?"}
   which -->|"yes"| cc[["create_collection"]]:::sys
   which -->|"no"| cs[["create_standalone_collection: hidden event kind collection, dated at the deadline, plus a link"]]:::sys
 
@@ -34,7 +34,7 @@ flowchart TD
   cc & cs -->|"10 an hour per event, or per person standalone"| COLE5["COL-E5: rate_limited"]:::err
   cc -->|"ok"| post[["Collect card posted in the chat; host and guests told collect_started, except requested and declined; nobody owes yet"]]:::sys
   cs -->|"ok"| link[["Link code made; no chat card; nobody told"]]:::sys
-  post -.->|"organiser is a Going guest, not the host"| COLH11["COL-H11: The host is told too, but can't open it: COL-E28 in section 7"]
+  post -.->|"made through the API by a Going guest; the app no longer offers it"| COLH11["COL-H11: The host is told too, but can't open it: COL-E28 in section 7"]
   post & link -->|"form clears"| page(("Opens /collect/id"))
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -279,9 +279,11 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx fetchCollection (latest by created_at, read through RLS) and the Collect money row; components/event/EventChat.tsx; components/collect/CollectCard.tsx; app/(tabs)/home.tsx; lib/notifications.ts; lib/collections.ts useCollection
+  %% src: app/event/[id].tsx fetchCollection (latest by created_at, read through RLS); components/receipts/BillsTab.tsx; components/event/EventChat.tsx; components/collect/CollectCard.tsx; app/(tabs)/home.tsx; lib/notifications.ts; lib/collections.ts useCollection
   ev(["Event page"]) -->|"fetchCollection"| latest{"The event's latest collection"}
-  latest -->|"none, or not open or funded"| rowC["COL-H12: Collect money row for the host and Going guests: a new one can start"]
+  latest -->|"none"| rowC["COL-H12: nothing on Details; the host asks from the Money tab or Manage, one live deposit at a time"]
+  mt(["Event Money tab"]) -->|"every collection on the event"| card
+  card -->|"Money tab, organiser"| ppl["Each person: paid, says they paid (Check, opens the page) or not yet (Remind)"]
   latest -->|"any status but cancelled"| card["Collect card: status, progress, what you stand"]
   chat(["Chat: the collect card posted at the start"]) -->|"shows"| card
   card -->|"get_collection fails"| COLE36["COL-E36: Collecting money, with the reason"]:::err
@@ -290,7 +292,7 @@ flowchart TD
   act -->|"organiser, payments to confirm"| a2["Confirm N payments"]
   act -->|"organiser, refunds due"| a3["Refund N people"]
   act -->|"organiser, funded"| a4["Mark as booked: opens the page"]
-  act -->|"can join"| a5["I'm in, amount: join_collection, then the pay page; error alert Couldn't join"]
+  act -->|"can join"| a5["Pay amount: join_collection, then the pay page; error alert Couldn't join"]
   act -->|"in or disputed"| a6["Pay X"]
   act -->|"otherwise"| a7["Progress only; tap for the page"]
   home(["Home"]) -->|"get_my_collections"| COLH14["COL-H14: Needs you: Review requests, Confirm, Refund, Book, or See one you could join; Collecting list: live ones you organise, are in or asked to join, standalone too"]
@@ -358,9 +360,9 @@ flowchart TD
 | COL-H17 | An event guest who hadn't answered, said maybe or declined joins | RSVP moved to going, then the debt | none (`test_s1_1b` "…as going" covers a stranger let in) |
 | COL-H18 | The event host, not the organiser, asks through the link and is let in | Gets a share; no RSVP row is made for the host | none |
 | COL-H19 | Organiser extends the deadline | 24 h and 2 h reminders can go out again | none (`test_s1_1` "Hannah extends the deadline" doesn't check reminders) |
-| COL-E26 | Open the Collect money sheet with no PayID | Form replaced by "add your PayID first" | none |
-| COL-E27 | Maximum over 200 | The form blocks it and says "Can't be more than 200" (fixed in #287); the database still refuses | `CollectForm.test.tsx` ("COL-E27 a maximum above 200 is blocked and says the limit", "COL-E27 a maximum of exactly 200 is allowed") |
-| COL-E28 | The event host opens a collection a guest started | Refused as not a guest; no card; Collect money offered again and refused (possible bug) | none |
+| COL-E26 | Ask for a deposit with no PayID | Form replaced by "add your PayID first" | e2e `collect.spec.ts`; `AskSheet.test.tsx` |
+| COL-E27 | Maximum over 200 | The form blocks it and says "Can't be more than 200" (fixed in #287); the database still refuses | `AskSheet.test.tsx` ("COL-E3 / COL-E27 a maximum of exactly 200 is allowed") |
+| COL-E28 | The event host opens a collection a guest started | The app no longer offers guests a deposit (#324); the database still allows it, then the host is refused | `AskSheet.test.tsx` (no offer); none for the database |
 | COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
 | COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
 | COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | none |

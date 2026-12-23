@@ -24,9 +24,9 @@ export default function ChatPane({ eventId, active, drafts, onMessages }: {
   const router = useRouter();
   const { theme } = useTheme();
   const styles = useStyles();
-  const { user, event, host, guests, loading, loadError, focusTick, reload, isHost, isGoing, canChat, nameOf } = useEventPage(eventId);
-  const openEvent = (tab?: 'bills') => router.push({ pathname: '/event/[id]', params: { id: eventId, ...(tab && { tab }) } });
-  const chat = useEventChat({ id: eventId, userId: user?.id, isHost, active: active && canChat, onOpenBills: () => openEvent('bills'), drafts });
+  const { user, event, guests, loading, loadError, focusTick, reload, isHost, isGoing, canChat, nameOf } = useEventPage(eventId);
+  const openEvent = () => router.push({ pathname: '/event/[id]', params: { id: eventId } });
+  const chat = useEventChat({ id: eventId, userId: user?.id, isHost, active: active && canChat, drafts });
 
   const latest = chat.messages[chat.messages.length - 1]?.id;
   useEffect(() => { if (latest) onMessages(); }, [latest, onMessages]);
@@ -51,7 +51,7 @@ export default function ChatPane({ eventId, active, drafts, onMessages }: {
         </View>
         <Button title="Open event" variant="soft" size="sm" onPress={() => openEvent()} />
       </View>
-      <ChatTab chat={chat} event={event} host={host} guests={guests} userId={user?.id} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
+      <ChatTab chat={chat} event={event} userId={user?.id} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
     </>
   );
 }

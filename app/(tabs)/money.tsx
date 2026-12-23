@@ -1,3 +1,4 @@
+import AskSheet, { AskPrefill } from '@/components/money/AskSheet';
 import MoneyNeeds from '@/components/money/MoneyNeeds';
 import PeopleList from '@/components/money/PeopleList';
 import PersonView from '@/components/money/PersonView';
@@ -29,6 +30,7 @@ export default function MoneyScreen() {
   const router = useRouter();
   const { dues, error, reload } = useDues();
   const [selected, setSelected] = useState<string | null>(null);
+  const [ask, setAsk] = useState<AskPrefill | null>(null);
   usePageTitle('Money');
 
   const people = groupPeople(dues ?? []);
@@ -59,6 +61,7 @@ export default function MoneyScreen() {
       <Text style={[theme.type.title, isWide && theme.type.display]} accessibilityRole="header">Money</Text>
       {dues != null && <AmountTotal oweCents={totals.owe} owedCents={totals.owed} />}
       {body}
+      <Button title="Ask for money" icon="cash-outline" onPress={() => setAsk({})} />
       <Text style={theme.type.caption}>Pay by PayID from your bank. It counts once the person you paid confirms it.</Text>
     </View>
   );
@@ -74,6 +77,7 @@ export default function MoneyScreen() {
           {person && <View style={{ flex: 1 }}><PersonView key={person.id} person={person} onChange={reload} header /></View>}
         </View>
       ) : side}
+      <AskSheet visible={!!ask} prefill={ask ?? undefined} onClose={() => setAsk(null)} onDone={reload} />
     </TabScreen>
   );
 }

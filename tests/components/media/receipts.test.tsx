@@ -111,13 +111,13 @@ test('BILL-H1 ClaimList shared caption floors cents, leaving the payer spare cen
 test('BILL-H1 ShareCard confirms exactly the displayed server amount', () => {
   const onConfirm = jest.fn(); render(<ShareCard receipt={receipt} myId="guest" onConfirm={onConfirm} busy={false} />);
   expect(screen.getByText('$11.00')).toBeTruthy(); expect(screen.getByText('$10.00 food + $1.00 of service')).toBeTruthy();
-  fireEvent.press(screen.getByText('Confirm my share')); expect(onConfirm).toHaveBeenCalledWith(1100);
+  fireEvent.press(screen.getByText('Confirm my items')); expect(onConfirm).toHaveBeenCalledWith(1100);
 });
 
 test.each(['unclaimed', 'confirmed', 'payer', 'busy', 'stranger'] as const)('BILL-E24 / BILL-H3 ShareCard %s cannot confirm', (state) => {
   const people = receipt.people.map((p) => p.user_id === 'guest' ? { ...p, claimed: state !== 'unclaimed', confirmed: state === 'confirmed', is_payer: state === 'payer' } : p);
   const onConfirm = jest.fn(); render(<ShareCard receipt={{ ...receipt, people }} myId={state === 'stranger' ? 'stranger' : 'guest'} onConfirm={onConfirm} busy={state === 'busy'} />);
-  const button = screen.queryByText('Confirm my share'); if (button) fireEvent.press(button);
+  const button = screen.queryByText('Confirm my items'); if (button) fireEvent.press(button);
   expect(onConfirm).not.toHaveBeenCalled();
   if (state === 'confirmed') expect(screen.getByText('Confirmed. Ava locks it once everyone has.')).toBeTruthy();
 });

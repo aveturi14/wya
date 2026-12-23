@@ -16,6 +16,7 @@ jest.mock('@/lib/supabase', () => ({
     from: (table: string) => require('@/tests/components/support/query').query(mockFrom(table)),
   },
 }));
+jest.mock('@/components/collect/CollectCard', () => ({ __esModule: true, default: () => { const { Text } = require('react-native'); return <Text>[deposit card]</Text>; } }));
 jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(async () => true) }));
 jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: [], reload: jest.fn() }) }));
 const mockPush = jest.fn();
@@ -134,30 +135,48 @@ describe('ReceiptCard', () => {
 
 describe('BillsTab', () => {
   const tab = (over: Partial<Parameters<typeof BillsTab>[0]> = {}) =>
-    render(<BillsTab eventId="e1" myId={GARY} canStart onStart={jest.fn()} starting={false} obligations={[]} version={0} {...over} />);
-  const tables = (receipts: object[], splits: object[], error: object | null = null) =>
-    mockFrom.mockImplementation((t: string) => Promise.resolve(t === 'receipts' ? { data: receipts, error } : { data: splits, error: null }));
+    render(<BillsTab eventId="e1" myId={GARY} canStart onScan={jest.fn()} onAsk={jest.fn()} starting={false} obligations={[]} version={0} {...over} />);
+  const tables = (receipts: object[], splits: object[], error: object | null = null, deposits: object[] = []) =>
+    mockFrom.mockImplementation((t: string) => Promise.resolve(t === 'receipts' ? { data: receipts, error } : { data: t === 'collections' ? deposits : splits, error: null }));
   const split = { id: 's1', payer_id: HANNAH, description: 'Dinner', total_cents: 9000, status: 'open', created_at: CREATED };
 
   // BILL-H4, BILL-H5
-  test('no bills: the empty state, and each way to add a bill calls its action', async () => {
+  test('nothing asked yet: the empty state, then two ways in', async () => {
     tables([], []);
-    const onStart = jest.fn();
-    tab({ onStart });
+    const onScan = jest.fn(); const onAsk = jest.fn();
+    tab({ onScan, onAsk });
     expect(await screen.findByText('No bills yet')).toBeTruthy();
-    fireEvent.press(screen.getByText('Scan receipt'));
-    fireEvent.press(screen.getByText('Type it in'));
-    fireEvent.press(screen.getByText('Use a photo you took'));
-    expect(onStart.mock.calls).toEqual([['camera'], ['manual'], ['library']]);
+    fireEvent.press(screen.getByText('Scan a receipt'));
+    fireEvent.press(screen.getByText('Ask for money'));
+    expect(onScan).toHaveBeenCalledTimes(1);
+    expect(onAsk).toHaveBeenCalledTimes(1);
   });
 
-  // BILL-E29: someone waiting to be let in can't start a bill
-  test('canStart false hides Add a bill', async () => {
+  // BILL-E29: only the host or someone going can ask
+  test('canStart false hides both buttons', async () => {
     tables([], []);
     tab({ canStart: false });
     expect(await screen.findByText('No bills yet')).toBeTruthy();
-    expect(screen.queryByText('Add a bill')).toBeNull();
-    expect(screen.queryByText('Type it in')).toBeNull();
+    expect(screen.queryByText('Scan a receipt')).toBeNull();
+    expect(screen.queryByText('Ask for money')).toBeNull();
+  });
+
+  test('each deposit is a card of its own', async () => {
+    tables([], [], null, [{ id: 'c1' }, { id: 'c2' }]);
+    tab();
+    expect(await screen.findAllByText('[deposit card]')).toHaveLength(2);
+    expect(screen.queryByText('No bills yet')).toBeNull();
+  });
+
+  // E2: whoever paid an even split sees each person, with Check or Remind
+  test('the payer of a split sees who has said they paid and who has not', async () => {
+    tables([], [split]);
+    const host = (over: object) => obligation({ role: 'host', split_id: 's1', kind: 'split', ...over });
+    tab({ myId: HANNAH, obligations: [host({ status: 'paid', other_name: 'Gus Grey' }), host({ id: 'o2', status: 'owed', other_name: 'Alex Ash' })] });
+    expect(await screen.findByText('Gus says they paid')).toBeTruthy();
+    expect(screen.getByText('Alex · not yet')).toBeTruthy();
+    expect(screen.getByLabelText("Check Gus's payment")).toBeTruthy();
+    expect(screen.getByLabelText('Remind Alex')).toBeTruthy();
   });
 
   // BILL-H10
@@ -165,9 +184,9 @@ describe('BillsTab', () => {
     tables([], []);
     const view = tab();
     await screen.findByText('No bills yet');
-    expect(mockFrom).toHaveBeenCalledTimes(2);
-    view.rerender(<BillsTab eventId="e1" myId={GARY} canStart onStart={jest.fn()} starting={false} obligations={[]} version={1} />);
-    await waitFor(() => expect(mockFrom).toHaveBeenCalledTimes(4));
+    expect(mockFrom).toHaveBeenCalledTimes(3);
+    view.rerender(<BillsTab eventId="e1" myId={GARY} canStart onScan={jest.fn()} onAsk={jest.fn()} starting={false} obligations={[]} version={1} />);
+    await waitFor(() => expect(mockFrom).toHaveBeenCalledTimes(6));
   });
 
   // BILL-E30

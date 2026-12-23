@@ -145,22 +145,22 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 ## 8.18 Receipt splits
 | # | Check | ✓ |
 |---|---|---|
-| 18.1 | The Bills tab shows for people on the event, before and after it starts; "Add a bill" works; `/split` on its own opens it | |
+| 18.1 | The Money tab shows for people on the event, before and after it starts; "Ask for money" and "Scan a receipt" work for the host and people going; `/split` on its own opens "Ask for money" | |
 | 18.2 | A real receipt photo becomes lines in a few seconds; unsure lines are highlighted; the banner says whether it adds up | |
 | 18.3 | "Send to the N others who came" stays off until the lines match the subtotal and total | |
-| 18.4 | **Two devices:** Gary ticks, Hannah sees the avatars and the claimed bar move live; the Bills tab updates | |
+| 18.4 | **Two devices:** Gary ticks, Hannah sees the avatars and the claimed bar move live; the Money tab updates | |
 | 18.5 | Confirm, then the payer edits a price: only the person whose share changed loses "Confirmed" | |
 | 18.6 | Lock → "You owe Gary $39.60" in Activity → pay page → "I've paid" → waiting until Gary confirms, then settled | |
 | 18.7 | Reopen works while nobody has paid, and is gone once someone has | |
 | 18.8 | **Web:** without `OPENAI_API_KEY`, "Scanning isn't set up yet" with Type the lines in. **iPhone:** scanning works without it | |
-| 18.9 | **iOS (after `npx expo prebuild --clean`):** "Scan receipt" asks for camera permission and opens the camera | |
+| 18.9 | **iOS (after `npx expo prebuild --clean`):** "Scan a receipt" asks for camera permission and opens the camera | |
 
 ## Bills, photos and desktop
 The wallet screens were removed from the app, so there is nothing of it to check by hand.
 
 | # | Check | ✓ |
 |---|---|---|
-| 11.7 | Bills tab on a new future event: "Add a bill" is first and works; Photos: "Add photos" works before the start | |
+| 11.7 | Money tab on a new future event: "Ask for money" works; Photos: "Add photos" works before the start | |
 | 11.8 | Photo viewer on a laptop: ←/→, Esc, mouse drag, arrows; sharp full-screen on a retina display | |
 | 11.9 | Desktop 1440 and 1920: the glow fills the window and stays put on scroll; no grey box under the poster | |
 | 11.10 | Errors on web show wya's dialog (not the browser's), in plain words | |

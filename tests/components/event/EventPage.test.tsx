@@ -16,7 +16,6 @@ jest.mock('@/components/ui/Confetti', () => ({ __esModule: true, default: () => 
 const stub = (name: string) => ({ __esModule: true, default: () => { const { Text } = require('react-native'); return <Text>{`[${name}]`}</Text>; } });
 jest.mock('@/components/album/AlbumTab', () => stub('album'));
 jest.mock('@/components/collect/CollectCard', () => stub('collect card'));
-jest.mock('@/components/collect/CollectForm', () => stub('collect form'));
 jest.mock('@/components/receipts/BillsTab', () => stub('bills tab'));
 jest.mock('@/components/OpenEventSlots', () => stub('find a time'));
 jest.mock('@/components/InvitePeople', () => ({ __esModule: true, default: ({ visible }: { visible: boolean }) => { const { Text } = require('react-native'); return visible ? <Text>[invite people sheet]</Text> : null; }, Tick: () => null }));
@@ -37,7 +36,8 @@ jest.mock('@/lib/events', () => ({ ...jest.requireActual('@/lib/events'), withAd
 jest.mock('@/lib/realtime', () => ({ freshChannel: () => { const c: any = { on: () => c, subscribe: () => c }; return c; } }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('@/lib/upload', () => ({ uploadFile: jest.fn() }));
-jest.mock('@/lib/receipts', () => ({ uploadReceiptPhoto: jest.fn() }));
+jest.mock('@/lib/receipts', () => ({ ...jest.requireActual('@/lib/receipts'), uploadReceiptPhoto: jest.fn() }));
+jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: 'me@wya.test', loaded: true, reload: jest.fn() }) }));
 jest.mock('@/lib/payidPrompt', () => ({ offerPayidSetup: jest.fn() }));
 const mockShowAlert = jest.fn();
 const mockConfirm = jest.fn();
@@ -558,35 +558,48 @@ describe('chat commands', () => {
     expect(mockShowAlert.mock.calls[0][0]).toBe("There's no /pol");
   });
 
-  test('/split on its own opens the Bills tab (CHAT-H14)', async () => {
-    member();
+  const meGoing = () => { member(); s.guests = [makeGuest('u-me', 'Pat Payer', 'yes'), makeGuest('a', 'Ann Able', 'yes')]; };
+
+  test.each(['/split', '/bill'])('%s on its own opens "Ask for money" (CHAT-H14)', async (command) => {
+    meGoing();
     await openChat();
-    type('/split'); send();
-    expect(await screen.findByText('[bills tab]')).toBeTruthy();
+    type(command); send();
+    expect(await screen.findByText('Type it in')).toBeTruthy();
+    expect(screen.getByLabelText('Message').props.value).toBe('');
   });
 
-  test('/bill on its own opens the Bills tab (CHAT-H14)', async () => {
-    member();
-    await openChat();
-    type('/bill'); send();
-    expect(await screen.findByText('[bills tab]')).toBeTruthy();
-  });
-
-  test('/split 30 Dinner asks who shared it before anything is sent', async () => {
-    member(); s.guests = [makeGuest('a', 'Ann Able', 'yes')];
+  test('/split 30 Dinner opens the sheet filled in; nothing is sent yet', async () => {
+    meGoing();
     await openChat();
     type('/split 30 Dinner'); send();
-    expect(await screen.findByText("Who's in?")).toBeTruthy();
+    expect(await screen.findByText('Ask 2 people for about $10.00')).toBeTruthy();
+    expect(screen.getByLabelText('Total you paid').props.value).toBe('30.00');
     expect(mockRpc).not.toHaveBeenCalledWith('create_split', expect.anything());
   });
 
   test('confirming the split sends it; a refusal says "Could not split the bill"', async () => {
-    member(); s.guests = [makeGuest('a', 'Ann Able', 'yes')];
+    meGoing();
     mockRpc.mockImplementation(async (fn: string) => (fn === 'create_split' ? { error: { message: 'not allowed' } } : { data: fn === 'get_guest_list' ? s.guests : null }));
     await openChat();
     type('/split 30 Dinner'); send();
-    fireEvent.press(await screen.findByText(/^Split between/));
+    fireEvent.press(await screen.findByText(/^Ask 2 people/));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not split the bill', 'not allowed'));
+    expect(screen.getByLabelText('Message').props.value).toBe('/split 30 Dinner');
+  });
+
+  test('the + menu offers "Ask for money" to someone going, not to a maybe', async () => {
+    meGoing();
+    await openChat();
+    fireEvent.press(screen.getByLabelText('Add to the chat'));
+    fireEvent.press(screen.getByLabelText('Ask for money'));
+    expect(await screen.findByText('Type it in')).toBeTruthy();
+  });
+
+  test('no "Ask for money" in the + menu for a maybe', async () => {
+    asGuest('maybe');
+    await openChat();
+    fireEvent.press(screen.getByLabelText('Add to the chat'));
+    expect(screen.queryByLabelText('Ask for money')).toBeNull();
   });
 
   test('/poll with a problem says "Could not start the poll"', async () => {

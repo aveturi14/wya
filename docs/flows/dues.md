@@ -154,7 +154,7 @@ flowchart TD
   n1(["Home, Needs you: You owe X, or Pay X for a collection; disputed says X hasn't received it"]) -->|"Pay"| pay(("/pay/id: section 1"))
   n2(["Money: Pay X under Needs you, or an item I owe on a person's page"]) -->|"tap"| pay
   n3(["Split card in the chat: Pay"]) -->|"tap"| pay
-  n4(["Bill card, bill page or Bills tab: Pay X"]) -->|"tap"| pay
+  n4(["Bill card, bill page or Money tab: Pay X"]) -->|"tap"| pay
   n5(["Collection card or page: I'm in, then Pay X"]) -->|"tap"| pay
 
   %% src: lib/notifications.ts notificationHref; notify_obligation_change writes the rows

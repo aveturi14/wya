@@ -5,6 +5,8 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import EmptyState from '@/components/ui/EmptyState';
+import { TimeControl, withTime } from '@/components/create/DayTimeField';
+import DayPicker from '@/components/ui/DayPicker';
 import IconButton from '@/components/ui/IconButton';
 import { ListGroup } from '@/components/ui/ListRow';
 import Sheet from '@/components/ui/Sheet';
@@ -18,20 +20,10 @@ import type { RpcArgs } from '@/lib/types';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
-import { format } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
-
-let DateTimePicker: any = null;
-if (Platform.OS !== 'web') {
-  DateTimePicker = require('@react-native-community/datetimepicker').default;
-}
-
-const toDatetimeLocal = (d: Date) => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+import { ActivityIndicator, Text, View } from 'react-native';
 
 // What each share's state is called. "Says paid" is never shown as paid (rule 3).
 function stateLabel(s: ShareState, org: string) {
@@ -61,7 +53,6 @@ export default function CollectScreen() {
   const { collection: c, error, loaded, reload } = useCollection(id);
   const [busy, setBusy] = useState<string | null>(null);
   const [extending, setExtending] = useState<Date | null>(null);
-  const [picker, setPicker] = useState<'date' | 'time' | null>(null);
   usePageTitle(c ? c.title : 'Collect money');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(c?.can_open_event ? `/event/${c.event_id}` : '/(tabs)/home'));
 
@@ -105,7 +96,7 @@ export default function CollectScreen() {
       {c && (
         <Sheet
           visible={!!extending}
-          onClose={() => { setExtending(null); setPicker(null); }}
+          onClose={() => setExtending(null)}
           title="Extend the deadline"
           subtitle={`Now ${formatDeadline(c.deadline)}. Pick a later time, in the next 60 days.`}
           footer={
@@ -121,37 +112,12 @@ export default function CollectScreen() {
             </View>
           }
         >
-          {extending && (Platform.OS === 'web' ? (
-            <input
-              type="datetime-local"
-              aria-label="New deadline"
-              value={toDatetimeLocal(extending)}
-              min={toDatetimeLocal(new Date(c.deadline))}
-              onChange={(e) => { if (e.target.value) setExtending(new Date(e.target.value)); }}
-              style={webInput(theme)}
-            />
-          ) : (
+          {extending && (
             <View style={{ gap: Space.sm }}>
-              <View style={{ flexDirection: 'row', gap: Space.sm }}>
-                <Button title={format(extending, 'EEE d MMM')} variant="soft" icon="calendar-clear-outline" onPress={() => setPicker('date')} style={{ flex: 1 }} />
-                <Button title={format(extending, 'h:mm a')} variant="soft" icon="time-outline" onPress={() => setPicker('time')} style={{ flex: 1 }} />
-              </View>
-              {picker && DateTimePicker && (
-                <View>
-                  <DateTimePicker
-                    value={extending}
-                    mode={picker}
-                    minimumDate={new Date(c.deadline)}
-                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                    themeVariant={theme.isDark ? 'dark' : 'light'}
-                    onValueChange={(_: unknown, d: Date) => { setExtending(d); if (Platform.OS !== 'ios') setPicker(null); }}
-                    onDismiss={() => setPicker(null)}
-                  />
-                  {Platform.OS === 'ios' && <Button title="Done" variant="soft" size="sm" onPress={() => setPicker(null)} style={{ alignSelf: 'flex-end' }} />}
-                </View>
-              )}
+              <DayPicker value={extending} min={new Date(c.deadline)} max={addDays(new Date(), 60)} onChange={(day) => setExtending(withTime(day, extending))} />
+              <TimeControl label="New deadline" value={extending} onChange={setExtending} />
             </View>
-          ))}
+          )}
         </Sheet>
       )}
     </TabScreen>
@@ -431,14 +397,6 @@ function Fact({ label, value }: { label: string; value: string }) {
       <Text style={theme.type.value} numberOfLines={2}>{value}</Text>
     </View>
   );
-}
-
-function webInput(t: ReturnType<typeof useTheme>['theme']) {
-  return {
-    backgroundColor: t.colors.surface, color: t.colors.text, fontSize: 15, fontFamily: Fonts.body,
-    border: `1px solid ${t.isDark ? t.colors.outline : t.colors.border}`, borderRadius: Radius.md,
-    padding: '12px 12px', minHeight: 46, width: '100%', minWidth: 0, boxSizing: 'border-box', colorScheme: t.isDark ? 'dark' : 'light', outline: 'none', cursor: 'pointer',
-  } as any;
 }
 
 const useStyles = makeStyles((t) => ({

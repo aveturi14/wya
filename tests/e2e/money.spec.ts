@@ -35,16 +35,16 @@ const debtsOn = async (person: Person, eventId: string) =>
 test('the payer splits dinner with Gus only: Lou owes nothing; Gus pays, Not received, pays again, Got it', async ({ browser }) => {
   const { hana, gus, lou, eventId } = await dinner('E2E split');
 
-  // BILL-H1 (even split): "/split 90 Dinner" in the chat, then untick Lou on Who's in?
+  // BILL-H1 (even split): "/split 90 Dinner" in the chat opens "Ask for money" filled in; untick Lou
   const host = await browserFor(browser, hana);
   await host.goto(`/event/${eventId}?tab=chat`);
   await field(host, 'Message').fill('/split 90 Dinner');
   await host.getByRole('button', { name: 'Send message' }).filter({ visible: true }).click();
-  await expect(visible(host, "Who's in?")).toBeVisible();
+  await expect(field(host, 'Total you paid')).toHaveValue('90.00');
   await host.getByRole('button', { name: 'Lou Leftout, in' }).filter({ visible: true }).click();
   await expect(host.getByRole('button', { name: 'Lou Leftout, not in' }).filter({ visible: true })).toBeVisible();
   const made = host.waitForResponse((r) => r.url().includes('/rpc/create_split'));
-  await host.getByRole('button', { name: /^Split between 2 · about \$45 each$/ }).filter({ visible: true }).click();
+  await host.getByRole('button', { name: /^Ask 1 person for about \$45\.00$/ }).filter({ visible: true }).click();
   expect((await made).ok()).toBe(true);
   await expect(visible(host, '$90 · split 2 ways')).toBeVisible();
 

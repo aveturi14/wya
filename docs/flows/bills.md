@@ -2,7 +2,7 @@
 
 Splitting a bill item by item (8.18): the payer starts a bill from a photo or by typing, checks the lines, sends it; everyone on the event ticks what they had and confirms their share; the payer locks it, which turns the shares into debts paid by PayID ([dues.md](dues.md)).
 
-Sources: `components/receipts/BillsTab.tsx`, `app/event/[id].tsx` (`onBills`, `startReceipt`, the `bills:<id>` Realtime channel), `app/receipt/[id].tsx` (`load`, `runScan`, `fillDemo`, `typeItIn`, `send`, `toggle`, `setUnits`, `saveClaims`, `confirm`, `payerCall`, `saveLine`, the `receipt:<id>` Realtime channel), `components/receipts/DraftEditor.tsx` (`draftCheck`, paste box), `components/receipts/ClaimView.tsx` (`ClaimList`, `ClaimedBar`, `ShareCard`, `PeopleStatus`), `components/chat/ReceiptCard.tsx` (`ReceiptSummary`), `components/chat/SplitPeople.tsx`, `lib/receipts.ts` (`getReceipt`, `uploadReceiptPhoto`, `receiptPhotoUrl`, `scanReceipt`, `saveDraft`, `parseCents`), `lib/receiptRows.ts`, `modules/receipt-ocr` (Apple Vision), `lib/billText.ts`, `lib/demoReceipt.ts`, `lib/notifications.ts`, `app/(tabs)/home.tsx` (Needs you), `supabase/functions/scan-receipt/index.ts`. Database: tables, `can_see_receipt`, the `receipts` storage bucket and policies, `receipt_for_payer`, `save_receipt_draft`, `edit_receipt_item`, `recalc_receipt`, `lock_receipt`, `unlock_receipt`, `cancel_receipt`, `get_my_open_receipts` (`20261017001000_receipts.sql`), `create_receipt`, `create_split_core` (`20261019000100_wallet.sql`), `create_bill` (`20261207000400_atomic_create.sql`), `send_receipt`, `confirm_receipt_share`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `set_receipt_claims`, `receipt_shares`, `receipt_line_status`, `receipt_blockers`, `get_receipt` (`20261019000200_claim_units.sql`), `begin_receipt_scan` (`20261125000000_receipt_scan_daily_cap.sql`), `require_payid` triggers on `receipts` and `split_bills` (`20261208000000_payid_required.sql`), `notify_obligation_change` (`20261019000100_wallet.sql`).
+Sources: `components/receipts/BillsTab.tsx`, `components/event/MoneyTab.tsx` (the `bills:<id>` Realtime channel), `components/money/AskSheet.tsx`, `components/money/useStartReceipt.ts`, `components/money/AskPeople.tsx`, `app/event/[id].tsx` (`onBills`), `app/receipt/[id].tsx` (`load`, `runScan`, `fillDemo`, `typeItIn`, `send`, `toggle`, `setUnits`, `saveClaims`, `confirm`, `payerCall`, `saveLine`, the `receipt:<id>` Realtime channel), `components/receipts/DraftEditor.tsx` (`draftCheck`, paste box), `components/receipts/ClaimView.tsx` (`ClaimList`, `ClaimedBar`, `ShareCard`, `PeopleStatus`), `components/chat/ReceiptCard.tsx` (`ReceiptSummary`), `components/chat/SplitPeople.tsx`, `lib/receipts.ts` (`getReceipt`, `uploadReceiptPhoto`, `receiptPhotoUrl`, `scanReceipt`, `saveDraft`, `parseCents`), `lib/receiptRows.ts`, `modules/receipt-ocr` (Apple Vision), `lib/billText.ts`, `lib/demoReceipt.ts`, `lib/notifications.ts`, `app/(tabs)/home.tsx` (Needs you), `supabase/functions/scan-receipt/index.ts`. Database: tables, `can_see_receipt`, the `receipts` storage bucket and policies, `receipt_for_payer`, `save_receipt_draft`, `edit_receipt_item`, `recalc_receipt`, `lock_receipt`, `unlock_receipt`, `cancel_receipt`, `get_my_open_receipts` (`20261017001000_receipts.sql`), `create_receipt`, `create_split_core` (`20261019000100_wallet.sql`), `create_bill` (`20261207000400_atomic_create.sql`), `send_receipt`, `confirm_receipt_share`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `set_receipt_claims`, `receipt_shares`, `receipt_line_status`, `receipt_blockers`, `get_receipt` (`20261019000200_claim_units.sql`), `begin_receipt_scan` (`20261125000000_receipt_scan_daily_cap.sql`), `require_payid` triggers on `receipts` and `split_bills` (`20261208000000_payid_required.sql`), `notify_obligation_change` (`20261019000100_wallet.sql`).
 
 "On the bill" means `private.is_going`: the host, or any guest whose RSVP isn't `requested` and who isn't marked absent. That includes Maybe, invited and Can't go.
 
@@ -12,9 +12,15 @@ Legend: [README](README.md#how-to-read-these). The OpenAI scan is drawn only as 
 
 ```mermaid
 flowchart TD
-  %% src: components/receipts/BillsTab.tsx; Bills tab shows for anyone on the bill
-  B(["Event Bills tab, or /split or /bill in chat"]) --> plat{"Platform"}
-  plat -->|"iPhone"| ip["Scan receipt (camera), Use a photo you took, Type it in"]
+  %% src: components/money/AskSheet.tsx (after), components/receipts/BillsTab.tsx; only the host or someone going gets the buttons
+  M(["Event Money tab: Scan a receipt (web: Upload receipt)"]) -->|"opens the camera or files"| up
+  A(["Ask for money, After: a bill; or /split, /bill, chat +"]) --> can{"Host or going?"}
+  can -->|"no"| say["Say you're in to add a bill here"]
+  can -->|"yes"| how{"Tick what you had, or Split evenly?"}
+  how -->|"Split evenly"| ev["Total and who had it; Ask N people: create_split (chat.md)"]
+  how -->|"Tick what you had"| B["Scan, upload, photo or type"]
+  B --> plat{"Platform"}
+  plat -->|"iPhone"| ip["Scan a receipt (camera), Use a photo you took, Type it in"]
   plat -->|"web"| wb["Upload receipt (file), Type it in"]
   ip & wb -->|"photo picked"| up[["Shrink to 2000 px JPEG and upload to receipts/event/my-id/"]]:::sys
   ip & wb -->|"picker cancelled"| B
@@ -27,8 +33,8 @@ flowchart TD
   rmP --> BILLE4["BILL-E4: Couldn't start the bill"]:::err
   cr -->|"ok: draft, only the payer can see it; no PayID needed yet"| draft(("Receipt page, draft: section 2"))
 
-  %% src: [id].tsx runCommand bill; create_bill makes the draft and its lines in one go
-  B -->|"/bill pizza 24, 2 beers 26"| cbill[["create_bill with parsed lines; a retry within 10 min reuses the draft"]]:::sys
+  %% src: useEventChat runCommand bill, then AskSheet: the typed lines are shown first
+  A -->|"/bill pizza 24, 2 beers 26: lines shown, Check the bill"| cbill[["create_bill with parsed lines; a retry within 10 min reuses the draft"]]:::sys
   cbill -->|"bad line"| BILLE5["BILL-E5: Couldn't start the bill; no empty draft left"]:::err
   cbill -->|"ok"| draft
 
@@ -103,7 +109,7 @@ flowchart TD
   sc -->|"units out of range, or not an item"| BILLE22["BILL-E22: Couldn't save that"]:::err
   BILLE20 & BILLE21 & BILLE22 --> reloadC[["Reloads the bill"]]:::sys
   sc -->|"ok"| share["My share, surcharges spread by what I ordered"]
-  share -->|"Confirm my share, disabled until I tick"| cf[["confirm_receipt_share with the amount I saw"]]:::sys
+  share -->|"Confirm my items, disabled until I tick"| cf[["confirm_receipt_share with the amount I saw"]]:::sys
   cf -->|"share changed since: payer edited a line, someone ticked"| BILLE23["BILL-E23: share_changed, Your share just changed. Check it and confirm again"]:::err
   cf -->|"nothing ticked, API only"| BILLE24["BILL-E24: Tick what you had first"]:::err
   cf -->|"ok"| waitL["Confirmed. Payer locks it once everyone has"]
@@ -162,9 +168,10 @@ flowchart TD
   %% src: [id].tsx onBills; private.is_going, can_see_receipt
   W(["Event page"]) --> role{"Who am I?"}
   role -->|"signed out or stranger"| none(("No event page: event.md; get_receipt returns nothing"))
-  role -->|"host, Going, Maybe, invited, Can't go"| on["BILL-H12: Bills tab with Add a bill; can start, claim, confirm; told when a bill is sent"]
-  role -->|"asking to join, or marked absent"| BILLE29["BILL-E29: No Bills tab; /split or /bill alone opens Bills without Add a bill; every bill RPC refuses"]:::err
-  on --> rec{"Which bill?"}
+  role -->|"host or Going"| on["Money tab with Scan a receipt and Ask for money; can start, claim, confirm; told when a bill is sent"]
+  role -->|"Maybe, invited, Can't go"| other["BILL-H12: Money tab without the two buttons; can claim and confirm; the database would still let them start one"]
+  role -->|"asking to join, or marked absent"| BILLE29["BILL-E29: No Money tab; /split or /bill opens the sheet with nothing to do; every bill RPC refuses"]:::err
+  on & other --> rec{"Which bill?"}
   rec -->|"my draft"| mine["Draft, only you can see it: section 2"]
   rec -->|"someone else's draft"| hidden["Not listed; opening it says Bill not found"]
   rec -->|"sent, locked or cancelled"| seen["Listed and opens: sections 3 and 4"]
@@ -174,18 +181,19 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-## 6. Bills tab, Needs you and notifications
+## 6. Money tab, Needs you and notifications
 
 ```mermaid
 flowchart TD
   %% src: components/receipts/BillsTab.tsx load
-  T(["Bills tab"]) --> ld[["receipts and split_bills for the event, by row security; useDues"]]:::sys
+  T(["Event Money tab"]) --> ld[["receipts, split_bills and collections for the event, by row security"]]:::sys
   ld -->|"error"| BILLE30["BILL-E30: Couldn't load the bills, Try again"]:::err
   ld -->|"nothing"| empty["No bills yet"]
-  ld -->|"rows"| list["BILL-H10: each bill summary and each even split not already a bill"]
+  ld -->|"rows"| list["BILL-H10: one card per ask: deposits, bills, and even splits that aren't bills"]
   list -->|"bill summary button"| rp(("Receipt page"))
   list -->|"even split, I owe and it's open"| payS(("Pay page: dues.md"))
-  list -->|"even split, payer"| status["N still to pay you, N to confirm, or Everyone has settled up"]
+  list -->|"even split, payer"| status["N still to pay you or Everyone has settled up, then each person: paid, Check (the Did they pay you? sheet), or Remind (share sheet, copied on web)"]
+  list -->|"deposit"| dep(("Collect card: collections.md section 9"))
   ld -->|"Realtime: receipts, claims, confirmations change"| ld
 
   %% src: app/(tabs)/home.tsx; get_my_open_receipts
@@ -239,7 +247,7 @@ flowchart TD
 - **Reading the photo:** iPhone builds with `modules/receipt-ocr` read it on the phone (Apple Vision) and parse with `lib/receiptRows.ts`; that path doesn't call `begin_receipt_scan`, so it has no scan limit, and its lines stay on the phone until Send. Web (and Android, Expo Go) call the `scan-receipt` Edge Function, which uses OpenAI, saves the lines itself and is being replaced (#139, undecided). On wya-dev that function currently answers 502 (#93).
 - **Starting:** iPhone offers the camera first plus "Use a photo you took"; the web offers a file upload.
 - **Typing a bill** works the same everywhere (`/bill …` or the editor's paste box, both `lib/billText.ts`).
-- **Desktop (`isWide`):** the Bills tab sits in the right column beside the poster; the receipt page is a single column under the top bar on both.
+- **Desktop (`isWide`):** the Money tab sits in the right column beside the poster; the receipt page is a single column under the top bar on both.
 
 ## Coverage
 
@@ -254,9 +262,9 @@ flowchart TD
 | BILL-H7 | Payer edits a line after sending | Surcharge follows; only changed shares confirm again | `test_8_18` ("the payer corrects the lasagne to $30", "the surcharge follows…", "Hannah has to confirm again; Jo doesn't") |
 | BILL-H8 | Reopen while nobody paid, then lock again | Debts gone; relocks without re-confirming | `test_8_18` ("the payer reopens it while nobody has paid", "…the debts are gone", "…and it locks again without anyone re-confirming") |
 | BILL-H9 | Payer cancels a bill | Cancelled; owed shares waived | `test_8_18` ("the payer cancels it") for a claiming bill; none for a locked one |
-| BILL-H10 | Bills tab and Needs you list the bills | Summaries with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you") |
+| BILL-H10 | Money tab and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
-| BILL-H12 | Maybe, invited or Can't go guest on the bill | Can start and claim | none |
+| BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |
 | BILL-E2 | Not on the bill starts one | 42501 | `test_8_18` ("strangers can't start a bill on the event") |
 | BILL-E3 | Photo path outside own folder | Refused | `test_8_18` ("the photo has to be in the payer's own folder") |
@@ -285,8 +293,8 @@ flowchart TD
 | BILL-E26 | Lock with blockers | `receipt_not_ready` | `test_8_18` ("can't lock before everyone confirms", "with 1 wine unclaimed, locking says so") |
 | BILL-E27 | Reopen after someone paid | `receipt_paid` | `test_8_18` ("can't reopen once someone has paid"), failing on wya-dev (#93) |
 | BILL-E28 | Reopen after paid succeeds on wya-dev | Bug or stale test: open (#93) | same as above |
-| BILL-E29 | Asking to join or marked absent | No Bills tab; RPCs refuse | none |
-| BILL-E30 | Bills tab fails to load | "Couldn't load the bills", Try again | none |
+| BILL-E29 | Asking to join or marked absent | No Money tab; RPCs refuse | e2e `money-bills.spec.ts` (asking to join) |
+| BILL-E30 | Money tab fails to load | "Couldn't load the bills", Try again | none |
 | BILL-E31 | Receipt page fails to load | "Couldn't load this bill", Try again | none |
 | BILL-E32 | Only the payer is on the event | Send disabled, "Nobody else is going yet" | none |
 | BILL-E33 | Payer leaves the draft before sending | Unsaved lines lost; iPhone reads the photo again on return | none |
