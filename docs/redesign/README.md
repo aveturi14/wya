@@ -25,9 +25,9 @@ Last updated 12 December 2026, at the end of the design work.
 
 - **The redesign comes before launch** (owner, 12 December 2026). It's the top priority: the app goes to the App Store only after the redesigned screens pass Phase 7. The full order is in epic #105, "Start here".
 - **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
-- **The four simplification decisions in #334 are made** (2026-12-22): decisions 15 to 18 in the table below. J4 can start; J5, J10 and J12 follow it.
+- **The four simplification decisions in #334 are made** (2026-12-22): decisions 15 to 18 in the table below.
 - **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
-- **Next (2026-12-22, evening):** merge J5 ([#375](https://github.com/aveturi14/wya/pull/375)), then build J10 #324, the last job. Everything else is merged: J0, Rounds 2 and 3, J8 #365, J13 #367, the follow-ups #370, J4 #372, the name question #373 and J12 #374. Then Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan), before launch.
+- **Built (2026-12-23):** every job is merged, J10 #324 last (#382). Next is Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan), before launch. What's left is listed in [`docs/agents/README.md`](../agents/README.md).
 - **Owner decisions, 2026-12-22:** Money totals count each direction in full, and only the person rows are netted. The host is told about a no-account Can't go. Welcome's desktop layout is accepted. A name is asked for once, required, right after the email code. The event poster's fade into the page isn't liked, but it's parked: options in #371, nothing changes until the owner picks.
 - **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
 
