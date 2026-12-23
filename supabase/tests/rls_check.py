@@ -1126,8 +1126,12 @@ cd_code = get("event_invites", host, f"event_id=eq.{cd_event}&select=code")[1][0
 if cd_event:
     rpc("accept_invite", {"p_code": cd_code}, guest)
     rsvp(cd_event, GUEST_ID, guest, "yes")
-    status, cd_coll = rpc("create_collection", {"p_event_id": cd_event, "p_title": "RLS dues deposit", "p_per_person_cents": 2000,
-                                                "p_min_people": 1, "p_deadline": iso(48)}, host)
+    deposit = {"p_event_id": cd_event, "p_title": "RLS dues deposit", "p_per_person_cents": 2000,
+               "p_min_people": 1, "p_deadline": iso(48)}
+    status, body = rpc("create_collection", deposit, guest)
+    check("a Going guest can't collect money before the event (only the host)",
+          denied(status) and "Only the host" in str(body), (status, body))
+    status, cd_coll = rpc("create_collection", deposit, host)
     status, cd_debt = rpc("join_collection", {"p_id": cd_coll}, guest)
     check("Gary joins a collection for the dues check", status == 200 and isinstance(cd_debt, str), (status, cd_debt))
     def collect_dues(token):
