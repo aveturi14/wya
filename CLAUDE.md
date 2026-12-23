@@ -216,6 +216,9 @@ Database and Storage gotchas are in `supabase/CLAUDE.md`.
 - **`npm test` needs Node 22 or later:** Node 20 can't expand the `node --test` glob and finds no files.
 - **Secure password change** is on in `supabase/config.toml`; the hosted projects need it switched on in the dashboard by the owner (#362), or `updateUser({ password })` works without the emailed code.
 - **Testing in the browser pane:** while the pane reports `document.hidden`, CSS animations pause, so React Native Web `Modal`s never finish sliding/fading in or out, and screenshots can go stale. Use `zoom` captures (or nudge the viewport size) and check the DOM. On web the image picker opens its file input with a dispatched click event, which a test can intercept to supply files.
+- **`theme.type.poster` sets no colour:** text using it is black (invisible in dark) unless the style or the caller gives one (#391).
+- **`launchCameraAsync` never asks for permission:** call `requestCameraPermissionsAsync()` first (#389).
+- **A stale `ios/` folder** can lack newer permission texts, and the app then crashes instead of asking. After an `app.json` permission or plugin change, `npx expo prebuild --clean`.
 - **Fonts on phones:** text drawn before a font loads keeps the system font. `app/_layout.tsx` holds the splash until fonts load (phones only).
 - **React Native #58970 (iOS):** a wrapped Text can have its last line clipped depending on where it sits in a long scroll. The workaround is `paddingBottom: 0.01` (`TEXT_FIX` in `constants/theme.ts`). Remove it once the upstream fix ships.
 - **iOS 18.4 simulator + Xcode 27:** Supabase requests hang after a relaunch because of HTTP/3 (QUIC) caching. Test on the iOS 27 simulator; it's not an app bug.

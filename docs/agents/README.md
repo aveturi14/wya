@@ -4,11 +4,39 @@
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
+## Handover, 2026-12-23 (read this first)
+
+A session tested the app on a real iPhone and stopped mid-way through design changes. The work is committed on four branches, pushed, with **no pull requests opened and nothing merged**. Each branch starts from `main` at `f930cd7`.
+
+| Branch | What | State | Issue |
+|---|---|---|---|
+| `fix/389-camera-permission` | "Scan a receipt" asks for the camera | Done and checked | [#389](https://github.com/aveturi14/wya/issues/389) |
+| `test/390-everyday-web-tests` | 8 web tests, coverage rows, `docs/TRY_IT.md` | Passed; not revert-proofed | [#390](https://github.com/aveturi14/wya/issues/390) |
+| `feat/392-design-draft` | Flat colour, card-shaped event header, past events page, heading on a card | **Not approved. Do not merge.** Half done, 9 component tests and typecheck fail, never seen on a screen | [#391](https://github.com/aveturi14/wya/issues/391), [#392](https://github.com/aveturi14/wya/issues/392), [#371](https://github.com/aveturi14/wya/issues/371) |
+| `docs/handover-2026-12-23` | This handover | | |
+
+The first two can go to review as they are. Both edit neighbouring rows of the table in `docs/flows/README.md`, so the second to merge may conflict there: keep both sets of numbers. Without the design draft, typecheck was clean and all 1,107 component tests passed. The database tests (`test-db.sh`) passed before any of this and nothing changed the database.
+
+**The design feedback, in the owner's words** (phone test, 2026-12-23):
+> "I realised two things: the words at the top not visible? Is there another way to do the colour blobs? Like I feel like the colour faded gradient blobs are so bad. Also the past events section I reckon can be another page. [...] the bottom nav bar disappears when you scroll down and appears back when you scroll up a bit, find evidence of how this works online and see how we can implement it. Another thing is the gradient thing I previously highlighted. The gradient thing can you also bring that forward."
+
+**What happened next, and why the design branch is a draft:** the session built changes without showing them first. The owner said stop. Sketches of three colour treatments (solid; the two-colour mix on posters only; hard-edged shapes) were shown, and the reply was: "I think you misunderstand me." The session ended there, so **what they meant about the colour blobs and the fade is not known. Ask, with a picture of what you understood, before changing anything.** Don't assume any part of the draft was accepted; dropping the branch loses nothing else.
+
+**Also open:**
+- The invisible heading is a one-line fix on its own ([#391](https://github.com/aveturi14/wya/issues/391)).
+- Hiding the bottom bar is researched, not started ([#393](https://github.com/aveturi14/wya/issues/393)).
+- Real iPhone: receipt scanning was reported as working (with the camera fix). Nothing else in #350 or #362 was ticked off.
+- No report or block option was found for chat or photos; App Review expects one for user content. No issue yet: ask the owner.
+- Small: the time on a poll card wraps onto two lines on iPhone.
+- The owner wants short, plain explanations, and to agree a design before it is built.
+
+**Running it on an iPhone from the command line:** `docs/TRY_IT.md`. If the build says there is no provisioning profile, build once with `xcodebuild … -allowProvisioningUpdates` (or from Xcode). An `ios/` folder made before the camera permission was added crashes on **Scan a receipt**: run `npx expo prebuild --clean -p ios` again.
+
 ## Where things stand
 
 - **The redesign is built.** Every job is merged, J10 #324 last ([#382](https://github.com/aveturi14/wya/pull/382)), then the clean-up ([#384](https://github.com/aveturi14/wya/pull/384)).
 - **Databases:** every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks). Production gets them with the next `v*` tag. The latest tag, `v1.0.4`, is from before the redesign.
-- **Never tried on a real iPhone:** anything in the redesign. See #350 and #362. Check that the camera opens from inside the "Ask for money" sheet.
+- **Barely tried on a real iPhone:** one short run on 2026-12-23 (see the handover above). #350 and #362 are still open. Check that the camera opens from inside the "Ask for money" sheet.
 - **Parked by the owner:** the event poster's fade (#371).
 
 ## What's left, in order
