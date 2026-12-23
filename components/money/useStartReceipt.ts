@@ -18,7 +18,18 @@ export function useStartReceipt(userId: string | undefined) {
     let path: string | null = null;
     if (how !== 'manual') {
       const pick = how === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-      const result = await pick({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: false });
+      let result: ImagePicker.ImagePickerResult;
+      try {
+        // launchCameraAsync refuses without permission and never asks for it itself
+        if (how === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+          showAlert('Camera is off for wya', 'You can allow it in Settings.');
+          return;
+        }
+        result = await pick({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: false });
+      } catch (e) {
+        showAlert(how === 'camera' ? "Couldn't open the camera" : "Couldn't open your photos", friendlyError(e, 'Try again'));
+        return;
+      }
       if (result.canceled || !result.assets[0]) return;
       setStarting(true);
       try {
