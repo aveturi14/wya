@@ -99,7 +99,7 @@ test("Can't go needs no account: the host sees the decline, marked, and nothing 
   await signInAs(hostPage, host);
   await hostPage.goto(`/event/${eventId}`);
   await hostPage.getByLabel(/Open the guest list/).filter({ visible: true }).first().click();
-  await expect(hostPage.getByText("Can't go · 1").filter({ visible: true })).toBeVisible();
+  await expect(hostPage.getByText("Can't make it · 1").filter({ visible: true })).toBeVisible();
   await expect(hostPage.getByText('Pat').filter({ visible: true })).toBeVisible();
   await expect(hostPage.getByText('no account').filter({ visible: true })).toBeVisible();
   await expect(hostPage.getByText('"Have fun! Next time."').filter({ visible: true })).toBeVisible();
