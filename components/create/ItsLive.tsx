@@ -92,6 +92,8 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
     <View style={styles.page} testID="its-live">
       {/* Layout styles stay on plain Views; the animated ones only change opacity and transform (a web gotcha, CLAUDE.md) */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarSpace + Space.xl }}>
+        {/* Under the floating top bar on a laptop */}
+        <View style={isWide && { paddingTop: TOP_BAR_SPACE - Space.md }}>
         <Animated.View testID="live-field" style={fieldStyle}>
           <PosterField
             theme={themeName}
@@ -99,10 +101,10 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
             accent={accent}
             title={title}
             meta={meta}
-            top={isWide ? <View style={{ height: TOP_BAR_SPACE }} /> : undefined}
             sticker={<PopSticker label="it's live!" tone={null} delay={spec.bodyDelay} wobble />}
           />
         </Animated.View>
+        </View>
         <Animated.View testID="live-body" style={bodyStyle}>
           <View style={styles.body}>
             <Text style={styles.heading} accessibilityRole="header">

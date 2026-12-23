@@ -21,8 +21,7 @@ type Props = {
 
 /**
  * Home's one poster (rule 7): the next event you host or are going to (K1, D5).
- * A colour event is its lead colour with the side colour in the corner (Home draws
- * its breathing glow, M6, behind the whole page). A photo event is the compact card from P4: a square
+ * A colour event is its flat lead colour. A photo event is the compact card from P4: a square
  * photo on a still blur of itself, the words beside it on the shade (decision 8).
  */
 export default function NextUp({ title, theme, imageUrl, accent, meta, wide, accessibilityLabel, onPress }: Props) {
@@ -30,7 +29,7 @@ export default function NextUp({ title, theme, imageUrl, accent, meta, wide, acc
   const { theme: app } = useTheme();
   const [width, setWidth] = useState(0);
   const photo = !!imageUrl;
-  const { lead, side, ink } = eventLead(theme);
+  const { lead, ink } = eventLead(theme);
   const color = photo ? PHOTO_INK : ink;
   // The words' share of the card: a photo card gives 96pt (phone) to the photo
   const photoSize = wide ? 140 : 96;
@@ -70,7 +69,6 @@ export default function NextUp({ title, theme, imageUrl, accent, meta, wide, acc
             </>
           ) : (
             <>
-              <View pointerEvents="none" style={[styles.clip, gradient(`radial-gradient(70% 70% at 100% 0%, ${side}, transparent 70%)`)]} />
               {words}
               {/* Desktop only: the card says where a click goes (D5) */}
               {wide && <View style={[styles.open, { backgroundColor: ink }]}><Text style={[styles.openText, { color: lead }]}>Open</Text></View>}

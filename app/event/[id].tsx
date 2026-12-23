@@ -260,7 +260,7 @@ export default function EventScreen() {
   }
 
   // Desktop (D2): content on the left, what you act on in a card that stays in view on the right
-  const row = Math.min(1040, width - Space.lg * 2);
+  const row = Math.min(1040, width - Space.lg * 4); // inside the poster card's edges
   return (
     <Screen maxWidth={Number.MAX_SAFE_INTEGER}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Space.xxxl }}>
@@ -293,8 +293,7 @@ export default function EventScreen() {
 const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center', padding: Space.xl },
   pad: { paddingHorizontal: Space.lg },
-  // Pulled up into the poster's fade, as in G7; still on the page colour
-  underPoster: { marginTop: -Space.xl, gap: Space.lg },
+  underPoster: { gap: Space.lg },
   tabBody: { paddingTop: Space.md, paddingBottom: Space.xxxl, gap: Space.lg },
   railLayer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
   rail: { width: RAIL, marginTop: TOP_BAR_SPACE + Space.lg, gap: Space.md, padding: Space.lg, borderRadius: Radius.xl, backgroundColor: t.colors.surface, boxShadow: '0px 14px 40px -18px rgba(0, 0, 0, 0.35)' },

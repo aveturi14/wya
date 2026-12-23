@@ -62,7 +62,6 @@ export default function WelcomeScreen() {
     <Screen
       maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : undefined}
       style={[styles.container, { paddingTop: topInset + Space.lg }, isWide && styles.containerWide]}
-      glow={{ theme: 'violet' }}
     >
       {/* Laptop: words and buttons on the left, the posters on the right, like the invite (D1) */}
       {isWide ? (

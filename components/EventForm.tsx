@@ -8,7 +8,7 @@ import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import PressableScale from '@/components/ui/PressableScale';
 import TabScreen from '@/components/ui/TabScreen';
 import TextField from '@/components/ui/TextField';
-import { EVENT_THEME_NAMES, EventThemeName, EventThemes, posterGradient } from '@/constants/eventThemes';
+import { EVENT_THEME_NAMES, eventLead, EventThemeName, EventThemes } from '@/constants/eventThemes';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
@@ -296,7 +296,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
               key={name}
               haptic={false}
               onPress={() => { haptics.select(); setEventThemeName(name); }}
-              style={[styles.look, { backgroundColor: t.a }, gradient(posterGradient(t)), active && styles.lookOn]}
+              style={[styles.look, { backgroundColor: eventLead(name).lead }, active && styles.lookOn]}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
               accessibilityLabel={`${t.label} look`}

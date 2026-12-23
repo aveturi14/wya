@@ -49,7 +49,7 @@ export function eventTheme(name: StoredTheme): EventTheme {
 /**
  * The lead colour (redesign rule): of the theme's two colours, the one with more
  * contrast against the poster ink. Text and the main button only ever sit on the
- * lead; the side colour glows in the top corner, where there's no text.
+ * lead. Surfaces are flat lead colour; the side colour is only for confetti.
  */
 export function leadColour(t: EventTheme) {
   const aFirst = contrastRatio(t.posterInk, t.a) >= contrastRatio(t.posterInk, t.b);
@@ -60,14 +60,6 @@ export function leadColour(t: EventTheme) {
 export function eventLead(name: StoredTheme) {
   const t = eventTheme(name);
   return { ...leadColour(t), ink: t.posterInk };
-}
-
-/**
- * The poster's mixed gradient as CSS: each colour pools in its own corner over a
- * diagonal blend (the mockups' "mesh").
- */
-export function posterGradient(t: EventTheme) {
-  return `radial-gradient(120% 90% at 15% 10%, ${t.a} 0%, transparent 60%), radial-gradient(110% 100% at 90% 90%, ${t.b} 0%, transparent 62%), linear-gradient(135deg, ${t.a}, ${t.b})`;
 }
 
 // Sticker colours on posters: wya's own are light or ink; hosts' get lime or pink too
@@ -87,10 +79,6 @@ export const PHOTO_SHADE = { light: { top: 0.4, text: 0.56 }, dark: { top: 0.5, 
 
 // The framed photo on a photo poster: a faint light edge and a soft drop (09-photo-posters)
 export const PHOTO_FRAME = { edge: 'rgba(255, 255, 255, 0.12)', shadow: '0px 18px 40px -16px rgba(0, 0, 0, 0.6)' };
-
-// How far a poster's colour fades into the page below it. Photo posters fade over 38,
-// as signed off in 09-photo-posters: their shade already darkens the edge.
-export const POSTER_FADE = { phone: 56, desktop: 90, photo: 38 };
 
 // See-through white pills printed on posters (the countdown on Next up, "add a sticker" in Create)
 export const POSTER_PILL = 'rgba(255, 255, 255, 0.32)';

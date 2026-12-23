@@ -2,7 +2,7 @@ import PosterField from '@/components/ui/PosterField';
 import PressableScale, { HOVER_DIM } from '@/components/ui/PressableScale';
 import { useTopInset } from '@/components/ui/TabScreen';
 import { eventLead, PHOTO_INK, POSTER_PILL } from '@/constants/eventThemes';
-import { TOUCH } from '@/constants/theme';
+import { Space, TOUCH } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
 import { TOP_BAR_SPACE } from '@/hooks/useTabBarSpace';
 import { Event, Profile } from '@/lib/types';
@@ -44,6 +44,8 @@ export default function EventPoster({ event, host, isHost, onBack, onMore, endIn
   const by = isHost ? null : `by ${host?.full_name?.split(' ')[0] ?? 'the host'}`;
 
   return (
+    // Under the floating top bar on a laptop
+    <View style={isWide && { paddingTop: Math.max(0, TOP_BAR_SPACE - Math.max(inset, Space.md)) }}>
     <PosterField
       theme={event.theme}
       imageUrl={event.cover_image}
@@ -52,12 +54,13 @@ export default function EventPoster({ event, host, isHost, onBack, onMore, endIn
       meta={[eventWhen(event), by].filter(Boolean).join(' · ')}
       endInset={endInset}
       top={
-        // Under the floating top bar on a laptop, and clear of the rail so ••• isn't hidden behind it
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: isWide ? Math.max(0, TOP_BAR_SPACE - inset) : 0, paddingRight: endInset }}>
+        // Clear of the desktop rail so ••• isn't hidden behind it
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingRight: endInset }}>
           {round('chevron-back', 'Back', onBack)}
           {onMore && round('ellipsis-horizontal', 'More', onMore)}
         </View>
       }
     />
+    </View>
   );
 }

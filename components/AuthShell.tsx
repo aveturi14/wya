@@ -10,15 +10,13 @@ import { Text, View } from 'react-native';
 /**
  * Shared frame for sign-in, sign-up and password resets: back, a big heading whose
  * last word is set in the serif ("Welcome *back*"), a line under it, then the form.
- * `glow` lights the top in one of the event looks.
  */
-export default function AuthShell({ heading, accent, subheading, error, notice, glow, children, footer }: {
+export default function AuthShell({ heading, accent, subheading, error, notice, children, footer }: {
   heading: string;
   accent?: string; // the serif word after the heading
   subheading: string;
   error?: string;
   notice?: string;
-  glow?: string;
   children: ReactNode;
   footer?: ReactNode; // pinned to the bottom of the form ("New here? Create an account")
 }) {
@@ -27,8 +25,7 @@ export default function AuthShell({ heading, accent, subheading, error, notice, 
   const router = useRouter();
   return (
     // TabScreen (without the tab bar) gives the status-bar strip and safe-area spacing
-    <TabScreen withTabBar={false} keyboardAvoiding contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
-      glow={glow ? { theme: glow, strength: 0.7 } : null}>
+    <TabScreen withTabBar={false} keyboardAvoiding contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={{ alignSelf: 'flex-start' }}>
         <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'))} />
       </View>

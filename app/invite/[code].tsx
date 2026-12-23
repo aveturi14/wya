@@ -255,7 +255,7 @@ export default function InviteScreen() {
   }
 
   if (waiting) return (
-    <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>
+    <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]}>
       <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} line="you've asked to join" date={preview.date} open={preview.kind === 'open'} place={preview.venue_name} height={230} stickers={[{ label: 'waiting', tone: 'light' }]} />
       <View style={{ gap: Space.sm }}>
         <Text style={theme.type.heading} accessibilityRole="header">{hostFirst} will let you know</Text>

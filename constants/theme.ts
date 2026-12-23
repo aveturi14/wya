@@ -5,7 +5,7 @@ import { Platform, TextStyle } from 'react-native';
  *
  * The app itself is quiet and neutral: near-black or near-white pages, solid cards,
  * grey text, one text-coloured pill for the main action. Colour comes from each
- * event's poster (constants/eventThemes.ts) and its glow, not from the app chrome.
+ * event's poster (constants/eventThemes.ts), not from the app chrome.
  * Both themes share every role name, shape, size and font; only colours differ.
  *
  * Screens read roles (theme.colors.primary), never raw hex values. Every text
@@ -222,7 +222,6 @@ function build(name: ThemeName, colors: Colors) {
     type: typeScale(colors),
     outlineWidth,
     // How strongly an event's poster glows behind its page (9.3)
-    glowOpacity: isDark ? 0.5 : 0.28,
     // Convenience helpers: use instead of hard-coding boxShadow or isDark checks
     shadow,
   };

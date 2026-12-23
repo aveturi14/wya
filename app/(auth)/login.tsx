@@ -61,7 +61,6 @@ export default function LoginScreen() {
         : step === 'password' ? 'Sign in with the password you set.'
         : "We'll email you a code. No password needed."}
       error={c.error}
-      glow="sunset"
       footer={step === 'details' ? (
         <View style={styles.footer}>
           <Button title="Set a password? Use it instead" variant="ghost" onPress={() => switchTo(true)} />
