@@ -73,11 +73,11 @@ export function ClaimList({ receipt, myId, editable, onToggle, onSetUnits, onEdi
                 {line.claimers.length > 0 && <Text style={theme.type.caption} numberOfLines={1}>{caption}</Text>}
               </View>
               <View style={styles.faces}>
-                  {line.claimers.slice(0, 3).map((id, j) => (
-                    <Animated.View key={id} style={j > 0 && { marginLeft: -8 }} entering={first.has(line.id + id) ? undefined : FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
-                      <Avatar name={people.get(id)?.name ?? null} url={people.get(id)?.avatar_url} seed={id} size={22} />
-                    </Animated.View>
-                  ))}
+                {line.claimers.slice(0, 3).map((id, j) => (
+                  <Animated.View key={id} style={j > 0 && { marginLeft: -8 }} entering={first.has(line.id + id) ? undefined : FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
+                    <Avatar name={people.get(id)?.name ?? null} url={people.get(id)?.avatar_url} seed={id} size={22} />
+                  </Animated.View>
+                ))}
               </View>
               <Text style={styles.amount}>{billMoney(line.amount_cents)}</Text>
             </PressableScale>
