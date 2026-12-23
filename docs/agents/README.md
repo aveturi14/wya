@@ -21,7 +21,6 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 Ask before building any of these.
 
-- **"Only the host collects before an event" is enforced by the screens only.** The database still lets a Going guest create a deposit; closing that needs a migration.
 - **Do collection items stay in Home's Needs you?** (#361). Unchanged for now.
 - The other points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, and who gets notified about a deposit.
 
