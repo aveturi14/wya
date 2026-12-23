@@ -14,7 +14,7 @@ Product scope and working rules are in `AGENTS.md`, imported above. This file is
 
 ## Environments
 
-- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging** (`https://wya--staging.expo.app`, deployed on every merge to `main`); `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) is the **live site** `https://wya.expo.app`, deployed by each `v*` tag (live since `v1.0.0`; latest tag `v1.0.3`). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
+- **Two Supabase projects, one organisation:** `wya-dev` (ref `gvfcjxldokhodgnmmqar`, us-east-1) is **staging** (`https://wya--staging.expo.app`, deployed on every merge to `main`); `wya-production` (ref `eokxtknzdymxzqfwmbuh`, ap-southeast-2) is the **live site** `https://wya.expo.app`, deployed by each `v*` tag (live since `v1.0.0`; latest tag `v1.0.4`, from before the redesign). `.env` is git-ignored: copy `.env.example` and fill in the publishable values. Both projects have the code-limits migration and the `send-code` function, and show a code (not a link) in the Magic link, Confirm signup and Change email templates (#167). Auth email goes out through the shared wya Gmail address until #154.
 - **Switched on in `wya-dev` only:** the pledge switch (`private.pledge_config`) and wallet test mode, so old tests keep running. Both must be off in production.
 - **Migrations reach production** automatically on a `v*` tag (`PRODUCTION_DB_URL` on the `production` environment). **Staging gets the app code on merge but not the migrations** until `STAGING_DB_URL` is set (#167): apply each new migration to `wya-dev` by hand (Supabase MCP `apply_migration`, with the owner's OK) right after its PR merges. `wya-dev` has no `private.wya_migrations` table yet, so `npm run db:status` can't report on it until the first `npm run db:migrate` baselines it (#167).
 - **Edge Functions deploy with the app** (#217): `scripts/deploy-functions.sh` publishes `delete-account` and `send-code` on each staging and production deploy (needs the `SUPABASE_ACCESS_TOKEN` secret), then fails the run if either answers 404. `scan-receipt` stays dev only. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
@@ -118,7 +118,7 @@ components/                EventForm, GuestList (+ Asking to join), AuthShell, N
 lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
 components/chat/           PollCard, SplitCard (8.3), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat; ChatPane (desktop), LiveIn (new messages fade in). Old plan messages show "Update wya to see this message"
 components/auth/           useEmailCode, useStepFade (email ↔ code crossfade), AskName (asks once for a name after the email code, #373)
-app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Bills tab (components/receipts/BillsTab), not the chat
+app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Money tab (components/event/MoneyTab, which shows components/receipts/BillsTab), not the chat
 app/dues.tsx               old link: redirects to the Money tab (sign-in first when signed out)
 lib/billText.ts            typed bills: /bill command + the editor's paste box share this parser
 components/receipts/       DraftEditor, ClaimView (8.18); lib/receipts.ts (types, upload, scan call), lib/demoReceipt.ts
@@ -129,7 +129,8 @@ components/home/           J7: NextUp, CardGlow, RecentPhotos, rise (M9 entrance
 app/pay/[id].tsx           pay page for a debt: sign-in required; PayID, confirmed by the person being paid
 app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, refunds, books; requests (Let in / Decline) and the share link (1.1b)
 app/c/[code].tsx           a collection's link (1.1b): the booking page, signed out too; I'm in = a request; Report
-components/collect/        CollectForm (the Collect money sheet), CollectCard (+ CollectProgress; event page and chat), PayIdCard
+components/collect/        CollectCard (+ CollectProgress; event page and chat), PayIdCard
+components/money/          J10: AskSheet is the one "Ask for money" sheet (before = a collection; after = a receipt or an even split; /split, /bill and Manage open it filled in), AskPeople, useStartReceipt; also the Money tab's lists (J8)
 lib/collections.ts         collection types, RPC wrappers, useCollection (live), useMyCollections (Needs you)
 lib/links.ts               webUrl(), whatsappUrl(), smsUrl(); lib/inviteHandOff.ts is the one WhatsApp / Text / Copy link hand-off
 components/ui/TabScreen    the shared tab page: notch strip, safe-area + floating-bar padding, keyboard
@@ -143,10 +144,9 @@ lib/commands.ts            slash commands: the registry (only what works) and th
 lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
 supabase/functions         delete-account, scan-receipt and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
-lib/pledges.ts             pledge types and helpers: Obligation, cutoff maths, money formatting, status styles
+lib/pledges.ts             the Obligation type, open/awaiting checks and formatMoney
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
 components/dues/           PayCard, GetPaidCard (PayID setup), PayStatus, ConfirmPayments
-components/pledges/        legacy, no longer used by any screen; to be deleted (docs/agents/README.md, clean-up)
 hooks/useObligations.ts    my open and settled debts (get_my_obligations), reloads on focus
 lib/album.ts               album types, shrink + upload (full 1600px + 400px thumb), signed links, delete
 lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)
@@ -210,7 +210,7 @@ Database and Storage gotchas are in `supabase/CLAUDE.md`.
 - **Playwright on the web build:** the stack navigator keeps earlier screens in the DOM (hidden), so match with `.filter({ visible: true })` (`tests/e2e/helpers.ts`); Ionicons glyphs prefix button names, so `exact: true` misses icon buttons; the tab bar's + is also named "Create event". Run one worker (`workers: 1`): parallel browsers starved the stack (load 77 on 8 cores) and tests share seed accounts.
 - **Realtime in e2e tests:** a channel isn't receiving database changes until its `system` frame "Subscribed to PostgreSQL" arrives, after the join reply; and a page can join its channel twice while it settles. Track the latest `phx_join` topic and wait for its `system` frame (`tests/e2e/collect.spec.ts`). Frames are arrays: `[joinRef, ref, topic, event, payload]`.
 - **Typed RPC arguments:** leave an optional argument out (`?? undefined`) instead of sending `null`; the generated types only allow that for arguments with a default. Cast rows to the app's own types once, where they're read.
-- **Amounts:** `parseCents` (`lib/receipts.ts`) is the one parser for typed money: "1,234.50" is thousands, "12,50" is a decimal comma, anything else with a comma is refused. CollectForm uses it too. Pasted bill text (`lib/billText.ts`) splits items on commas, so it has its own.
+- **Amounts:** `parseCents` (`lib/receipts.ts`) is the one parser for typed money: "1,234.50" is thousands, "12,50" is a decimal comma, anything else with a comma is refused. AskSheet uses it too. Pasted bill text (`lib/billText.ts`) splits items on commas, so it has its own.
 - **Waiting in e2e tests:** wait for a write's response (`waitForResponse` on the `PATCH`) before `reload()`, and let the first load settle before waiting on a reload's response, or the test reads the wrong request. `get_album` and `get_event_addresses` load with the event page, not when a tab opens.
 - **Local Auth has email confirmation off** (CLI default), so a test can register with a password; `send-code` and an email catcher don't run locally, so code sign-in (AUTH-H4) isn't testable there yet.
 - **`npm test` needs Node 22 or later:** Node 20 can't expand the `node --test` glob and finds no files.
