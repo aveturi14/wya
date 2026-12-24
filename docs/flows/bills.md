@@ -21,6 +21,9 @@ flowchart TD
   B --> plat{"Platform"}
   plat -->|"iPhone"| ip["Scan a receipt (camera), Use a photo you took, Type it in"]
   plat -->|"web"| wb["Upload receipt (file), Type it in"]
+  ip -->|"camera: asks for permission first"| cam{"Allowed, and the camera opens?"}
+  cam -->|"no"| BILLE47["BILL-E47: Camera is off for wya (allow it in Settings), or Couldn't open the camera"]:::err
+  cam -->|"yes, photo taken"| up
   ip & wb -->|"photo picked"| up[["Shrink to 2000 px JPEG and upload to receipts/event/my-id/"]]:::sys
   ip & wb -->|"picker cancelled"| B
   up -->|"fails: offline, or storage refuses someone not on the bill"| BILLE1["BILL-E1: Couldn't upload the photo"]:::err
@@ -310,3 +313,4 @@ flowchart TD
 | BILL-E44 | Last blocker cleared by the payer's tick or an edit | No `receipt_ready` note | none |
 | BILL-E45 | Writing claims, items or receipts directly | Refused | `test_8_18` ("claims can't be written directly") |
 | BILL-E46 | Non-payer or wrong state for a payer action | 42501 or `receipt_wrong_status` | `test_8_18` ("only the payer edits the draft", "only the payer can lock", "only the payer can cancel a bill"); none for wrong state |
+| BILL-E47 | iPhone camera off, or it won't open | Says why; no bill is started | `useStartReceipt.test.tsx` |
