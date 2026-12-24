@@ -1,5 +1,5 @@
-// "Needs you" on Home: order, grouping and the cap of 3 (#266, J7 #321). HOME-E12, HOME-H3.
-import NeedsYou, { NEEDS_YOU_MAX, NeedsYouItem } from '@/components/NeedsYou';
+// "Needs you" on Home: order and one row per kind (#266, #402). HOME-H3.
+import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const item = (kind: NeedsYouItem['kind'], n: number, over: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
@@ -27,48 +27,29 @@ test('a row shows title, subtitle and its action, and the action fires onPress',
   expect(i.onPress).toHaveBeenCalled();
 });
 
-test('most urgent first: owe, confirm, bill, collect, invite', () => {
-  // Only 3 show, so check the order of the first three from a shuffled list
-  render(<NeedsYou items={[item('invite', 1), item('collect', 1), item('bill', 1), item('owe', 1), item('confirm', 1)]} />);
+test('one row per kind, most urgent first, and none hidden (HOME-H3)', () => {
+  const kinds = ['invite', 'collect', 'bill', 'owe', 'confirm'] as const;
+  render(<NeedsYou items={kinds.map((k) => item(k, 1))} />);
   const titles = screen.getAllByText(/title/).map((n) => n.props.children);
-  expect(titles).toEqual(['owe title 1', 'confirm title 1', 'bill title 1']);
+  expect(titles).toEqual(['owe title 1', 'confirm title 1', 'bill title 1', 'collect title 1', 'invite title 1']);
 });
 
-test('the rest of the order: collect, then invite', () => {
-  render(<NeedsYou items={[item('invite', 1), item('collect', 1)]} />);
-  const titles = screen.getAllByText(/title/).map((n) => n.props.children);
-  expect(titles).toEqual(['collect title 1', 'invite title 1']);
-});
-
-test(`never more than ${NEEDS_YOU_MAX} rows (HOME-E12)`, () => {
-  render(<NeedsYou items={[item('owe', 1), item('owe', 2), item('owe', 3), item('owe', 4)]} />);
-  expect(screen.getAllByText(/owe title/).length).toBe(NEEDS_YOU_MAX);
-  expect(screen.queryByText('owe title 4')).toBeNull();
-});
-
-test('See all shows the rest in place, and Show fewer puts them away (HOME-E12)', () => {
-  render(<NeedsYou items={[item('owe', 1), item('owe', 2), item('owe', 3), item('owe', 4), item('owe', 5)]} />);
-  fireEvent.press(screen.getByText('See all 5'));
-  expect(screen.getAllByText(/owe title/).length).toBe(5);
-  fireEvent.press(screen.getByText('Show fewer'));
-  expect(screen.getAllByText(/owe title/).length).toBe(NEEDS_YOU_MAX);
-});
-
-test('no See all when everything fits, counting a group as one row', () => {
-  render(<NeedsYou items={[item('owe', 1), item('owe', 2), item('invite', 1), item('invite', 2)]} />);
-  expect(screen.queryByText(/^See all/)).toBeNull();
-});
-
-test.each(['owe', 'confirm'] as const)('%s items stay one per row, never grouped', (kind) => {
-  render(<NeedsYou items={[item(kind, 1), item(kind, 2)]} />);
+test.each(['owe', 'confirm', 'collect'] as const)('%s rows group under the first one, which the row opens', (kind) => {
+  const first = item(kind, 1, { about: 'Lantern festival' });
+  const second = item(kind, 2);
+  render(<NeedsYou items={[first, second, item(kind, 3)]} />);
   expect(screen.getByText(`${kind} title 1`)).toBeTruthy();
-  expect(screen.getByText(`${kind} title 2`)).toBeTruthy();
+  expect(screen.getByText('Lantern festival · and 2 more')).toBeTruthy();
+  expect(screen.queryByText(`${kind} title 2`)).toBeNull();
+  fireEvent.press(screen.getByLabelText(`Act ${kind}: ${kind} title 1`));
+  expect(first.onPress).toHaveBeenCalled();
+  expect(second.onPress).not.toHaveBeenCalled();
 });
 
 test.each([
   ['invite', 'Are you coming? · 2'],
   ['bill', 'What did you have? · 2'],
-] as const)('two %s items become one grouped row', (kind, title) => {
+] as const)('two %s items become one row that counts them', (kind, title) => {
   render(<NeedsYou items={[item(kind, 1, { about: 'Sunday gig' }), item(kind, 2)]} />);
   expect(screen.getByText(title)).toBeTruthy();
   expect(screen.getByText('Sunday gig and 1 more')).toBeTruthy();
@@ -79,13 +60,8 @@ test('a group falls back to the first subtitle when there is no "about"', () => 
   expect(screen.getByText('invite sub 1 and 2 more')).toBeTruthy();
 });
 
-test('collections are not grouped (no group title)', () => {
-  render(<NeedsYou items={[item('collect', 1), item('collect', 2)]} />);
-  expect(screen.getByText('collect title 1')).toBeTruthy();
-  expect(screen.getByText('collect title 2')).toBeTruthy();
-});
-
-test('a single item of a groupable kind keeps its own title', () => {
-  render(<NeedsYou items={[item('invite', 1)]} />);
+test('a single item of a kind keeps its own title and subtitle', () => {
+  render(<NeedsYou items={[item('invite', 1, { about: 'Sunday gig' })]} />);
   expect(screen.getByText('invite title 1')).toBeTruthy();
+  expect(screen.getByText('invite sub 1')).toBeTruthy();
 });

@@ -1,8 +1,7 @@
 import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
-import CardGlow from '@/components/home/CardGlow';
+import AlbumsRow from '@/components/home/AlbumsRow';
 import EventRow, { EventsFailed } from '@/components/home/EventRow';
 import NextUp from '@/components/home/NextUp';
-import RecentPhotos from '@/components/home/RecentPhotos';
 import { rise } from '@/components/home/rise';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
@@ -21,7 +20,7 @@ import { useUnread } from '@/hooks/useUnread';
 import { firstName as first, useMyCollections } from '@/lib/collections';
 import { formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
-import { format, formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
+import { formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
@@ -48,7 +47,7 @@ function useCountdown(date?: string) {
   return `in ${formatDistanceToNowStrict(d, { unit: 'day', roundingMethod: 'ceil' })}`;
 }
 
-/** Home (K1, K2, D5): what needs you, the next event as the one poster, then two doors. */
+/** Home (docs/redesign/HOME-PAGE.md): what needs you, the next event, then the doors to the rest. */
 export default function HomeScreen() {
   const { user, profile } = useAuth();
   const { theme } = useTheme();
@@ -61,8 +60,6 @@ export default function HomeScreen() {
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   // M9: rows rise in on the first load only, never on refresh or tab return
   const [entered, setEntered] = useState(false);
-  // Where the next-up card sits, so its glow can be drawn first (behind everything) at that spot
-  const [cardBox, setCardBox] = useState<{ y: number; height: number } | null>(null);
   const { isWide } = useLayout();
   const { obligations } = useObligations();
   const { collections } = useMyCollections(!!user);
@@ -101,6 +98,7 @@ export default function HomeScreen() {
         const who = first(o.other_name, 'them');
         return {
           key: `owe:${o.id}`, kind: 'owe', action: 'Pay', onPress: () => router.push(`/pay/${o.id}`),
+          about: o.event_title,
           title: o.kind === 'collect' ? `Pay ${who} ${formatMoney(o.amount_cents)}` : `You owe ${who} ${formatMoney(o.amount_cents)}`,
           subtitle: o.status === 'disputed'
             ? `${who} hasn't received it · ${o.event_title}`
@@ -112,6 +110,7 @@ export default function HomeScreen() {
       .filter((o) => o.role === 'host' && o.kind === 'split' && isAwaiting(o))
       .map((o): NeedsYouItem => ({
         key: `confirm:${o.id}`, kind: 'confirm', action: 'Check', onPress: () => router.push('/(tabs)/money'),
+        about: o.event_title,
         title: `${first(o.other_name)} says they paid ${formatMoney(o.amount_cents)}`,
         subtitle: `${o.description ?? 'Their share'} · ${o.event_title}`,
       })),
@@ -169,18 +168,16 @@ export default function HomeScreen() {
   );
 
   const nextUpCard = nextUp && (
-    <View style={styles.section} onLayout={(e) => setCardBox({ y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })}>
+    <View style={styles.section}>
       <View style={styles.labelRow}>
         <Text style={theme.type.label} accessibilityRole="header">Next up</Text>
-        <Text style={theme.type.caption}>{format(new Date(nextUp.date), 'EEE')} · {countdown}</Text>
+        <Text style={theme.type.label}>{countdown}</Text>
       </View>
       <NextUp
         title={nextUp.title}
-        theme={nextUp.theme}
         imageUrl={nextUp.cover_image}
         accent={nextUp.poster_line}
         meta={`${posterDate(nextUp.date)} · ${standing(nextUp)}`}
-        wide={isWide}
         accessibilityLabel={`Next up: ${nextUp.title}, ${countdown}`}
         onPress={() => openEvent(nextUp.id)}
       />
@@ -196,7 +193,6 @@ export default function HomeScreen() {
   // K2: one clear way to start, then the way to past events
   const planSomething = (
     <View style={styles.start}>
-      <CardGlow theme="peach" />
       <Text style={[styles.startTitle, isWide && styles.startTitleWide]}>Plans that{'\n'}actually happen</Text>
       <Text style={[theme.type.bodySecondary, styles.startBody]}>Make an event, send the link, and see who's in.</Text>
       <Button title="Plan something" onPress={planEvent} />
@@ -226,19 +222,7 @@ export default function HomeScreen() {
     </>
   );
 
-  // M6: colour posters breathe; a photo poster stays still. First child of the column the card
-  // is in, so the cards around it paint over the glow. Tall enough for its soft edge to fade out.
-  const glow = nextUp && !nextUp.cover_image && !nothingPlanned && !loadError && cardBox && (
-    <CardGlow theme={nextUp.theme} top={cardBox.y - GLOW_BLEED} height={cardBox.height + GLOW_BLEED * 2} />
-  );
-
-  const recentPhotos = (
-    <RecentPhotos
-      count={isWide ? 3 : 4}
-      onSeeAll={() => router.push('/(tabs)/photos')}
-      onOpenAlbum={(id) => router.push({ pathname: '/event/[id]', params: { id, tab: 'photos' } })}
-    />
-  );
+  const albums = <AlbumsRow onPress={() => router.push('/(tabs)/photos')} />;
 
   return (
     <TabScreen
@@ -249,32 +233,27 @@ export default function HomeScreen() {
       {isWide ? (
         <View style={styles.wideRow}>
           <View style={styles.wideMain}>
-            {glow}
             {greeting}
             {main}
           </View>
-          {/* D5: what needs you and photos stay in view beside the list */}
+          {/* What needs you and albums stay in view beside the list; "New event" is in the top bar */}
           <View style={styles.aside}>
             <NeedsYou items={needsYou} heading />
-            {recentPhotos}
-            {!nothingPlanned && <Button title="Plan something" onPress={planEvent} />}
+            {albums}
           </View>
         </View>
       ) : (
         <>
-          {glow}
           {greeting}
-          {/* K1: a payment or an answer is more urgent than looking, so Needs you comes first */}
+          {/* A payment or an answer is more urgent than looking, so Needs you comes first */}
           <NeedsYou items={needsYou} />
           {main}
-          {recentPhotos}
+          {albums}
         </>
       )}
     </TabScreen>
   );
 }
-
-const GLOW_BLEED = 90;
 
 const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center' },

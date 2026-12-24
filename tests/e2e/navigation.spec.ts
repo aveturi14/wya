@@ -36,11 +36,11 @@ test.describe('on a phone', () => {
     await expect(tab(page, 'Money')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('Photos is still one tap away from You; Home shows Recent photos only once there are photos (PHO-H2, HOME-E22)', async ({ page }) => {
+  test('Photos is still one tap away from You; Home shows the Albums row only once there are albums (PHO-H2, HOME-E22)', async ({ page }) => {
     await newSignedIn(page, 'Pia Phone');
-    // A new person has no photos, so Home draws no strip (K1). Home's See all is covered in Home.test.tsx.
+    // A new person has no albums, so Home draws no row. The row itself is covered in Home.test.tsx.
     await expect(page.getByText('nothing planned').filter({ visible: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'See all photos' })).toHaveCount(0);
+    await expect(page.getByText('Albums', { exact: true }).filter({ visible: true })).toHaveCount(0);
 
     // You: Albums
     await tab(page, 'You').click();

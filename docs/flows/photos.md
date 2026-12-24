@@ -11,7 +11,7 @@ Legend: [README](README.md#how-to-read-these).
 ```mermaid
 flowchart TD
   %% src: app/(tabs)/photos.tsx
-  home(["Home"]) -->|"See all under Recent photos"| T
+  home(["Home"]) -->|"Albums row"| T
   you(["You"]) -->|"Albums"| T
   desk(["Desktop top bar"]) -->|"Photos"| T
   T(["Albums page (headed Photos on desktop), on every focus or pull to refresh"]) --> spin["Spinner on the first load"]

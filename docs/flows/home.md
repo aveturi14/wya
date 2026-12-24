@@ -2,7 +2,7 @@
 
 The Events tab (Home), what "Needs you" asks for and where each item leads, the Activity page and the bell, the phone tab bar and the desktop top bar, and what happens with odd links, deep links into pushed pages and the Back button.
 
-Sources: `app/index.tsx`, `app/+not-found.tsx`, `app/_layout.tsx` (auth redirects), `app/(tabs)/_layout.tsx`, `app/(tabs)/home.tsx` (`fetchBills`, `useCountdown`, `needsYou`), `app/events.tsx` (All events), `hooks/useMyEvents.ts` (`useMyEvents`, `splitByNow`, `standing`, `when`), `components/home/EventRow.tsx`, `components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`, `NEEDS_YOU_MAX`), `components/home/` (`NextUp`, `CardGlow`, `RecentPhotos`, `rise`), `hooks/useMyAlbums.ts`, `app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `lib/notifications.ts` (`notificationHref`, `describe`), `hooks/useUnread.tsx`, `hooks/useObligations.ts`, `lib/collections.ts` (`useMyCollections`, `isLive`), `components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `components/ui/TabScreen.tsx`, `app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
+Sources: `app/index.tsx`, `app/+not-found.tsx`, `app/_layout.tsx` (auth redirects), `app/(tabs)/_layout.tsx`, `app/(tabs)/home.tsx` (`fetchBills`, `useCountdown`, `needsYou`), `app/events.tsx` (All events), `hooks/useMyEvents.ts` (`useMyEvents`, `splitByNow`, `standing`, `when`), `components/home/EventRow.tsx`, `components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`), `components/home/` (`NextUp`, `AlbumsRow`, `rise`), `hooks/useMyAlbums.ts`, `app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `lib/notifications.ts` (`notificationHref`, `describe`), `hooks/useUnread.tsx`, `hooks/useObligations.ts`, `lib/collections.ts` (`useMyCollections`, `isLive`), `components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `components/ui/TabScreen.tsx`, `app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
 
 Legend: [README](README.md#how-to-read-these). What writes each Activity item is in [system.md](system.md). Home no longer draws pledge items (a pledge debt, a guest's excuse): J7 (#321) deleted them, and the Collecting section moved to Money (J8).
 
@@ -45,7 +45,7 @@ flowchart TD
   any -->|"no"| HOMEE5["HOME-E5 (K2): Hey name, nothing planned; Plans that actually happen; Plan something; then a Past events row, if any"]:::err
   HOMEE5 -->|"Plan something"| create(("New event tab: see create.md"))
   HOMEE5 -->|"Past events"| all(("All events, on Past"))
-  any -->|"yes"| page["HOME-H1 (K1): Hey name, your week; Needs you; next up card; Coming up; All events row; Recent photos"]
+  any -->|"yes"| page["HOME-H1 (K1): Hey name, your week; Needs you; next up card; Coming up; All events row; Albums row"]
   page -->|"first load only"| m9[["M9: rows fade in and rise 6pt, 50 ms apart, capped at six; never on refresh or tab return"]]:::sys
   page -->|"pull down, phones"| q
 
@@ -62,9 +62,9 @@ flowchart TD
   P(["Home has upcoming events"]) --> next{"Soonest upcoming event that is fixed, where I host or I'm Going?"}
   next -->|"yes"| label["Next up label with the day and a countdown: in 2 days, tomorrow, tonight after 5pm, on now; ticks each minute"]
   label --> kind{"Cover photo?"}
-  kind -->|"no"| colour["HOME-H2: Colour card: lead colour, side colour in the corner, serif line, title, date and where I stand; a soft glow behind breathes (M6), still with Reduce Motion"]
-  kind -->|"yes"| photo["HOME-H8 (P4): Compact card: square photo on a still blur of itself, words beside it; no glow"]
-  colour & photo -->|"tap"| ev(("Event page: see event.md"))
+  kind -->|"no"| plain["HOME-H2: Plain card: the host's serif line, title, date and where I stand; no event colour or glow"]
+  kind -->|"yes"| photo["HOME-H8: The same card with the square photo framed beside the words"]
+  plain & photo -->|"tap"| ev(("Event page: see event.md"))
   next -->|"no: only open, Maybe, invited or declined events"| HOMEE6["HOME-E6: No card"]:::err
 
   %% src: home.tsx comingUp, more, elsewhere
@@ -96,7 +96,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx needsYou; components/NeedsYou.tsx order owe, confirm, bill, collect, invite
+  %% src: home.tsx needsYou; components/NeedsYou.tsx group, order owe, confirm, bill, collect, invite
   N(["Home builds Needs you"]) --> owe{"A split or collection debt where I'm the guest, owed or not received? Pledge debts are left out"}
   owe -->|"yes"| pay["Pay: You owe name amount, or Pay name amount for a collection; Not received says name hasn't received it"]
   pay -->|"Pay"| payp(("Pay page: see dues.md"))
@@ -122,8 +122,7 @@ flowchart TD
   inv -->|"yes"| a["Are you coming? Answer"]
   a -->|"tap"| ev(("Event page: see event.md"))
 
-  pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & a --> grp[["HOME-H3: Same kind twice or more: one row, Are you coming? · 3, first one and 2 more; debts, payments to check and collections stay one per row. Then only the first 3 rows, each its own card; only Pay is filled"]]:::sys
-  grp -->|"more than 3 rows"| HOMEE12["HOME-E12: The first 3, then See all N, which shows the rest in place; Show fewer puts them away"]
+  pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & a --> grp[["HOME-H3: One row per kind, all of them, in one card: a kind with more than one shows the first and N more, and opens the first. Invites and bills count in the title (Are you coming? · 3). Only Pay is filled"]]:::sys
   grp -->|"nothing at all"| none["Needs you isn't drawn"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -133,21 +132,19 @@ flowchart TD
 
 Not in Needs you: requests to join the host's own event (the host hears through Activity, `join_requested`, and sees them under Asking to join on the guest list), and voting on an open event's times (an invited guest gets the "Are you coming?" row). Collections I'm only a member of are listed in Money, not on Home.
 
-## 5. Recent photos, and the desktop side column
+## 5. The Albums row, and the desktop side column
 
 ```mermaid
 flowchart TD
-  %% src: components/home/RecentPhotos.tsx, hooks/useMyAlbums.ts (shared with the Photos page)
+  %% src: components/home/AlbumsRow.tsx, hooks/useMyAlbums.ts (shared with the Photos page)
   R(["Home gets focus"]) --> alb[["get_my_albums, then signed links for the thumbnails"]]:::sys
-  alb -->|"no photos, or the read fails"| HOMEE22["HOME-E22: No strip at all; You, Albums is the way in"]:::err
-  alb -->|"photos"| strip["HOME-H9: Recent photos: newest thumbnails across albums, 4 on phones, 3 on desktop; See all"]
-  strip -->|"tap a photo"| ph(("That event's Photos tab"))
-  strip -->|"See all"| albums(("Photos page"))
+  alb -->|"no albums, or the read fails"| HOMEE22["HOME-E22: No Albums row; You, Albums is the way in"]:::err
+  alb -->|"albums"| row["HOME-H9: Albums row: how many, and a stack of up to three (newest photo, or the cover before anyone adds one)"]
+  row -->|"tap"| albums(("Photos page"))
 
   %% src: home.tsx isWide branch
-  W(["Window 1024 px or wider"]) --> side["HOME-H10 (D5): Side column: Needs you with a heading, Recent photos, Plan something"]
-  side -->|"Plan something"| create(("New event tab"))
-  W --> main["Main column: greeting, the next up card with an Open pill, Coming up (five rows), All events"]
+  W(["Window 1024 px or wider"]) --> side["HOME-H10: Side column: Needs you with a heading, then the Albums row"]
+  W --> main["Main column: greeting, the next up card, Coming up (five rows), All events"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -205,7 +202,7 @@ flowchart TD
   %% src: components/nav/AppTabBar.tsx
   S --> wide{"Window 1024 px or wider?"}
   wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You; no bar on Photos, which has Back"]
-  homePhotos(["Recent photos on Home"]) -->|"See all"| albums(("Photos"))
+  homePhotos(["Albums row on Home"]) -->|"tap"| albums(("Photos"))
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]
   bottom -->|"+"| create(("New event tab"))
@@ -269,7 +266,7 @@ flowchart TD
 
 ## Platform differences
 
-- **Layout:** phones have one column with the bell top right, Needs you first, then the next up card, Coming up and All events on cards and Recent photos last (K1); at 1024 px and wider there's no bell (Activity sits in the top bar), Coming up shows five rows, the next up card gets an Open pill, and Needs you, Recent photos and Plan something move to a side column (`isWide`, D5).
+- **Layout:** phones have one column with the bell top right, Needs you first, then the next up card, Coming up and All events on cards and the Albums row last; at 1024 px and wider there's no bell (Activity sits in the top bar), Coming up shows five rows, and Needs you and the Albums row move to a side column (`isWide`).
 - **Bars:** All events has no bottom bar, only a round back button; phones float a bottom bar over the tab pages (`TabScreen` pads the end with `useTabBarSpace()`); desktop floats a top bar, and pages outside the tabs keep it through `WithTopBar`.
 - **Pull to refresh:** a phone gesture. React Native Web's `RefreshControl` has no gesture, so the web refreshes Home, All events and Activity on focus only.
 - **Haptics:** changing tabs ticks on iPhone (`haptics.select`), nothing on the web.
@@ -280,8 +277,8 @@ flowchart TD
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
 | HOME-H1 | Signed-in person opens the app or `/` | Welcome redirect, then Home | none |
-| HOME-H2 | Next up card | Soonest fixed event I host or am Going to, with its day and countdown; colour card with a glow | `Home.test.tsx` ("the soonest fixed event I host is the poster…", "the poster says the day and countdown above it…", "one poster per page…") |
-| HOME-H3 | Needs you lists debts, payments to check, bills, collections and invites, most urgent first (never Who came: decision 15) | Each item opens its page | `Home.test.tsx` ("Needs you comes before the next-up poster, most urgent first (K1)", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
+| HOME-H2 | Next up card, no cover photo | Soonest fixed event I host or am Going to, with its countdown; a plain card | `Home.test.tsx` ("the soonest fixed event I host is the card…", "the card has the countdown above it…", "one card per page…") |
+| HOME-H3 | Needs you lists debts, payments to check, bills, collections and invites, most urgent first, one row per kind (never Who came: decision 15) | A row opens its page; a grouped row opens the first | `Home.test.tsx` ("Needs you comes before the next-up card…", "debts share one row…", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
 | HOME-H4 | Activity lists my items, newest first | Today and Earlier; only my rows | `rls_check.py` ("nobody can read someone else's notifications") |
 | HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
@@ -292,13 +289,13 @@ flowchart TD
 | HOME-E3 | (retired) Signed out opens an unknown link | Sent to Welcome until J13 (#327); now HOME-E2 | — |
 | HOME-E4 | Home's reads fail | A message with Try again, not "Nothing planned yet" (fixed in #288) | `Home.test.tsx` ("failed reads say so with Try again, not \"Nothing planned yet\" (HOME-E4)", "Try again reloads and shows the events (HOME-E4)") |
 | HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; a Past events row if there are any | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
-| HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no poster (HOME-E6)") |
+| HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no card (HOME-E6)") |
 | HOME-E7 | Open event in the list | Time TBD, never next up | `Home.test.tsx` ("an open event is never next up and shows Time TBD (HOME-E7)") |
 | HOME-E8 | Open event whose earliest candidate time has passed | Under Past, still Time TBD | `AllEvents.test.tsx` ("… is under Past, still Time TBD (HOME-E8)") |
 | HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `AllEvents.test.tsx` ("Upcoming has every coming event, the declined one too (HOME-E9)") |
 | HOME-E10 | Asking to join | Event not on Home | `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
 | HOME-E11 | A tab of All events with nothing in it | Its own line | `AllEvents.test.tsx` ("%s with nothing in it has its own line (HOME-E11)") |
-| HOME-E12 | More than 3 Needs you rows after grouping | First 3, then See all | `Home.test.tsx`, `NeedsYou.test.tsx` ("only 3 Needs you rows show…", "never more than 3 rows (HOME-E12)", "See all shows the rest in place…") |
+| HOME-E12 | (retired) More than 3 Needs you rows | #402: one row per kind, so none are hidden; now HOME-H3 | — |
 | HOME-E13 | Activity empty or its read fails | Nothing yet | none |
 | HOME-E14 | Item about a deleted event | Icon, not tappable | `rls_check.py` ("guests are notified when an event is cancelled": the row's event id is null) |
 | HOME-E15 | Tap an item about an event I can no longer see | Event not found | `rls_check.py` ("removed guest loses access to the event", the read only) |
@@ -308,8 +305,8 @@ flowchart TD
 | HOME-E19 | Mark all read fails | Dots clear, bell keeps its count | `rls_check.py` ("mark_notifications_read clears the unread count", the success case only) |
 | HOME-E20 | (retired) Latest row about a cancelled event (desktop) | Latest was removed from Home in J7 (#321); Activity covers it (HOME-E14) | — |
 | HOME-E21 | Back on a pushed page with no history | Each page's parent | none |
-| HOME-H8 | Next up event with a cover photo | Compact photo card, no glow (P4) | `Home.test.tsx` ("a photo event is the compact photo card, not a colour poster (P4)") |
-| HOME-H9 | Recent photos | Newest thumbnails; a photo opens its event's Photos tab; See all opens Photos | `Home.test.tsx` (Recent photos describe block) |
-| HOME-H10 | Desktop side column | Needs you, Recent photos, Plan something | none (screenshots in #355) |
+| HOME-H8 | Next up event with a cover photo | The same card with the photo framed beside the words | `Home.test.tsx` ("a photo event is the same card with the photo beside the words") |
+| HOME-H9 | Albums row | The count and up to three pictures; opens the Albums page | `Home.test.tsx` (Albums row describe block) |
+| HOME-H10 | Desktop side column | Needs you, Albums row | none (screenshots: `docs/redesign/previews/402-desktop.jpg`) |
 | HOME-H11 | Scroll a tab page on a phone | Down hides the bottom bar; up, the top or a tab change brings it back; it stays put under VoiceOver | `AppTabBar.test.tsx` (the rule and the page reporting; VoiceOver and the slide itself: none) |
-| HOME-E22 | No photos, or the albums read fails | No Recent photos strip | `Home.test.tsx` ("no strip at all without photos…", "a failed albums read just leaves the strip out") |
+| HOME-E22 | No albums, or the albums read fails | No Albums row | `Home.test.tsx` ("no row at all without albums", "a failed albums read just leaves the row out"); `navigation.spec.ts` |

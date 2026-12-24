@@ -1,10 +1,8 @@
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
-import ListRow, { IconSquare } from '@/components/ui/ListRow';
+import ListRow, { IconSquare, ListGroup } from '@/components/ui/ListRow';
 import { Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 export type NeedsYouItem = {
@@ -16,13 +14,12 @@ export type NeedsYouItem = {
   subtitle: string;
   action: string;
   onPress: () => void;
-  // What the item is about, for grouping ("Sunday gig and 1 more")
+  // What the item is about: its event or plan, named when rows of a kind are grouped
   about?: string;
 };
 
-// The most urgent first (money, then answers), and never a wall of cards
+// The most urgent first: money, then answers
 export const NEEDS_YOU_ORDER: NeedsYouItem['kind'][] = ['owe', 'confirm', 'bill', 'collect', 'invite'];
-export const NEEDS_YOU_MAX = 3;
 
 const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
   owe: 'card-outline',
@@ -32,58 +29,53 @@ const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
   invite: 'mail-outline',
 };
 
-// A kind that turns up more than once becomes one row: "Are you coming? · 2", "Sunday gig and 1 more"
-const GROUP_TITLES: Partial<Record<NeedsYouItem['kind'], string>> = {
+// Rows of these kinds all say the same thing, so their group counts them in the title
+const COUNTED: Partial<Record<NeedsYouItem['kind'], string>> = {
   invite: 'Are you coming?',
   bill: 'What did you have?',
 };
 
+// One row per kind, so invites aren't hidden behind debts. It opens the first one.
 function group(items: NeedsYouItem[]): NeedsYouItem[] {
-  const out: NeedsYouItem[] = [];
-  for (const kind of NEEDS_YOU_ORDER) {
-    const same = items.filter((i) => i.kind === kind);
-    if (same.length === 0) continue;
-    // Debts, payments and collections stay one per row: each is a different person, amount or plan
-    if (same.length === 1 || !GROUP_TITLES[kind]) { out.push(...same); continue; }
-    const first = same[0];
-    out.push({
+  return NEEDS_YOU_ORDER.flatMap((kind) => {
+    const [first, ...rest] = items.filter((i) => i.kind === kind);
+    if (!first) return [];
+    if (rest.length === 0) return [first];
+    const about = first.about ?? first.subtitle;
+    const counted = COUNTED[kind];
+    return [{
       ...first,
       key: `group:${kind}`,
-      title: `${GROUP_TITLES[kind]} · ${same.length}`,
-      subtitle: `${first.about ?? first.subtitle} and ${same.length - 1} more`,
-    });
-  }
-  return out;
+      title: counted ? `${counted} · ${rest.length + 1}` : first.title,
+      subtitle: counted ? `${about} and ${rest.length} more` : `${about} · and ${rest.length} more`,
+    }];
+  });
 }
 
-/** Things waiting on you, at the top of Home (K1) or in its side column (D5). Nothing when there's nothing to do. */
+/** Things waiting on you, at the top of Home or in its side column. Nothing when there's nothing to do. */
 export default function NeedsYou({ items, heading = false }: { items: NeedsYouItem[]; heading?: boolean }) {
   const { theme } = useTheme();
-  const [all, setAll] = useState(false);
   if (items.length === 0) return null;
-  const grouped = group(items);
-  const shown = all ? grouped : grouped.slice(0, NEEDS_YOU_MAX);
   const tint = (kind: NeedsYouItem['kind']) =>
     kind === 'owe' ? theme.colors.warningText : kind === 'confirm' ? theme.colors.successText : undefined;
   return (
     <View style={{ gap: Space.sm }}>
       {heading && <Text style={theme.type.label} accessibilityRole="header">Needs you</Text>}
-      {shown.map((item) => (
-        <Card key={item.key} padded={false}>
+      <ListGroup>
+        {group(items).map((item) => (
           <ListRow
+            key={item.key}
             leading={<IconSquare icon={ICONS[item.kind]} color={tint(item.kind)} />}
             title={item.title}
             subtitle={item.subtitle}
+            titleLines={2} // on a small phone the amount and the count must not be cut off
             subtitleLines={2}
             onPress={item.onPress}
             // Paying is the one filled button: money is always ink (rule 8)
             trailing={<Button title={item.action} size="sm" variant={item.kind === 'owe' ? 'primary' : 'soft'} onPress={item.onPress} accessibilityLabel={`${item.action}: ${item.title}`} />}
           />
-        </Card>
-      ))}
-      {grouped.length > NEEDS_YOU_MAX && (
-        <Button title={all ? 'Show fewer' : `See all ${grouped.length}`} variant="ghost" size="sm" onPress={() => setAll(!all)} />
-      )}
+        ))}
+      </ListGroup>
     </View>
   );
 }

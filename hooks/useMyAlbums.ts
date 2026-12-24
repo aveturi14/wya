@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 
 /**
  * Every album you can see (`get_my_albums`, newest event first) with signed links for
- * their thumbnails, reloaded on focus. Shared by the Photos page and Home's Recent photos.
+ * their thumbnails, reloaded on focus. Shared by the Photos page and Home's Albums row.
  * A failed read keeps `error` set so a page can say so instead of "no albums".
  */
 export function useMyAlbums() {
