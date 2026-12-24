@@ -241,7 +241,7 @@ flowchart TD
 
 - **Keyboard:** on iPhone the chat uses `KeyboardAvoidingView` with padding and scrolls to the end when the keyboard opens; the web input starts one line tall and grows.
 - **Images:** iPhone reads the file with `expo-file-system`; the web uses `fetch` on the `blob:` URL (`lib/upload.ts`). Both shrink to 2560 px first.
-- **Desktop (`isWide`):** on the event page the chat is one column under the title bar and tabs; phones are the same. The Chats tab shows the list and the open chat side by side (D7: section 6); phones open the event's chat.
+- **Desktop (`isWide`):** on the event page the chat is the right column, picked in the top bar; phones open it as a full page over the event. The Chats tab shows the list and the open chat side by side (D7: section 6); phones open the event's chat.
 - **Alerts** for commands use `showAlert` and `confirmAction`, which work on both.
 
 ## Coverage

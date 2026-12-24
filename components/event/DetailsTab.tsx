@@ -15,16 +15,14 @@ import { Image } from 'expo-image';
 import { ReactElement, ReactNode, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-/** The Details tab under the tabs: place, money, who's going, the host's note and the venue. */
-export default function DetailsTab({ event, rsvp, isHost, userId, hostName, money, whosGoing, nameOf, onChanged, onSaveNote }: {
+/** The event's details: find a time, place, a deposit, the host's note and the venue. */
+export default function DetailsTab({ event, rsvp, isHost, userId, hostName, money, nameOf, onChanged, onSaveNote }: {
   event: Event;
   rsvp: Rsvp | null;
   isHost: boolean;
   userId?: string;
   hostName: string;
-  // Phones only: on a laptop these two sit in the rail
-  money?: { rows: ReactElement[]; card: ReactNode };
-  whosGoing?: ReactNode;
+  money: { rows: ReactElement[]; card: ReactNode };
   nameOf: (userId: string | null) => string | null;
   onChanged: () => void;
   onSaveNote: (note: string) => Promise<boolean>;
@@ -53,11 +51,10 @@ export default function DetailsTab({ event, rsvp, isHost, userId, hostName, mone
         ) : (
           <ListRow icon="lock-closed-outline" title="Address after you RSVP" subtitle={event.venue_name ?? undefined} />
         )}
-        {money?.rows}
+        {money.rows}
         {(event.contact_numbers?.length ?? 0) > 0 && <ListRow icon="call-outline" title={event.contact_numbers.join(' · ')} subtitle="Contact" />}
       </ListGroup>
-      {money?.card}
-      {whosGoing}
+      {money.card}
 
       {(!!event.description || !!event.notes || !!event.dress_code) && (
         <Card style={{ gap: Space.sm }}>

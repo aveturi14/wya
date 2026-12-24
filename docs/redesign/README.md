@@ -2,7 +2,7 @@
 
 Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND-2-HANDOFF.md](ROUND-2-HANDOFF.md) and [ROUND-3-HANDOFF.md](ROUND-3-HANDOFF.md). The next run's brief and lane table are in [`docs/agents/README.md`](../agents/README.md). Open checks: #350 and #362 (owner); follow-ups: #351 and #361.
 
-**Next to build (23 December 2026): the new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)).** It changes the event page as described in decisions 19 to 22 below.
+**The new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)), is built.** It changes the event page as described in decisions 19 to 22 below.
 
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
@@ -186,7 +186,7 @@ J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and sha
 | File | What |
 |---|---|
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
-| [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, not built) |
+| [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
 | `previews/` | Signed-off screenshots of the demos, phone and desktop, light and dark |

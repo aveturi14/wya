@@ -1,6 +1,6 @@
 # The new event page: build spec
 
-**Agreed with the owner on 23 December 2026. Not built yet** ([#394](https://github.com/aveturi14/wya/issues/394)). This is everything a new session needs to build it.
+**Agreed with the owner on 23 December 2026. Built** ([#394](https://github.com/aveturi14/wya/issues/394)); not yet tried on a real iPhone. This is the spec it was built from.
 
 **The drawing:** open [`pages/12-event-page.html`](pages/12-event-page.html) in a browser (it needs `npm install` for the icon font). Flip with/without photo, light/dark and host/guest. In the first phone of each row, tap Chat, Money or Photos and go back. Stills: [phone](previews/event-page-phone.jpg), [desktop](previews/event-page-desktop.jpg). Names, pictures and places in it are made up.
 
@@ -139,7 +139,7 @@ The owner also asked for the phone bottom bar (Events · Chats · + · Money · 
 | `components/ui/PosterField.tsx` | **Don't change it**: the invite and "It's live" use it |
 
 - **Links:** `?tab=chat`, `?tab=money`, `?tab=bills` and `?tab=photos` (from Chats, Activity, Home, notifications) must still open the right page on phones and tab on desktop.
-- **Suggested, smallest way to do the full pages:** keep one route and today's `tab` state, draw the page as an overlay, and turn off the iOS swipe-back while one is open (`<Stack.Screen options={{ gestureEnabled: tab === 'details' }} />`) so it can't drop you out of the event. Check what the browser's back button does.
+- **Suggested, smallest way to do the full pages:** keep one route and today's `tab` state, draw the page as an overlay, and turn off the iOS swipe-back while one is open (`navigation.setOptions` on the screen and its parent; a `Stack.Screen` on the inner stack alone did not stop it) so it can't drop you out of the event. Check what the browser's back button does.
 - **Chat keyboard:** the message box and the arrow must sit above the keyboard on iPhone.
 - **Accessibility:** rows and floating buttons are at least 44pt with labels ("Back", "More", "Back to <event>").
 - **Tests to expect to change:** `tests/components/event/EventPage.test.tsx` (presses tabs and "More"), `tests/components/cards/Bills.test.tsx` (expects "Scan a receipt"), `tests/e2e/guest.spec.ts` and `navigation.spec.ts` (find the event's tablist).

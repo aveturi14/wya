@@ -1,4 +1,6 @@
 import { Avatar } from '@/components/ui/Avatar';
+import Button from '@/components/ui/Button';
+import IconButton from '@/components/ui/IconButton';
 import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
 import { Motion } from '@/constants/motion';
@@ -30,7 +32,8 @@ export const TABS: { name: string; label: string; icon: IconName; iconActive: Ic
 ];
 
 // The desktop top bar's centre pill: Photos and Activity join it (on phones Activity is the bell on Events)
-const TOP_ITEMS: { name: string; label: string; icon: IconName; href: string }[] = [
+type TopItem = { name: string; label: string; icon?: IconName; href?: string };
+const TOP_ITEMS: TopItem[] = [
   { name: 'home', label: 'Events', icon: 'calendar-clear-outline', href: '/(tabs)/home' },
   { name: 'chats', label: 'Chats', icon: 'chatbubble-outline', href: '/(tabs)/chats' },
   { name: 'money', label: 'Money', icon: 'wallet-outline', href: '/(tabs)/money' },
@@ -125,7 +128,7 @@ function BottomBar({ active, onPress, badgeFor }: BarProps) {
 }
 
 // react-native-web always answers "yes", so only ask on phones
-function useScreenReader() {
+export function useScreenReader() {
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -146,7 +149,8 @@ export function WithTopBar({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const badgeFor = useBadges();
-  if (!isWide) return <>{children}</>;
+  // The event page has its own top bar (EventTopBar); edit and Manage keep this one
+  if (!isWide || /^\/event\/(?!edit\/|manage\/)[^/]+$/.test(pathname)) return <>{children}</>;
   const active = pathname.startsWith('/activity') ? 'activity' : pathname.startsWith('/event') ? 'home' : undefined;
   return (
     <View style={{ flex: 1 }}>
@@ -169,20 +173,51 @@ function useBadges() {
   return (name: string) => (name === 'chats' ? chats : name === 'activity' ? activity : undefined);
 }
 
-/** Logo on the left, Events · Chats · Money · Photos · Activity in a pill in the middle, New event and you on the right. */
-function TopBar({ active, onPress, badgeFor }: BarProps) {
+/**
+ * The desktop top bar inside an event (#394): "All events" by the logo, the event's own tabs
+ * in the middle, then the guest's •••, the bell and you. One menu, not two.
+ */
+export function EventTopBar<T extends string>({ tabs, value, onChange, onMore }: {
+  tabs: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  onMore?: () => void;
+}) {
+  const router = useRouter();
+  const badgeFor = useBadges();
+  return (
+    <TopBar
+      items={tabs.map((t) => ({ name: t.value, label: t.label }))}
+      active={value}
+      badgeFor={(name) => (name === 'chat' ? undefined : badgeFor(name))}
+      onPress={(name) => {
+        if (name === 'home') router.navigate('/(tabs)/home');
+        else if (name === 'activity') router.push('/activity');
+        else if (name === 'account') router.navigate('/(tabs)/account');
+        else if (name !== value) { haptics.select(); onChange(name as T); }
+      }}
+      inEvent={{ onMore }}
+    />
+  );
+}
+
+/** Logo on the left, a pill in the middle (the app's pages, or one event's tabs), and you on the right. */
+function TopBar({ active, onPress, badgeFor, items = TOP_ITEMS, inEvent }: BarProps & { items?: TopItem[]; inEvent?: { onMore?: () => void } }) {
   const { theme } = useTheme();
   const { profile, user } = useAuth();
   const styles = useStyles();
   const c = theme.colors;
   return (
     <View style={styles.topWrap} pointerEvents="box-none">
-      <PressableScale haptic={false} onPress={() => onPress('home')} style={styles.topLogo} accessibilityLabel="wya, home">
-        <Logo size={26} />
-      </PressableScale>
+      <View style={styles.topLeft}>
+        <PressableScale haptic={false} onPress={() => onPress('home')} style={styles.topLogo} accessibilityLabel="wya, home">
+          <Logo size={26} />
+        </PressableScale>
+        {inEvent && <Button title="All events" icon="chevron-back" variant="soft" size="sm" onPress={() => onPress('home')} />}
+      </View>
       <View style={styles.topCentre} pointerEvents="box-none">
-        <View style={[styles.bar, styles.topPill]} accessibilityRole="tablist">
-          {TOP_ITEMS.map((item) => {
+        {items.length > 0 && <View style={[styles.bar, styles.topPill]} accessibilityRole="tablist">
+          {items.map((item) => {
             const focused = item.name === active;
             const badge = badgeFor(item.name);
             return (
@@ -197,19 +232,26 @@ function TopBar({ active, onPress, badgeFor }: BarProps) {
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={badge ? `${item.label}, ${badge} unread` : item.label}
               >
-                <Ionicons name={item.icon} size={16} color={focused ? c.background : c.textSecondary} />
+                {item.icon && <Ionicons name={item.icon} size={16} color={focused ? c.background : c.textSecondary} />}
                 <Text style={[styles.topLabel, { color: focused ? c.background : c.textSecondary }]}>{item.label}</Text>
                 <Badge value={badge} inline />
               </PressableScale>
             );
           })}
-        </View>
+        </View>}
       </View>
       <View style={styles.topRight}>
-        <PressableScale haptic={false} onPress={() => onPress('create')} style={styles.newEvent} hoverStyle={{ opacity: 0.88 }} accessibilityLabel="Create event">
-          <Ionicons name="add" size={18} color={c.onPrimary} />
-          <Text style={[theme.type.button, { color: c.onPrimary, fontSize: 14 }]}>New event</Text>
-        </PressableScale>
+        {inEvent ? (
+          <>
+            {inEvent.onMore && <IconButton icon="ellipsis-horizontal" label="More" onPress={inEvent.onMore} />}
+            <IconButton icon="notifications-outline" label="Activity" badge={badgeFor('activity')} onPress={() => onPress('activity')} />
+          </>
+        ) : (
+          <PressableScale haptic={false} onPress={() => onPress('create')} style={styles.newEvent} hoverStyle={{ opacity: 0.88 }} accessibilityLabel="Create event">
+            <Ionicons name="add" size={18} color={c.onPrimary} />
+            <Text style={[theme.type.button, { color: c.onPrimary, fontSize: 14 }]}>New event</Text>
+          </PressableScale>
+        )}
         <PressableScale
           haptic={false}
           onPress={() => onPress('account')}
@@ -257,6 +299,7 @@ const useStyles = makeStyles((t) => ({
     position: 'absolute', top: TOP_BAR_TOP, left: Space.xl, right: Space.xl, zIndex: 10,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none',
   },
+  topLeft: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   topLogo: { paddingVertical: 6, paddingHorizontal: 4, borderRadius: Radius.md },
   // Centred on the window, whatever the widths of the logo and the right-hand group
   topCentre: { ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const), alignItems: 'center', justifyContent: 'center' },

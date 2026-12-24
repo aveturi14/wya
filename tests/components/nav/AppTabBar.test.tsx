@@ -111,7 +111,7 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
 
   test('HOME-H6: outside the tabs, desktop gets the same bar and Money goes to the Money tab', () => {
     mockWide = true;
-    mockPath = '/event/e1';
+    mockPath = '/event/manage/e1';
     render(<WithTopBar><Text>An event page</Text></WithTopBar>, { wrapper: wrap });
     expect(screen.getByText('An event page')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Events' }).props.accessibilityState).toMatchObject({ selected: true });
@@ -119,6 +119,13 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/money');
     fireEvent.press(screen.getByRole('tab', { name: 'Photos' }));
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/photos');
+  });
+
+  test('the event page draws its own top bar, so WithTopBar stays out of the way (#394)', () => {
+    mockWide = true;
+    mockPath = '/event/e1';
+    render(<WithTopBar><Text>An event page</Text></WithTopBar>, { wrapper: wrap });
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 
   test('HOME-H5: outside the tabs, phones get no bar from WithTopBar', () => {
