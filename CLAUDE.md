@@ -81,7 +81,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - **An event with money on it can't be deleted** (`events_block_delete_with_money`: owed, excuse_pending, paid or disputed debts refuse the delete; test mode plus a `@wya.test` host is exempt). The edit screen checks first for the message; `delete_event` then deletes atomically before returning album files for cleanup. Private deleted-album ownership keeps the former host's storage permission after the event is gone. Deleted event identifiers stay reserved even after the former host account is removed.
    - **Email queue** (`private.email_outbox`, filled by the `notifications_enqueue_email` trigger): `claim_emails` and `mark_email` are callable by the service role only. Rules, caps (3 per person per hour, 5 attempts) and opt-out (`profiles.email_reminders`) live in the database. **Nothing sends yet**: the sender needs a credential (#100, #154).
    - Storage: users write, update and delete only in their own folder (`avatars/<uid>/…`, `event-images/covers|venues/<uid>/…`). Buckets are public-read by URL; listing is limited to your own folder. `avatars` and `event-images` take images up to 5 MB.
-3. **Design system, never raw hex values in screens.** The redesign (epic #313) is built; its decisions, rules and motion spec are in `docs/redesign/README.md` and `docs/redesign/MOTION.md`; follow them in any redesign job.
+3. **Design system, never raw hex values in screens.** The redesign (epic #313) is built except the first screens (#426: Welcome and sign in still have the old colour look); its decisions, rules and motion spec are in `docs/redesign/README.md` and `docs/redesign/MOTION.md`; follow them in any redesign job.
    - **The event page (#394)** has one layout, with or without a photo (`docs/redesign/EVENT-PAGE.md`): no colour header, backdrop or event tabs. Phones: the event, then a row each for Chat, Money and Photos that slides up as a `FullPage`, with a floating back arrow. Laptops: the event stays on the left and `EventTopBar` changes the right. Money has one button, "Ask for money".
    - `constants/theme.ts` ("Poster, in the spotlight"): the app is quiet and neutral (near-black or near-white pages, solid cards, a text-coloured pill for the main action, sticker pink as the accent). Colour comes from event thumbnails, buttons and stickers; the event page, the invite and It's live are plain. Light and dark share every role name, shape, size and font.
    - Fonts: **Geist** (display and body), **Geist Mono** (dates, money, references), **Instrument Serif** italic (accent lines) via `@expo-google-fonts`; **Archivo Expanded** (poster titles) is bundled in `assets/fonts`. The website and `make-brand-images.py` still use Bricolage Grotesque.
@@ -107,7 +107,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
 
 ```
 app/_layout.tsx            ThemeProvider → AuthProvider → UnreadProvider; auth redirects (returnTo support); root Stack
-app/(auth)/                welcome, login (J11: code first, "Use a password instead", remembers the last email on this device), register (redirects to login), forgot (AuthShell); app/reset-password.tsx
+app/(auth)/                welcome, login (both to be redesigned, #426; J11: code first, "Use a password instead", remembers the last email on this device), register (redirects to login), forgot (AuthShell); app/reset-password.tsx
 app/(tabs)/account.tsx     You (J11): PayID first, Albums, Your groups, Activity, Appearance, reminders, Password (emailed code first: secure password change), Sign out, Delete
 app/(tabs)/                home · chats · create · money · photos · account   (+ custom tab bar in _layout)
 app/(tabs)/money.tsx       Money tab (J8): two totals (each direction in full), Needs you, then one netted row per person; app/money/[id].tsx is one person (components/money/*, lib/dues.ts, get_my_dues)
@@ -152,7 +152,7 @@ lib/pledges.ts             the Obligation type, open/awaiting checks and formatM
 lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
 components/dues/           PayCard, GetPaidCard (PayID setup), PayStatus, ConfirmPayments
 hooks/useObligations.ts    my open and settled debts (get_my_obligations), reloads on focus
-lib/album.ts               album types, shrink + upload (full 1600px + 400px thumb), signed links, delete
+lib/album.ts               album types, shrink + upload (full 2560px + 720px thumb), signed links, delete
 lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)
 components/album/          AlbumTab (Photos tab), PhotoGrid, PhotoViewer (full-screen, swipe)
 hooks/useAlbum.ts          get_album + signed links; live inserts/deletes while the tab is open

@@ -15,7 +15,7 @@ Organise gatherings, coordinate commitments and settle shared costs with less ch
 
 [Live app](https://wya.expo.app) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
-<img src="docs/images/web-event.png" alt="An event page on desktop: the poster cover, guest counts, and the Details, Chat, Bills and Photos tabs" width="820">
+<img src="docs/redesign/previews/394-desktop.jpg" alt="The event page on a laptop, light and dark: details and chat as the host, details as a guest" width="820">
 
 </div>
 
@@ -25,7 +25,6 @@ Organise gatherings, coordinate commitments and settle shared costs with less ch
 
 - [Why wya exists](#why-wya-exists)
 - [What you can do with it](#what-you-can-do-with-it)
-- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
@@ -81,30 +80,6 @@ Account holders and verified guests use the same financial records. Upgrading an
 **Payments are external.** wya will not hold funds, charge cards, verify bank transfers automatically or execute refunds. Cancellation concerns actual previously agreed costs, with explicit refund records; it does not generate arbitrary fines. Date changes require reconfirmation.
 
 iPhone uses Apple Vision on the phone; web is **not decided** ([#139](https://github.com/aveturi14/wya/issues/139)), and Android waits until Android is picked up. Compare accuracy, mobile performance, privacy, licensing and operating cost before implementation. Free for users does not mean email, storage or OCR costs nothing.
-
-## Screenshots
-
-These screenshots are from before the redesign: the tabs and layouts have changed since (the current event page: `docs/redesign/previews/394-phone.jpg` and `394-desktop.jpg`). Wallet imagery is historical and is not part of the agreed beta.
-
-### On the phone
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/phone-welcome.png" alt="The welcome screen with stacked event posters" width="200"><br><sub>Welcome</sub></td>
-    <td align="center"><img src="docs/images/phone-create.png" alt="The create event screen with a live poster preview and theme picker" width="200"><br><sub>Create an event</sub></td>
-    <td align="center"><img src="docs/images/phone-event.png" alt="An event page with guest counts and the Details, Chat, Bills and Photos tabs" width="200"><br><sub>The event page</sub></td>
-  </tr>
-</table>
-
-### On the web
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/web-create.png" alt="The create event page on desktop, with a live poster preview" width="400"><br><sub>Create an event</sub></td>
-  </tr>
-</table>
-
-The phone screenshots come straight from the iOS simulator (iPhone 18 Pro, iOS 27). The web screenshots come from the web app in a 1440px browser window. All of them show dark mode and use fictional seed data from `supabase/seed.sql`.
 
 ## How it works
 

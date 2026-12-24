@@ -1,12 +1,13 @@
 # Handover: start here
 
-> **Written 2026-12-24, evening.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
+> **Written 2026-12-24, night.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. The live order of work is [epic #105](https://github.com/aveturi14/wya/issues/105), "Start here": if this file disagrees with it, the epic wins.
 
 ## Where things stand
 
-- **Every redesign screen is built and merged.** The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The three P1 review fixes are in: waiting to be let in (#414), very large iPhone text (#416), title words on a laptop (#420).
+- **The redesign is built and merged, except the first screens** (Welcome, sign in, sign up: #426, below).
+- The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
 - **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
@@ -17,20 +18,19 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. The last review fixes. Ask the owner before starting.** One issue, one branch, one pull request each.
+**1. The first screens: [#426](https://github.com/aveturi14/wya/issues/426).** The owner asked for this and left it to the next session. **The design isn't agreed: show pictures and get a yes before building.**
 
-| Issue | What's wrong | Start in | Done when |
-|---|---|---|---|
-| [#405](https://github.com/aveturi14/wya/issues/405) | "$0.00" bill prompt; "Address after you RSVP" to someone who declined | `components/money/MoneyNeeds.tsx`, `components/event/DetailsTab.tsx` | The wording in the issue, agreed with the owner |
-| [#406](https://github.com/aveturi14/wya/issues/406) | The iPhone bottom bar is see-through | `components/nav/AppTabBar.tsx`, `bar` in `constants/theme.ts` | Nothing shows through it, light and dark |
-
-Then [#408](https://github.com/aveturi14/wya/issues/408) (show a tall photo whole?), which the owner decides.
-
-For each: a test seen to fail, screenshots of anything visible (phone and laptop, light and dark, with and without a photo), and the flow file if a path changes.
+| | |
+|---|---|
+| Screens | `app/(auth)/welcome.tsx`, `login.tsx`, `forgot.tsx`, `app/reset-password.tsx`, `components/auth/AskName.tsx` |
+| Shared | `components/AuthShell.tsx`, `components/auth/useEmailCode.ts` (the invite's save-answer sheet uses it too) |
+| Today | Welcome: colour posters on a haze; "Get started" and "I already have an account" both open Login, headed "Welcome *back*". Look at it on staging, signed out |
+| Keep | Email code first, password optional; `returnTo`; last email pre-filled; `friendlyError` |
+| Also update | `docs/flows/auth.md`, `tests/components/auth/`, the e2e sign-in steps |
 
 **2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
 
-**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
+**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back. Do #426 first: the testers meet those screens before any other.
 
 **4. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
 
@@ -40,16 +40,15 @@ For each: a test seen to fail, screenshots of anything visible (phone and laptop
 
 Ask before building any of these.
 
-- **Starting #405 and #406.**
+- **The design of the first screens** (#426).
 - **Report and block** in chat and photos (#400). Needed before App Store submission.
-- **Tall photos** (#408): the event page, the invite and "It's live" crop to 4:3.
 - **Collection items in Home's Needs you** (#361).
 - **Date blocks elsewhere** (Chats, Manage, Ask for money, a person in Money): same rule as Home, or keep colour tiles.
 - **Two bits of wording on the event page** (#396): the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
 - The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
 - The wider list is #148.
 
-**Don't reopen:** the event page; the plain invite and "It's live" (don't bring the colour posters or blurred backdrops back); the plain Home card with no haze. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
+**Don't reopen:** the event page; the plain invite and "It's live" (don't bring the colour posters or blurred backdrops back); the plain Home card with no haze; tall photos shown whole. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
 
 ## How the owner likes to work
 
@@ -62,8 +61,9 @@ Ask before building any of these.
 
 ## Known gaps without their own issue
 
+- On a laptop, a person on the Money tab can still show "≈ $0.00 you owe" (seen while fixing #405; no issue).
 - At the largest text size, chat, sheets, the create and edit forms, Activity, Chats, All events, receipts and sign-in weren't checked.
-- The plain invite and "It's live" weren't tried on an iPhone, the simulator, Safari or Firefox.
+- The plain invite and "It's live" weren't tried on an iPhone, the simulator, Safari or Firefox. Tall photos weren't tried on an iPhone or Android, and "It's live" with a tall photo was never pictured. The page shifts once when a tall photo loads.
 - A very long event title ends in "…" on a phone. On a 320pt phone a very long word can still break inside Home's next-up card.
 - On a phone "Hey Noor, nothing planned" wraps onto two lines (the drawing shows one).
 - Past events on All events has no paging.
@@ -72,6 +72,7 @@ Ask before building any of these.
 - Motion not built: the photo growing from its thumbnail (M16) and pull to close on chat images.
 - The time on a poll card wraps onto two lines on iPhone.
 - A few web tests have failed once under heavy load and passed on a rerun: the stranger's collection link, "Can't go needs no account", the chat list.
+- GitHub shows Dependabot alerts on `main`; the owner said "not now" (24 December). Don't describe them in this public repo.
 - The owner's machine still has some old worktrees, unmerged branches and stashes (the finished ones were cleared on 24 December), and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
 
 ## Trying the app with local data
@@ -92,6 +93,8 @@ EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" CI
 ```
 
 Finish with `supabase stop --no-backup` and release the lock.
+
+For screenshots alone, you don't need a database: build the web app and have Playwright answer the API calls itself with made-up data (`page.route`). That also works when the stack is someone else's.
 
 ## The rules
 
@@ -156,6 +159,7 @@ Finish with `supabase stop --no-backup` and release the lock.
 - **Apply migrations with the Supabase MCP one at a time.** Two sent together clash on the version number and one is refused.
 - **Don't stack PRs for the owner to merge.** A stacked PR merged after its base goes into the base branch, not `main` (#383, redone as #384). Open the second one against `main` after the first lands.
 - **Test the open PRs combined** before telling the owner to merge several. That caught a failure each PR's own CI couldn't see. A detached checkout (`git checkout --detach`, then merge each branch) leaves nothing to clean up.
+- **A green check can be for the previous commit.** After a push, match the run's commit (`gh run list --branch <b>`) before saying CI passed.
 - **Check the simulator runs your change.** Look at the date on `main.jsbundle` in the built app before judging a fix.
 - **Try iOS gestures on a simulator.** Swipe-back left the event from inside Chat although the component tests passed.
 
