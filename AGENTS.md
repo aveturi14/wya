@@ -62,17 +62,18 @@ npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagr
 
 Both are instructions only (no scripts). When a change alters a path, update its diagram and coverage row in the same PR, and check the file still renders (command in `docs/flows/README.md`).
 
-## Current focus: the redesign, before launch (epic #313)
+## Current focus: finish the redesign, then launch (epic #313)
 
-**Decided 2026-12-12 by the owner:** the redesign is built **before** the iOS launch and is the top priority. The app goes to the App Store only once the redesigned screens pass the testers' tasks. The order of everything is in epic [#105](https://github.com/aveturi14/wya/issues/105), "Start here".
+**Decided 2026-12-12 by the owner:** the redesign comes **before** the iOS launch. The app goes to the App Store only once the redesigned screens pass the testers' tasks. The order of everything is in epic [#105](https://github.com/aveturi14/wya/issues/105), "Start here".
 
-A full UI/UX redesign (phone and desktop) is designed, signed off and filed as jobs #314–#327. Before touching any of those jobs, or designing any new screen, read `docs/redesign/README.md` and open `docs/redesign/index.html` in a browser. They hold the decisions and why, the rules every screen follows, the owner's taste, the process to copy, the motion spec (`docs/redesign/MOTION.md`) and a definition of done. Don't guess where a mockup is silent: make a mockup and ask the owner, as the handoff describes.
+**Every screen is built and merged.** Left: two small fixes (#405, #406), the owner's iPhone checks (#362), Phase 7 (two testers), then the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: where things stand, what to do next and what's waiting on the owner.
 
-- **Simplify, don't port.** `docs/simplify/PLAN.md` maps every path today against the redesign: what each job deletes, the leftovers it removes (pledges, wallet, attendance) and its "freeze list". Don't carry an old path into a new screen without checking it there.
-- **The four decisions in #334 are made (2026-12-22):** the attendance chain goes, "Ask for money" has two kinds, only `/poll`, `/help`, `/split` and `/bill` stay, and only the host collects before an event. Details: decisions 15 to 18 in `docs/redesign/README.md`.
-- **Every screen is built and merged** (J0 to J13, then the new event page [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md), All events and the new Home [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md): no colour card on Home, photo or date in lists).
-- **Next:** the review fixes (#399, #403 to #407; ask the owner first), the owner's iPhone checks, Phase 7, then the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: it has where things stand, the files for each fix and what's waiting on the owner.
-- The shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3): use them, don't re-make them. The event poster's fade is parked in #371; don't change it.
+Before changing or designing any screen:
+
+- Read [`docs/redesign/README.md`](docs/redesign/README.md): the decisions and why, the rules screens follow, the owner's taste, the motion spec and a definition of done. The newest specs are [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md) and [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md).
+- Don't guess where it is silent: make a mockup and ask the owner.
+- The event page, the invite and "It's live" are plain, and Home has a plain card. Don't bring colour posters or blurred backdrops back.
+- Use the shared pieces in `components/ui/` (listed in `CLAUDE.md`, convention 3); don't re-make them.
 
 ## Tests (epic #190)
 

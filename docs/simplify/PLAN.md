@@ -1,5 +1,7 @@
 # Simplifying wya's paths, in line with the redesign
 
+> **History (24 December 2026).** Every job is merged. Kept for the hallway tasks and the record of what was cut and why.
+
 Drafted 2026-12-12. This is a decision document: it changes no code. It answers one question: **which paths in today's app should we stop building on, delete or decide about now, so no work goes into something the redesign (epic #313) replaces?**
 
 **The redesign now comes before the App Store launch** (owner, 2026-12-12). So nothing here is "after launch": each removal is done by the redesign job that already owns those files, and the four decisions it needed were made on 2026-12-22 (#334).

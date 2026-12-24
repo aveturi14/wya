@@ -56,3 +56,4 @@ On the iPhone unless it says otherwise. Note anything wrong or confusing, with a
 | 20 | From Home open All events, try each tab, swipe back | Past is grouped by month; you land on Home | |
 | 21 | Open an event with and without a photo, then Chat, Money and Photos | Each slides up and closes; swipe back stays in the event; nothing sits under the clock | |
 | 22 | Scroll a long Home and a long event down, then up | The bottom bar and back arrow hide, then return | |
+| 23 | Open an invite link, and publish an event, each with and without a photo | Plain header, no colour or blur behind it; the title's words stay whole | |
