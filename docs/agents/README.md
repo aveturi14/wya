@@ -1,65 +1,79 @@
-# Handover and parallel lanes: start here
+# Handover: start here
 
-> **Written 2026-12-24.** Where the work stands, what to do next, and the rules for running several agents. Earlier briefs are in git history.
+> **Written 2026-12-24, after #410 and #411.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
 
-Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
+Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. The live order of work is [epic #105](https://github.com/aveturi14/wya/issues/105), "Start here": if this file disagrees with it, the epic wins.
 
-## Where things stand (24 December 2026, evening)
+## Where things stand (24 December 2026, night)
 
-**Merged and on staging:** #396 (the new event page, which carries all of #395) and #397 (camera permission). CI and the staging deploy passed on `main` at `34c0500`. No database change. Production is still on `v1.0.4`.
+- **Every redesign screen is built and merged**, including the new event page (#396), All events (#410) and the new Home (#411). What's left of the redesign is fixes, the owner's device checks and Phase 7.
+- **Staging** (`wya--staging.expo.app`) has everything on `main` at `d787d45`; CI, CodeQL and Deploy passed there.
+- **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
+- **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
+- **Nothing is half done.** The only open PRs when this was written are two Dependabot ones ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)): checks passed, the owner decides.
+- **Tests on `main`:** 156 unit, 1,124 component, 49 web end-to-end.
+- **Not tried on a real iPhone:** the new event page, All events, the new Home. Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
-**Agreed, not built:** a new Home and an All events page: [`../redesign/HOME-PAGE.md`](../redesign/HOME-PAGE.md). A design review filed #402 to #408: [`../redesign/REVIEW-2026-12-24.md`](../redesign/REVIEW-2026-12-24.md). Recorded under #401.
+## What to do next
 
-## Your first moves: the two stuck pull requests, before any UI work
+Run `gh pr list --state open` first, and check what changed since this was written.
 
-1. `gh pr list --state open`, and check what has changed since this was written.
-2. **[#395](https://github.com/aveturi14/wya/pull/395) conflicts, and needs no fixing.** Its head is an ancestor of #396's, which was squash-merged first, so all of it is already on `main`. Don't resolve the conflicts: close it without merging (with the owner's OK).
-3. **[#398](https://github.com/aveturi14/wya/pull/398) conflicts in `docs/flows/README.md` only.** Merge `origin/main` into `test/390-everyday-web-tests`; keep `main`'s `home.md` and `bills.md` rows and the branch's `invite.md`, `create.md`, `chat.md` and `account.md` rows. Rerun `npm run test:e2e`, break each of its 8 tests once to see it fail, then mark it ready. The owner merges.
+**1. Review fixes. Ask the owner before starting: they haven't been approved.** (Proposed on 24 December: the three P1s first. No answer yet.) One issue, one branch, one PR each.
 
-## Then, in this order
+| Order | Issue | What's wrong | Start in | Done when |
+|---|---|---|---|---|
+| 1 | [#403](https://github.com/aveturi14/wya/issues/403) P1 | Very large iPhone text cuts off money and breaks the bottom bar | `components/nav/AppTabBar.tsx`, `components/NeedsYou.tsx`, `components/ui/AmountTotal.tsx`, `components/ui/ListRow.tsx` | At the largest text sizes no amount is cut and the bar holds, checked on the simulator |
+| 2 | [#404](https://github.com/aveturi14/wya/issues/404) P1 | A photo invite on a laptop breaks words in the title | `components/ui/PosterField.tsx`, `components/invite/InviteView.tsx` | "Gallery" stays whole at 1024, 1280 and 1440 wide |
+| 3 | [#399](https://github.com/aveturi14/wya/issues/399) P1 | Someone waiting to be let in sees "Event not found" | `hooks/useEventPage.ts`, `app/event/[id].tsx`, `app/invite/[code].tsx` | They see that they're waiting. **Don't widen database access.** The issue has a choice for the owner |
+| 4 | [#405](https://github.com/aveturi14/wya/issues/405) P2 | "$0.00" bill prompt; "Address after you RSVP" to someone who declined | `components/money/MoneyNeeds.tsx`, `components/event/DetailsTab.tsx` | The wording in the issue, agreed with the owner |
+| 5 | [#406](https://github.com/aveturi14/wya/issues/406) P2 | The iPhone bottom bar is see-through | `components/nav/AppTabBar.tsx`, `bar` in `constants/theme.ts` | Nothing shows through it, light and dark |
+| 6 | [#407](https://github.com/aveturi14/wya/issues/407) P2 | "It's live" on a laptop hides the logo and tucks the photo under the top bar | `components/create/ItsLive.tsx`, `components/nav/AppTabBar.tsx` | Logo readable, photo clear of the bar |
 
-1. **The docs pull request for #401**, if the owner hasn't merged it (this file is in it).
-2. **#392, the All events page**, then **#402, the new Home**. Show the laptop Home with the plain card first, and ask the "Not decided" points in the spec.
-3. **Review fixes**, once the owner says yes: #403 and #404 (P1), #399, then #405, #406, #407 (P2). #408 (tall posters) needs the owner's decision.
-4. **The owner's checks** on a real iPhone: #350, #362 (real email, Secure password change, the new event page), #167, #216.
-5. **Phase 7:** the two testers, with the tasks in the review. A failed task sends that screen back.
-6. **Launch checks** and the release: #105, "Start here". #399 and #400 belong before submission.
+For each: a test, screenshots of anything visible (phone and laptop, light and dark, with and without a photo), and the flow file if a path changes.
 
-Every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks); the next `v*` tag applies them to production.
+**2. The owner's checks** (only the owner can do these; help them and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #350, #362 (Secure password change, real email), #216 (delete a throwaway account on production), #167.
+
+**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/REVIEW-2026-12-24.md`](../redesign/REVIEW-2026-12-24.md) and `../simplify/PLAN.md`. A failed task sends that screen back.
+
+**4. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
+
+**5. Release:** the first `v*` tag after the above (it changes production: ask), then the App Store submission.
 
 ## Waiting on the owner
 
 Ask before building any of these.
 
-- **The new Home:** the laptop layout with the plain card; the haze behind "Plans that actually happen"; date blocks in Chats, Manage, Ask for money and Money's person view; renaming the laptop event page's "All events" button to "Home".
-- **Tall posters** (#408).
+- **Starting the review fixes** (step 1).
+- **Report and block** in chat and photos (#400). Needed before App Store submission.
+- **Tall posters** (#408): they crop to the middle everywhere for now.
+- **Date blocks elsewhere** (Chats, Manage, Ask for money, a person in Money): same rule as Home, or keep colour tiles.
 - **Two bits of wording on the event page** (#396): the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
-- **Report and block** in chat and photos (#400).
-- **Do collection items stay in Home's Needs you?** (#361). Unchanged for now.
+- **Collection items in Home's Needs you** (#361): unchanged for now.
 - The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
-- The wider list: #148.
-- **Don't reopen:** the new event page; the colour posters on the invite and "It's live"; the plain Home card (the colour card was tried as a drawing and dropped).
+- The poster fade (#371) is on the shelf. The wider list is #148.
 
-Two Dependabot PRs ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)) also wait for the owner. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
+**Don't reopen:** the new event page; the colour posters on the invite and "It's live"; the plain Home card with no haze (a colour card was tried and dropped). `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
 
 ## How the owner likes to work
 
 - Short, plain explanations. No jargon.
 - See a picture and agree before anything new is built.
 - Phone and desktop designed together, light and dark, **with and without a photo**.
-- Base advice on what the latest pull requests actually look like, not on `main` or old mockups.
+- Base advice on what the app looks like now on `main`, not on old mockups.
+- Run commands yourself instead of handing them over.
 - Agents may commit, push and open PRs when asked; the owner merges. Ask before applying a migration or deploying.
 
 ## Known gaps without their own issue
 
-- Not tried anywhere: VoiceOver and Reduce Motion on a device, Android, and a real iPhone for the new event page and the hiding bar.
+- On a phone "Hey Noor, nothing planned" wraps onto two lines (the drawing shows one), and a very long single word can still break inside Home's next-up card on a 320pt phone.
+- Past events on All events has no paging.
 - On the web, the browser's back button inside an event's Chat, Money or Photos leaves the event: they aren't addresses of their own.
-- `README.md`'s screenshots are from before the redesign.
-- Motion not built: the photo growing from its thumbnail (M16), and pull to close on chat images. (M14 is noted in #351.)
-- Database tests 8.7 and 8.9 fail now and then on timestamps (last comment on #361).
-- The long-title desktop poster on the invite hasn't been looked at in a browser.
-- The time on a poll card wraps onto two lines on iPhone.
-- A web test once failed with "Can't reach wya right now" under load and passed alone.
+- `README.md`'s screenshots are from before the redesign, and so are `TWO_DEVICE_TEST.md`'s screen names.
+- Motion not built: the photo growing from its thumbnail (M16), pull to close on chat images, and the poster expanding into "It's live" (M14, noted in #351).
+- Database tests 8.7 and 8.9 fail now and then on timestamps (#361).
+- The long-title desktop poster on the invite hasn't been looked at in a browser. The time on a poll card wraps onto two lines on iPhone.
+- Two web tests have failed once under heavy load and passed alone: the stranger's collection link ("Can't reach wya right now") and "Can't go needs no account" (30s timeout).
+- The owner's machine has many old worktrees and merged branches, and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
 
 ## Trying the app with local data
 
@@ -133,7 +147,7 @@ Finish with `supabase stop --no-backup` and release the lock.
 - After merges:
   - Tell the open lanes to merge `origin/main` before their final test run.
   - Ask the owner before applying the merged migrations to `wya-dev`.
-  - Update `AGENTS.md` "Where it stands", `CLAUDE.md`'s code map, `docs/redesign/README.md` and the epics (#313, #105).
+  - Update "Where things stand" above, `CLAUDE.md`'s code map, `docs/redesign/README.md` and the epics (#313, #105).
 
 ## Lessons from the last run
 

@@ -52,3 +52,7 @@ On the iPhone unless it says otherwise. Note anything wrong or confusing, with a
 | 16 | Turn on aeroplane mode and try to send a message | A plain message, nothing lost | |
 | 17 | Sign out, sign back in | Same events, same bills | |
 | 18 | Delete the second (throwaway) account | It can't sign in to its old data again | |
+| 19 | Open Home with an invite, a debt and a payment to confirm | One card, a row for each; the next event is a plain card, with its photo beside it if it has one | |
+| 20 | From Home open All events, try each tab, swipe back | Past is grouped by month; you land on Home | |
+| 21 | Open an event with and without a photo, then Chat, Money and Photos | Each slides up and closes; swipe back stays in the event; nothing sits under the clock | |
+| 22 | Scroll a long Home and a long event down, then up | The bottom bar and back arrow hide, then return | |
