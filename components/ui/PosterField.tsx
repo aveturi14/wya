@@ -25,7 +25,7 @@ export type PosterWords = {
 type Props = PosterWords & { theme: StoredTheme; imageUrl?: string | null };
 
 /**
- * The full-bleed header for pages that are the event (invite, Details, It's live).
+ * The full-bleed header on It's live. The event page and the invite are plain (EventPoster).
  * Colour posters: the lead colour with the side colour glowing in the top corner,
  * fading into the page (56pt on phones, 90 on desktop). Text only sits on the lead.
  * With a cover photo it hands over to PhotoPosterField (decision 8).
