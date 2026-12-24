@@ -70,21 +70,18 @@ A full UI/UX redesign (phone and desktop) is designed, signed off and filed as j
 
 - **Simplify, don't port.** `docs/simplify/PLAN.md` maps every path today against the redesign: what each job deletes, the leftovers it removes (pledges, wallet, attendance) and its "freeze list". Don't carry an old path into a new screen without checking it there.
 - **The four decisions in #334 are made (2026-12-22):** the attendance chain goes, "Ask for money" has two kinds, only `/poll`, `/help`, `/split` and `/bill` stay, and only the host collects before an event. Details: decisions 15 to 18 in `docs/redesign/README.md`.
-- **Order:** J0 (#314) alone, then the rounds in the handoff. Then Phase 7 (the owner's two testers), then the launch checks in #105.
-- **The new event page ([#394](https://github.com/aveturi14/wya/issues/394)) is built and merged** ([#396](https://github.com/aveturi14/wya/pull/396)) to [`docs/redesign/EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md); not tried on a real iPhone.
-- **All events ([#392](https://github.com/aveturi14/wya/issues/392)) and the new Home ([#402](https://github.com/aveturi14/wya/issues/402)) are built**: [`docs/redesign/HOME-PAGE.md`](docs/redesign/HOME-PAGE.md). No colour card on Home; photo or date in lists.
-- **Where it stands (2026-12-24, evening):** #396, #397 and #398 are merged. Next: #402, the review fixes (#403 to #408), the owner's iPhone checks (#350, #362), Phase 7 and the launch checks. **Start at [`docs/agents/README.md`](docs/agents/README.md).** The shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3): use them, don't re-make them. The event poster's fade is parked in #371; don't change it.
+- **Every screen is built and merged** (J0 to J13, then the new event page [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md), All events and the new Home [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md): no colour card on Home, photo or date in lists).
+- **Next:** the review fixes (#399, #403 to #407; ask the owner first), the owner's iPhone checks, Phase 7, then the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: it has where things stand, the files for each fix and what's waiting on the owner.
+- The shared pieces are in `components/ui/` (listed in `CLAUDE.md`, convention 3): use them, don't re-make them. The event poster's fade is parked in #371; don't change it.
 
-## Tests (epic #190): alongside the redesign, aimed at what survives
+## Tests (epic #190)
 
-The suites continue, but only where the redesign won't throw them away. `docs/flows/` lists every path and which ones have no test; epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites and its latest comment says where each stands. The tools: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase) and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
+`docs/flows/` lists every path and which ones have no test; epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites and its latest comment says where each stands. The tools: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase) and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
 
-- **Write now:** database, access-control, Edge Function, unit and concurrency tests (#193, #197, #198, #200, #202, #204). They test rules the redesign keeps.
-- **Don't write now:** new component or end-to-end tests for screens a redesign job replaces, or visual baselines (#201). Each redesign job ships its own screen tests (its issue lists them); visual baselines come after J13. The freeze list is in `docs/simplify/PLAN.md`.
+- **Nothing is frozen any more:** every redesign job is merged, so screen tests and visual baselines (#201) can be written. A screen Phase 7 sends back may still change.
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
-- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` is the brief for the next run (rules, the stack lock, the lane table, the coordinator's checks). Only the lock holder may use the local Supabase stack, and redesign lanes come first.
-- **Where it stands (2026-12-11):** every bug the suites found is fixed, no test is marked expected to fail, and the client is typed from the migrations (#296).
+- **Parallel lanes (Claude and Codex):** `docs/agents/README.md` has the rules, the stack lock and the coordinator's checks. Only the lock holder may use the local Supabase stack.
 - Making checks required on `main` is an admin action (`aveturi14`); say what to add, don't try to do it.
 
 ## Working with agents

@@ -26,6 +26,8 @@ The redesign already fixes the five root causes, and its screen map says **"Noth
 
 ## Freeze list: don't build or test these until their redesign job lands
 
+> **Lifted on 24 December 2026:** every redesign job is merged. Kept as a record.
+
 | Don't spend time on | Replaced by | Do this instead |
 |---|---|---|
 | Password registration UI (`register.tsx`), password-first login | J11 (code sign-in; register merges in) | Test `send-code` and `accept_invite` at the database / Edge Function level (#198); they survive |

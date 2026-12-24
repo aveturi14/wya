@@ -2,7 +2,7 @@
 
 Epic [#190](https://github.com/aveturi14/wya/issues/190) is the plan. This page is how to test today, and where the plan will add more. Levels marked **planned** don't exist yet: don't write a test for them until their issue lands.
 
-**The redesign comes first (#313).** Don't add component or end-to-end tests for a screen a redesign job replaces, or visual baselines: that job ships the new screen's tests. Database, access, Edge Function and unit tests are always worth writing. The list of screens is the freeze list in [`simplify/PLAN.md`](simplify/PLAN.md).
+**Every redesign job is merged (24 December 2026)**, so no screen is frozen for tests any more. The old freeze list in [`simplify/PLAN.md`](simplify/PLAN.md) is history.
 
 ## The rule
 
