@@ -23,7 +23,7 @@ jest.mock('@/lib/alert', () => ({ showAlert: (...args: unknown[]) => mockAlert(.
 jest.mock('@/lib/payidPrompt', () => ({ offerPayidSetup: (...a: unknown[]) => mockPayidSetup(...a) }));
 jest.mock('@/hooks/useAuth', () => { const user = { id: 'me' }; return { useAuth: () => ({ user }) }; });
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn() }));
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })) }));
 
 const dinner = { id: 'e1', title: 'Taco night', theme: 'ocean', date: '2026-12-20T08:00:00Z', cover_image: null, host_id: 'me', kind: 'event' };
 const guest = (id: string, name: string, status = 'yes') => ({ user_id: id, full_name: name, avatar_url: null, status });

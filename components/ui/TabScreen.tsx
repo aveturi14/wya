@@ -3,10 +3,10 @@ import { GlowProps, PosterGlow } from '@/components/ui/Poster';
 import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
-import { TOP_BAR_SPACE, useTabBarSpace } from '@/hooks/useTabBarSpace';
+import { barHiddenAfter, setTabBarHidden, TOP_BAR_SPACE, useTabBarSpace } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { gradient } from '@/lib/gradient';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,9 @@ export default function TabScreen({
   const tabBarSpace = useTabBarSpace();
   const [scrolled, setScrolled] = useState(false);
   const topInset = useTopInset();
+  const lastY = useRef(0);
+  // A page that goes away (It's live replaces the form) mustn't leave the bar hidden
+  useEffect(() => () => setTabBarHidden(false), []);
   // Once you scroll, content fades out under the status bar instead of meeting a hard edge
   const fade = useSharedValue(0);
   useEffect(() => { fade.value = withTiming(scrolled ? 1 : 0, { duration: Motion.fast }); }, [scrolled, fade]);
@@ -63,6 +66,14 @@ export default function TabScreen({
       onScroll={(e) => {
         const past = e.nativeEvent.contentOffset.y > 1;
         if (past !== scrolled) setScrolled(past);
+        if (withTabBar && !isWide) {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          const hide = barHiddenAfter(lastY.current, contentOffset.y, contentSize.height - layoutMeasurement.height);
+          if (hide !== null) {
+            lastY.current = contentOffset.y;
+            setTabBarHidden(hide);
+          }
+        }
         onScroll?.(e);
       }}
       contentContainerStyle={[contentContainerStyle, phonePadding]}

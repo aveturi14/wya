@@ -171,7 +171,7 @@ flowchart TD
   %% src: app/event/[id].tsx shareInvite; get_invite_code, can_invite; lib/inviteAccess.ts canInvitePeople mirrors it
   S(["Event page"]) --> code[["get_invite_code: host always; a guest only if allow_guest_invites and status is not requested or no"]]:::sys
   code -->|"null"| none["No Share invite, no Invite people, no Link button"]
-  code -->|"code"| btn["Guests: Share invite in •••, or in the laptop rail. The host has no share button: Invite (section 5)"]
+  code -->|"code"| btn["Guests: Share invite in •••. The host has no share button: Invite (section 5)"]
   code -->|"INV-E15: invited and re-sharing on"| IP
   btn -->|"tap"| plat{"Platform"}
   plat -->|"iPhone"| share["System share sheet: host invited you to title on date, web link"]
@@ -257,7 +257,7 @@ flowchart TD
 
 - The link is always the web URL (`EXPO_PUBLIC_WEB_URL`), so it opens in a browser even on an iPhone with the app installed. Universal links need an Apple Developer account (not set up). Without the variable, `webUrl` and `shareInvite` fall back to the app's own scheme.
 - Sharing: iPhone uses the system share sheet; the web uses `navigator.share` or a copy prompt.
-- **Desktop (1024 px and wider):** guests who may share get Share invite in the rail; the host uses Invite, then Link.
+- **Desktop (1024 px and wider):** guests who may share get Share invite in the top bar's •••; the host uses Invite, then Link.
 - **Text hand-off:** `smsUrl` uses `sms:&body=` on iPhone and `sms:?body=` everywhere else. On a desktop browser what happens depends on the browser; wya only shows INV-E23 if opening throws.
 - The emailed-code form and the Login screen are the same on both; see [auth.md](auth.md).
 

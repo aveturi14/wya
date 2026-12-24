@@ -84,7 +84,7 @@ iPhone uses Apple Vision on the phone; web is **not decided** ([#139](https://gi
 
 ## Screenshots
 
-These screenshots show the existing development build. Wallet imagery is historical and is not part of the agreed beta.
+These screenshots are from before the redesign: the tabs and layouts have changed since (the current event page: `docs/redesign/previews/394-phone.jpg` and `394-desktop.jpg`). Wallet imagery is historical and is not part of the agreed beta.
 
 ### On the phone
 
@@ -285,8 +285,8 @@ Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actio
 ```text
 app/                    Screens, using Expo Router file-based routes
   (auth)/               Welcome, sign in, register, forgot password
-  (tabs)/               Events, Chats, Create, Photos, You
-  event/[id].tsx        The event page: RSVP, details, guests, chat, bills, photos
+  (tabs)/               Events, Chats, Create, Money, You (and Photos)
+  event/[id].tsx        The event page: RSVP, details, guests, then chat, money and photos
   invite/[code].tsx     Public invite preview, then sign up and join
   pay/[id].tsx          Pay a debt
   receipt/[id].tsx      Itemised bill: scan, tick, confirm

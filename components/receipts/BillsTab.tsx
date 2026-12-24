@@ -13,23 +13,18 @@ import { billMoney } from '@/lib/receipts';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 type BillRow = { id: string; payer_id: string; description: string; total_cents: number; status: string; created_at: string; split_id: string | null; updated_at: string };
 type SplitRow = { id: string; payer_id: string; description: string; total_cents: number; status: string; created_at: string };
 
 /**
- * The event's Money tab (E1, E2): one card per thing someone asked for (deposits, bills,
- * even splits) with its progress and your one action, then the ways to ask.
+ * The event's Money list (E1, E2): one card per thing someone asked for (deposits, bills,
+ * even splits) with its progress and your one action. MoneyTab has "Ask for money".
  */
-export default function BillsTab({ eventId, myId, canStart, onScan, onAsk, starting, obligations, version, onPaid }: {
+export default function BillsTab({ eventId, myId, obligations, version, onPaid }: {
   eventId: string;
   myId: string | undefined;
-  // The host, or someone going
-  canStart: boolean;
-  onScan: () => void;
-  onAsk: () => void;
-  starting: boolean;
   obligations: Obligation[];
   version: number;
   onPaid?: () => void; // a payment was checked, so reload the debts
@@ -126,16 +121,6 @@ export default function BillsTab({ eventId, myId, canStart, onScan, onAsk, start
         );
       })}
 
-      {canStart && (
-        <View style={styles.buttons}>
-          <Button
-            title={Platform.OS === 'web' ? 'Upload receipt' : 'Scan a receipt'}
-            icon={Platform.OS === 'web' ? 'image-outline' : 'camera-outline'}
-            variant="soft" style={styles.choice} loading={starting} onPress={onScan}
-          />
-          <Button title="Ask for money" icon="cash-outline" variant="soft" style={styles.choice} onPress={onAsk} />
-        </View>
-      )}
       <ConfirmPaymentSheet
         obligation={obligations.find((o) => o.id === checking?.id) ?? null}
         visible={!!checking?.open}
@@ -150,7 +135,5 @@ export default function BillsTab({ eventId, myId, canStart, onScan, onAsk, start
 const useStyles = makeStyles((t) => ({
   wrap: { gap: Space.lg },
   loading: { paddingVertical: Space.xxl, alignItems: 'center' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm, alignItems: 'center' },
-  choice: { flexGrow: 1, flexBasis: 160 },
   split: { gap: Space.xs },
 }));

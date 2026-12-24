@@ -23,7 +23,7 @@
 | M5 | Changing an answer | "Change" on the status line | Status line expands back into the three buttons (reverse of M3, `fast`) | *New* |
 | M6 | Poster breathing | Colour posters on full-bleed pages and Home's next-up card | The corner glow breathes on `Motion.glowBreathe` (7 s, sine). **Not on photo posters** (their blur is still) | Exists, limit to colour posters |
 | M7 | Sticker arrival | Invite ("Hana invited you"), It's live | Pops in once on load (as in M3). The occasional wobble (`stickerWobble`) only while the screen is idle, at most every 3.2 s, and never on Home or lists | Pop is *new*; wobble exists |
-| M8 | Into an event's tabs | Details → Chat / Money / Photos | The glass pill follows a horizontal drag and settles on the nearest tab on release. Tapping selects a tab directly. See the [gesture demo](glass-motion.html). The full-bleed header crossfades into the plain title bar over `base` (no colour animates, no poster shrinks into the bar: decision 7). Content crossfades | Slider approved in light and dark |
+| M8 | Into an event's tabs | Gone | Replaced by #394: a phone has no event tabs (M22), and a laptop's top bar tabs crossfade the right column over `base` | Removed |
 | M9 | List entrances | Home rows, Chats, Money people, Who's coming, Activity | First load only: each row fades in and rises 6pt, `stagger` 50 ms, capped at 6 rows (rows after the sixth appear with the sixth). Never on pull-to-refresh, tab return or live updates | Token exists; apply consistently |
 | M10 | Live updates | A new chat message, a new guest, a new photo | New item fades in and rises 8pt (`fast`). Removed items fade out (`fast`). Nothing else on the screen moves except the gap closing | *New* |
 | M11 | Progress | "4 of 6 paid" bars, Who's coming bar | Width grows from 0 on first appearance (`slow`, ease-out); later changes animate between values (`base`) | *New* |
@@ -36,10 +36,13 @@
 | M18 | Code entry | G3, S1 | Digits fill left to right with no animation; a wrong code shakes the row once (3 × 6pt, `fast`) with an error haptic, then clears | *New* |
 | M19 | Claim a receipt item | Split a receipt | Ticking or unticking a line immediately updates its check. Your avatar fades in or out on that line while “Your share” crossfades to the recalculated amount over `fast`. Each tap uses the latest selection. [Receipt demo](glass-motion.html#receipt-claims) | Approved as shown |
 | M20 | Email to code and back | Save your answer, sign in | Keep the sheet or page in place. Crossfade the email and code steps over `fast` in both directions. Show the destination address on the code step. “Change email” restores the editable address. Focus the active input and clear the old code when requesting a new one. [Email demo](glass-motion.html#email-code) | Crossfade approved both ways |
+| M21 | Bar out of the way | Phone tab pages | Scrolling down slides the bottom bar off (`fast`); scrolling up, reaching the top or changing tab slides it back (`base`). Never hidden under VoiceOver. Reduce Motion: it just appears and disappears | Asked for by the owner (#393) |
+| M22 | Full page over the event | Phone: Chat, Money, Photos | Slides up from the bottom and covers the page (`slow`, ease-out); slides back down (`base`, ease-in). Reduce Motion: it just appears and disappears. Replaces M8's tabs on phones ([event page](EVENT-PAGE.md)) | Built (#394) |
+| M23 | Floating back arrow out of the way | Phone event page | The same rule and timing as the bar (M21): out on scroll down, back on scroll up. Never hidden under VoiceOver | Built (#394) |
 
 ## Glass
 
-The tab slider (M8) and the calendar's selected day use a glass pill. Nothing else in the app is glass: not cards, sheets, buttons, the tab bar or money.
+The calendar's selected day uses a glass pill. Nothing else in the app is glass: not cards, sheets, buttons, the tab bar or money.
 
 **wya draws its own glass (decision 12).** It is not the system's Liquid Glass: don't use `GlassView` or `expo-glass-effect`, and don't blur. The pill is four plain layers, built once as a shared `GlassPill` in `components/ui/` (J0, #314) with `lib/gradient.ts` and `boxShadow`, which the app already uses. It looks the same on iPhone, the web and later Android, so there is no second look to keep in step. The layers follow [Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/) (fill, light edge, soft shadow), adapted to a small pill on a flat track.
 
@@ -52,7 +55,7 @@ The tab slider (M8) and the calendar's selected day use a glass pill. Nothing el
 
 - **Why no blur:** the pill sits on a flat track or card, and over a flat background blur shows nothing (the guide's first rule: glass needs something behind it). That is why the selected day measured 1.0:1 before the ring. Blur is also the heaviest effect on a phone, and leaving it out keeps one look everywhere.
 - **Labels:** semibold or bolder on the pill; thin type loses its edge on glass (the guide).
-- **Never glass on glass, and never glass on a poster or photo.** The tab rail sits below the poster's fade, on the page colour.
+- **Never glass on glass, and never glass on a poster or photo.**
 - **Reduce Transparency:** the fill turns solid (`surface`, or `surfaceAlt` at night) and the shine goes; the ring and depth stay.
 - **Movement:** the pill moves with `transform` only. Its layers never change while it moves.
 - **Contrast:** tab and day labels on the pill keep 4.5:1 in light and dark. The ring keeps the selected tab or day at 3:1 or better against the track or card around it (light 3.4:1 at worst, dark 4.0:1). Without the ring it was 1.0–1.7:1.

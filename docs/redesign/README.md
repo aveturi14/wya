@@ -2,6 +2,8 @@
 
 Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND-2-HANDOFF.md](ROUND-2-HANDOFF.md) and [ROUND-3-HANDOFF.md](ROUND-3-HANDOFF.md). The next run's brief and lane table are in [`docs/agents/README.md`](../agents/README.md). Open checks: #350 and #362 (owner); follow-ups: #351 and #361.
 
+**The new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)), is built.** It changes the event page as described in decisions 19 to 22 below.
+
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
 **Open [`index.html`](index.html) in a browser** for the visual version: every design page, the motion demos and this guide's checklists in one place.
@@ -70,9 +72,16 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 17 | Slash commands: keep `/poll` and `/help`; `/split` and `/bill` open the Ask for money sheet already filled in; drop `/remind`, `/here` and `/plan` | Owner, 22 December 2026 (#334): the Remind tile already does `/remind`, `/here` goes with decision 15, and nothing in the redesign shows `/plan` |
 | 18 | On an event, only the host collects before it (a deposit); anyone Going can add a bill after | Owner, 22 December 2026 (#334): a guest could start a collection the host couldn't see (COL-E28, ROLE-D16) |
 
+| 19 | The event page has one layout. With a photo, the photo sits framed on the plain page; without one, nothing takes its place. No colour header, blur, shade or fade on the event page ([EVENT-PAGE.md](EVENT-PAGE.md)) | Owner, 23 December 2026, after testing: the backdrop behind uploaded photos looked bad, and the two kinds of event looked like two different pages. Replaces decisions 6 and 8 and rules 1 to 3 **on the event page only**; the invite and It's live keep their colour posters |
+| 20 | Phone event page: no tabs. Chat, Money and Photos are rows that slide up into full pages; the back arrow is bottom left on all of them, and a floating pill (photo circle, name, date) names the event | Owner, 23 December 2026. Replaces decision 7: the owner chose the pill with its photo knowing a header thumbnail had been rejected before |
+| 21 | Desktop event page: the event stays in a left column, only the right side changes, and the top bar becomes the event (Details · Chat · Money · Photos) | Owner, 23 December 2026: two menu bars was one too many, and the tabs felt unconnected |
+| 22 | The event's Money page has one button, "Ask for money". No separate scan or upload button | Owner, 23 December 2026: the two looked like they did the same thing |
+
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
 ## The rules every screen follows
+
+Rules 1 to 3 no longer apply to the **event page** (decisions 19 and 20). They still apply to the invite and It's live.
 
 These came out of the sign-off rounds. A screen that breaks one isn't done.
 
@@ -177,6 +186,7 @@ J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and sha
 | File | What |
 |---|---|
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
+| [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
 | `previews/` | Signed-off screenshots of the demos, phone and desktop, light and dark |

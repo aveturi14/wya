@@ -11,12 +11,12 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [journeys.md](journeys.md) | **Start here.** Who uses wya and what they need, and end-to-end walkthroughs that stitch the area paths together (host, guest from a link, collections, bills, leaving), plus which combinations the app allows | 11 people, 9 journeys | 4 journeys have no test at all; none runs end to end |
 | [roles.md](roles.md) | Every role, the lifecycles (RSVP, event, collection, share, bill, debt) as state diagrams, and who can do what, with where each rule is enforced | 29 rule groups | 8 |
 | [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 11 / 42 | 24 |
-| [home.md](home.md) | Home (next up, filters, list, Needs you, Collecting), Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 10 / 20 | 8 |
+| [home.md](home.md) | Home (next up, filters, list, Needs you, Collecting), Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 11 / 20 | 8 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 13 / 33 | 15 |
 | [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
 | [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 10 |
-| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 46 | 26 |
+| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 26 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 19 / 36 | 21 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |

@@ -10,6 +10,7 @@ import { IconSquare } from '@/components/ui/ListRow';
 import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
 import { Fonts, Radius, Space } from '@/constants/theme';
+import { useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Command, CommandName } from '@/lib/commands';
 import { supabase } from '@/lib/supabase';
@@ -17,7 +18,7 @@ import { ChatMessage, ChatMessageKind } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
 import { format, isSameDay, isToday } from 'date-fns';
 import { Image } from 'expo-image';
-import { ReactElement, RefObject, useState } from 'react';
+import { ReactElement, ReactNode, RefObject, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 // Chat images live in the public event-images bucket; rows keep only the path
@@ -42,7 +43,7 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 export default function EventChat({
   header, canChat, messages, myId, isHost, nameOf, listRef,
   pollVersions, focusTick, receiptTick,
-  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk,
+  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading,
 }: {
   header: ReactElement | null;
   canChat: boolean;
@@ -63,6 +64,7 @@ export default function EventChat({
   suggestions: Command[];
   onUseCommand: (name: CommandName) => void;
   onAsk?: () => void; // only for the host and people going
+  leading?: ReactNode; // the phone's back arrow: it takes the + button's place and + moves into the box
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -76,6 +78,14 @@ export default function EventChat({
   // Every image in the chat, oldest first, so the viewer can swipe through them all
   const images = messages.flatMap((m) => (m.image_path ? [chatImageUrl(m.image_path)] : []));
   const openImage = (path: string) => setViewer(images.indexOf(chatImageUrl(path)));
+  const bottom = useTabBarOffset();
+  const attach = (
+    <PressableScale onPress={() => setAdding((a) => !a)} disabled={sendingImage} style={[styles.attach, !!leading && styles.attachInside]} accessibilityLabel="Add to the chat">
+      {sendingImage
+        ? <ActivityIndicator size="small" color={theme.colors.textSecondary} />
+        : <Ionicons name={adding ? 'close' : 'add'} size={22} color={theme.colors.text} />}
+    </PressableScale>
+  );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -150,15 +160,12 @@ export default function EventChat({
         </View>
       )}
 
+      {!canChat && !!leading && <View style={[styles.compose, { paddingBottom: bottom }]}>{leading}</View>}
       {canChat && (
-        <View style={styles.compose}>
-          <PressableScale onPress={() => setAdding((a) => !a)} disabled={sendingImage} style={styles.attach} accessibilityLabel="Add to the chat">
-            {sendingImage
-              ? <ActivityIndicator size="small" color={theme.colors.textSecondary} />
-              : <Ionicons name={adding ? 'close' : 'add'} size={22} color={theme.colors.text} />}
-          </PressableScale>
+        <View style={[styles.compose, !!leading && { paddingBottom: bottom }]}>
+          {leading ?? attach}
           <TextInput
-            style={[styles.input, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }]}
+            style={[styles.input, !!leading && { paddingRight: 48 }, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }]}
             value={draft}
             onChangeText={onDraftChange}
             placeholder="Message"
@@ -168,6 +175,7 @@ export default function EventChat({
             numberOfLines={Platform.OS === 'web' ? 1 : undefined}
             accessibilityLabel="Message"
           />
+          {!!leading && attach}
           <PressableScale onPress={onSend} disabled={!draft.trim() || sending} style={[styles.send, !draft.trim() && { opacity: 0.4 }]} accessibilityLabel="Send message">
             <Ionicons name="arrow-up" size={20} color={theme.colors.onPrimary} />
           </PressableScale>
@@ -266,6 +274,8 @@ const useStyles = makeStyles((t) => ({
   cmdName: { fontFamily: Fonts.mono, fontSize: 14, color: t.colors.text },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: Space.sm, paddingHorizontal: Space.md, paddingTop: Space.sm, paddingBottom: Space.lg },
   attach: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center', backgroundColor: t.colors.surfaceAlt },
+  // Inside the message box's right end
+  attachInside: { marginLeft: -52, backgroundColor: 'transparent' },
   input: {
     ...t.type.input, flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: t.colors.surface, borderRadius: 22,
     paddingHorizontal: Space.lg, paddingTop: 11, paddingBottom: 11, borderWidth: 1, borderColor: t.isDark ? t.colors.outline : t.colors.border,
