@@ -46,7 +46,7 @@ export default function HostTools({ guests, maxGuests, theme: eventTheme, onInvi
       />
       <Card onPress={onGuests} style={{ gap: Space.sm }} accessibilityLabel={label}>
         <View style={styles.head}>
-          <Text style={theme.type.sectionHeading}>{"Who's coming"}</Text>
+          <Text style={[theme.type.sectionHeading, { flexShrink: 1 }]}>{"Who's coming"}</Text>
           <View style={styles.headEnd}>
             {maxGuests != null && <Text style={theme.type.caption}>Full at {maxGuests}</Text>}
             <Text style={theme.type.caption}>See all</Text>
@@ -91,7 +91,7 @@ export function JoinRequests({ guests, onApprove, onDecline, onMore }: {
 }
 
 const useStyles = makeStyles((t) => ({
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm, minHeight: TOUCH / 2 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm, minHeight: TOUCH / 2 },
   headEnd: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
   request: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.md },
   asked: { ...t.type.value, flex: 1, minWidth: 0 },

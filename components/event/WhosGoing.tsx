@@ -12,8 +12,8 @@ export default function WhosGoing({ going, maybe, onPress }: { going: Face[]; ma
   const { theme } = useTheme();
   return (
     <Card onPress={onPress} style={{ gap: Space.xs }} accessibilityLabel={`See who's going: ${going.length} going, ${maybe} maybe`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm }}>
-        <Text style={theme.type.sectionHeading}>{"Who's going"}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm }}>
+        <Text style={[theme.type.sectionHeading, { flexShrink: 1 }]}>{"Who's going"}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Space.xs }}>
           <Text style={theme.type.caption}>See all</Text>
           <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />

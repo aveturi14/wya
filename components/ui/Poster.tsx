@@ -137,9 +137,9 @@ export default function Poster({
       <PosterArt theme={t} imageUrl={imageUrl} radius={radius} />
       <View style={styles.topRow}>{top ?? <View />}</View>
       <View style={styles.bottom}>
-        {line ? <Text style={[styles.serif, { color: ink, fontSize: lineSize, lineHeight: lineSize * 1.05 }]} numberOfLines={1}>{line}</Text> : null}
+        {line ? <Text allowFontScaling={false} style={[styles.serif, { color: ink, fontSize: lineSize, lineHeight: lineSize * 1.05 }]} numberOfLines={1}>{line}</Text> : null}
         {width > 0 && fit.lines.map((l, i) => (
-          <Text
+          <Text allowFontScaling={false}
             key={i}
             numberOfLines={1}
             style={[styles.title, { color: ink, fontSize: fit.size, lineHeight: Math.round(fit.size * LINE_HEIGHT), letterSpacing: fit.size * TRACKING }]}
@@ -149,8 +149,8 @@ export default function Poster({
         ))}
         {hasFoot && (
           <View style={styles.foot}>
-            <Text style={[styles.footText, { color: ink }]} numberOfLines={1}>{foot}</Text>
-            {place && width >= 220 ? <Text style={[styles.footText, styles.place, { color: ink }]} numberOfLines={1}>{place.toUpperCase()}</Text> : null}
+            <Text allowFontScaling={false} style={[styles.footText, { color: ink }]} numberOfLines={1}>{foot}</Text>
+            {place && width >= 220 ? <Text allowFontScaling={false} style={[styles.footText, styles.place, { color: ink }]} numberOfLines={1}>{place.toUpperCase()}</Text> : null}
           </View>
         )}
       </View>
@@ -202,7 +202,7 @@ export function PosterThumb({ title, theme: themeName, imageUrl, small, size }: 
     <View style={{ width: s, height: s, borderRadius: r, overflow: 'hidden', justifyContent: 'flex-end', padding: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <PosterArt theme={t} imageUrl={imageUrl} radius={r} />
       {!imageUrl && (
-        <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.title, { color: t.posterInk, fontSize: fit.size, lineHeight: Math.round(fit.size * 0.95), letterSpacing: fit.size * TRACKING }]}>
+        <Text allowFontScaling={false} numberOfLines={1} ellipsizeMode="clip" style={[styles.title, { color: t.posterInk, fontSize: fit.size, lineHeight: Math.round(fit.size * 0.95), letterSpacing: fit.size * TRACKING }]}>
           {fit.lines.join(' ')}
         </Text>
       )}

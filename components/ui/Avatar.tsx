@@ -19,7 +19,8 @@ export function Avatar({ name, url, seed, size = 36, ring }: { name: string | nu
   const fill = fillFor(seed);
   return (
     <View style={[shape, { backgroundColor: fill, justifyContent: 'center', alignItems: 'center' }, edge]}>
-      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: Math.round(size * 0.4), color: inkOn(fill) }}>{(name ?? '?')[0]?.toUpperCase()}</Text>
+      {/* Fixed-size circle, so the initial doesn't grow with the text size (#403) */}
+      <Text allowFontScaling={false} style={{ fontFamily: Fonts.bodyBold, fontSize: Math.round(size * 0.4), color: inkOn(fill) }}>{(name ?? '?')[0]?.toUpperCase()}</Text>
     </View>
   );
 }

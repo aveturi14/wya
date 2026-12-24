@@ -265,7 +265,7 @@ const useStyles = makeStyles((t) => ({
   greetWide: { ...t.type.hero, fontSize: 40, lineHeight: 46 },
   serif: { fontFamily: Fonts.serif, fontSize: 31, letterSpacing: -0.3 },
   serifWide: { fontSize: 46 },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Space.md, justifyContent: 'space-between', alignItems: 'baseline' },
   section: { gap: Space.sm },
   start: { alignItems: 'center', gap: Space.md, paddingVertical: Space.xl },
   startTitle: { ...t.type.poster, color: t.colors.text, fontSize: 30, lineHeight: 29, textAlign: 'center' },

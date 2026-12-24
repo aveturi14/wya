@@ -39,11 +39,12 @@ export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_
       {!!event.cover_image && (
         <Image testID="event-photo" source={{ uri: event.cover_image }} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors />
       )}
-      {!!accent && <Text style={styles.accent} numberOfLines={1}>{accent}</Text>}
+      {!!accent && <Text style={styles.accent} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.5}>{accent}</Text>}
       {/* Fitted first; an ellipsis only if even the smallest size runs past three lines */}
       <Text
         style={[styles.title, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * PAGE_TRACKING }]}
         numberOfLines={3}
+        allowFontScaling={false}
         accessibilityRole="header"
         accessibilityLabel={event.title}
       >

@@ -61,7 +61,7 @@ export default function PayScreen() {
     <TabScreen withTabBar={false} contentContainerStyle={[styles.content, !isWide && styles.fill]}>
       <View style={styles.header}>
         <IconButton icon="chevron-back" label="Back" onPress={goBack} />
-        <Text style={[theme.type.heading, styles.title]} numberOfLines={1} accessibilityRole="header">
+        <Text style={[theme.type.heading, styles.title]} numberOfLines={2} accessibilityRole="header">
           {debt ? (payable ? `Pay ${who}` : `Payment to ${who}`) : 'Pay'}
         </Text>
         <View style={styles.balance} />

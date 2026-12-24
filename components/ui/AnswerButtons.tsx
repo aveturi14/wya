@@ -1,5 +1,6 @@
 import { Radius, Space, TOUCH } from '@/constants/theme';
 import { eventLead, StoredTheme } from '@/constants/eventThemes';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Text, View } from 'react-native';
 import PressableScale, { HOVER_DIM } from './PressableScale';
@@ -21,6 +22,8 @@ export default function AnswerButtons({ theme: name, photo, onAnswer, busy, stac
   const { theme } = useTheme();
   const styles = useStyles();
   const { lead, ink } = eventLead(name);
+  // Three side by side can't hold their words at the large text sizes (#403)
+  const large = useLargeText();
   const main = photo ? { bg: theme.colors.primary, fg: theme.colors.onPrimary } : { bg: lead, fg: ink };
   const button = (a: Answer, label: string, filled: boolean, flex: number) => (
     <PressableScale
@@ -30,14 +33,14 @@ export default function AnswerButtons({ theme: name, photo, onAnswer, busy, stac
       style={[styles.btn, { flex, backgroundColor: filled ? main.bg : theme.colors.surfaceAlt }, busy && styles.busy]}
       hoverStyle={HOVER_DIM}
     >
-      <Text style={[styles.label, { color: filled ? main.fg : theme.colors.text }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.label, { color: filled ? main.fg : theme.colors.text }]} numberOfLines={large ? undefined : 1}>{label}</Text>
     </PressableScale>
   );
-  const rest = [button('maybe', 'Maybe', false, 1), button('not_going', "Can't go", false, 1)];
-  return stacked ? (
+  const rest = [button('maybe', 'Maybe', false, large ? 0 : 1), button('not_going', "Can't go", false, large ? 0 : 1)];
+  return stacked || large ? (
     <View style={styles.col}>
       {button('going', "I'm in", true, 0)}
-      <View style={styles.row}>{rest}</View>
+      <View style={large ? styles.col : styles.row}>{rest}</View>
     </View>
   ) : (
     <View style={styles.row}>{button('going', "I'm in", true, 1.35)}{rest}</View>

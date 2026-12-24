@@ -1,9 +1,10 @@
 import { rise } from '@/components/home/rise';
 import { Avatar } from '@/components/ui/Avatar';
-import Money from '@/components/ui/Money';
+import Money, { useAmountHeight } from '@/components/ui/Money';
 import PressableScale from '@/components/ui/PressableScale';
 import { Motion } from '@/constants/motion';
 import { Radius, Space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { billMoney } from '@/lib/receipts';
 import { useState } from 'react';
@@ -33,6 +34,7 @@ export default function PeopleList({ people, selectedId, onSelect }: { people: P
 function PersonRow({ person: p, selected, onPress, last }: { person: Person; selected: boolean; onPress: () => void; last: boolean }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const large = useLargeText();
   const who = personName(p);
   const words = direction(p.net);
   const status = [
@@ -40,6 +42,12 @@ function PersonRow({ person: p, selected, onPress, last }: { person: Person; sel
     p.open - p.waiting > 0 && `${p.open - p.waiting} open`,
     p.pending > 0 && `${p.pending} bill${p.pending === 1 ? '' : 's'} being split`,
   ].filter(Boolean).join(' · ') || 'All settled';
+  const amount = (
+    <View style={large ? styles.under : styles.amount}>
+      <AmountSwap cents={Math.abs(p.net)} good={p.net > 0} align={large ? 'left' : 'right'} />
+      <Text style={theme.type.caption}>{words}</Text>
+    </View>
+  );
   return (
     <PressableScale
       onPress={onPress}
@@ -51,21 +59,20 @@ function PersonRow({ person: p, selected, onPress, last }: { person: Person; sel
     >
       <Avatar name={p.name} url={p.avatar} seed={p.id} size={36} />
       <View style={styles.text}>
-        <Text style={theme.type.value} numberOfLines={1}>{who}</Text>
-        <Text style={theme.type.caption} numberOfLines={1}>{status}</Text>
+        <Text style={theme.type.value} numberOfLines={large ? undefined : 1}>{who}</Text>
+        <Text style={theme.type.caption} numberOfLines={large ? undefined : 1}>{status}</Text>
+        {large && amount}
       </View>
-      <View style={styles.amount}>
-        <AmountSwap cents={Math.abs(p.net)} good={p.net > 0} />
-        <Text style={theme.type.caption}>{words}</Text>
-      </View>
+      {!large && amount}
     </PressableScale>
   );
 }
 
 /** M12: a changed amount crossfades in place. Never counts up, bounces or flashes. */
-export function AmountSwap({ cents, good, size = 15, align = 'right' }: { cents: number; good?: boolean; size?: number; align?: 'right' | 'center' }) {
+export function AmountSwap({ cents, good, size = 15, align = 'right' }: { cents: number; good?: boolean; size?: number; align?: 'left' | 'right' | 'center' }) {
+  const height = useAmountHeight(size);
   return (
-    <View style={{ height: Math.round(size * 1.2), alignSelf: 'stretch', minWidth: size * 5 }}>
+    <View style={{ height, alignSelf: 'stretch', minWidth: size * 5 }}>
       <Animated.View key={cents} style={{ position: 'absolute', left: 0, right: 0 }} entering={FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
         <Money value={billMoney(cents)} size={size} tone={good && cents > 0 ? 'success' : 'text'} style={{ textAlign: align }} />
       </Animated.View>
@@ -80,4 +87,5 @@ const useStyles = makeStyles((t) => ({
   divider: { borderBottomWidth: 1, borderBottomColor: t.colors.border },
   text: { flex: 1, minWidth: 0, gap: 2 },
   amount: { alignItems: 'flex-end' },
+  under: { alignSelf: 'stretch', marginTop: Space.xs },
 }));

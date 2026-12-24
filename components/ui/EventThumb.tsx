@@ -27,7 +27,7 @@ export default function EventThumb({ title, theme: name, imageUrl }: { title: st
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Text style={[styles.word, { color: ink, fontSize: fit.size, lineHeight: Math.round(fit.size * 1.1) }]} numberOfLines={1} ellipsizeMode="clip">{word}</Text>
+      <Text style={[styles.word, { color: ink, fontSize: fit.size, lineHeight: Math.round(fit.size * 1.1) }]} numberOfLines={1} ellipsizeMode="clip" allowFontScaling={false}>{word}</Text>
     </View>
   );
 }

@@ -13,6 +13,7 @@ import Sheet from '@/components/ui/Sheet';
 import Switch from '@/components/ui/Switch';
 import TextField from '@/components/ui/TextField';
 import { Fonts, Space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -36,6 +37,7 @@ const APPEARANCE: { value: ThemePreference; label: string }[] = [{ value: 'light
 export default function AccountScreen() {
   const { user, profile, signOut, refreshProfile } = useAuth();
   const { theme, preference, setPreference } = useTheme();
+  const large = useLargeText(); // a long name and email wrap instead of being cut (#403)
   const styles = useStyles();
   usePageTitle('You');
   const [sheet, setSheet] = useState<'profile' | 'payid' | 'groups' | 'appearance' | 'password' | null>(null);
@@ -133,8 +135,8 @@ export default function AccountScreen() {
           </View>
         </PressableScale>
         <PressableScale onPress={openProfile} haptic={false} style={styles.nameBlock} accessibilityLabel="Edit profile">
-          <Text style={styles.name} numberOfLines={1} accessibilityRole="header">{profile?.full_name || 'Set your name'}</Text>
-          <Text style={theme.type.caption} numberOfLines={1}>{user?.email}</Text>
+          <Text style={styles.name} numberOfLines={large ? undefined : 1} accessibilityRole="header">{profile?.full_name || 'Set your name'}</Text>
+          <Text style={theme.type.caption} numberOfLines={large ? undefined : 1}>{user?.email}</Text>
         </PressableScale>
       </View>
 

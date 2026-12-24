@@ -4,7 +4,8 @@ import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { billMoney } from '@/lib/receipts';
-import Money from './Money';
+import Money, { useAmountHeight } from './Money';
+import { useLargeText } from '@/hooks/useLargeText';
 
 const AMOUNT_SIZE = 26;
 
@@ -17,8 +18,10 @@ const AMOUNT_SIZE = 26;
  */
 export default function AmountTotal({ oweCents, owedCents }: { oweCents: number; owedCents: number }) {
   const styles = useStyles();
+  // Side by side there's no room for an amount at the large text sizes
+  const large = useLargeText();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, large && styles.stack]}>
       <Total label="You owe" cents={oweCents} />
       <Total label="Owed to you" cents={owedCents} good />
     </View>
@@ -28,11 +31,13 @@ export default function AmountTotal({ oweCents, owedCents }: { oweCents: number;
 function Total({ label, cents, good }: { label: string; cents: number; good?: boolean }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const height = useAmountHeight(AMOUNT_SIZE);
+  const large = useLargeText();
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, !large && styles.half]}>
       <Text style={theme.type.caption}>{label}</Text>
       {/* A fixed-height slot, so the old and new amounts overlap while they crossfade */}
-      <View style={styles.slot}>
+      <View style={{ height }}>
         <Animated.View key={cents} style={styles.amount} entering={FadeIn.duration(Motion.fast)} exiting={FadeOut.duration(Motion.fast)}>
           <Money value={billMoney(cents)} size={AMOUNT_SIZE} tone={good && cents > 0 ? 'success' : 'text'} />
         </Animated.View>
@@ -43,8 +48,8 @@ function Total({ label, cents, good }: { label: string; cents: number; good?: bo
 
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', gap: Space.sm },
-  card: { flex: 1, backgroundColor: t.colors.surface, borderRadius: Radius.lg, paddingVertical: Space.md, paddingHorizontal: 14, gap: 2, ...t.shadow(1) },
-  // Money's own line height at this size
-  slot: { height: Math.round(AMOUNT_SIZE * 1.2) },
+  stack: { flexDirection: 'column' },
+  half: { flex: 1 },
+  card: { backgroundColor: t.colors.surface, borderRadius: Radius.lg, paddingVertical: Space.md, paddingHorizontal: 14, gap: 2, ...t.shadow(1) },
   amount: { position: 'absolute', top: 0, left: 0, right: 0 },
 }));

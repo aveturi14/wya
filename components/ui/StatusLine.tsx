@@ -20,7 +20,7 @@ export default function StatusLine({ answer, onChange }: { answer: Answer; onCha
     <View style={styles.line}>
       <View style={styles.left}>
         <View style={[styles.dot, { backgroundColor: dot }]} />
-        <Text style={styles.words} numberOfLines={1}>{WORDS[answer]}</Text>
+        <Text style={styles.words}>{WORDS[answer]}</Text>
       </View>
       {/* No haptic: MOTION.md keeps them to answers, swatches and tabs; the answer buttons that follow have one */}
       <PressableScale onPress={onChange} haptic={false} style={styles.change} hitSlop={4} accessibilityLabel={`Change your answer: ${WORDS[answer]}`}>
@@ -31,10 +31,10 @@ export default function StatusLine({ answer, onChange }: { answer: Answer; onCha
 }
 
 const useStyles = makeStyles((t) => ({
-  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt, paddingVertical: 5, paddingLeft: Space.lg, paddingRight: 5 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', rowGap: Space.xs, borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt, paddingVertical: 5, paddingLeft: Space.lg, paddingRight: 5 },
   left: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  words: { ...t.type.button, color: t.colors.text },
+  words: { ...t.type.button, color: t.colors.text, flexShrink: 1 },
   change: { minHeight: TOUCH - 8, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: t.colors.surface, alignItems: 'center', justifyContent: 'center' },
   changeText: { ...t.type.button, fontFamily: Fonts.bodySemiBold, fontSize: 13, color: t.colors.text },
 }));
