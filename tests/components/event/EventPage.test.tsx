@@ -161,11 +161,15 @@ describe('opening the page', () => {
     expect(screen.getByText(/Time TBD/)).toBeTruthy();
   });
 
-  test('someone asking to join sees "will let you know", no answer buttons', async () => {
-    asGuest('requested');
-    await open();
-    expect(screen.getByText('Hannah will let you know')).toBeTruthy();
+  test('someone waiting to be let in sees that, not "Event not found" (INV-E28)', async () => {
+    s.event = null; // the database hides the event from them; their own RSVP it shows
+    s.rsvp = makeRsvp({ status: 'requested' });
+    render(<EventScreen />);
+    expect(await screen.findByText('Waiting to be let in')).toBeTruthy();
+    expect(screen.queryByText('Event not found')).toBeNull();
     expect(screen.queryByText("I'm in")).toBeNull();
+    fireEvent.press(screen.getByText('Go home'));
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)/home');
   });
 });
 
@@ -183,9 +187,9 @@ describe('access rules', () => {
     expect(screen.queryByText('Share invite')).toBeNull();
   });
 
-  test.each(['no', 'requested'])('a ?tab=photos link does not open the album for a %s guest', async (status) => {
+  test('a ?tab=photos link does not open the album for a declined guest', async () => {
     mockTab = 'photos';
-    asGuest(status, makeEvent({ address: null }));
+    asGuest('no', makeEvent({ address: null }));
     await open();
     expect(screen.queryByText('[album]')).toBeNull();
     expect(screen.queryByText('Photos')).toBeNull();
@@ -203,13 +207,6 @@ describe('access rules', () => {
     await open();
     await menu('Stop direct invites from Hannah');
     expect(screen.queryByText('Invite people')).toBeNull();
-  });
-
-  test('a guest the host marked absent has no Money tab; a requested one neither', async () => {
-    asGuest('requested');
-    await open();
-    expect(screen.queryByText('Money')).toBeNull();
-    expect(screen.queryByText('Bills')).toBeNull();
   });
 
   test('a Going guest has Money (once Bills) and Photos pages (EVT-H10)', async () => {

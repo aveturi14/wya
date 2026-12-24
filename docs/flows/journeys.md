@@ -226,7 +226,7 @@ flowchart TD
   acc -->|"link needs approval"| req["INV-H4: Requested, waiting for the host"]
   acc -->|"no approval"| inv["INV-H2: Unanswered, lands on the event, host told"]
   req -->|"reopens the link"| h5["INV-H5: waiting screen again"]
-  req -->|"opens the event page"| e28["INV-E28: Event not found, no waiting card (ROLE-D1)"]:::err
+  req -->|"opens the event page"| e28["INV-E28: Waiting to be let in"]
   req -->|"wants to take it back"| e29["INV-E29: no way to"]:::err
   req -->|"host lets in"| letin[["INV-H4, SYS-E3: becomes Unanswered, told"]]:::sys
   req -->|"host declines"| dec[["INV-H4, SYS-E5: removed, can't ask again with this link"]]:::sys

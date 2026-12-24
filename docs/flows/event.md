@@ -16,7 +16,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 |---|---|---|---|---|---|---|---|---|---|---|
 | Signed out | No: Login, then back (`returnTo`) | | | | | | | | | |
 | Stranger, removed guest | No: "Event not found" (EVT-E1, EVT-E20) | | | | | | | | | |
-| Requested (asking to join) | No: "Event not found" ([INV-E28](invite.md)) | | | | | | | | | |
+| Requested (asking to join) | No: "Waiting to be let in" ([INV-E28](invite.md)) | | | | | | | | | |
 | Host | Yes | HostTools: Invite, Remind, Manage, Who's coming counts, a card per request | Yes | Yes | Yes | View and add | Who's coming: everyone, with notes, Asked to join, Remind, Remove | Always, through the Invite tool | Yes, one live at a time | Yes |
 | Going (`yes`) | Yes | Status line with Change | Yes | Yes | Yes | View and add | Going and Maybe, no notes | If the host allows re-sharing | No (bills only) | No ("Event not found" on Manage and edit) |
 | Maybe | Yes | Status line with Change | Yes | Yes | Yes | View only | Going and Maybe | If allowed | No | No |
@@ -45,7 +45,7 @@ flowchart TD
   %% src: [id].tsx, a null events row covers deleted, not invited, removed, requested, and a failed request
   load -->|"no event row: RLS hides it, or deleted"| EVTE1["EVT-E1: Event not found. It may have been deleted, or you haven't been invited. Go home"]:::err
   load -->|"removed guest: row deleted, RLS hides the event"| EVTE20["EVT-E20: Same Event not found"]:::err
-  load -->|"status requested: is_event_guest excludes it"| INVE28["invite.md INV-E28: Same Event not found"]:::err
+  load -->|"status requested: is_event_guest excludes it"| INVE28["invite.md INV-E28: Waiting to be let in. Go home"]
   load -->|"the event read fails, e.g. offline"| EVTE18["EVT-E18: Couldn't load this event, with Try again"]:::err
   load -->|"event row"| role{"Who am I here?"}
 

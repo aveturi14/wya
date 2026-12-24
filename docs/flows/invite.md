@@ -139,8 +139,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: events select policy uses private.is_event_guest, which excludes requested; [id].tsx shows Event not found when the row is hidden
-  R(["Guest with status requested opens /event/id from Home, Activity or a typed link"]) --> INVE28["INV-E28: Event not found. The waiting card in the event page never shows"]:::err
+  %% src: events select policy uses private.is_event_guest, which excludes requested; [id].tsx reads their own RSVP and shows the waiting page
+  R(["Guest with status requested opens /event/id from Home, Activity or a typed link"]) --> INVE28["INV-E28: Waiting to be let in. The host will let you know. Go home"]
   R -.->|"reads blocked: is_event_guest, get_event_addresses, chat policies, can_view_photos, can_invite exclude requested"| hidden["No event row, address, chat, photos, invite code or event change notes"]
   R -->|"reopens the invite link"| INVH5["INV-H5: Waiting screen again, see section 1"]
   R -->|"tries to change own status through the API"| INVE9["INV-E9: P0001 join_pending, The host hasn't let you in yet"]:::err
@@ -305,7 +305,7 @@ flowchart TD
 | INV-E25 | No past people to show | Empty text; Invite disabled until someone is ticked | none |
 | INV-E26 | Limit or uses out of range | Save is off and the range is shown | `tests/components/event/Manage.test.tsx` |
 | INV-E27 | Guest limit lowered below today's Going | Nobody removed; new joiners refused | none |
-| INV-E28 | Requested person opens the event page | "Event not found"; the waiting card in `[id].tsx` is unreachable | `test_8_01` ("a requested person can't read the event", "…or its address", "…or post in its chat") |
+| INV-E28 | Requested person opens the event page | "Waiting to be let in", with no event details (#399) | `EventPage.test.tsx` ("someone waiting to be let in…"), `money-bills.spec.ts`; `test_8_01` ("a requested person can't read the event", "…or its address", "…or post in its chat") |
 | INV-E29 | Requested person wants to take the request back | No way to; waits for the host | none (gap) |
 | INV-E30 | One-person links have no screen | Only reachable through the API | none |
 | INV-E32 | No-account decline refused: wrong or stopped link, a signed-in caller already on the event (`already_member`), 11th in 10 minutes on one link, more declines than the link has places (its max uses, 1 for a one-person link, else 50), name over 60 or note over 280 | The database's reason in the sheet; nothing recorded | `rls_check.py` ("the cap holds", "the rate limit holds", "an expired link takes no decline", "a wrong code is refused", "someone on the event can't decline through the link"); `InviteAnswerFlow.test.tsx` ("a refusal…") |
