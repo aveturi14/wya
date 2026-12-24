@@ -30,7 +30,7 @@ From testing on a phone and a laptop (23 December 2026):
 | 8 | **Phone: a floating pill names the event** at the top of Chat, Money and Photos; tapping it goes back. It shows the photo as a small circle when there is one |
 | 9 | **Money has one button, "Ask for money".** The separate "Scan a receipt" / "Upload receipt" button goes |
 
-Decisions 1, 2, 5 and 8 replace earlier redesign decisions 6, 7 and 8 and rules 1 to 3, **for the event page only**. The pill's small photo goes against decision 7 (which rejected a thumbnail in that header); the owner was told and chose it anyway. The invite and "It's live" kept their colour posters here; on 2026-12-24 the owner asked for the invite to be plain too, so it now uses the same header. "It's live" still has the poster.
+Decisions 1, 2, 5 and 8 replace earlier redesign decisions 6, 7 and 8 and rules 1 to 3, **for the event page only**. The pill's small photo goes against decision 7 (which rejected a thumbnail in that header); the owner was told and chose it anyway. The invite and "It's live" kept their colour posters here; on 2026-12-24 the owner asked for both to be plain too, so they now use the same header.
 
 ## Phone (under 1024px)
 
@@ -136,7 +136,7 @@ The owner also asked for the phone bottom bar (Events · Chats · + · Money · 
 | `components/event/DetailsTab.tsx`, `useMoneyRows.tsx` | Venue and notes cards; bill-share rows leave the page |
 | `components/receipts/BillsTab.tsx`, `components/event/MoneyTab.tsx` | Remove the scan/upload button with `onScan`, `starting` and `useStartReceipt` there. `AskSheet` still scans (After, "Tick what you had") |
 | `app/event/_layout.tsx`, `components/nav/AppTabBar.tsx` | The desktop event top bar. `WithTopBar` wraps every event route, so the event page needs its own bar while edit and Manage keep the normal one |
-| `components/ui/PosterField.tsx` | **Don't change it**: "It's live" uses it |
+| `components/ui/PosterField.tsx` | Left alone here; removed once "It's live" went plain (decision 26) |
 
 - **Links:** `?tab=chat`, `?tab=money`, `?tab=bills` and `?tab=photos` (from Chats, Activity, Home, notifications) must still open the right page on phones and tab on desktop.
 - **Suggested, smallest way to do the full pages:** keep one route and today's `tab` state, draw the page as an overlay, and turn off the iOS swipe-back while one is open (`navigation.setOptions` on the screen and its parent; a `Stack.Screen` on the inner stack alone did not stop it) so it can't drop you out of the event. Check what the browser's back button does.

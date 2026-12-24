@@ -1,6 +1,5 @@
 import ItsLive from '@/components/create/ItsLive';
 import EventForm, { EventFormValues } from '@/components/EventForm';
-import { StoredTheme } from '@/constants/eventThemes';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import type { Json } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
@@ -9,7 +8,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 // What It's live (H3) draws: the saved event, until the host moves on
-type Live = { id: string; title: string; theme: StoredTheme; imageUrl: string | null; accent: string | null; date: string; open: boolean; place: string | null };
+type Live = { id: string; title: string; imageUrl: string | null; accent: string | null; date: string; open: boolean; place: string | null };
 
 export default function CreateScreen() {
   const router = useRouter();
@@ -44,7 +43,7 @@ export default function CreateScreen() {
     // Creating ends on the event itself, with sending as the one job left
     showingLive.current = true;
     setLive({
-      id: eventId, title: values.title, theme: values.theme as StoredTheme, imageUrl: values.cover_image, accent: values.poster_line,
+      id: eventId, title: values.title, imageUrl: values.cover_image, accent: values.poster_line,
       date: values.date, open: values.kind === 'open', place: values.venue_name,
     });
   };

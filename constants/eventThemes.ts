@@ -81,17 +81,6 @@ export const STICKER_TONES = {
 // Text over a cover photo (it sits on a dark shade)
 export const PHOTO_INK = '#FFFFFF';
 
-// The fixed shade over a photo poster's blurred copy (decision 8): lighter at the top,
-// darker where the text sits. Dark mode is a step darker so the fade into the page holds.
-export const PHOTO_SHADE = { light: { top: 0.4, text: 0.56 }, dark: { top: 0.5, text: 0.62 } };
-
-// The framed photo on a photo poster: a faint light edge and a soft drop (09-photo-posters)
-export const PHOTO_FRAME = { edge: 'rgba(255, 255, 255, 0.12)', shadow: '0px 18px 40px -16px rgba(0, 0, 0, 0.6)' };
-
-// How far a poster's colour fades into the page below it. Photo posters fade over 38,
-// as signed off in 09-photo-posters: their shade already darkens the edge.
-export const POSTER_FADE = { phone: 56, desktop: 90, photo: 38 };
-
 // See-through white pills printed on posters (the countdown on Next up, "add a sticker" in Create)
 export const POSTER_PILL = 'rgba(255, 255, 255, 0.32)';
 export const POSTER_PILL_STRONG = 'rgba(255, 255, 255, 0.85)';
