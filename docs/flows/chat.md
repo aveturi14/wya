@@ -212,7 +212,7 @@ flowchart TD
 
 ## 8. Bill and collection cards in the chat
 
-New bills don't post a card (they live in the Bills tab); bill cards from before that move still draw. `ReceiptCard` reuses `ReceiptSummary`, the same summary the Bills tab shows.
+New bills don't post a card (they live on the event's Money page); bill cards from before that move still draw. `ReceiptCard` reuses `ReceiptSummary`, the same summary the Money page shows.
 
 ```mermaid
 flowchart TD

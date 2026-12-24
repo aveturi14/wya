@@ -148,11 +148,13 @@ The owner also asked for the phone bottom bar (Events · Chats · + · Money · 
 
 ## Done means
 
-- [ ] Matches the drawing on phone and desktop, light and dark, with and without a photo, as host and as guest. Screenshots in the PR.
-- [ ] Every row in "Who sees what" and "Not drawn" checked.
-- [ ] Old tab links still work.
-- [ ] Reduce Motion and VoiceOver checked, or said not to be.
-- [ ] A test for each new rule (row summaries, floating arrow, one Money button), each broken once to see it fail.
-- [ ] `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:components`, the event e2e specs.
-- [ ] Flows, `CLAUDE.md`'s code map and this file's status line updated.
-- [ ] No merge, no push to `main`.
+State on 2026-12-24 ([#396](https://github.com/aveturi14/wya/pull/396)):
+
+- [x] Matches the drawing on phone and desktop, light and dark, with and without a photo, as host and as guest. Screenshots in the PR.
+- [x] Every row in "Who sees what" and "Not drawn" checked. "Asking to join" can't reach the page at all (#399, older than this).
+- [x] Old tab links still work.
+- [ ] Reduce Motion and VoiceOver: **not checked on a device.**
+- [x] A test for each new rule (row summaries, floating arrow, one Money button), each broken once to see it fail.
+- [x] `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:components`, the web end-to-end tests.
+- [x] Flows, `CLAUDE.md`'s code map and this file's status line updated.
+- [x] No merge, no push to `main`.

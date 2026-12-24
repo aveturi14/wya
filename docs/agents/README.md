@@ -1,59 +1,89 @@
-# Parallel lanes: the brief for the next run
+# Handover and parallel lanes: start here
 
-> **Written 2026-12-23, after the last redesign job merged.** Start here. Earlier lane tables and job briefs are in git history.
+> **Written 2026-12-24.** Where the work stands, what to do next, and the rules for running several agents. Earlier briefs are in git history.
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
-## The new event page is built (read this first)
-
-**[#394](https://github.com/aveturi14/wya/issues/394)**, to the spec [`docs/redesign/EVENT-PAGE.md`](../redesign/EVENT-PAGE.md). Checked on the web and the iPhone 18 Pro simulator; **not on a real iPhone**, and VoiceOver and Reduce Motion weren't tried on a device. It's on `feat/394-event-page`, which starts from `feat/393-hide-tab-bar`, so #393 merges first. Proposed wording the owner should see: the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
-
-- **The owner wants** short, plain explanations, and to see a picture and agree before anything new is built. Screenshots in the PR.
-
-### Unmerged branches
-
-| Branch | What | State | Issue |
-|---|---|---|---|
-| `feat/393-hide-tab-bar` | The phone bottom bar hides on scroll down and returns on scroll up; the Home heading is readable; this write-up | Done and checked, not tried on an iPhone. The event page branch is built on it | [#393](https://github.com/aveturi14/wya/issues/393), [#391](https://github.com/aveturi14/wya/issues/391) |
-| `fix/389-camera-permission` | "Scan a receipt" asks for the camera | Done and checked. Without it, scanning fails on an iPhone | [#389](https://github.com/aveturi14/wya/issues/389) |
-| `test/390-everyday-web-tests` | 8 web tests, coverage rows, `docs/TRY_IT.md` | Passed; not revert-proofed | [#390](https://github.com/aveturi14/wya/issues/390) |
-| `feat/392-design-draft` | An early, rejected attempt at the colour and past-events changes | **Do not merge.** The event page spec replaces it | [#392](https://github.com/aveturi14/wya/issues/392), [#371](https://github.com/aveturi14/wya/issues/371) |
-
-`docs/handover-2026-12-23` is folded into `feat/393-hide-tab-bar`. The camera and web-test branches edit neighbouring rows of the table in `docs/flows/README.md`: keep both sets of numbers.
-
-### Also from the phone test
-
-- **Past events on their own page** ([#392](https://github.com/aveturi14/wya/issues/392)): the owner asked for it; no design is agreed yet. Show one first.
-- **Colour blobs:** the owner later called the colour posters and gradients "nice and correct". The problem was the backdrop behind uploaded photos, which the new event page removed. Leave Home and the invite as they are.
-- No report or block option was found for chat or photos; App Review expects one for user content. No issue yet: ask the owner.
-- Small: the time on a poll card wraps onto two lines on iPhone.
-- **On an iPhone:** `docs/TRY_IT.md` (on the web-test branch). After a permission change, run `npx expo prebuild --clean -p ios` again.
-
 ## Where things stand
 
-- **The redesign is built.** Every job is merged, J10 #324 last ([#382](https://github.com/aveturi14/wya/pull/382)), then the clean-up ([#384](https://github.com/aveturi14/wya/pull/384)).
-- **Databases:** every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks). Production gets them with the next `v*` tag. The latest tag, `v1.0.4`, is from before the redesign.
-- **Barely tried on a real iPhone:** one short run on 2026-12-23 (see the handover above). #350 and #362 are still open. Check that the camera opens from inside the "Ask for money" sheet.
-- **Parked by the owner:** the event poster's fade (#371).
+The redesign is merged. A phone test on 2026-12-23 led to four pieces of work. All are pushed with open pull requests; **none is merged**. No database change in any of them.
+
+| PR | Branch | What | State | Issue |
+|---|---|---|---|---|
+| [#395](https://github.com/aveturi14/wya/pull/395) | `feat/393-hide-tab-bar` | Bottom bar hides on scroll; Home heading readable; the event page spec | Ready. **Merge first** | #393, #391 |
+| [#396](https://github.com/aveturi14/wya/pull/396) | `feat/394-event-page` | The new event page, and this brief | Built on #395 | #394 |
+| [#397](https://github.com/aveturi14/wya/pull/397) | `fix/389-camera-permission` | "Scan a receipt" asks for the camera. Without it, scanning does nothing on a fresh iPhone | Ready, any time | #389 |
+| [#398](https://github.com/aveturi14/wya/pull/398) | `test/390-everyday-web-tests` | 8 web tests, `docs/TRY_IT.md` | Draft: not revert-proofed | #390 |
+
+All four were merged together locally on 2026-12-24: typecheck clean, 156 unit, 1,121 component and 48 web tests passed.
+
+`feat/392-design-draft` is a rejected draft (**never merge it**). `docs/handover-2026-12-23` is already inside #395. Two Dependabot PRs ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)) also wait for the owner.
+
+## Your first moves
+
+1. `gh pr list --state open` and check what has merged since this was written.
+2. **After #395 is squash-merged:** merge `origin/main` into `feat/394-event-page`. Expect conflicts in files both changed. Where `main`'s copy equals `feat/393-hide-tab-bar`'s, keep the event page's.
+3. **`docs/flows/README.md` conflicts** between #395, #397 and #398. Keep the `home.md` row from #395, `bills.md` from #397, and `invite.md`, `create.md`, `chat.md`, `account.md` from #398.
+4. **Finish #398:** break each of its 8 tests once, see it fail, then mark it ready.
+5. Then the list below.
 
 ## What's left, in order
 
-1. **The owner's checks:** #350, #362 (Secure password change, a real iPhone, real email), #167 (reset the production database password), #216 (prove Delete account on production).
-2. **Phase 7:** the owner's two testers. A failed task sends that screen back.
-3. **Launch checks** and the release: #105, "Start here".
+1. **Merge the four PRs** (owner).
+2. **The owner's checks:** #350, #362 (real iPhone, real email, Secure password change; it now lists the new event page), #167 (reset the production database password), #216 (prove Delete account on production).
+3. **Phase 7:** the owner's two testers. A failed task sends that screen back.
+4. **Launch checks** and the release: #105, "Start here". #399 and #400 belong before submission.
+
+Production is still on `v1.0.4`, from before the redesign. Every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks); the next `v*` tag applies them to production.
 
 ## Waiting on the owner
 
 Ask before building any of these.
 
+- **Two bits of wording on the event page** (#396): the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
+- **Past events on their own page** (#392): wanted, but no design is agreed. Show a mockup first.
+- **Report and block** in chat and photos (#400).
 - **Do collection items stay in Home's Needs you?** (#361). Unchanged for now.
-- The other points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, and who gets notified about a deposit.
+- The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
+- The wider list: #148.
+- **Don't reopen:** the colour posters and gradients are liked. The complaint was the backdrop behind uploaded photos, which #396 removes. The poster fade (#371) is parked.
 
-## Leftovers without an issue
+## How the owner likes to work
 
+- Short, plain explanations. No jargon.
+- See a picture and agree before anything new is built.
+- Phone and desktop designed together, light and dark.
+- Agents may commit, push and open PRs when asked; the owner merges. Ask before applying a migration or deploying.
+
+## Known gaps without their own issue
+
+- Not tried anywhere: VoiceOver and Reduce Motion on a device, Android, and a real iPhone for the new event page and the hiding bar.
+- On the web, the browser's back button inside an event's Chat, Money or Photos leaves the event: they aren't addresses of their own.
+- `README.md`'s screenshots are from before the redesign.
 - Motion not built: the photo growing from its thumbnail (M16), and pull to close on chat images. (M14 is noted in #351.)
-- Two database tests (8.7 and 8.9) fail now and then on timestamps (last comment on #324).
-- The long-title desktop poster fix hasn't been looked at in a browser.
+- Database tests 8.7 and 8.9 fail now and then on timestamps (last comment on #361).
+- The long-title desktop poster on the invite hasn't been looked at in a browser.
+- The time on a poll card wraps onto two lines on iPhone.
+- A web test once failed with "Can't reach wya right now" under load and passed alone.
+
+## Trying the app with local data
+
+Take the stack lock first (rule 3 below). These are the steps `scripts/test-e2e.sh` runs, without stopping the stack at the end.
+
+```bash
+supabase start -x studio,imgproxy,mailpit,logflare,vector,postgres-meta,supavisor
+eval "$(supabase status -o env)"
+export SUPABASE_DB_URL="$DB_URL" WYA_TEST_PASSWORD=pick-a-local-one
+bash scripts/db-migrate.sh --fresh && bash scripts/db-seed.sh
+```
+
+Then, on the iOS Simulator (it reaches the Mac's `localhost`), sign in as `host@wya.test` or `guest@wya.test`:
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" CI=1 LANG=en_US.UTF-8 npx expo run:ios --configuration Release --no-bundler
+```
+
+Finish with `supabase stop --no-backup` and release the lock.
 
 ## The rules
 
@@ -117,7 +147,9 @@ Ask before building any of these.
 - **Component tests time out on a busy machine.** Use `--maxWorkers=3` and rerun a timed-out suite alone before calling it a failure.
 - **Apply migrations with the Supabase MCP one at a time.** Two sent together clash on the version number and one is refused.
 - **Don't stack PRs for the owner to merge.** A stacked PR merged after its base goes into the base branch, not `main` (#383, redone as #384). Open the second one against `main` after the first lands.
-- **Test the open PRs combined** before telling the owner to merge several. That caught a failure each PR's own CI couldn't see.
+- **Test the open PRs combined** before telling the owner to merge several. That caught a failure each PR's own CI couldn't see. A detached checkout (`git checkout --detach`, then merge each branch) leaves nothing to clean up.
+- **Check the simulator runs your change.** Look at the date on `main.jsbundle` in the built app before judging a fix.
+- **Try iOS gestures on a simulator.** Swipe-back left the event from inside Chat although the component tests passed.
 
 ## Each lane's report
 

@@ -261,7 +261,7 @@ flowchart TD
 | BILL-H7 | Payer edits a line after sending | Surcharge follows; only changed shares confirm again | `test_8_18` ("the payer corrects the lasagne to $30", "the surcharge follows…", "Hannah has to confirm again; Jo doesn't") |
 | BILL-H8 | Reopen while nobody paid, then lock again | Debts gone; relocks without re-confirming | `test_8_18` ("the payer reopens it while nobody has paid", "…the debts are gone", "…and it locks again without anyone re-confirming") |
 | BILL-H9 | Payer cancels a bill | Cancelled; owed shares waived | `test_8_18` ("the payer cancels it") for a claiming bill; none for a locked one |
-| BILL-H10 | Money tab and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
+| BILL-H10 | The event's Money page and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
 | BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |
