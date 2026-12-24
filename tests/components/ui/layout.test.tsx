@@ -6,6 +6,7 @@ import { Platform, ScrollView, Text } from 'react-native';
 import Screen from '@/components/ui/Screen';
 import TabScreen, { useTopInset } from '@/components/ui/TabScreen';
 import Confetti from '@/components/ui/Confetti';
+import Sheet from '@/components/ui/Sheet';
 import DialogHost from '@/components/ui/DialogHost';
 import { closeDialog, confirmAction, showAlert } from '@/lib/alert';
 import { TestTheme } from './theme';
@@ -99,3 +100,11 @@ test.each([[0, 0], [20, 28], [44, 44], [59, 53]])('top inset %i leaves the expec
   expect(screen.getByText(String(expected))).toBeTruthy();
 });
 
+
+test('swiping down into the keyboard puts it away, on a page and in a sheet', () => {
+  const wrap = ({ children }: { children: React.ReactNode }) => <TestTheme name="light">{children}</TestTheme>;
+  const view = render(<TabScreen><Text>Page</Text></TabScreen>, { wrapper: wrap });
+  expect(view.UNSAFE_getByType(ScrollView).props.keyboardDismissMode).toBe('interactive');
+  view.rerender(<Sheet visible><Text>In the sheet</Text></Sheet>);
+  expect(view.UNSAFE_getByType(ScrollView).props.keyboardDismissMode).toBe('interactive');
+});

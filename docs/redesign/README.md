@@ -1,6 +1,6 @@
 # The wya redesign: decisions and rules
 
-**The redesign is built, except Welcome, sign in and sign up ([#426](https://github.com/aveturi14/wya/issues/426)).** This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
+**The redesign is built.** This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
 
 The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26) and [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
 
@@ -48,7 +48,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 25 | Home keeps what needs you and what's next; every event is on an All events page (past grouped by month), and an Albums row replaces the Recent photos strip. Needs you has one row per kind | Owner, 24 December 2026: Home grew without limit. Albums stay one tap away (decision 2) |
 | 26 | The invite and It's live use the event page's plain header: no colour header, backdrop or fade. On a laptop the answer card (invite) or share card (It's live) sits beside the event. Replaces decisions 6 and 8 on those pages | Owner, 24 December 2026, from pictures: the gradient and blurred backdrop behind events looked bad, and the three pages now match |
 | 27 | A photo taller than it is wide is shown whole (at most 420 high and, on a phone, half the screen); other photos fill a 4:3 frame ([EVENT-PAGE.md](EVENT-PAGE.md)) | Owner, 24 December 2026, from pictures: cropping cut the words off flyers (#408) |
-| 28 | Welcome, sign in and sign up are outdated and get redesigned (#426). What they become isn't agreed yet | Owner, 24 December 2026 |
+| 28 | Sign in (#426): welcome, sign-in and sign-up are one screen. On a phone, columns of example posters move behind every sign-in step and only the foot changes (the first screen fades out of them, later steps sit on a panel). On a laptop: no posters, words left and one card right. Invite and money pages stay plain, with pop-ups from the bottom and the invite's answers at the foot ([15-sign-in.html](pages/15-sign-in.html)) | Owner, 25 December 2026, from pictures: plain screens had too much empty space, posters on a laptop were too busy |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 

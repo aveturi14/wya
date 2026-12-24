@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 const ADDRESS = '1 Infinite Loop'; // the seed event's address (supabase/seed.sql)
 
-test('the site root shows Welcome', async ({ page }) => {
+test('the site root shows the first screen', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Plans that actually happen/ })).toBeVisible();
 });

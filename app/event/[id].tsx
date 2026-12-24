@@ -245,6 +245,7 @@ export default function EventScreen() {
         <View style={{ flex: 1, paddingTop: topInset }} aria-hidden={open}>
           <ScrollView
             showsVerticalScrollIndicator={false}
+            keyboardDismissMode="interactive"
             scrollEventThrottle={32}
             onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
               const hide = barHiddenAfter(lastY.current, contentOffset.y, contentSize.height - layoutMeasurement.height);

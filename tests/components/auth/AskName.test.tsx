@@ -13,7 +13,7 @@ const mockRefresh = jest.fn(async () => {});
 let mockAuth: { session: unknown; profile: unknown };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ ...mockAuth, refreshProfile: mockRefresh }) }));
 let mockPath = '/home';
-jest.mock('expo-router', () => ({ usePathname: () => mockPath }));
+jest.mock('expo-router', () => ({ usePathname: () => mockPath, useRouter: () => ({}) }));
 
 const session = { user: { id: 'u1' } };
 const profile = (full_name: string | null) => ({ id: 'u1', full_name });
