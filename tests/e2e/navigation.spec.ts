@@ -1,7 +1,7 @@
 // Navigation (J1, #315): phone Events · Chats · + · Money · You, desktop Events · Chats · Money · Photos · Activity.
-// Flow rows: HOME-H5 (phone bar), HOME-H6 (desktop bar), HOME-H7 (old /dues links), PHO-H2 (Photos from Home and You), EVT-H10 (event Money tab).
+// Flow rows: HOME-H5 (phone bar), HOME-H6 (desktop bar), HOME-H7 (old /dues links), HOME-H12 (All events), PHO-H2 (Photos from Home and You), EVT-H10 (event Money tab).
 import { expect, test, type Page } from '@playwright/test';
-import { newEvent, newPerson, signIn, signInAs } from './helpers';
+import { api, newEvent, newPerson, signIn, signInAs } from './helpers';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -48,6 +48,21 @@ test.describe('on a phone', () => {
     await page.getByText('Albums', { exact: true }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/photos/);
     await expect(page.getByRole('heading', { name: 'Albums' }).filter({ visible: true })).toBeVisible();
+  });
+
+  test('Home leads to All events, past ones under Past, and Back returns (HOME-H12)', async ({ page }) => {
+    const host = await newPerson('Pia Phone');
+    await newEvent(host, 'Next week');
+    const old = await newEvent(host, 'Long ago');
+    await api(`/rest/v1/events?id=eq.${old}`, { as: host, method: 'PATCH', body: { date: '2026-01-10T09:00:00Z' } });
+    await signInAs(page, host);
+    await page.getByText('All events', { exact: true }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/events/);
+    await expect(page.getByRole('tablist').filter({ visible: true }).getByRole('tab', { name: 'Events' })).toHaveCount(0);
+    await tab(page, 'Past').click();
+    await expect(page.getByText(/10 Jan · Hosting/).filter({ visible: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/home/);
   });
 
   test('an old /dues link lands on Money, and You no longer lists dues (HOME-H7)', async ({ page }) => {

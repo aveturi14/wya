@@ -35,7 +35,7 @@ test.each([[['+not-found']], [['invite', '[code]']], [['c', '[code]']], [['reset
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
-test.each(['pay', 'collect', 'event', 'receipt', 'dues', 'activity'])('signed out, %s goes to sign-in with returnTo', (first) => {
+test.each(['pay', 'collect', 'event', 'receipt', 'dues', 'activity', 'events'])('signed out, %s goes to sign-in with returnTo', (first) => {
   open(first);
   expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/the-path' } });
 });

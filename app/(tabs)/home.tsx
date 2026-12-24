@@ -1,12 +1,10 @@
 import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
 import CardGlow from '@/components/home/CardGlow';
+import EventRow, { EventsFailed } from '@/components/home/EventRow';
 import NextUp from '@/components/home/NextUp';
 import RecentPhotos from '@/components/home/RecentPhotos';
 import { rise } from '@/components/home/rise';
 import Button from '@/components/ui/Button';
-import { ChipRow } from '@/components/ui/Chip';
-import EmptyState from '@/components/ui/EmptyState';
-import EventThumb, { EVENT_THUMB_SIZE } from '@/components/ui/EventThumb';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { posterDate } from '@/components/ui/Poster';
@@ -15,42 +13,24 @@ import TabScreen from '@/components/ui/TabScreen';
 import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
+import { splitByNow, standing, useMyEvents, when } from '@/hooks/useMyEvents';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
 import { firstName as first, useMyCollections } from '@/lib/collections';
-import { friendlyError } from '@/lib/errors';
-import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
 import { formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
-import { Event } from '@/lib/types';
 import { format, formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-
-type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rsvpStatus?: string };
-type Filter = 'upcoming' | 'hosting' | 'invites' | 'past';
 
 type OpenBill = {
   receipt_id: string; event_id: string; event_title: string; description: string; payer_name: string | null;
   total_cents: number; share_cents: number | null; claimed: boolean;
 };
-
-// Where you stand with an event, in a few words
-function standing(e: EventWithRole) {
-  if (e.role === 'host') return 'Hosting';
-  return { yes: "You're in", maybe: 'Maybe', no: "Can't go", requested: 'Asked to join' }[e.rsvpStatus ?? ''] ?? 'Invited';
-}
-
-// "Sat 9 Jan · 8 PM", or "Time TBD" while an open event is still picking a time
-function when(e: Pick<Event, 'date' | 'kind'>) {
-  if (e.kind === 'open') return 'Time TBD';
-  const d = new Date(e.date);
-  return format(d, d.getMinutes() ? 'EEE d MMM · h:mm a' : 'EEE d MMM · h a');
-}
 
 /** "in 2 days", "tomorrow", "tonight": kept current while the page is open. */
 function useCountdown(date?: string) {
@@ -68,7 +48,7 @@ function useCountdown(date?: string) {
   return `in ${formatDistanceToNowStrict(d, { unit: 'day', roundingMethod: 'ceil' })}`;
 }
 
-/** Home (K1, K2, D5): what needs you, the next event as the one poster, then everything else. */
+/** Home (K1, K2, D5): what needs you, the next event as the one poster, then two doors. */
 export default function HomeScreen() {
   const { user, profile } = useAuth();
   const { theme } = useTheme();
@@ -76,52 +56,26 @@ export default function HomeScreen() {
   const router = useRouter();
   const { activity: unreadActivity } = useUnread();
   usePageTitle('Your events');
-  const [events, setEvents] = useState<EventWithRole[]>([]);
+  const { events, loading, loadError, refreshing, refresh, reload } = useMyEvents();
   // Bills waiting for you to tick what you had (8.18)
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
-  const [loading, setLoading] = useState(true);
   // M9: rows rise in on the first load only, never on refresh or tab return
   const [entered, setEntered] = useState(false);
-  const [loadError, setLoadError] = useState<unknown>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<Filter>('upcoming');
   // Where the next-up card sits, so its glow can be drawn first (behind everything) at that spot
   const [cardBox, setCardBox] = useState<{ y: number; height: number } | null>(null);
   const { isWide } = useLayout();
   const { obligations } = useObligations();
   const { collections } = useMyCollections(!!user);
 
-  const fetchEvents = useCallback(async () => {
+  const fetchBills = useCallback(async () => {
     if (!user) return;
-    const [hostedRes, rsvpRes, billsRes] = await Promise.all([
-      // Hidden events behind standalone collections (1.1b) aren't events to anyone
-      supabase.from('events').select(EVENT_COLUMNS).eq('host_id', user.id).neq('kind', 'collection'),
-      supabase.from('rsvps').select(`*, event:events(${EVENT_COLUMNS})`).eq('user_id', user.id),
-      supabase.rpc('get_my_open_receipts'),
-    ]);
-    // A failed read must not look like "nothing planned" (HOME-E4)
-    const failed = hostedRes.error ?? rsvpRes.error;
-    if (failed) { setLoadError(failed); setLoading(false); setRefreshing(false); return; }
-    setLoadError(null);
-    setOpenBills((billsRes.data ?? []) as OpenBill[]);
-    type Row = Omit<EventWithRole, 'address'>;
-    const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address'>), role: 'host' }));
-    const rsvped: Row[] = (rsvpRes.data ?? [])
-      .filter((r: any) => r.event && r.event.host_id !== user.id)
-      .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));
-    const unique = [...hosted, ...rsvped].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i);
-
-    setEvents(await withAddresses(unique));
-    setLoading(false);
-    setRefreshing(false);
+    const { data } = await supabase.rpc('get_my_open_receipts');
+    setOpenBills((data ?? []) as OpenBill[]);
   }, [user]);
-
-  // Refresh on focus so events created or joined elsewhere show up right away
-  useFocusEffect(useCallback(() => { fetchEvents(); }, [fetchEvents]));
+  useFocusEffect(useCallback(() => { fetchBills(); }, [fetchBills]));
   useEffect(() => { if (!loading && !entered) setEntered(true); }, [loading, entered]);
 
-  const now = new Date();
-  const upcomingAll = events.filter((e) => new Date(e.date) >= now).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const { upcoming: upcomingAll, past } = splitByNow(events);
   // Open events (8.7) are still picking a time, so they aren't the next plan yet
   const nextUp = upcomingAll.find((e) => e.kind !== 'open' && (e.role === 'host' || e.rsvpStatus === 'yes'));
   const countdown = useCountdown(nextUp?.date);
@@ -129,15 +83,11 @@ export default function HomeScreen() {
   if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
 
   const firstName = first(profile?.full_name, 'there');
-  const past = events.filter((e) => new Date(e.date) < now).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  const lists: Record<Filter, EventWithRole[]> = {
-    upcoming: upcomingAll.filter((e) => e.id !== nextUp?.id),
-    hosting: upcomingAll.filter((e) => e.role === 'host' && e.id !== nextUp?.id),
-    invites: upcomingAll.filter((e) => e.rsvpStatus === 'invited'),
-    past,
-  };
-  const shown = lists[filter];
-  // K2: nothing coming up (past events still show below, so the page is never blank)
+  // Two on a phone, five beside the side column; the rest are behind All events
+  const comingUp = upcomingAll.filter((e) => e.id !== nextUp?.id).slice(0, isWide ? 5 : 2);
+  const more = upcomingAll.length - comingUp.length - (nextUp ? 1 : 0);
+  const elsewhere = [more > 0 && `${more} more coming`, past.length > 0 && `${past.length} past`].filter(Boolean).join(' · ');
+  // K2: nothing coming up (the Past events row below is the way to the old ones)
   const nothingPlanned = upcomingAll.length === 0 && !loadError;
 
   const openEvent = (id: string) => router.push(`/event/${id}`);
@@ -218,15 +168,6 @@ export default function HomeScreen() {
     </View>
   );
 
-  const failedLoad = (
-    <EmptyState
-      icon="cloud-offline-outline"
-      title="Couldn't load your events"
-      body={friendlyError(loadError)}
-      action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={fetchEvents} />}
-    />
-  );
-
   const nextUpCard = nextUp && (
     <View style={styles.section} onLayout={(e) => setCardBox({ y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height })}>
       <View style={styles.labelRow}>
@@ -246,45 +187,13 @@ export default function HomeScreen() {
     </View>
   );
 
-  const chips = (
-    <ChipRow<Filter>
-      options={[
-        { value: 'upcoming', label: 'Upcoming' },
-        { value: 'hosting', label: 'Hosting' },
-        { value: 'invites', label: 'Invites', count: lists.invites.length || undefined },
-        { value: 'past', label: 'Past' },
-      ]}
-      value={filter}
-      onChange={setFilter}
-    />
+  const door = (title: string, subtitle: string, show?: 'past') => (
+    <ListGroup>
+      <ListRow title={title} subtitle={subtitle} chevron onPress={() => router.push(show ? { pathname: '/events', params: { show } } : '/events')} />
+    </ListGroup>
   );
 
-  // Upcoming and Hosting leave out the poster's event, so an empty one says where it went
-  const emptyText = {
-    upcoming: 'Nothing else coming up. Your next one is above.',
-    hosting: nextUp?.role === 'host'
-      ? "Nothing else you're hosting. Your next one is above."
-      : 'Nothing hosted coming up. Plan something and invite your people.',
-    invites: "No invites waiting. When someone invites you, it'll land here.",
-    past: 'Events you host or go to show up here afterwards.',
-  }[filter];
-
-  // Rule 7: one poster per page; every other event is a row with a 48pt thumbnail
-  const rows = (list: EventWithRole[]) => {
-    const items = list.map((e, i) => (
-      <Animated.View key={e.id} entering={entered ? undefined : rise(i)}>
-        <EventRow event={e} flat={!isWide} onPress={() => openEvent(e.id)} />
-      </Animated.View>
-    ));
-    // Desktop: rows sit on a card (D5). Phones: straight on the page with hairlines (K1).
-    return isWide ? <ListGroup>{items}</ListGroup> : (
-      <View>{items.map((row, i) => <Fragment key={row.key}>{i > 0 && <View style={styles.hairline} />}{row}</Fragment>)}</View>
-    );
-  };
-
-  const list = shown.length > 0 ? rows(shown) : <Text style={[theme.type.bodySecondary, styles.emptyLine]}>{emptyText}</Text>;
-
-  // K2: one clear way to start, then past events
+  // K2: one clear way to start, then the way to past events
   const planSomething = (
     <View style={styles.start}>
       <CardGlow theme="peach" />
@@ -293,23 +202,27 @@ export default function HomeScreen() {
       <Button title="Plan something" onPress={planEvent} />
     </View>
   );
-  const pastSection = past.length > 0 && (
-    <View style={styles.section}>
-      <Text style={theme.type.label} accessibilityRole="header">Past</Text>
-      {rows(past)}
-    </View>
-  );
-
-  const main = loadError ? failedLoad : nothingPlanned ? (
+  const main = loadError ? <EventsFailed error={loadError} onRetry={reload} /> : nothingPlanned ? (
     <>
       {planSomething}
-      {pastSection}
+      {past.length > 0 && door('Past events', `${past.length} ${past.length === 1 ? 'event' : 'events'}`, 'past')}
     </>
   ) : (
     <>
       {nextUpCard}
-      {chips}
-      {list}
+      {comingUp.length > 0 && (
+        <View style={styles.section}>
+          <Text style={theme.type.label} accessibilityRole="header">Coming up</Text>
+          <ListGroup>
+            {comingUp.map((e, i) => (
+              <Animated.View key={e.id} entering={entered ? undefined : rise(i)}>
+                <EventRow event={e} onPress={() => openEvent(e.id)} />
+              </Animated.View>
+            ))}
+          </ListGroup>
+        </View>
+      )}
+      {elsewhere !== '' && door('All events', elsewhere)}
     </>
   );
 
@@ -331,7 +244,7 @@ export default function HomeScreen() {
     <TabScreen
       maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : undefined}
       contentContainerStyle={[styles.content, isWide && styles.contentWide]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchEvents(); }} tintColor={theme.colors.textSecondary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { refresh(); fetchBills(); }} tintColor={theme.colors.textSecondary} />}
     >
       {isWide ? (
         <View style={styles.wideRow}>
@@ -363,25 +276,6 @@ export default function HomeScreen() {
 
 const GLOW_BLEED = 90;
 
-function EventRow({ event, flat, onPress }: { event: EventWithRole; flat?: boolean; onPress: () => void }) {
-  const invited = event.rsvpStatus === 'invited';
-  const label = `${event.title}, ${when(event)}, ${standing(event)}`;
-  return (
-    <ListRow
-      leading={<EventThumb title={event.title} theme={event.theme} imageUrl={event.cover_image} />}
-      title={event.title}
-      subtitle={`${when(event)} · ${standing(event)}`}
-      subtitleLines={2}
-      onPress={onPress}
-      style={flat && { paddingHorizontal: 0 }}
-      accessibilityLabel={label}
-      // Event colour stays on event pages (rule 3): Answer is a quiet button here
-      trailing={invited ? <Button title="Answer" size="sm" variant="soft" onPress={onPress} accessibilityLabel={`Answer: ${event.title}`} /> : undefined}
-      chevron={!invited}
-    />
-  );
-}
-
 const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center' },
   // Phones: TabScreen sets the top and bottom padding (safe area, floating bar)
@@ -393,9 +287,7 @@ const useStyles = makeStyles((t) => ({
   serif: { fontFamily: Fonts.serif, fontSize: 31, letterSpacing: -0.3 },
   serifWide: { fontSize: 46 },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  hairline: { height: 1, backgroundColor: t.colors.border, marginLeft: EVENT_THUMB_SIZE + Space.md },
   section: { gap: Space.sm },
-  emptyLine: { textAlign: 'center', paddingVertical: Space.lg },
   start: { alignItems: 'center', gap: Space.md, paddingVertical: Space.xl },
   startTitle: { ...t.type.poster, color: t.colors.text, fontSize: 30, lineHeight: 29, textAlign: 'center' },
   startTitleWide: { fontSize: 52, lineHeight: 50 },
