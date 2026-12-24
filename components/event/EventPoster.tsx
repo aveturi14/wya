@@ -1,5 +1,6 @@
 import { fitTitle, PAGE_TRACKING } from '@/components/ui/Poster';
 import { Fonts, Radius, Space } from '@/constants/theme';
+import { useLayout } from '@/hooks/useLayout';
 import { makeStyles } from '@/hooks/useTheme';
 import { Event, Profile } from '@/lib/types';
 import { format } from 'date-fns';
@@ -32,10 +33,13 @@ type Props = {
 export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_TITLE }: Props) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
+  const { isWide, height: screenHeight } = useLayout();
   const [loaded, setLoaded] = useState<{ uri: string; ratio: number } | null>(null); // the photo's width ÷ height
   // A tall photo (a flyer) is shown whole so its words aren't cut off (#408); the rest fill a 4:3 frame
   const ratio = loaded && loaded.uri === event.cover_image ? loaded.ratio : 1;
-  const tallWidth = ratio < 1 ? Math.min(width, TALL_PHOTO_MAX_HEIGHT * ratio) : 0;
+  // On a phone, never more than half the screen, so the invite's answer buttons stay in view
+  const maxHeight = isWide ? TALL_PHOTO_MAX_HEIGHT : Math.min(TALL_PHOTO_MAX_HEIGHT, screenHeight / 2);
+  const tallWidth = ratio < 1 ? Math.min(width, maxHeight * ratio) : 0;
   const accent = event.poster_line || (isHost ? "you're hosting" : null);
   const by = isHost ? null : `by ${host?.full_name?.split(' ')[0] ?? 'the host'}`;
   const fit = fitTitle(event.title, width, maxTitle * 0.88 * 2, maxTitle, 22, PAGE_TRACKING);

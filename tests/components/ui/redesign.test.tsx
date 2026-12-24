@@ -20,10 +20,11 @@ import { TestTheme } from './theme';
 
 // Phone or desktop layout, per test
 let mockWide = false;
+let mockHeight = 844;
 // AmountTotal formats with billMoney, whose module reaches the Supabase client
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390, height: 800, contentWidth: 0 }) }));
-afterEach(() => { mockWide = false; jest.restoreAllMocks(); });
+jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390, height: mockHeight, contentWidth: 0 }) }));
+afterEach(() => { mockWide = false; mockHeight = 844; jest.restoreAllMocks(); });
 
 afterEach(async () => { await act(async () => {}); });
 
@@ -173,6 +174,22 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     const source = { width: w, height: h };
     fireEvent(screen.getByTestId('event-photo'), 'load', { source, nativeEvent: { source } });
     expect(flat(screen.getByTestId('event-photo').props.style)).toMatchObject(frame);
+  });
+
+  // Half a small phone, so the invite's answer buttons stay on screen; a laptop keeps the full 420
+  test.each([
+    ['a small phone', false, 667, 667 / 2 * (600 / 900)],
+    ['a short laptop window', true, 700, 280],
+  ])('a tall photo on %s (#408)', (_, wide, height, expected) => {
+    mockWide = wide; mockHeight = height;
+    const event = { title: 'Dinner', cover_image: 'https://wya.test/flyer.jpg', poster_line: null, kind: 'open' as const, date: '2026-12-19T19:30:00', end_date: null };
+    render(<EventPoster event={event} host={null} isHost={false} />, { wrapper: wrap });
+    let box = screen.getByTestId('event-photo').parent!;
+    while (!box.props.onLayout) box = box.parent!;
+    fireEvent(box, 'layout', { nativeEvent: { layout: { width: 343 } } });
+    const source = { width: 600, height: 900 };
+    fireEvent(screen.getByTestId('event-photo'), 'load', { source, nativeEvent: { source } });
+    expect(flat(screen.getByTestId('event-photo').props.style).width).toBeCloseTo(expected);
   });
 
   test('only answers and tabs buzz: tiles, Change and calendar days stay quiet', () => {
