@@ -108,6 +108,16 @@ test('MON-H1 money both ways with one person counts in full in each total; the r
   expect(screen.getByLabelText(/^Deposit, .*\$20\.00 you owe$/)).toBeTruthy();
 });
 
+test('PAY-H3 a bill to tick asks "What did you have?" with no amount (#405)', () => {
+  // Nothing ticked yet, so the share is $0.00
+  set([due({ key: 'tick', other_id: HANNAH, other_name: 'Hana Ito', direction: 'owe', state: 'pending', amount_cents: 0, receipt_id: 'r9', obligation_id: null, confirmed: false, kind: 'bill' })]);
+  render(<MoneyScreen />);
+  expect(screen.getByText('What did you have?')).toBeTruthy();
+  expect(screen.queryByText(/about \$0\.00/)).toBeNull(); // the two totals may still read $0.00
+  fireEvent.press(screen.getByLabelText(/^What did you have\?/));
+  expect(mockPush).toHaveBeenCalledWith('/receipt/r9');
+});
+
 test('PAY-H3 Needs you: Pay opens the pay page; Check on a collection opens the collection', () => {
   set(sample());
   render(<MoneyScreen />);

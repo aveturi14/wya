@@ -178,7 +178,8 @@ describe('access rules', () => {
     asGuest('no', makeEvent({ address: null }));
     await open();
     expect(screen.getByText("You can't make it")).toBeTruthy();
-    expect(screen.getByText('Address after you RSVP')).toBeTruthy();
+    expect(screen.getByText('Address is for people who are coming')).toBeTruthy();
+    expect(screen.queryByText(/after you RSVP/)).toBeNull();
     expect(screen.queryByText('Directions')).toBeNull();
     expect(screen.queryByText('1 Test St')).toBeNull();
     expect(screen.queryByText('Photos')).toBeNull();

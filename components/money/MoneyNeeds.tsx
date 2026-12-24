@@ -74,7 +74,7 @@ function NeedRow({ need: { due, kind }, onPress }: { need: Need; onPress: () => 
   const large = useLargeText();
   const who = firstName(due.other_name, 'Someone');
   const amt = billMoney(due.amount_cents);
-  const title = kind === 'pay' ? `Pay ${who} ${amt}` : kind === 'check' ? `${who} says they paid ${amt}` : `Tick what you had: about ${amt}`;
+  const title = kind === 'pay' ? `Pay ${who} ${amt}` : kind === 'check' ? `${who} says they paid ${amt}` : 'What did you have?';
   const action = kind === 'pay' ? 'Pay' : kind === 'check' ? 'Check' : 'Tick';
   const sub = kind === 'tick' ? `${reasonOf(due)} · ${who} paid` : reasonOf(due);
   const pill = (
