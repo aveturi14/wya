@@ -43,8 +43,8 @@ function DateBlock({ date, open }: { date: string; open: boolean }) {
   const d = new Date(date);
   return (
     <View style={styles.date} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text style={styles.day}>{open ? '?' : format(d, 'dd')}</Text>
-      <Text style={styles.weekday}>{open ? 'TBD' : format(d, 'EEE').toUpperCase()}</Text>
+      <Text allowFontScaling={false} style={styles.day}>{open ? '?' : format(d, 'dd')}</Text>
+      <Text allowFontScaling={false} style={styles.weekday}>{open ? 'TBD' : format(d, 'EEE').toUpperCase()}</Text>
     </View>
   );
 }

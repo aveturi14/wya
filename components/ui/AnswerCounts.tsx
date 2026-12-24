@@ -1,5 +1,6 @@
 import { Motion } from '@/constants/motion';
 import { Fonts, Space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useEffect, useRef } from 'react';
 import { Text, View } from 'react-native';
@@ -15,15 +16,16 @@ export type Counts = { going: number; maybe: number; waiting: number; notGoing: 
 export default function AnswerCounts({ counts }: { counts: Counts }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const large = useLargeText(); // two to a row, so the words don't break (#403)
   const c = theme.colors;
   const total = counts.going + counts.maybe + counts.waiting + counts.notGoing;
   const share = (n: number) => (total ? n / total : 0);
   const items: [string, number][] = [['in', counts.going], ['maybe', counts.maybe], ['waiting', counts.waiting], ["can't", counts.notGoing]];
   return (
     <View accessible accessibilityLabel={items.map(([l, n]) => `${n} ${l}`).join(', ')}>
-      <View style={styles.counts}>
+      <View style={[styles.counts, large && styles.wrap]}>
         {items.map(([label, n]) => (
-          <View key={label} style={styles.count}>
+          <View key={label} style={large ? styles.half : styles.count}>
             <Text style={styles.number}>{n}</Text>
             <Text style={theme.type.micro}>{label}</Text>
           </View>
@@ -54,6 +56,8 @@ function Part({ share, color }: { share: number; color: string }) {
 const useStyles = makeStyles((t) => ({
   counts: { flexDirection: 'row', gap: Space.xs },
   count: { flex: 1, alignItems: 'center' },
+  wrap: { flexWrap: 'wrap', columnGap: 0 },
+  half: { width: '50%', alignItems: 'center' },
   number: { ...t.type.money, fontFamily: Fonts.mono, fontSize: 20, lineHeight: 24 },
   meter: { flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: t.colors.surfaceAlt, marginTop: Space.sm },
 }));

@@ -1,4 +1,5 @@
 import { Radius, Space } from '@/constants/theme';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
 import { Children, Fragment, isValidElement, ReactNode } from 'react';
@@ -26,16 +27,19 @@ export default function ListRow({ leading, icon, iconColor, title, subtitle, tra
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  // At the large text sizes nothing is cut off, and the button goes under the words
+  const large = useLargeText();
   const body = (
     <>
       {leading ?? (icon && <IconSquare icon={icon} color={iconColor} />)}
       <View style={styles.text}>
-        {typeof title === 'string' ? <Text style={styles.title} numberOfLines={titleLines}>{title}</Text> : title}
+        {typeof title === 'string' ? <Text style={styles.title} numberOfLines={large ? undefined : titleLines}>{title}</Text> : title}
         {subtitle != null && subtitle !== '' && (typeof subtitle === 'string'
-          ? <Text style={theme.type.caption} numberOfLines={subtitleLines}>{subtitle}</Text>
+          ? <Text style={theme.type.caption} numberOfLines={large ? undefined : subtitleLines}>{subtitle}</Text>
           : subtitle)}
+        {large && !!trailing && <View style={styles.under}>{trailing}</View>}
       </View>
-      {trailing}
+      {!large && trailing}
       {chevron && <Ionicons name="chevron-forward" size={16} color={theme.colors.textMuted} />}
     </>
   );
@@ -77,6 +81,7 @@ export function ListGroup({ children, style, tone }: { children: ReactNode; styl
 const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, paddingVertical: Space.md, paddingHorizontal: Space.md + 2, minHeight: 56 },
   text: { flex: 1, minWidth: 0, gap: 2 },
+  under: { alignSelf: 'flex-start', marginTop: Space.sm },
   title: { ...t.type.value, fontFamily: t.type.sectionHeading.fontFamily },
   hover: { backgroundColor: t.colors.surfaceAlt },
   divider: { height: 1, backgroundColor: t.colors.border, marginLeft: Space.md + 2 },

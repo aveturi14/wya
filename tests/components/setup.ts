@@ -13,3 +13,9 @@ jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: require('react-native').View,
   GestureDetector: ({ children }: { children: unknown }) => children,
 }));
+
+// React Native's test default is double-size text; run at normal size unless a test sets `fontScale` (#403)
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({ width: 750, height: 1334, scale: 2, fontScale: 1 })),
+}));

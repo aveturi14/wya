@@ -21,6 +21,9 @@ type IconName = keyof typeof Ionicons.glyphMap;
 // The props Tabs passes to a custom tab bar (the type itself isn't exported publicly)
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+// The bar is a fixed height, so its words stop growing here, as iOS's own tab bars do (#403)
+const BAR_TEXT_SCALE = 1.3;
+
 // Order matters: this is the order in the bottom bar. Photos isn't here: it keeps its route
 // and is reached from Home (the Albums row) and You (Albums) on phones (decision 2).
 export const TABS: { name: string; label: string; icon: IconName; iconActive: IconName }[] = [
@@ -118,7 +121,7 @@ function BottomBar({ active, onPress, badgeFor }: BarProps) {
                 <Ionicons name={focused ? tab.iconActive : tab.icon} size={23} color={focused ? c.text : c.textMuted} />
                 <Badge value={badge} />
               </View>
-              <Text style={[styles.bottomLabel, { color: focused ? c.text : c.textMuted }]}>{tab.label}</Text>
+              <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.bottomLabel, { color: focused ? c.text : c.textMuted }]}>{tab.label}</Text>
             </PressableScale>
           );
         })}
@@ -275,7 +278,7 @@ function Badge({ value, inline }: { value?: number; inline?: boolean }) {
       { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: theme.colors.secondary, justifyContent: 'center', alignItems: 'center' },
       !inline && { position: 'absolute', top: -4, right: -10 },
     ]}>
-      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: theme.colors.onSecondary }}>{value > 9 ? '9+' : value}</Text>
+      <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: theme.colors.onSecondary }}>{value > 9 ? '9+' : value}</Text>
     </View>
   );
 }

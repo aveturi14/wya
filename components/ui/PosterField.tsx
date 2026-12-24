@@ -119,6 +119,7 @@ function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, c
       <Text
         style={[styles.title, keepClear, { color: ink }, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * -0.02 }]}
         numberOfLines={3}
+        allowFontScaling={false}
         accessibilityRole="header"
         accessibilityLabel={title}
       >

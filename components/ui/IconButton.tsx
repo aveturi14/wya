@@ -33,7 +33,8 @@ export default function IconButton({ icon, onPress, label, badge, dot, size = TO
       <Ionicons name={icon} size={Math.round(size * 0.46)} color={fg} />
       {count ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{count}</Text>
+          {/* The badge is a small fixed circle, so its number stops growing (#403) */}
+          <Text style={styles.badgeText} maxFontSizeMultiplier={1.3}>{count}</Text>
         </View>
       ) : dot ? <View style={styles.dot} /> : null}
     </PressableScale>

@@ -3,6 +3,7 @@ import SettledCheck from '@/components/dues/SettledCheck';
 import Card from '@/components/ui/Card';
 import { Radius, Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { billMoney, firstName } from '@/lib/receipts';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +21,7 @@ export default function MoneyNeeds({ needs, onChange }: { needs: Need[]; onChang
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
+  const large = useLargeText();
   const { obligations, reload } = useObligations();
   const [checking, setChecking] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -45,8 +47,8 @@ export default function MoneyNeeds({ needs, onChange }: { needs: Need[]; onChang
           <View style={styles.row}>
             <SettledCheck size={32} />
             <View style={styles.text}>
-              <Text style={theme.type.value} numberOfLines={2}>{firstName(d.other_name, 'Someone')}'s {billMoney(d.amount_cents)} is settled</Text>
-              <Text style={theme.type.caption} numberOfLines={2}>{reasonOf(d)}</Text>
+              <Text style={theme.type.value} numberOfLines={large ? undefined : 2}>{firstName(d.other_name, 'Someone')}'s {billMoney(d.amount_cents)} is settled</Text>
+              <Text style={theme.type.caption} numberOfLines={large ? undefined : 2}>{reasonOf(d)}</Text>
             </View>
           </View>
         </Card>
@@ -69,26 +71,31 @@ export default function MoneyNeeds({ needs, onChange }: { needs: Need[]; onChang
 function NeedRow({ need: { due, kind }, onPress }: { need: Need; onPress: () => void }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const large = useLargeText();
   const who = firstName(due.other_name, 'Someone');
   const amt = billMoney(due.amount_cents);
   const title = kind === 'pay' ? `Pay ${who} ${amt}` : kind === 'check' ? `${who} says they paid ${amt}` : `Tick what you had: about ${amt}`;
   const action = kind === 'pay' ? 'Pay' : kind === 'check' ? 'Check' : 'Tick';
   const sub = kind === 'tick' ? `${reasonOf(due)} · ${who} paid` : reasonOf(due);
+  const pill = (
+    <View style={[styles.pill, kind === 'pay' && styles.ink, large && styles.under]}>
+      <Text style={[theme.type.value, styles.pillText, kind === 'pay' && { color: theme.colors.onPrimary }]}>{action}</Text>
+    </View>
+  );
   return (
     <Card onPress={onPress} padded={false} accessibilityLabel={`${title}. ${sub}. ${action}`}>
       <View style={styles.row}>
         <View style={[styles.icon, kind === 'pay' ? styles.warn : styles.quiet]}>
           {kind === 'pay'
-            ? <Text style={[theme.type.value, { color: theme.colors.warningText }]}>$</Text>
+            ? <Text allowFontScaling={false} style={[theme.type.value, { color: theme.colors.warningText }]}>$</Text>
             : <Ionicons name={kind === 'check' ? 'checkmark' : 'receipt-outline'} size={16} color={kind === 'check' ? theme.colors.successText : theme.colors.textSecondary} />}
         </View>
         <View style={styles.text}>
-          <Text style={theme.type.value} numberOfLines={2}>{title}</Text>
-          <Text style={theme.type.caption} numberOfLines={2}>{sub}</Text>
+          <Text style={theme.type.value} numberOfLines={large ? undefined : 2}>{title}</Text>
+          <Text style={theme.type.caption} numberOfLines={large ? undefined : 2}>{sub}</Text>
+          {large && pill}
         </View>
-        <View style={[styles.pill, kind === 'pay' && styles.ink]}>
-          <Text style={[theme.type.value, styles.pillText, kind === 'pay' && { color: theme.colors.onPrimary }]}>{action}</Text>
-        </View>
+        {!large && pill}
       </View>
     </Card>
   );
@@ -100,6 +107,7 @@ const useStyles = makeStyles((t) => ({
   warn: { backgroundColor: t.colors.surfaceAlt },
   quiet: { backgroundColor: t.colors.surfaceAlt },
   text: { flex: 1, gap: 2 },
+  under: { alignSelf: 'flex-start', marginTop: Space.sm },
   pill: { paddingHorizontal: Space.md, minHeight: 32, justifyContent: 'center', borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt },
   ink: { backgroundColor: t.colors.primary },
   pillText: { fontSize: 13 },

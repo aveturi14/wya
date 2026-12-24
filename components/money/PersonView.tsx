@@ -6,6 +6,7 @@ import Money from '@/components/ui/Money';
 import PressableScale from '@/components/ui/PressableScale';
 import { Radius, Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { Due, isSettledDue } from '@/lib/dues';
@@ -133,6 +134,7 @@ function Item({ due: d, last, onCheck }: { due: Due; last: boolean; onCheck?: (o
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
+  const large = useLargeText();
   const settled = isSettledDue(d);
   const words = settled ? (d.state === 'waived' ? 'let off' : 'paid') : d.direction === 'owe' ? 'you owe' : 'owes you';
   const sub = [d.description !== d.event_title ? d.event_title : null, statusOf(d)].filter(Boolean).join(' · ');
@@ -145,18 +147,23 @@ function Item({ due: d, last, onCheck }: { due: Due; last: boolean; onCheck?: (o
     else router.push(`/event/${d.event_id}?tab=bills`);
   };
 
+  const amount = (
+    <View style={{ alignItems: large ? 'flex-start' : 'flex-end' }}>
+      <Money value={`${d.state === 'pending' ? '≈ ' : ''}${billMoney(d.amount_cents)}`} tone={settled ? 'secondary' : 'text'} />
+      <Text style={theme.type.caption}>{words}</Text>
+    </View>
+  );
+
   return (
     <PressableScale onPress={open} haptic={false} scaleTo={0.99} style={[styles.item, !last && styles.divider]}
       accessibilityLabel={`${d.description}, ${sub}: ${d.state === 'pending' ? 'about ' : ''}${billMoney(d.amount_cents)} ${words}`}>
       <EventThumb title={d.event_title} theme={d.event_theme} />
       <View style={styles.text}>
-        <Text style={theme.type.value} numberOfLines={2}>{d.description}</Text>
-        <Text style={theme.type.caption} numberOfLines={2}>{sub}</Text>
+        <Text style={theme.type.value} numberOfLines={large ? undefined : 2}>{d.description}</Text>
+        <Text style={theme.type.caption} numberOfLines={large ? undefined : 2}>{sub}</Text>
+        {large && amount}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Money value={`${d.state === 'pending' ? '≈ ' : ''}${billMoney(d.amount_cents)}`} tone={settled ? 'secondary' : 'text'} />
-        <Text style={theme.type.caption}>{words}</Text>
-      </View>
+      {!large && amount}
     </PressableScale>
   );
 }

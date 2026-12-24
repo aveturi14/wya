@@ -57,7 +57,7 @@ export default function Button({ title, onPress, variant = 'primary', icon, load
       ) : (
         <>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 14 : 17} color={p.fg} />}
-          <Text style={[theme.type.button, size === 'sm' && styles.smText, { color: p.fg }]} numberOfLines={1}>{title}</Text>
+          <Text style={[theme.type.button, size === 'sm' && styles.smText, { color: p.fg }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={2}>{title}</Text>
         </>
       )}
     </PressableScale>

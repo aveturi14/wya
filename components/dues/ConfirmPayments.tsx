@@ -7,6 +7,7 @@ import Money from '@/components/ui/Money';
 import Sheet from '@/components/ui/Sheet';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { useObligations } from '@/hooks/useObligations';
+import { useLargeText } from '@/hooks/useLargeText';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
@@ -31,6 +32,7 @@ export const isWaitingForMe = (o: Obligation) =>
 export default function ConfirmPayments({ eventId, onChange }: { eventId?: string; onChange?: () => void }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const large = useLargeText();
   const { obligations, reload } = useObligations();
   const [selected, setSelected] = useState<Obligation | null>(null);
   const [open, setOpen] = useState(false);
@@ -52,10 +54,11 @@ export default function ConfirmPayments({ eventId, onChange }: { eventId?: strin
               <View style={styles.row}>
                 <View style={styles.icon}><Ionicons name="checkmark" size={16} color={theme.colors.successText} /></View>
                 <View style={styles.text}>
-                  <Text style={theme.type.value} numberOfLines={2}>{otherName(o)} says they paid {billMoney(o.amount_cents)}</Text>
-                  <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
+                  <Text style={theme.type.value} numberOfLines={large ? undefined : 2}>{otherName(o)} says they paid {billMoney(o.amount_cents)}</Text>
+                  <Text style={theme.type.caption} numberOfLines={large ? undefined : 2}>{reasonLine(o)}</Text>
+                  {large && <View style={[styles.check, styles.under]}><Text style={theme.type.caption}>Check</Text></View>}
                 </View>
-                <View style={styles.check}><Text style={theme.type.caption}>Check</Text></View>
+                {!large && <View style={styles.check}><Text style={theme.type.caption}>Check</Text></View>}
               </View>
             </Card>
           ))}
@@ -64,8 +67,8 @@ export default function ConfirmPayments({ eventId, onChange }: { eventId?: strin
               <View style={styles.row}>
                 <SettledCheck size={32} />
                 <View style={styles.text}>
-                  <Text style={theme.type.value} numberOfLines={2}>{otherName(o)}'s {billMoney(o.amount_cents)} is settled</Text>
-                  <Text style={theme.type.caption} numberOfLines={2}>{reasonLine(o)}</Text>
+                  <Text style={theme.type.value} numberOfLines={large ? undefined : 2}>{otherName(o)}'s {billMoney(o.amount_cents)} is settled</Text>
+                  <Text style={theme.type.caption} numberOfLines={large ? undefined : 2}>{reasonLine(o)}</Text>
                 </View>
               </View>
             </Card>
@@ -151,6 +154,7 @@ const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: Space.md, padding: Space.md },
   icon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceAlt },
   text: { flex: 1, gap: 2 },
+  under: { alignSelf: 'flex-start', marginTop: Space.sm },
   check: { paddingHorizontal: Space.md, paddingVertical: 7, borderRadius: Radius.pill, backgroundColor: t.colors.surfaceAlt, minHeight: 32, justifyContent: 'center' },
   title: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
   buttons: { flexDirection: 'row', gap: Space.sm },
