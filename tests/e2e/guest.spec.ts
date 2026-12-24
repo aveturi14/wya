@@ -60,6 +60,6 @@ test('a guest who says Can\'t go loses the address and the photos', async ({ pag
   // PHO-E1: no Photos tab at all, and an old link lands on Details instead
   await expect(eventTab(page, 'Photos')).toHaveCount(0);
   await page.goto(`${new URL(page.url()).pathname}?tab=photos`);
-  await expect(page.getByText('Address after you RSVP').filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Address is for people who are coming').filter({ visible: true })).toBeVisible();
   await expect(eventTab(page, 'Photos')).toHaveCount(0);
 });

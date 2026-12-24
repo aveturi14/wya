@@ -35,7 +35,7 @@ flowchart TD
   need -->|"I owe, owed or disputed"| r3["Pay X: opens /pay/id"]
   need -->|"X says they paid me, split or bill"| cp(("Did X pay you? sheet: section 3"))
   need -->|"X says they paid me, a collection"| colp(("/collect/id: collections.md"))
-  need -->|"bill being split, not confirmed"| tick["Tick what you had: opens the receipt"]
+  need -->|"bill being split, not confirmed"| tick["What did you have?: opens the receipt"]
   grp -->|"each person"| prow["Row: name, N open or waiting for you, amount with you owe, owes you or square"]
   prow -->|"tap, phone"| pp["MON-H2: /money/id, one person"]
   prow -->|"click, laptop"| side["MON-H3: the person opens on the right; the list stays"]

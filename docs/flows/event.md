@@ -21,7 +21,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 | Going (`yes`) | Yes | Status line with Change | Yes | Yes | Yes | View and add | Going and Maybe, no notes | If the host allows re-sharing | No (bills only) | No ("Event not found" on Manage and edit) |
 | Maybe | Yes | Status line with Change | Yes | Yes | Yes | View only | Going and Maybe | If allowed | No | No |
 | Invited (not answered) | Yes | Three buttons: I'm in, Maybe, Can't go | Yes | Locked: "Chat is for people who are coming" | Yes | View only | Going and Maybe | If allowed (#236) | No | No |
-| Declined (`no`) | Yes | Status line with Change | No: "Address after you RSVP", venue name only | Locked | Yes (8.18: bills are for everyone) | No tab (EVT-E2) | Going and Maybe | Never | No | No |
+| Declined (`no`) | Yes | Status line with Change | No: "Address is for people who are coming", venue name only | Locked | Yes (8.18: bills are for everyone) | No tab (EVT-E2) | Going and Maybe | Never | No | No |
 
 | Event state | What changes on the page |
 |---|---|
@@ -57,7 +57,7 @@ flowchart TD
 
   %% src: get_event_addresses excludes requested and no
   going & maybe & invited --> addr[["get_event_addresses returns the address: Directions button"]]:::sys
-  declined --> noaddr["Address after you RSVP, venue name only"]
+  declined --> noaddr["Address is for people who are coming, venue name only"]
   %% src: EventChat canChat = host or yes or maybe; policies use private.can_chat
   invited & declined --> EVTE25["EVT-E25: Chat: Chat is for people who are coming. Say I'm in or Maybe"]:::err
   %% src: can_view_photos excludes requested and no

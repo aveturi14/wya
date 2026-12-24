@@ -49,7 +49,7 @@ export default function DetailsTab({ event, rsvp, isHost, userId, hostName, mone
             trailing={<Button title="Directions" size="sm" variant="soft" onPress={() => openDirections(address)} />}
           />
         ) : (
-          <ListRow icon="lock-closed-outline" title="Address after you RSVP" subtitle={event.venue_name ?? undefined} />
+          <ListRow icon="lock-closed-outline" title="Address is for people who are coming" subtitle={event.venue_name ?? undefined} />
         )}
         {money.rows}
         {(event.contact_numbers?.length ?? 0) > 0 && <ListRow icon="call-outline" title={event.contact_numbers.join(' · ')} subtitle="Contact" />}
