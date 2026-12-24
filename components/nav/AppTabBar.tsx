@@ -284,12 +284,11 @@ function Badge({ value, inline }: { value?: number; inline?: boolean }) {
 }
 
 const useStyles = makeStyles((t) => ({
-  // Frosted on the web and iOS-like everywhere: translucent, a hairline edge, a soft shadow in light
+  // Solid (#406), a hairline edge, a soft shadow in light
   bar: {
     backgroundColor: t.colors.bar,
     borderWidth: 1, borderColor: t.colors.barEdge,
     boxShadow: t.isDark ? '0px 10px 30px -12px rgba(0, 0, 0, 0.6)' : '0px 8px 24px -10px rgba(0, 0, 0, 0.16)',
-    ...(Platform.OS === 'web' ? ({ backdropFilter: 'saturate(160%) blur(16px)', WebkitBackdropFilter: 'saturate(160%) blur(16px)' } as object) : {}),
   },
   // box-none: taps in the gaps around the bar reach the page behind it
   bottomWrap: { position: 'absolute', left: Space.md + 2, right: Space.md + 2, pointerEvents: 'box-none' },

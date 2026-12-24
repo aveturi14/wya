@@ -46,7 +46,7 @@ export type Colors = {
   // New in 9.2
   chipStrong: string; // unchecked boxes, switch tracks, empty bar segments
   lineStrong: string; // outline buttons and unticked boxes
-  bar: string; // the floating tab bar and desktop top bar (translucent)
+  bar: string; // the floating tab bar and desktop top bar; solid, as phones have no blur behind it
   barEdge: string;
   // Glass (MOTION.md, decisions 11 and 12): the pill's see-through fill and its 55% ink ring
   glassFill: string;
@@ -89,7 +89,7 @@ const light: Colors = {
   scrimButton: 'rgba(255, 255, 255, 0.16)',
   chipStrong: '#D9D9DE',
   lineStrong: '#C9C9CF',
-  bar: 'rgba(255, 255, 255, 0.86)',
+  bar: '#FFFFFF',
   barEdge: 'rgba(0, 0, 0, 0.06)',
   glassFill: 'rgba(255, 255, 255, 0.68)',
   glassRing: 'rgba(11, 11, 13, 0.55)',
@@ -129,7 +129,7 @@ const dark: Colors = {
   scrimButton: 'rgba(255, 255, 255, 0.16)',
   chipStrong: '#33333A',
   lineStrong: '#38383F',
-  bar: 'rgba(28, 28, 32, 0.86)',
+  bar: '#1C1C20',
   barEdge: 'rgba(255, 255, 255, 0.06)',
   glassFill: 'rgba(255, 255, 255, 0.14)',
   glassRing: 'rgba(245, 245, 247, 0.55)',

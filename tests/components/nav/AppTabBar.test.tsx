@@ -5,7 +5,7 @@ import TabScreen from '@/components/ui/TabScreen';
 import { barHiddenAfter, useTabBarHidden } from '@/hooks/useTabBarSpace';
 import { TestTheme } from '@/tests/components/ui/theme';
 import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 let mockWide = false;
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide }) }));
@@ -43,6 +43,14 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
     expect(screen.getByLabelText('Create event')).toBeTruthy();
     expect(screen.queryByLabelText('Photos')).toBeNull();
     expect(screen.queryByText('Bills')).toBeNull();
+  });
+
+  test('HOME-H5: nothing shows through the bar (#406)', () => {
+    const { props } = bar();
+    render(<AppTabBar {...props} />, { wrapper: wrap });
+    // iPhone has no blur behind the bar, so its fill has to be solid: a six-digit colour has no alpha
+    const [fill] = screen.getByTestId('bottom-bar').findAllByProps({ accessibilityRole: 'tablist' });
+    expect(StyleSheet.flatten(fill.props.style).backgroundColor).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
   test('PHO-H2: phones get no bar on Photos, desktop keeps the top bar', () => {
