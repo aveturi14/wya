@@ -62,24 +62,24 @@ npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagr
 
 Both are instructions only (no scripts). When a change alters a path, update its diagram and coverage row in the same PR, and check the file still renders (command in `docs/flows/README.md`).
 
-## Current focus: the first screens, then launch (epic #313)
+## Current focus: launch (epic #313)
 
 **Decided 2026-12-12 by the owner:** the redesign comes **before** the iOS launch. The app goes to the App Store only once the redesigned screens pass the testers' tasks. The order of everything is in epic [#105](https://github.com/aveturi14/wya/issues/105), "Start here".
 
-**Next: redesign Welcome, sign in and sign up ([#426](https://github.com/aveturi14/wya/issues/426)).** They're outdated and nothing about the new design is agreed yet. Then the owner's iPhone checks (#362), Phase 7 (two testers), the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: where things stand, what to do next and what's waiting on the owner.
+**The redesign is built**, the first screens (#426) included. Next: the owner's iPhone checks (#362), Phase 7 (two testers), the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: where things stand, what to do next and what's waiting on the owner.
 
 Before changing or designing any screen:
 
 - Read [`docs/redesign/README.md`](docs/redesign/README.md): the decisions and why, the rules screens follow, the owner's taste, the motion spec and a definition of done. The newest specs are [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md) and [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md).
 - Don't guess where it is silent: make a mockup and ask the owner.
-- The event page, the invite and "It's live" are plain, and Home has a plain card. Don't bring colour posters or blurred backdrops back. (Welcome and sign in still have the old colour look until #426: don't copy it.)
+- The event page, the invite and "It's live" are plain, and Home has a plain card. Don't bring colour posters or blurred backdrops back. The one exception is signing in on a phone, where the owner chose moving posters (decision 28).
 - Use the shared pieces in `components/ui/` (listed in `CLAUDE.md`, convention 3); don't re-make them.
 
 ## Tests (epic #190)
 
 `docs/flows/` lists every path and which ones have no test; epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites and its latest comment says where each stands. The tools: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase) and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
 
-- **Only the first screens are about to change** (#426): don't write visual baselines (#201) for them yet. Other screens can have tests and baselines; one Phase 7 sends back may still change.
+- **Every screen is built**, so screen tests and visual baselines (#201) can be written; one Phase 7 sends back may still change. The sign-in posters move, so a baseline needs Reduce Motion on.
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
 - **Parallel lanes (Claude and Codex):** `docs/agents/README.md` has the rules, the stack lock and the coordinator's checks. Only the lock holder may use the local Supabase stack.

@@ -14,30 +14,41 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 const mockPush = jest.fn();
+let mockCanGoBack = false;
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => mockCanGoBack }),
   useLocalSearchParams: () => ({}),
   useFocusEffect: jest.fn(),
 }));
 
 beforeEach(async () => {
   [mockSignIn, mockInvoke, mockVerify, mockPush].forEach((m) => m.mockReset());
+  mockCanGoBack = false;
   await AsyncStorage.clear();
 });
 
 const email = (v: string) => fireEvent.changeText(screen.getByPlaceholderText('you@example.com'), v);
 // The steps crossfade (M20), so wait for the password step to be drawn
 const toPassword = async () => {
-  fireEvent.press(screen.getByText('Set a password? Use it instead'));
+  fireEvent.press(screen.getByText('Use a password instead'));
   await screen.findByPlaceholderText('Your password');
 };
 
-test('S1: Welcome back, the email box and one button; new people use the same one', () => {
+test('S1: the headline, the email box and one button for new and returning people; the keyboard waits', () => {
   render(<LoginScreen />);
-  expect(screen.getByText("We'll email you a code. No password needed.")).toBeTruthy();
+  expect(screen.getByRole('header')).toHaveTextContent('Plans that actually happen.');
+  expect(screen.getByText("New or back, we'll email you a code. No password needed.")).toBeTruthy();
   expect(screen.getByText('Email me a code')).toBeTruthy();
-  expect(screen.getByText("New here? Same button: we'll make your account.")).toBeTruthy();
+  expect(screen.getByPlaceholderText('you@example.com').props.autoFocus).toBe(false);
   expect(screen.queryByPlaceholderText('Your password')).toBeNull();
+  // Opened directly, there is nowhere to go back to
+  expect(screen.queryByLabelText('Back')).toBeNull();
+});
+
+test('coming from an invite or a link, there is a way back', () => {
+  mockCanGoBack = true;
+  render(<LoginScreen />);
+  expect(screen.getByLabelText('Back')).toBeTruthy();
 });
 
 test('AUTH-H10: the last email used on this device is filled in', async () => {
@@ -57,9 +68,20 @@ test('AUTH-H4/H9: Email me a code sends the email alone, then the code signs in'
   expect(mockInvoke).toHaveBeenCalledWith('send-code', { body: { email: 'gary@wya.test', name: '' } });
   // Kept for next time, on this device only
   expect(await AsyncStorage.getItem(LAST_EMAIL_KEY)).toBe('gary@wya.test');
-  fireEvent.changeText(screen.getByPlaceholderText('12345678'), '12345678');
-  fireEvent.press(screen.getByText('Continue'));
+  // Autofill drops every digit in at once: checked without another tap
+  fireEvent.changeText(screen.getByLabelText('8-digit code'), '12345678');
   await waitFor(() => expect(mockVerify).toHaveBeenCalledWith({ email: 'gary@wya.test', token: '12345678', type: 'email' }));
+});
+
+test('a wrong code says so and empties the boxes', async () => {
+  mockInvoke.mockResolvedValue({ data: { sent: true }, error: null });
+  mockVerify.mockResolvedValue({ error: { message: 'Token has expired or is invalid', status: 403 } });
+  render(<LoginScreen />);
+  email('gary@wya.test');
+  fireEvent.press(screen.getByText('Email me a code'));
+  fireEvent.changeText(await screen.findByLabelText('8-digit code'), '00000000');
+  expect(await screen.findByText(/That code is wrong or has expired/)).toBeTruthy();
+  expect(screen.getByLabelText('8-digit code').props.value).toBe('');
 });
 
 test('AUTH-E39: a blank email asks for one and sends nothing', () => {
