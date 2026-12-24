@@ -1,6 +1,6 @@
 # Home and All events: build spec
 
-**Agreed with the owner on 24 December 2026.** All events is built ([#392](https://github.com/aveturi14/wya/issues/392)), and with it Home's Coming up and All events rows. **The rest of the new Home is not built** ([#402](https://github.com/aveturi14/wya/issues/402)): the plain Next up card, one row per kind in Needs you, and the Albums row.
+**Agreed with the owner on 24 December 2026.** All events is built ([#392](https://github.com/aveturi14/wya/issues/392)), and with it Home's Coming up and All events rows. The rest of the new Home is built too ([#402](https://github.com/aveturi14/wya/issues/402)). Screenshots: [phone](previews/402-phone.jpg), [laptop](previews/402-desktop.jpg).
 
 **The drawing:** open [`pages/13-home.html`](pages/13-home.html) in a browser (`npm install` first, for the fonts). Flip light/dark and busy/nothing planned. Stills: [phone](previews/home-phone.jpg), [laptop](previews/home-desktop.jpg). Names, events and pictures are made up.
 
@@ -39,7 +39,7 @@ Nothing planned: greeting, "Plans that actually happen" card, a **Past events** 
 
 ## Home, laptop
 
-Main column: greeting, Next up, Coming up (5 rows), All events. Side column: Needs you, Albums. **Drawn after the owner's yes: show it before building.**
+Main column: greeting, Next up, Coming up (5 rows), All events. Side column: Needs you, Albums. The owner said yes to it, plain card included, before it was built. No bell (Activity is in the top bar) and no second "Plan something" button: "New event" is in the top bar.
 
 ## All events
 
@@ -54,11 +54,15 @@ Main column: greeting, Next up, Coming up (5 rows), All events. Side column: Nee
 - A signed-out visitor is sent to sign in, and comes back to the page.
 - The laptop event page's button by the logo now says "Home", which is where it goes.
 
+## Decided while building
+
+- No haze behind "Plans that actually happen": Home has none anywhere.
+- Needs you shows every kind (five rows at most), with no "See all". A grouped row opens the first one.
+
 ## Not decided (ask first)
 
-- The haze behind "Plans that actually happen": keep or remove ([#371](https://github.com/aveturi14/wya/issues/371)).
 - Date blocks elsewhere (Chats, Manage, Ask for money, a person in Money): same rule, or keep colour tiles.
-- Tall posters, on the event page and in the small squares ([#408](https://github.com/aveturi14/wya/issues/408)).
+- Tall posters, on the event page and in the small squares ([#408](https://github.com/aveturi14/wya/issues/408)). Home crops to the middle for now.
 
 ## Build order and checks
 

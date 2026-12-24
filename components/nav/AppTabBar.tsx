@@ -22,7 +22,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 // Order matters: this is the order in the bottom bar. Photos isn't here: it keeps its route
-// and is reached from Home (Recent photos) and You (Albums) on phones (decision 2).
+// and is reached from Home (the Albums row) and You (Albums) on phones (decision 2).
 export const TABS: { name: string; label: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'home', label: 'Events', icon: 'calendar-clear-outline', iconActive: 'calendar-clear' },
   { name: 'chats', label: 'Chats', icon: 'chatbubble-outline', iconActive: 'chatbubble' },

@@ -4,7 +4,7 @@ Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND
 
 **The new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)), is built.** It changes the event page as described in decisions 19 to 22 below.
 
-**Home and All events, [HOME-PAGE.md](HOME-PAGE.md) ([#402](https://github.com/aveturi14/wya/issues/402), [#392](https://github.com/aveturi14/wya/issues/392)), is agreed and not built.** Decisions 23 to 25 below. The findings behind it: [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md).
+**Home and All events, [HOME-PAGE.md](HOME-PAGE.md) ([#402](https://github.com/aveturi14/wya/issues/402), [#392](https://github.com/aveturi14/wya/issues/392)), is built.** Decisions 23 to 25 below. The findings behind it: [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md).
 
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
@@ -56,7 +56,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | # | Decision | Why |
 |---|---|---|
 | 1 | "Can't go" needs no account and no email code; a name is optional | The owner: people who aren't going won't make an account just to say no, especially first-timers. This loosens "signed-out visitors see only previews" on purpose, so #317 needs rls_check coverage and the owner's OK for its migration |
-| 2 | Phone tabs: Events · Chats · + · Money · You. Photos leaves the phone bar | Money was the most scattered thing in the app. Albums stay one tap away: Recent photos on Home, Albums in You, each event's Photos tab, Photos in the desktop top bar |
+| 2 | Phone tabs: Events · Chats · + · Money · You. Photos leaves the phone bar | Money was the most scattered thing in the app. Albums stay one tap away: the Albums row on Home, Albums in You, each event's Photos tab, Photos in the desktop top bar |
 | 3 | An email code is the main sign-in; passwords are optional | Guests already verify by code. Signing back in: email pre-filled from this device, "Email me a code" |
 | 4 | The event's "Bills" tab is called "Money" | One word for money everywhere |
 | 5 | Came to / Hosted stats are hidden on You | Leftovers of the switched-off pledges |
@@ -192,7 +192,7 @@ J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and sha
 |---|---|
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
-| [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, not built) |
+| [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, built) |
 | [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
