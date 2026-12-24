@@ -1,55 +1,21 @@
-# The wya redesign: handoff
+# The wya redesign: decisions and rules
 
-Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND-2-HANDOFF.md](ROUND-2-HANDOFF.md) and [ROUND-3-HANDOFF.md](ROUND-3-HANDOFF.md). The next run's brief and lane table are in [`docs/agents/README.md`](../agents/README.md). Open checks: #350 and #362 (owner); follow-ups: #351 and #361.
+**The redesign is built.** This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
 
-**The new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)), is built.** It changes the event page as described in decisions 19 to 22 below.
+The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26) and [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
 
-**Home and All events, [HOME-PAGE.md](HOME-PAGE.md) ([#402](https://github.com/aveturi14/wya/issues/402), [#392](https://github.com/aveturi14/wya/issues/392)), is built.** Decisions 23 to 25 below. The findings behind it: [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md).
+Still to do before launch: Phase 7, the owner's two testers on the built app, against the tasks on the [structure page](pages/03-structure.html) and the hallway tasks in the [simplification plan](../simplify/PLAN.md).
 
-Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
+## Read before changing a screen
 
-**Open [`index.html`](index.html) in a browser** for the visual version: every design page, the motion demos and this guide's checklists in one place.
-
-## Where things stand (2026-12-12)
-
-| Phase | What | Status |
-|---|---|---|
-| 1 Capture | Every screen of today's app, phone and desktop | Done |
-| 2 Diagnose | Root causes behind what feels wrong ([01-diagnosis](pages/01-diagnosis.html)) | Done |
-| 3 Benchmark | What proven apps do about each root cause ([02-benchmark](pages/02-benchmark.html)) | Done |
-| 4 Structure | Navigation, screens, flows, decisions ([03-structure](pages/03-structure.html)) | Approved by the owner (gate a) |
-| 5 Visual | Direction ([04-visual-directions](pages/04-visual-directions.html)), then every screen in batches ([05](pages/05-guest.html)–[09](pages/09-photo-posters.html)) | Every screen signed off (gate b) |
-| 6 Build specs | 14 jobs ([10-build-plan](pages/10-build-plan.html)), filed as #314–#327 | Done |
-| Motion | Motion spec ([MOTION.md](MOTION.md)), gallery ([motion.html](motion.html)), interactive demos ([glass-motion.html](glass-motion.html)) | Full spec, glass, calendar and the demo previews signed off by the owner on 12 December 2026 |
-| 7 Final test | The owner's two testers on the built app, against the tasks on the structure page | After the build, **before the App Store launch** |
-
-### Pick up here
-
-Last updated 12 December 2026, at the end of the design work.
-
-- **The redesign comes before launch** (owner, 12 December 2026). It's the top priority: the app goes to the App Store only after the redesigned screens pass Phase 7. The full order is in epic #105, "Start here".
-- **Design is finished.** Every screen, the photo posters, the motion spec, the glass finish, the calendar and the preview screenshots in `previews/` are signed off (#331 and #333 merged).
-- **The four simplification decisions in #334 are made** (2026-12-22): decisions 15 to 18 in the table below.
-- **Simplify while you build.** [`docs/simplify/PLAN.md`](../simplify/PLAN.md) maps every path today against these screens: which old paths each job deletes, the pledge, wallet and attendance leftovers to remove in the files a job already touches, and what not to port.
-- **Built (2026-12-23):** every job is merged, J10 #324 last (#382). Next is Phase 7 (the owner's two testers, plus the hallway tasks in the simplification plan), before launch. What's left is listed in [`docs/agents/README.md`](../agents/README.md).
-- **Owner decisions, 2026-12-22:** Money totals count each direction in full, and only the person rows are netted. The host is told about a no-account Can't go. Welcome's desktop layout is accepted. A name is asked for once, required, right after the email code. The event poster's fade into the page isn't liked, but it's parked: options in #371, nothing changes until the owner picks.
-- **If the owner asks for a design change:** follow "When the design doesn't cover something", record the decision in the table below and in the epic, and refresh the affected page, its preview and the issues.
-
-**When:** the redesign is built **before the iOS launch**, as the top priority. Every job is P0 and in the Free beta milestone. Launch work that doesn't touch these screens (deploys, privacy, email, the database tests) carries on alongside, one lane at a time on the local Supabase stack.
-
-## Read in this order
-
-1. This file, top to bottom.
-2. [`AGENTS.md`](../../AGENTS.md) and [`CLAUDE.md`](../../CLAUDE.md): the project's own rules (branches, no merging, migrations, design system, gotchas). They win over anything here.
-3. The issue for your job (#314–#327) and the epic #313.
-4. The design pages your job links to, in a browser. Look at every screen named in the issue, in light and dark, phone and laptop.
-5. [MOTION.md](MOTION.md) if your job moves anything (almost every job does).
-6. The current code for the screens you're changing. The issues name the files.
-7. Your job's rows in [`docs/simplify/PLAN.md`](../simplify/PLAN.md): which old paths and leftovers it removes, and the #334 decisions it builds (15 to 18 below).
+1. This file.
+2. [`AGENTS.md`](../../AGENTS.md) and [`CLAUDE.md`](../../CLAUDE.md): the project's own rules. They win over anything here.
+3. The spec or mockup for the screen, checked against the screen as it is now.
+4. [MOTION.md](MOTION.md) if it moves.
 
 ## The redesign in one paragraph
 
-wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-white app where colour comes from each event's poster. The redesign fixes five root causes found in the diagnosis (guests had to sign up before answering; money lived in four places with totals that disagreed; two "I'm in" buttons; a crowded RSVP area; leftovers from switched-off features) and builds real desktop layouts instead of a phone column on a wide page. The visual direction was a **mix**: pages that *are* the event (invite, the event's Details tab, It's live) let the poster's colours run edge to edge and fade into the page; every other screen is calm and neutral, with the poster as a card or a thumbnail. Those three pages are now plain too (decisions 19 and 26).
+wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-white app where colour comes from each event. The redesign fixed five root causes found in the diagnosis (guests had to sign up before answering; money lived in four places with totals that disagreed; two "I'm in" buttons; a crowded RSVP area; leftovers from switched-off features) and built real desktop layouts instead of a phone column on a wide page. It first let event pages run the poster's colours edge to edge; after using the built app the owner made every page plain (decisions 19, 23 and 26).
 
 ## Decisions (and why). Don't reopen these without the owner
 
@@ -73,7 +39,6 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 16 | "Ask for money" has two kinds: before (a deposit) and after (a bill). "Split evenly" is a choice inside "after". The three backends (collection, receipt, split) stay as they are | Owner, 22 December 2026 (#334): one simple choice for people; merging the data models is work nobody would see |
 | 17 | Slash commands: keep `/poll` and `/help`; `/split` and `/bill` open the Ask for money sheet already filled in; drop `/remind`, `/here` and `/plan` | Owner, 22 December 2026 (#334): the Remind tile already does `/remind`, `/here` goes with decision 15, and nothing in the redesign shows `/plan` |
 | 18 | On an event, only the host collects before it (a deposit); anyone Going can add a bill after | Owner, 22 December 2026 (#334): a guest could start a collection the host couldn't see (COL-E28, ROLE-D16) |
-
 | 19 | The event page has one layout. With a photo, the photo sits framed on the plain page; without one, nothing takes its place. No colour header, blur, shade or fade on the event page ([EVENT-PAGE.md](EVENT-PAGE.md)) | Owner, 23 December 2026, after testing: the backdrop behind uploaded photos looked bad, and the two kinds of event looked like two different pages. Replaces decisions 6 and 8 and rules 1 to 3 **on the event page only**; the invite and It's live keep their colour posters |
 | 20 | Phone event page: no tabs. Chat, Money and Photos are rows that slide up into full pages; the back arrow is bottom left on all of them, and a floating pill (photo circle, name, date) names the event | Owner, 23 December 2026. Replaces decision 7: the owner chose the pill with its photo knowing a header thumbnail had been rejected before |
 | 21 | Desktop event page: the event stays in a left column, only the right side changes, and the top bar becomes the event (Details · Chat · Money · Photos) | Owner, 23 December 2026: two menu bars was one too many, and the tabs felt unconnected |
@@ -87,23 +52,20 @@ Open decisions #308 and #98 got **look-only** changes. Nothing here changes refu
 
 ## The rules every screen follows
 
-Rules 1 to 3 no longer apply to any page: the event page, the invite and It's live are all plain (decisions 19, 20 and 26).
+These came out of the sign-off rounds. A screen that breaks one isn't done. Numbers are kept because code and issues cite them.
 
-These came out of the sign-off rounds. A screen that breaks one isn't done.
-
-1. **Full bleed only where the page is the event.** Invite, Details, It's live. Create, Manage, lists, Money, settings are calm, with the poster as a card or thumbnail.
-2. **Inside an event, just the name.** The Chat, Money and Photos tabs get a small title bar: back, name and date centred, one action. No poster, no colour.
-3. **The colour ends in a fade.** Cards and buttons always sit on the page colour, never on the poster.
-4. **One filled button per screen.** In the event's lead colour on event pages, ink (black, or white at night) everywhere else. Money buttons are always ink. Photo-poster events use ink.
+1. *Retired* (full-bleed event headers; decisions 19 and 26).
+2. *Retired* (the event's title bar tabs; decision 20).
+3. *Retired* (the colour fade; decisions 19 and 26).
+4. **One filled button per screen.** In the event's lead colour on event pages, ink (black, or white at night) everywhere else. Money buttons are always ink. Events with a photo use ink.
 5. **Stickers mean news.** "Hana invited you", "see you there!", "it's live!". Never decoration, at most one per screen.
-6. **Forms go in plain sheets.** Name, email, code, notes, amounts: white sheets, never typed on top of the poster.
-7. **One poster per page.** Home shows only the next event as a poster; others are rows with a 48pt thumbnail.
+6. **Forms go in plain sheets.** Name, email, code, notes, amounts.
+7. *Retired on Home* (one poster per page; decision 23). Lists show a 48pt thumbnail or the date (decision 24).
 8. **Money is never decorated.** No event colour, stickers or glow. Amounts in Geist Mono, always with words for direction ("you owe", "owes you"), never a red or green number alone. Every amount names its event and what it was for.
 9. **Only the person paid confirms.** The payer can only say "I've paid".
-10. **A photo is never behind text.** See decision 8.
-11. **Every amount, count and total must add up on screen.** The mockups were checked for this (4 of 6 paid = $80 of $120; the receipt lines add up to its total). Do the same with real data. One exception (owner, 2026-12-22): Money's two totals count each direction in full while each person's row is netted, so "You owe" always covers every Pay button under it.
-
-12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines when asking for money or extending the deadline. Voting on proposed times uses the existing choices.
+10. **A photo is never behind text.**
+11. **Every amount, count and total must add up on screen.** One exception (owner, 2026-12-22): Money's two totals count each direction in full while each person's row is netted, so "You owe" always covers every Pay button under it.
+12. **One calendar for choosing a day.** Use the [approved picker](glass-motion.html) for event dates in Create and Edit, candidate dates in Find a time, and collection deadlines. Voting on proposed times uses the existing choices.
 
 ## How the work was done: the process to copy
 
@@ -133,14 +95,14 @@ Use this when you have to make a call the mockups don't cover.
 - **The step after Create is Invite.** Creating ends on It's live with WhatsApp / Text / Copy link. (Luma: B7.)
 - **One Invite button; settings live in Manage.** Create asks only name, when, where. Access settings have defaults (open link, no limit, never expires) and live in Manage, each row showing its value ("Guest limit · None"). (Luma: B8.)
 - **The lead colour.** Each theme has two colours. Text sits only on the one with better contrast against the poster's ink; the other colour glows in the top corner where there's no text. This is why Violet and Ocean (2.5:1 and 1.6:1 on their second colour) still pass.
-- **The poster stays out of working screens.** Inside an event the user is doing something (chatting, paying), so the poster steps back to a plain title bar. Premium means restraint.
-- **Sheets for anything you type.** Typing on top of a poster was hard to read and looked busy; a white sheet over a dimmed page is calm and familiar.
+- **The poster stays out of working screens.** Inside an event the user is doing something (chatting, paying), so only a small pill names the event. Premium means restraint.
+- **Sheets for anything you type.** A sheet over a dimmed page is calm and familiar.
 - **Ink for money.** Event colours change per event; money should look identical everywhere so people trust it.
 - **Copy is plain and specific.** Buttons say exactly what happens: "Invite Gus and Mia", "Ask 6 people for $20.00", "I've paid Hana", "Yes, it's in". Sentence case, no jargon. An italic Instrument Serif word adds warmth in headings ("Save your *answer*", "Send it to *your people*").
 
 ## Standard for a finished job (definition of done)
 
-On top of the issue's own acceptance criteria:
+For any new or changed screen, on top of the issue's own acceptance criteria:
 
 - [ ] Matches the signed-off screens on phone and desktop, light and dark. Compare side by side with the design page, not from memory.
 - [ ] Follows every rule above. Where the mockup and a rule disagree, the rule wins; mention it in the PR.
@@ -153,7 +115,7 @@ On top of the issue's own acceptance criteria:
 - [ ] Screenshots in the PR: phone and desktop, light and dark, next to the mockup.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:components` pass; e2e for the journey where the issue asks.
 - [ ] `docs/flows/` diagrams and coverage rows updated if a path changed.
-- [ ] The old paths and leftovers the simplification plan gives this job are deleted, with their tests, not hidden.
+- [ ] Anything the change replaces is deleted, with its tests, not hidden.
 - [ ] Never merge, never push to `main`, ask before any migration reaches a database (AGENTS.md).
 
 ## When the design doesn't cover something
@@ -181,12 +143,6 @@ Mockup conventions: sample content is made up (Hana, Gus, Mia, `alex@example.com
 
 References came from the owner's `ui-catalogue` library (a separate local repo with about 67,000 captioned app screens; its `AGENTS.md` explains how to search it). The repo copy of the benchmark page describes each screenshot instead of showing it, because the images belong to the companies that make the apps. If you don't have the catalogue, use the descriptions and the apps themselves; keep citing what you borrow.
 
-## Working on the jobs with several agents
-
-The build plan's order keeps parallel lanes off each other's files: J0 alone first; then J1, J6, J9, J2; then J4, J7, J8, J11, J3; then J5, J10, J12, J13. One writer per file, one lane at a time on the local Supabase stack, subagents on Sonnet for Claude (AGENTS.md, "Working with agents"). The coordinator checks every agent's screenshots against the design pages before trusting a report.
-
-J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and shared pieces live in `components/ui/`, `constants/eventThemes.ts` and `constants/motion.ts` (`CLAUDE.md` lists them). Later jobs compose them instead of drawing their own.
-
 ## Files here
 
 | File | What |
@@ -197,8 +153,8 @@ J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and sha
 | [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
-| `previews/` | Signed-off screenshots of the demos, phone and desktop, light and dark |
+| `previews/` | Screenshots of the newest pages as built |
 | `pages/01`–`04` | Diagnosis, benchmark, structure, visual directions |
 | `pages/05`–`09` | Signed-off screens: guest, host, Home and Money, chats/photos/activity, photo posters |
-| `pages/10-build-plan.html` | The 14 jobs, build order, measurements |
+| `pages/10-build-plan.html` | The original 14 jobs, build order and measurements (history) |
 | `tools/` | Mockup and contrast checks |

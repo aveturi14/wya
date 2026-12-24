@@ -1,39 +1,36 @@
 # Handover: start here
 
-> **Written 2026-12-24, after #410 and #411.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
+> **Written 2026-12-24, evening.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. The live order of work is [epic #105](https://github.com/aveturi14/wya/issues/105), "Start here": if this file disagrees with it, the epic wins.
 
-## Where things stand (24 December 2026, night)
+## Where things stand
 
-- **Every redesign screen is built and merged**, including the new event page (#396), All events (#410) and the new Home (#411). What's left of the redesign is fixes, the owner's device checks and Phase 7.
-- **Staging** (`wya--staging.expo.app`) has everything on `main` at `d787d45`; CI, CodeQL and Deploy passed there.
+- **Every redesign screen is built and merged.** The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The three P1 review fixes are in: waiting to be let in (#414), very large iPhone text (#416), title words on a laptop (#420).
+- **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
 - **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
-- **Nothing is half done.** The only open PRs when this was written are two Dependabot ones ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)): checks passed, the owner decides.
-- **Tests on `main`:** 156 unit, 1,124 component, 49 web end-to-end.
-- **Not tried on a real iPhone:** the new event page, All events, the new Home. Nowhere: VoiceOver, Reduce Motion on a device, Android.
+- **Nothing is half done:** no open pull requests when this was written, apart from the one that carries this file.
+- **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
 ## What to do next
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. Review fixes. Ask the owner before starting: they haven't been approved.** (Proposed on 24 December: the three P1s first. No answer yet.) One issue, one branch, one PR each.
+**1. The last review fixes. Ask the owner before starting.** One issue, one branch, one pull request each.
 
-| Order | Issue | What's wrong | Start in | Done when |
-|---|---|---|---|---|
-| 1 | [#403](https://github.com/aveturi14/wya/issues/403) P1 | Very large iPhone text cuts off money and breaks the bottom bar | `components/nav/AppTabBar.tsx`, `components/NeedsYou.tsx`, `components/ui/AmountTotal.tsx`, `components/ui/ListRow.tsx` | At the largest text sizes no amount is cut and the bar holds, checked on the simulator |
-| 2 | [#404](https://github.com/aveturi14/wya/issues/404) P1 | A photo invite on a laptop breaks words in the title | `components/ui/PosterField.tsx`, `components/invite/InviteView.tsx` | "Gallery" stays whole at 1024, 1280 and 1440 wide |
-| 3 | [#399](https://github.com/aveturi14/wya/issues/399) P1 | Someone waiting to be let in sees "Event not found" | `hooks/useEventPage.ts`, `app/event/[id].tsx`, `app/invite/[code].tsx` | They see that they're waiting. **Don't widen database access.** The issue has a choice for the owner |
-| 4 | [#405](https://github.com/aveturi14/wya/issues/405) P2 | "$0.00" bill prompt; "Address after you RSVP" to someone who declined | `components/money/MoneyNeeds.tsx`, `components/event/DetailsTab.tsx` | The wording in the issue, agreed with the owner |
-| 5 | [#406](https://github.com/aveturi14/wya/issues/406) P2 | The iPhone bottom bar is see-through | `components/nav/AppTabBar.tsx`, `bar` in `constants/theme.ts` | Nothing shows through it, light and dark |
-| 6 | [#407](https://github.com/aveturi14/wya/issues/407) P2 | "It's live" on a laptop hides the logo and tucks the photo under the top bar | `components/create/ItsLive.tsx`, `components/nav/AppTabBar.tsx` | Logo readable, photo clear of the bar |
+| Issue | What's wrong | Start in | Done when |
+|---|---|---|---|
+| [#405](https://github.com/aveturi14/wya/issues/405) | "$0.00" bill prompt; "Address after you RSVP" to someone who declined | `components/money/MoneyNeeds.tsx`, `components/event/DetailsTab.tsx` | The wording in the issue, agreed with the owner |
+| [#406](https://github.com/aveturi14/wya/issues/406) | The iPhone bottom bar is see-through | `components/nav/AppTabBar.tsx`, `bar` in `constants/theme.ts` | Nothing shows through it, light and dark |
 
-For each: a test, screenshots of anything visible (phone and laptop, light and dark, with and without a photo), and the flow file if a path changes.
+Then [#408](https://github.com/aveturi14/wya/issues/408) (show a tall photo whole?), which the owner decides.
 
-**2. The owner's checks** (only the owner can do these; help them and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #350, #362 (Secure password change, real email), #216 (delete a throwaway account on production), #167.
+For each: a test seen to fail, screenshots of anything visible (phone and laptop, light and dark, with and without a photo), and the flow file if a path changes.
 
-**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/REVIEW-2026-12-24.md`](../redesign/REVIEW-2026-12-24.md) and `../simplify/PLAN.md`. A failed task sends that screen back.
+**2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+
+**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
 
 **4. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
 
@@ -43,16 +40,16 @@ For each: a test, screenshots of anything visible (phone and laptop, light and d
 
 Ask before building any of these.
 
-- **Starting the review fixes** (step 1).
+- **Starting #405 and #406.**
 - **Report and block** in chat and photos (#400). Needed before App Store submission.
-- **Tall posters** (#408): they crop to the middle everywhere for now.
+- **Tall photos** (#408): the event page, the invite and "It's live" crop to 4:3.
+- **Collection items in Home's Needs you** (#361).
 - **Date blocks elsewhere** (Chats, Manage, Ask for money, a person in Money): same rule as Home, or keep colour tiles.
 - **Two bits of wording on the event page** (#396): the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
-- **Collection items in Home's Needs you** (#361): unchanged for now.
 - The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
-- The poster fade (#371) is on the shelf. The wider list is #148.
+- The wider list is #148.
 
-**Don't reopen:** the new event page; the colour posters on the invite and "It's live"; the plain Home card with no haze (a colour card was tried and dropped). `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
+**Don't reopen:** the event page; the plain invite and "It's live" (don't bring the colour posters or blurred backdrops back); the plain Home card with no haze. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
 
 ## How the owner likes to work
 
@@ -65,15 +62,17 @@ Ask before building any of these.
 
 ## Known gaps without their own issue
 
-- On a phone "Hey Noor, nothing planned" wraps onto two lines (the drawing shows one), and a very long single word can still break inside Home's next-up card on a 320pt phone.
+- At the largest text size, chat, sheets, the create and edit forms, Activity, Chats, All events, receipts and sign-in weren't checked.
+- The plain invite and "It's live" weren't tried on an iPhone, the simulator, Safari or Firefox.
+- A very long event title ends in "…" on a phone. On a 320pt phone a very long word can still break inside Home's next-up card.
+- On a phone "Hey Noor, nothing planned" wraps onto two lines (the drawing shows one).
 - Past events on All events has no paging.
 - On the web, the browser's back button inside an event's Chat, Money or Photos leaves the event: they aren't addresses of their own.
 - `README.md`'s screenshots are from before the redesign, and so are `TWO_DEVICE_TEST.md`'s screen names.
-- Motion not built: the photo growing from its thumbnail (M16), pull to close on chat images, and the poster expanding into "It's live" (M14, noted in #351).
-- Database tests 8.7 and 8.9 fail now and then on timestamps (#361).
-- The long-title desktop poster on the invite hasn't been looked at in a browser. The time on a poll card wraps onto two lines on iPhone.
-- Two web tests have failed once under heavy load and passed alone: the stranger's collection link ("Can't reach wya right now") and "Can't go needs no account" (30s timeout).
-- The owner's machine has many old worktrees and merged branches, and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
+- Motion not built: the photo growing from its thumbnail (M16) and pull to close on chat images.
+- The time on a poll card wraps onto two lines on iPhone.
+- A few web tests have failed once under heavy load and passed on a rerun: the stranger's collection link, "Can't go needs no account", the chat list.
+- The owner's machine still has some old worktrees, unmerged branches and stashes (the finished ones were cleared on 24 December), and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
 
 ## Trying the app with local data
 

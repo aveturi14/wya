@@ -18,11 +18,11 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [CLAUDE.md](../CLAUDE.md) | Writing app code: stack, commands, security model, design system, code map, gotchas |
 | [supabase/CLAUDE.md](../supabase/CLAUDE.md) | Writing a migration, an Edge Function or a database test |
 | [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
-| [redesign/](redesign/README.md) | Building a redesign job (#313–#327) or designing any screen: decisions, rules, owner's taste, signed-off mockups (open `redesign/index.html`), motion, definition of done |
+| [redesign/](redesign/README.md) | Changing or designing any screen: decisions, rules, owner's taste, motion, definition of done (mockups in `redesign/index.html`) |
 | [redesign/EVENT-PAGE.md](redesign/EVENT-PAGE.md) | Changing the event page: the agreed layout it was built to (#394) |
 | [redesign/HOME-PAGE.md](redesign/HOME-PAGE.md) | Changing Home or All events: the agreed design they were built to (#402, #392); findings in [redesign/REVIEW-2026-12-24.md](redesign/REVIEW-2026-12-24.md) |
-| [agents/README.md](agents/README.md) | **Picking up the work:** open PRs and merge order, what's left, owner decisions, and how to run several agents in parallel |
-| [simplify/PLAN.md](simplify/PLAN.md) | Before a redesign job, or before building or testing any screen: every path today against the redesign, what each job deletes, the freeze list for tests, the decisions made in #334 |
+| [agents/README.md](agents/README.md) | **Picking up the work:** where things stand, what's next, owner decisions, and how to run several agents in parallel |
+| [simplify/PLAN.md](simplify/PLAN.md) | History of what the redesign cut and why, and the hallway tasks for Phase 7 |
 | [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |
 | [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
 | [flows/](flows/README.md) | Planning tests or checking what a change touches: every user path as a diagram, with IDs and coverage |
