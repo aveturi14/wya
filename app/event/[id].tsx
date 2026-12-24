@@ -2,34 +2,35 @@ import ArrivalCelebration from '@/components/event/ArrivalCelebration';
 import ChatTab from '@/components/event/ChatTab';
 import DetailsTab from '@/components/event/DetailsTab';
 import EventMenu from '@/components/event/EventMenu';
-import EventPoster, { eventWhen } from '@/components/event/EventPoster';
+import EventPoster from '@/components/event/EventPoster';
+import EventRows from '@/components/event/EventRows';
+import FloatingButton, { FLOATING_SIZE, FloatingSlot } from '@/components/event/FloatingButton';
+import FullPage from '@/components/event/FullPage';
 import { shareInvite } from '@/components/event/eventLinks';
 import GuestSheet, { useGuestActions } from '@/components/event/GuestSheet';
 import HostTools, { JoinRequests } from '@/components/event/HostTools';
 import MoneyTab from '@/components/event/MoneyTab';
 import PhotosTab from '@/components/event/PhotosTab';
 import RsvpBar from '@/components/event/RsvpBar';
-import { useMoneyRows } from '@/components/event/useMoneyRows';
+import { moneyLine, useMoneyRows } from '@/components/event/useMoneyRows';
 import WhosGoing from '@/components/event/WhosGoing';
 import InvitePeople from '@/components/InvitePeople';
+import { EventTopBar, useScreenReader } from '@/components/nav/AppTabBar';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Confetti from '@/components/ui/Confetti';
 import EmptyState from '@/components/ui/EmptyState';
-import EventTabs from '@/components/ui/EventTabs';
-import IconButton from '@/components/ui/IconButton';
 import Screen from '@/components/ui/Screen';
 import { useTopInset } from '@/components/ui/TabScreen';
-import TitleBar from '@/components/ui/TitleBar';
 import { eventTheme } from '@/constants/eventThemes';
 import { Motion } from '@/constants/motion';
-import { Radius, Space } from '@/constants/theme';
+import { Space } from '@/constants/theme';
 import { useEventChat } from '@/hooks/useEventChat';
 import { useEventPage } from '@/hooks/useEventPage';
 import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { TOP_BAR_SPACE } from '@/hooks/useTabBarSpace';
+import { barHiddenAfter, TOP_BAR_SPACE, useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
@@ -37,16 +38,12 @@ import { canInvitePeople } from '@/lib/inviteAccess';
 import { takeInviteArrival } from '@/lib/inviteArrival';
 import { supabase } from '@/lib/supabase';
 import { RsvpStatus } from '@/lib/types';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 type Tab = 'details' | 'chat' | 'bills' | 'photos';
-const RAIL = 340; // the desktop card with what you act on (D2)
-// Sticky is a web style; elsewhere the rail simply stays at the top
-const STICKY = { position: 'sticky', top: TOP_BAR_SPACE } as any;
-
 // Chats links straight to an event's chat (?tab=chat), Activity to its album (?tab=photos);
 // Money keeps the value "bills" so ?tab=bills links keep working (decision 4)
 const tabFrom = (t?: string): Tab => (t === 'chat' || t === 'photos' || t === 'bills' ? t : t === 'money' ? 'bills' : 'details');
@@ -66,14 +63,17 @@ export default function EventScreen() {
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const { isWide, width } = useLayout();
+  const { isWide } = useLayout();
   const topInset = useTopInset();
-  const { obligations, reload: reloadObligations } = useObligations();
+  const bottom = useTabBarOffset();
+  const screenReader = useScreenReader();
+  const [hidden, setHidden] = useState(false); // the floating buttons, while you read down the page
+  const lastY = useRef(0);
+  const { obligations, loaded: obligationsLoaded, reload: reloadObligations } = useObligations();
   const [chosenTab, setTab] = useState<Tab>(() => tabFrom(initialTab));
   // Side tasks open as sheets over the event
   const [sheet, setSheet] = useState<'guests' | 'invite' | 'menu' | null>(null);
   const [confetti, setConfetti] = useState(0);
-  const [railHeight, setRailHeight] = useState(0);
   usePageTitle(event?.title);
   const guestActions = useGuestActions(id, reload);
 
@@ -84,13 +84,24 @@ export default function EventScreen() {
   const tab: Tab = (chosenTab === 'bills' && !onBills) || (chosenTab === 'photos' && !seesPhotos) ? 'details' : chosenTab;
 
   const chat = useEventChat({ id, userId, isHost, active: tab === 'chat' && canChat });
-  const money = useMoneyRows({ eventId: id, collection, obligations, version: focusTick });
+  const money = useMoneyRows({ collection, version: focusTick });
+
+  // iOS swipe-back would drop you out of the event from inside one of its pages. The swipe
+  // belongs to the stack around /event when this is the first screen there, so set both.
+  const navigation = useNavigation();
+  const inPage = !isWide && tab !== 'details';
+  useEffect(() => {
+    [navigation, navigation.getParent()].forEach((n) => n?.setOptions({ gestureEnabled: !inPage }));
+  }, [navigation, inPage]);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'));
 
-  if (loading) return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
+  // The layout leaves this page's top bar to the page, so the states before it need one too
+  const bare = isWide && <EventTopBar tabs={[]} value="" onChange={() => {}} />;
+  if (loading) return <Screen style={styles.center}>{bare}<ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
   if (!event && loadError) return (
     <Screen style={styles.center}>
+      {bare}
       <EmptyState
         icon="cloud-offline-outline"
         title="Couldn't load this event"
@@ -102,6 +113,7 @@ export default function EventScreen() {
   // Also shown to people who weren't invited, since they can't read the event
   if (!event) return (
     <Screen style={styles.center}>
+      {bare}
       <EmptyState
         icon="eye-off-outline"
         title="Event not found"
@@ -141,7 +153,7 @@ export default function EventScreen() {
     return saved;
   };
 
-  // Cards of their own: under the host's tools on a phone, in the main column on a laptop
+  // Cards of their own, under the host's tools
   const requests = isHost && (
     <JoinRequests guests={guests} onApprove={guestActions.approve} onDecline={guestActions.decline} onMore={() => setSheet('guests')} />
   );
@@ -158,7 +170,7 @@ export default function EventScreen() {
         onManage={() => router.push(`/event/manage/${id}`)}
         onGuests={() => setSheet('guests')}
       />
-      {!isWide && requests}
+      {requests}
     </>
   ) : rsvp?.status === 'requested' ? (
     <Card style={{ gap: Space.xs }}>
@@ -169,21 +181,7 @@ export default function EventScreen() {
     <RsvpBar event={event} rsvp={rsvp} spotsLeft={spotsLeft} stacked={isWide} onAnswer={answerRsvp} />
   ) : null;
 
-  const whosGoing = <WhosGoing going={going} maybe={maybeCount} onPress={() => setSheet('guests')} />;
-
-  const tabs = (
-    <EventTabs<Tab>
-      options={[
-        { value: 'details', label: 'Details' },
-        { value: 'chat', label: 'Chat' },
-        ...(onBills ? [{ value: 'bills' as const, label: 'Money' }] : []),
-        ...(seesPhotos ? [{ value: 'photos' as const, label: 'Photos' }] : []),
-      ]}
-      value={tab}
-      onChange={setTab}
-      style={isWide && tab === 'details' ? { maxWidth: 520 } : undefined}
-    />
-  );
+  const whosGoing = !isHost && <WhosGoing going={going} maybe={maybeCount} onPress={() => setSheet('guests')} />;
 
   const extras = (
     <>
@@ -197,37 +195,14 @@ export default function EventScreen() {
     </>
   );
 
-  // Inside the event (chat, money, photos): the plain title bar, no poster and no colour (rule 2)
-  if (tab !== 'details') {
-    return (
-      <Screen maxWidth={isWide ? 760 : undefined}>
-        <Animated.View entering={FadeIn.duration(Motion.base)}>
-          <View style={{ paddingTop: isWide ? TOP_BAR_SPACE : topInset }}>
-            <TitleBar
-              title={event.title}
-              date={eventWhen(event)}
-              onBack={goBack}
-              action={openMenu && <IconButton icon="ellipsis-horizontal" label="More" onPress={openMenu} />}
-            />
-          </View>
-        </Animated.View>
-        <View style={[styles.pad, { paddingBottom: Space.sm }]}>{tabs}</View>
-        {/* One place for each tab: Chat, Money, Photos */}
-        {tab === 'chat' ? (
-          <ChatTab chat={chat} event={event} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
-        ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.tabBody]}>
-            {tab === 'bills'
-              ? <MoneyTab eventId={id} userId={userId} canStart={isHost || isGoing} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} />
-              : <PhotosTab eventId={id} />}
-          </ScrollView>
-        )}
-        {extras}
-      </Screen>
-    );
-  }
-
-  const poster = <EventPoster event={event} host={host} isHost={isHost} onBack={goBack} onMore={openMenu} endInset={isWide ? RAIL + 40 : undefined} />;
+  // The event itself: the same on both sizes, with or without a photo
+  const summary = (
+    <>
+      <EventPoster event={event} host={host} isHost={isHost} />
+      {action}
+      {whosGoing}
+    </>
+  );
   const details = (
     <DetailsTab
       event={event}
@@ -235,67 +210,110 @@ export default function EventScreen() {
       isHost={isHost}
       userId={userId}
       hostName={hostFirst}
-      money={isWide ? undefined : money}
-      whosGoing={isWide || isHost ? undefined : whosGoing}
+      money={money}
       nameOf={nameOf}
       onChanged={reload}
       onSaveNote={(note) => answer(rsvp!.status, note)}
     />
   );
-
+  // Chat, Money or Photos: a full page on a phone, the right column on a laptop.
+  // `leading` is the phone's back arrow.
+  const inside = (leading?: ReactNode) => (
+    tab === 'chat' ? (
+      <ChatTab chat={chat} event={event} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} leading={leading} />
+    ) : tab === 'bills' ? (
+      <MoneyTab eventId={id} userId={userId} canStart={isHost || isGoing} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} leading={leading} />
+    ) : (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.photos]}>
+        <PhotosTab eventId={id} />
+      </ScrollView>
+    )
+  );
   if (!isWide) {
+    const open = tab !== 'details';
+    const away = hidden && !screenReader;
+    const closeArrow = <FloatingButton icon="chevron-back" label="Back" onPress={() => setTab('details')} />;
     return (
       <Screen>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Space.xxxl }}>
-          {poster}
-          <View style={[styles.pad, styles.underPoster]}>
-            {action}
-            {tabs}
+        {/* The page starts under the status bar, so nothing scrolls behind the clock */}
+        <View style={{ flex: 1, paddingTop: topInset }} aria-hidden={open}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              const hide = barHiddenAfter(lastY.current, contentOffset.y, contentSize.height - layoutMeasurement.height);
+              if (hide === null) return;
+              lastY.current = contentOffset.y;
+              setHidden(hide);
+            }}
+            contentContainerStyle={[styles.pad, { paddingTop: Space.md, paddingBottom: bottom + FLOATING_SIZE + Space.xl, gap: Space.lg }]}
+          >
+            {summary}
+            <EventRows
+              eventId={id}
+              userId={userId}
+              canChat={canChat}
+              onBills={onBills}
+              seesPhotos={seesPhotos}
+              money={obligationsLoaded ? moneyLine(obligations, id) : undefined}
+              version={`${focusTick}:${tab}`}
+              // Coming back from a page, the arrow is there again
+              onOpen={(page) => { setHidden(false); setTab(page); }}
+            />
             {details}
-          </View>
-        </ScrollView>
+          </ScrollView>
+          <FloatingSlot side="left" away={away}><FloatingButton icon="chevron-back" label="Back" onPress={goBack} /></FloatingSlot>
+          {openMenu && <FloatingSlot side="right" away={away}><FloatingButton icon="ellipsis-horizontal" label="More" onPress={openMenu} /></FloatingSlot>}
+        </View>
+        {open && (
+          <FullPage event={event} onClose={() => setTab('details')}>
+            {tab === 'photos' ? (
+              <>
+                {inside()}
+                <FloatingSlot side="left" away={false}>{closeArrow}</FloatingSlot>
+              </>
+            ) : inside(closeArrow)}
+          </FullPage>
+        )}
         {extras}
       </Screen>
     );
   }
 
-  // Desktop (D2): content on the left, what you act on in a card that stays in view on the right
-  const row = Math.min(1040, width - Space.lg * 2);
+  // Desktop: the event stays on the left; the top bar's tabs change the right
   return (
     <Screen maxWidth={Number.MAX_SAFE_INTEGER}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Space.xxxl }}>
-        {/* At least as tall as the rail, which hangs over the poster and takes no room of its own */}
-        <View style={{ minHeight: TOP_BAR_SPACE + Space.xxl + railHeight }}>
-          {poster}
-          <View style={{ alignSelf: 'center', width: row, paddingRight: RAIL + 40, gap: Space.lg }}>
-            {tabs}
-            {requests}
-            {details}
-          </View>
-          <View style={styles.railLayer}>
-            <View style={{ width: row, alignItems: 'flex-end', pointerEvents: 'box-none' }}>
-              <View style={[styles.rail, STICKY]} onLayout={(e) => setRailHeight(e.nativeEvent.layout.height)}>
-                {action}
-                {money.rows}
-                {money.card}
-                {!isHost && whosGoing}
-                {share && <Button title="Share invite" icon="share-outline" variant="ghost" size="sm" onPress={share} />}
-              </View>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
+      <View style={styles.columns}>
+        <ScrollView showsVerticalScrollIndicator={false} style={styles.left} contentContainerStyle={[styles.column, { paddingHorizontal: Space.xs }]}>
+          {summary}
+        </ScrollView>
+        <Animated.View key={tab} entering={FadeIn.duration(Motion.base)} style={{ flex: 1 }}>
+          {tab === 'details' ? (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.column]}>{details}</ScrollView>
+          ) : inside()}
+        </Animated.View>
+      </View>
+      <EventTopBar<Tab>
+        tabs={[
+          { value: 'details', label: 'Details' },
+          { value: 'chat', label: 'Chat' },
+          ...(onBills ? [{ value: 'bills' as const, label: 'Money' }] : []),
+          ...(seesPhotos ? [{ value: 'photos' as const, label: 'Photos' }] : []),
+        ]}
+        value={tab}
+        onChange={setTab}
+        onMore={openMenu}
+      />
       {extras}
     </Screen>
   );
 }
 
-const useStyles = makeStyles((t) => ({
+const useStyles = makeStyles(() => ({
   center: { justifyContent: 'center', alignItems: 'center', padding: Space.xl },
   pad: { paddingHorizontal: Space.lg },
-  // Pulled up into the poster's fade, as in G7; still on the page colour
-  underPoster: { marginTop: -Space.xl, gap: Space.lg },
-  tabBody: { paddingTop: Space.md, paddingBottom: Space.xxxl, gap: Space.lg },
-  railLayer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
-  rail: { width: RAIL, marginTop: TOP_BAR_SPACE + Space.lg, gap: Space.md, padding: Space.lg, borderRadius: Radius.xl, backgroundColor: t.colors.surface, boxShadow: '0px 14px 40px -18px rgba(0, 0, 0, 0.35)' },
+  columns: { flex: 1, flexDirection: 'row', gap: Space.lg, width: '100%', maxWidth: 1160, alignSelf: 'center', paddingHorizontal: Space.lg, paddingTop: TOP_BAR_SPACE },
+  left: { width: 380, flexGrow: 0, flexShrink: 0 },
+  column: { paddingBottom: Space.xxxl, gap: Space.lg },
+  photos: { paddingTop: Space.md, paddingBottom: FLOATING_SIZE + Space.xxxl },
 }));

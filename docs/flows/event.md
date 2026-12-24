@@ -1,8 +1,8 @@
 # Event page and RSVP
 
-What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, someone not on the event, and a signed-out visitor. Also the tabs (Details, Chat, Money, Photos) on phones and desktop, the RSVP answer, money, directions, the guest list, removing guests, and Manage: who can get in, editing and deleting the event (including the block on deleting an event with money on it).
+What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, someone not on the event, and a signed-out visitor. Also how you get to Chat, Money and Photos (rows that open full pages on a phone, tabs in the top bar on a laptop), the RSVP answer, money, directions, the guest list, removing guests, and Manage: who can get in, editing and deleting the event (including the block on deleting an event with money on it).
 
-Sources: `app/event/_layout.tsx` (stack inside `WithTopBar`), `app/event/[id].tsx` (which tabs and layout you get, `remind`, `goBack`), `hooks/useEventPage.ts` (loading, the `collections:<id>` channel, answering), `hooks/useEventChat.ts`, `components/event/` (`EventPoster`, `RsvpBar`, `DetailsTab`, `useMoneyRows`, `WhosGoing`, `GuestSheet`, `EventMenu`, `ChatTab`, `MoneyTab` with the `bills:<id>` channel, `PhotosTab`, `HostTools` with `JoinRequests`, `eventLinks`), `components/GuestList.tsx`, `app/event/manage/[id].tsx` (`saveEvent`, `saveLink`, `remove`), `app/event/edit/[id].tsx` (`save`), `app/_layout.tsx` (signed-out redirect), `lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `lib/inviteAccess.ts`, `lib/album.ts` (`deleteEvent`), `lib/eventPhotos.ts` (`deleteEventPhotos`), `lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `remove_guest` (`20261010000300_guest_list.sql`), the `link_declines` host delete policy (`20261219120000_link_declines.sql`), `set_invite_limits`, `notify_rsvp_change`, `mute_host`, `unmute_host`, the `host_mutes` select policy (`20261017000800_agent_actions.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
+Sources: `app/event/_layout.tsx` (stack inside `WithTopBar`), `app/event/[id].tsx` (which pages and layout you get, `remind`, `goBack`), `hooks/useEventPage.ts` (loading, the `collections:<id>` channel, answering), `hooks/useEventChat.ts`, `components/nav/AppTabBar.tsx` (`EventTopBar`), `components/event/` (`EventRows`, `FullPage`, `FloatingButton`, `EventPoster`, `RsvpBar`, `DetailsTab`, `useMoneyRows`, `WhosGoing`, `GuestSheet`, `EventMenu`, `ChatTab`, `MoneyTab` with the `bills:<id>` channel, `PhotosTab`, `HostTools` with `JoinRequests`, `eventLinks`), `components/GuestList.tsx`, `app/event/manage/[id].tsx` (`saveEvent`, `saveLink`, `remove`), `app/event/edit/[id].tsx` (`save`), `app/_layout.tsx` (signed-out redirect), `lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `lib/inviteAccess.ts`, `lib/album.ts` (`deleteEvent`), `lib/eventPhotos.ts` (`deleteEventPhotos`), `lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `remove_guest` (`20261010000300_guest_list.sql`), the `link_declines` host delete policy (`20261219120000_link_declines.sql`), `set_invite_limits`, `notify_rsvp_change`, `mute_host`, `unmute_host`, the `host_mutes` select policy (`20261017000800_agent_actions.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
 
 Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Money tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Ask for money ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
 
@@ -31,7 +31,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 | Past | Answers can still change (EVT-E24); album adding closes 30 days after the start ([photos.md](photos.md)); Manage, edit and delete still allowed; deleting with Going guests counts as called off late (EVT-E23) |
 | Full (`max_guests` reached) | Guests not Going see "It's full. You can still say Maybe"; I'm in refused (EVT-E3); the host's counts show "Full at N"; the invite link says full ([INV-E5](invite.md)) |
 | Has money (owed, reported, confirmed or disputed debts) | The page looks the same; Delete is refused (EVT-E14, EVT-E15) |
-| Has a collection | A Pay row under the place (the organiser sees the collection card), unless cancelled ([collections.md](collections.md)); asking happens on the Money tab |
+| Has a collection | A Pay row with the venue (the organiser sees the collection card), unless cancelled ([collections.md](collections.md)); asking happens on the Money page |
 | Deleted | "Event not found" on the next open; a page already open stays until it's reopened (EVT-E19) |
 
 ## 1. Opening the page
@@ -49,7 +49,7 @@ flowchart TD
   load -->|"the event read fails, e.g. offline"| EVTE18["EVT-E18: Couldn't load this event, with Try again"]:::err
   load -->|"event row"| role{"Who am I here?"}
 
-  role -->|"host_id is me"| host["Host: HostTools, request cards, address, every tab, Manage"]
+  role -->|"host_id is me"| host["Host: HostTools, request cards, address, chat, money, photos, Manage"]
   role -->|"status yes"| going["Going: status line, address, chat, money, add photos"]
   role -->|"status maybe"| maybe["Maybe: status line, address, chat, money, view photos"]
   role -->|"status invited"| invited["Invited: answer buttons, address, money, view photos; chat locked"]
@@ -59,45 +59,45 @@ flowchart TD
   going & maybe & invited --> addr[["get_event_addresses returns the address: Directions button"]]:::sys
   declined --> noaddr["Address after you RSVP, venue name only"]
   %% src: EventChat canChat = host or yes or maybe; policies use private.can_chat
-  invited & declined --> EVTE25["EVT-E25: Chat tab: Chat is for people who are coming. Say I'm in or Maybe"]:::err
+  invited & declined --> EVTE25["EVT-E25: Chat: Chat is for people who are coming. Say I'm in or Maybe"]:::err
   %% src: can_view_photos excludes requested and no
-  declined --> EVTE2["EVT-E2: No Photos tab; an old ?tab=photos link opens Details; get_album refuses with 42501"]:::err
+  declined --> EVTE2["EVT-E2: No Photos row or tab; an old ?tab=photos link opens the event; get_album refuses with 42501"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-## 2. Tabs and layout
+## 2. Layout: Chat, Money and Photos
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx tabFrom and the tab a person may not see
+  %% src: app/event/[id].tsx tabFrom and the page a person may not see
   T(["Event page loaded"]) --> init{"?tab in the link"}
   init -->|"chat, from Chats"| chatT
   init -->|"photos, from Activity"| may{"May see photos?"}
-  init -->|"bills"| billT
+  init -->|"bills or money"| billT
   init -->|"none or anything else"| detT
   may -->|"yes"| photoT
   may -->|"declined or asking to join"| detT
 
-  detT["EVT-H10: Details: poster, answer or status line, tabs, place and money, who's going, host's note, venue photos"] -->|"Chat"| chatT["Chat: see chat.md"]
-  detT -->|"Money, shown to host and any guest"| billT["Money: see bills.md"]
+  detT["EVT-H10: The event: the photo if there is one, title and date, host tools or your answer, who's coming, place and money asked, host's note, venue photos. A phone adds a row each for Chat, Money and Photos, with one line about what's inside"] -->|"Chat row or tab"| chatT["Chat: see chat.md"]
+  detT -->|"Money, shown to host and any guest"| billT["Money: see bills.md. One button, Ask for money, for the host or someone going"]
   detT -->|"Photos, not for declined"| photoT["Photos: see photos.md"]
+  chatT & billT & photoT -->|"phone: the back arrow or the name pill"| detT
   detT -->|"tap a venue photo"| lb["Full-screen viewer, swipe"]
-  detT -->|"who's going row, or the host's Who's coming counts"| gl["Guest sheet: section 5"]
+  detT -->|"who's going card, or the host's Who's coming card"| gl["Guest sheet: section 5"]
   detT -->|"Pay on your share"| pay["Pay page: pay.md"]
   detT -->|"collection row or card, unless cancelled"| cc["Collection: collections.md"]
   detT -->|"Back"| back{"Anything to go back to?"}
   back -->|"yes"| prev(("Previous screen"))
   back -->|"no, opened from a link"| homeB(("Home"))
 
-  chatT & billT & photoT --> bar["Title bar only: back, name and date, the ••• menu. No poster, no colour"]
-  detT -->|"the ••• button on the poster"| menu["EVT-H14: Share invite, Invite people, Stop direct invites (guests only; the host has no menu): section 3"]
+  detT -->|"•••, guests only"| menu["EVT-H14: Share invite, Invite people, Stop direct invites: section 3"]
 
   %% src: [id].tsx isWide branch
   T --> wide{"Window 1024 px or wider?"}
-  wide -->|"yes"| desk["EVT-H11: Desktop: top bar; poster, tabs and content on the left; a sticky rail with your answer, what you owe and who's going; for the host, the tools, counts and faces, with request cards in the main column"]
-  wide -->|"no"| phone["Phone: one column"]
+  wide -->|"yes"| desk["EVT-H11: Desktop: the event stays on the left (photo, title, host tools or answer, who's coming). The top bar becomes the event's: All events, Details, Chat, Money, Photos, •••, bell, you. The tabs change the right side only"]
+  wide -->|"no"| phone["Phone: no tabs. Chat, Money and Photos slide up over the event as full pages; swipe-back is off while one is open. The floating back arrow and ••• slide away as you scroll down, never under VoiceOver"]
 
   %% src: useEventPage useFocusEffect and collections channel; MoneyTab bills channel
   T -.->|"page comes back into focus"| refetch[["Reloads the event, guest list, RSVP, code and collection"]]:::sys
@@ -106,6 +106,8 @@ flowchart TD
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
+
+On a phone, Chat, Money and Photos are not addresses of their own: the browser's back button leaves the event from one of them.
 
 ## 3. Answering: I'm in, Maybe, Can't go
 
@@ -267,10 +269,10 @@ flowchart TD
 ## Platform differences
 
 - **Directions:** web opens Google Maps in a new tab; iPhone offers Apple Maps plus Google Maps or Waze when installed (`Linking.canOpenURL`); Android hands a `geo:` link to the system (not a focus, #141).
-- **Layout:** at 1024 px and wider the event sits under the desktop top bar (`WithTopBar` in `app/event/_layout.tsx`), with the tabs and content on the left and a sticky rail on the right (your answer, what you owe, who's going; the host's tools and counts). Chat, Money and Photos are a single column under the title bar. Phones keep one column.
-- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees the Money tab and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
+- **Layout:** at 1024 px and wider the event is two columns, at most 1160 px: the event on the left, and Details, Chat, Money or Photos on the right, picked in the top bar (`EventTopBar`; edit and Manage keep the normal bar). Phones are one column with a floating back arrow bottom left, and Chat, Money and Photos are full pages that slide up over it.
+- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees Money and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
 - **Confirmations** use `confirmAction` (`lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
-- **Share invite** (in the ••• menu and the desktop rail, guests only; the host uses Invite): iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
+- **Share invite** (in the ••• menu, guests only; the host uses Invite): iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
 
 ## Coverage
 
@@ -284,10 +286,10 @@ flowchart TD
 | EVT-H7 | Guest opens Who's going | Going and Maybe only, no notes | `rls_check.py` ("guest sees who's going", "guest sees only Going/Maybe", "guest never sees anyone's notes", "declined: still sees who's going") |
 | EVT-H8 | Save note without changing the answer | Note saved; host not notified | `EventPage.test.tsx` |
 | EVT-H9 | Directions | Maps app or Google Maps | none |
-| EVT-H10 | Tabs, and `?tab=` links from Chats, Activity and bills | Opens on that tab; Money only for host and guests | `EventPage.test.tsx`, `navigation.spec.ts` |
-| EVT-H11 | Desktop layout | Two columns under the top bar | none |
+| EVT-H10 | Chat, Money and Photos, and `?tab=` links from Chats, Activity and bills | Opens that page or tab; Money only for host and guests | `EventPage.test.tsx`, `navigation.spec.ts` |
+| EVT-H11 | Desktop layout | The event on the left; one top bar that becomes the event's | `EventPage.test.tsx` (one ••• menu), `AppTabBar.test.tsx` |
 | EVT-E1 | Stranger or deleted event | "Event not found" | `rls_check.py` ("can't open the seed event by id") |
-| EVT-E2 | Declined guest and photos | No Photos tab, also from a `?tab=photos` link; the database refuses | `EventPage.test.tsx`; `tests/e2e/guest.spec.ts` |
+| EVT-E2 | Declined guest and photos | No Photos row or tab, also from a `?tab=photos` link; the database refuses | `EventPage.test.tsx`; `tests/e2e/guest.spec.ts` |
 | EVT-E3 | I'm in on a full event | "This event is full", Maybe still allowed | `test_8_01_invite_hardening.py` ("a full event refuses another 'I'm in' with event_full", "Maybe isn't capped") |
 | EVT-E4 | RSVP update fails another way | Message shown | none |
 | EVT-E5 | Mute or unmute fails | "Could not save" | `EventPage.test.tsx` |

@@ -1,8 +1,10 @@
 // Navigation (J1, #315): phone Events · Chats · + · Money · You, desktop Events · Chats · Money · Photos · Activity.
-// Flow rows: HOME-H5 (phone bar), HOME-H6 (desktop bar), HOME-H7 (Money from the bar), HOME-H5 (unread badge).
+// Flow rows: HOME-H11 (hide on scroll), HOME-H5 (phone bar), HOME-H6 (desktop bar), HOME-H7 (Money from the bar), HOME-H5 (unread badge).
 import AppTabBar, { WithTopBar } from '@/components/nav/AppTabBar';
+import TabScreen from '@/components/ui/TabScreen';
+import { barHiddenAfter, useTabBarHidden } from '@/hooks/useTabBarSpace';
 import { TestTheme } from '@/tests/components/ui/theme';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 let mockWide = false;
@@ -109,7 +111,7 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
 
   test('HOME-H6: outside the tabs, desktop gets the same bar and Money goes to the Money tab', () => {
     mockWide = true;
-    mockPath = '/event/e1';
+    mockPath = '/event/manage/e1';
     render(<WithTopBar><Text>An event page</Text></WithTopBar>, { wrapper: wrap });
     expect(screen.getByText('An event page')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Events' }).props.accessibilityState).toMatchObject({ selected: true });
@@ -119,9 +121,41 @@ describe.each(['light', 'dark'] as const)('%s navigation', (name) => {
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/photos');
   });
 
+  test('the event page draws its own top bar, so WithTopBar stays out of the way (#394)', () => {
+    mockWide = true;
+    mockPath = '/event/e1';
+    render(<WithTopBar><Text>An event page</Text></WithTopBar>, { wrapper: wrap });
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  });
+
   test('HOME-H5: outside the tabs, phones get no bar from WithTopBar', () => {
     render(<WithTopBar><Text>An event page</Text></WithTopBar>, { wrapper: wrap });
     expect(screen.getByText('An event page')).toBeTruthy();
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
+});
+
+test('HOME-H11: scrolling down hides the bar, scrolling up or reaching the top brings it back', () => {
+  expect(barHiddenAfter(100, 140, 1000)).toBe(true);
+  expect(barHiddenAfter(400, 380, 1000)).toBe(false);
+  expect(barHiddenAfter(100, 20, 1000)).toBe(false); // near the top
+  expect(barHiddenAfter(400, 404, 1000)).toBeNull(); // too small to mean anything
+  expect(barHiddenAfter(1000, 1040, 1000)).toBeNull(); // bounce past the end
+  expect(barHiddenAfter(0, 80, -200)).toBeNull(); // a page too short to scroll
+});
+
+test('HOME-H11: a tab page reports its scrolling to the bar, and leaving it shows the bar again', () => {
+  const wrap = ({ children }: { children: React.ReactNode }) => <TestTheme name="light">{children}</TestTheme>;
+  const scrollTo = (y: number) => fireEvent.scroll(screen.getByText('Rows'), {
+    nativeEvent: { contentOffset: { y }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } },
+  });
+  const { result } = renderHook(() => useTabBarHidden());
+  const page = render(<TabScreen><Text>Rows</Text></TabScreen>, { wrapper: wrap });
+  scrollTo(300);
+  expect(result.current).toBe(true);
+  scrollTo(250);
+  expect(result.current).toBe(false);
+  scrollTo(400);
+  page.unmount();
+  expect(result.current).toBe(false);
 });

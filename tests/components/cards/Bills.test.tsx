@@ -135,27 +135,15 @@ describe('ReceiptCard', () => {
 
 describe('BillsTab', () => {
   const tab = (over: Partial<Parameters<typeof BillsTab>[0]> = {}) =>
-    render(<BillsTab eventId="e1" myId={GARY} canStart onScan={jest.fn()} onAsk={jest.fn()} starting={false} obligations={[]} version={0} {...over} />);
+    render(<BillsTab eventId="e1" myId={GARY} obligations={[]} version={0} {...over} />);
   const tables = (receipts: object[], splits: object[], error: object | null = null, deposits: object[] = []) =>
     mockFrom.mockImplementation((t: string) => Promise.resolve(t === 'receipts' ? { data: receipts, error } : { data: t === 'collections' ? deposits : splits, error: null }));
   const split = { id: 's1', payer_id: HANNAH, description: 'Dinner', total_cents: 9000, status: 'open', created_at: CREATED };
 
-  // BILL-H4, BILL-H5
-  test('nothing asked yet: the empty state, then two ways in', async () => {
+  // BILL-H4, BILL-H5: asking is MoneyTab's one button (#394), tested with the event page
+  test('nothing asked yet: the empty state, with no buttons of its own', async () => {
     tables([], []);
-    const onScan = jest.fn(); const onAsk = jest.fn();
-    tab({ onScan, onAsk });
-    expect(await screen.findByText('No bills yet')).toBeTruthy();
-    fireEvent.press(screen.getByText('Scan a receipt'));
-    fireEvent.press(screen.getByText('Ask for money'));
-    expect(onScan).toHaveBeenCalledTimes(1);
-    expect(onAsk).toHaveBeenCalledTimes(1);
-  });
-
-  // BILL-E29: only the host or someone going can ask
-  test('canStart false hides both buttons', async () => {
-    tables([], []);
-    tab({ canStart: false });
+    tab();
     expect(await screen.findByText('No bills yet')).toBeTruthy();
     expect(screen.queryByText('Scan a receipt')).toBeNull();
     expect(screen.queryByText('Ask for money')).toBeNull();
@@ -185,7 +173,7 @@ describe('BillsTab', () => {
     const view = tab();
     await screen.findByText('No bills yet');
     expect(mockFrom).toHaveBeenCalledTimes(3);
-    view.rerender(<BillsTab eventId="e1" myId={GARY} canStart onScan={jest.fn()} onAsk={jest.fn()} starting={false} obligations={[]} version={1} />);
+    view.rerender(<BillsTab eventId="e1" myId={GARY} obligations={[]} version={1} />);
     await waitFor(() => expect(mockFrom).toHaveBeenCalledTimes(6));
   });
 

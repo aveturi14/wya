@@ -12,9 +12,8 @@ Legend: [README](README.md#how-to-read-these). The OpenAI scan is drawn only as 
 
 ```mermaid
 flowchart TD
-  %% src: components/money/AskSheet.tsx (after), components/receipts/BillsTab.tsx; only the host or someone going gets the buttons
-  M(["Event Money tab: Scan a receipt (web: Upload receipt)"]) -->|"opens the camera or files"| up
-  A(["Ask for money, After: a bill; or /split, /bill, chat +"]) --> can{"Host or going?"}
+  %% src: components/money/AskSheet.tsx (after), components/event/MoneyTab.tsx; only the host or someone going gets the button
+  A(["Event Money: Ask for money, After: a bill; or /split, /bill, chat +"]) --> can{"Host or going?"}
   can -->|"no"| say["Say you're in to add a bill here"]
   can -->|"yes"| how{"Tick what you had, or Split evenly?"}
   how -->|"Split evenly"| ev["Total and who had it; Ask N people: create_split (chat.md)"]
@@ -168,8 +167,8 @@ flowchart TD
   %% src: [id].tsx onBills; private.is_going, can_see_receipt
   W(["Event page"]) --> role{"Who am I?"}
   role -->|"signed out or stranger"| none(("No event page: event.md; get_receipt returns nothing"))
-  role -->|"host or Going"| on["Money tab with Scan a receipt and Ask for money; can start, claim, confirm; told when a bill is sent"]
-  role -->|"Maybe, invited, Can't go"| other["BILL-H12: Money tab without the two buttons; can claim and confirm; the database would still let them start one"]
+  role -->|"host or Going"| on["Money with one button, Ask for money; can start, claim, confirm; told when a bill is sent"]
+  role -->|"Maybe, invited, Can't go"| other["BILL-H12: Money without the button; can claim and confirm; the database would still let them start one"]
   role -->|"asking to join, or marked absent"| BILLE29["BILL-E29: No Money tab; /split or /bill opens the sheet with nothing to do; every bill RPC refuses"]:::err
   on & other --> rec{"Which bill?"}
   rec -->|"my draft"| mine["Draft, only you can see it: section 2"]
@@ -247,7 +246,7 @@ flowchart TD
 - **Reading the photo:** iPhone builds with `modules/receipt-ocr` read it on the phone (Apple Vision) and parse with `lib/receiptRows.ts`; that path doesn't call `begin_receipt_scan`, so it has no scan limit, and its lines stay on the phone until Send. Web (and Android, Expo Go) call the `scan-receipt` Edge Function, which uses OpenAI, saves the lines itself and is being replaced (#139, undecided). On wya-dev that function currently answers 502 (#93).
 - **Starting:** iPhone offers the camera first plus "Use a photo you took"; the web offers a file upload.
 - **Typing a bill** works the same everywhere (`/bill …` or the editor's paste box, both `lib/billText.ts`).
-- **Desktop (`isWide`):** the Money tab sits in the right column beside the poster; the receipt page is a single column under the top bar on both.
+- **Desktop (`isWide`):** Money is a tab in the top bar and sits in the right column; phones open it as a full page over the event. The receipt page is a single column under the top bar on both.
 
 ## Coverage
 
@@ -262,7 +261,7 @@ flowchart TD
 | BILL-H7 | Payer edits a line after sending | Surcharge follows; only changed shares confirm again | `test_8_18` ("the payer corrects the lasagne to $30", "the surcharge follows…", "Hannah has to confirm again; Jo doesn't") |
 | BILL-H8 | Reopen while nobody paid, then lock again | Debts gone; relocks without re-confirming | `test_8_18` ("the payer reopens it while nobody has paid", "…the debts are gone", "…and it locks again without anyone re-confirming") |
 | BILL-H9 | Payer cancels a bill | Cancelled; owed shares waived | `test_8_18` ("the payer cancels it") for a claiming bill; none for a locked one |
-| BILL-H10 | Money tab and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
+| BILL-H10 | The event's Money page and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
 | BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |

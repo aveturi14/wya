@@ -47,18 +47,9 @@ test('an empty guest list reads zero everywhere', () => {
   expect(screen.getByLabelText("Who's coming: 0 in, 0 maybe, 0 waiting, 0 can't. Open the guest list")).toBeTruthy();
 });
 
-test('the laptop rail shows five faces and counts the rest; a phone shows none (D4)', () => {
-  const many = Array.from({ length: 50 }, (_, i) => makeGuest(`g${i}`, `Guest ${i}`, 'yes'));
-  mockWide = true;
-  setup({ guests: many });
-  expect(screen.getByText('and 45 more in')).toBeTruthy();
+test('the count is one card with "See all", on every size (#394)', () => {
+  setup();
   expect(screen.getByText('See all')).toBeTruthy();
-  expect(screen.getByLabelText(card)).toBeTruthy();
-});
-test('no faces or "See all" on a phone', () => {
-  setup({ guests: Array.from({ length: 8 }, (_, i) => makeGuest(`g${i}`, `Guest ${i}`, 'yes')) });
-  expect(screen.queryByText('See all')).toBeNull();
-  expect(screen.queryByText(/more in/)).toBeNull();
 });
 
 describe('requests to join', () => {

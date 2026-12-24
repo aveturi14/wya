@@ -3,13 +3,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { addMonths, format, startOfDay } from 'date-fns';
 import { EventThemes, leadColour, POSTER_FADE } from '@/constants/eventThemes';
-import { Themes, TOUCH } from '@/constants/theme';
+import { Themes } from '@/constants/theme';
 import ActionTiles from '@/components/ui/ActionTiles';
 import AmountTotal from '@/components/ui/AmountTotal';
 import AnswerButtons from '@/components/ui/AnswerButtons';
 import AnswerCounts from '@/components/ui/AnswerCounts';
 import DayPicker from '@/components/ui/DayPicker';
-import EventTabs, { nearestTab, TAB_HEIGHT, TAB_SLOP } from '@/components/ui/EventTabs';
 import EventThumb from '@/components/ui/EventThumb';
 import GlassPill from '@/components/ui/GlassPill';
 import PosterField from '@/components/ui/PosterField';
@@ -41,16 +40,6 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     expect(s.backgroundColor).toBe(`rgba(255, 255, 255, ${name === 'dark' ? 0.14 : 0.68})`);
   });
 
-  test('EventTabs announces the selected tab and changes only on a new one', () => {
-    const onChange = jest.fn();
-    const options = [{ value: 'details', label: 'Details' }, { value: 'chat', label: 'Chat' }, { value: 'money', label: 'Money' }, { value: 'photos', label: 'Photos' }];
-    render(<EventTabs options={options} value="details" onChange={onChange} />, { wrapper: wrap });
-    expect(screen.getByRole('tab', { name: 'Details' })).toBeSelected();
-    fireEvent.press(screen.getByRole('tab', { name: 'Details' }));
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole('tab', { name: 'Money' }));
-    expect(onChange).toHaveBeenCalledWith('money');
-  });
 
   test.each(['sunset', 'ocean', 'lime'] as const)('PosterField (%s) prints the title on the lead colour in the poster ink', (theme) => {
     const t = EventThemes[theme];
@@ -166,22 +155,7 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     expect(screen.getByLabelText('Saturday, 19 December 2026')).toBeSelected();
   });
 
-  test('EventTabs: a dragged pill settles on the nearest tab, never past either end', () => {
-    expect(nearestTab(0, 88, 4)).toBe(0);
-    expect(nearestTab(40, 88, 4)).toBe(0);
-    expect(nearestTab(50, 88, 4)).toBe(1);
-    expect(nearestTab(300, 88, 4)).toBe(3);
-    expect(nearestTab(900, 88, 4)).toBe(3);
-    expect(nearestTab(-20, 88, 4)).toBe(0);
-    expect(nearestTab(50, 0, 4)).toBe(0); // before the track has a width
-  });
 
-  test('EventTabs: each tab is a 44pt target', () => {
-    expect(TAB_HEIGHT + TAB_SLOP * 2).toBeGreaterThanOrEqual(TOUCH);
-    render(<EventTabs options={[{ value: 'a', label: 'Details' }, { value: 'b', label: 'Chat' }]} value="a" onChange={jest.fn()} />, { wrapper: wrap });
-    const tab = screen.getByRole('tab', { name: 'Chat' });
-    expect(tab.props.hitSlop).toEqual({ top: TAB_SLOP, bottom: TAB_SLOP });
-  });
 
   test.each([[false, POSTER_FADE.phone], [true, POSTER_FADE.desktop]])('PosterField fades into the page (wide %s: %ipt)', (wide, fade) => {
     mockWide = wide;

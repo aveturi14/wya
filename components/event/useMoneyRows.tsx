@@ -11,14 +11,31 @@ import { useRouter } from 'expo-router';
 import { ReactElement, useState } from 'react';
 import { View } from 'react-native';
 
+/** The one line under Money on a phone: what is owed on this event, always in words. */
+export function moneyLine(obligations: Obligation[], eventId: string) {
+  const here = obligations.filter((o) => o.event_id === eventId && o.kind !== 'pledge');
+  const pick = (role: Obligation['role'], test: (o: Obligation) => boolean) => here.filter((o) => o.role === role && test(o));
+  const people = (list: Obligation[]) => new Set(list.map((o) => o.other_user_id)).size;
+  const total = (list: Obligation[]) => formatMoney(list.reduce((sum, o) => sum + o.amount_cents, 0));
+  const owe = pick('guest', isOpen);
+  const confirm = pick('host', isAwaiting);
+  const owed = pick('host', isOpen);
+  const waiting = pick('guest', isAwaiting);
+  return [
+    owe.length && (people(owe) === 1 ? `You owe ${firstName(owe[0].other_name)} ${total(owe)}` : `You owe ${people(owe)} people ${total(owe)}`),
+    confirm.length && `${confirm.length} payment${confirm.length === 1 ? '' : 's'} to confirm`,
+    owed.length && (people(owed) === 1 ? `${firstName(owed[0].other_name)} owes you ${total(owed)}` : `${people(owed)} people owe you ${total(owed)}`),
+    waiting.length && (people(waiting) === 1 ? `Waiting for ${firstName(waiting[0].other_name)} to confirm` : `Waiting for ${people(waiting)} people to confirm`),
+  ].filter(Boolean).join(' · ') || 'Nothing owed';
+}
+
 /**
- * Money on the event (B4): what you owe here as plain rows with an ink Pay button, never a
- * second RSVP. The organiser of a collection keeps its card (progress and confirming).
+ * A collection on the event (B4): your share as a plain row with an ink Pay button, never a
+ * second RSVP. Its organiser keeps its card (progress and confirming). Shares of bills are
+ * summed into the Money row instead (#394).
  */
-export function useMoneyRows({ eventId, collection, obligations, version }: {
-  eventId: string;
+export function useMoneyRows({ collection, version }: {
   collection: { id: string; status: string } | null;
-  obligations: Obligation[];
   version: number;
 }) {
   const router = useRouter();
@@ -78,23 +95,6 @@ export function useMoneyRows({ eventId, collection, obligations, version }: {
         </View>
         {action && <View style={{ paddingRight: Space.md + 2 }}>{action}</View>}
       </View>,
-    );
-  }
-
-  // Shares of bills and earlier collections on this event (the collection above already has its row)
-  for (const o of obligations) {
-    if (o.event_id !== eventId || o.role !== 'guest' || o.kind === 'pledge' || (live && o.collection_id === live)) continue;
-    if (!isOpen(o) && !isAwaiting(o)) continue;
-    const who = firstName(o.other_name);
-    rows.push(
-      <ListRow
-        key={o.id}
-        title={o.description ?? 'Your share'}
-        titleLines={2}
-        subtitle={isAwaiting(o) ? `You've paid. ${who} hasn't confirmed it yet` : `You owe ${who} ${formatMoney(o.amount_cents)}`}
-        subtitleLines={2}
-        trailing={isAwaiting(o) ? undefined : pay(o.amount_cents, () => router.push(`/pay/${o.id}`))}
-      />,
     );
   }
 

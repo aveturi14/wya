@@ -2,8 +2,9 @@
 // EVT-H8, H9, H10, E4, E5, E18, E21, E24, E26, E27, INV-E11, INV-E12, CHAT-E1, E37, H13, H14,
 // and the access rules: a declined guest never gets the address or invite sharing.
 import EventScreen from '@/app/event/[id]';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { moneyLine } from '@/components/event/useMoneyRows';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, Share } from 'react-native';
 import { hour, host, makeEvent, makeGuest, makeMessage, makeRsvp } from '@/tests/components/support/fixtures';
 import { query } from '@/tests/components/support/query';
 
@@ -24,7 +25,7 @@ jest.mock('@/components/chat/SplitCard', () => stub('split card'));
 jest.mock('@/components/chat/ReceiptCard', () => stub('receipt card'));
 jest.mock('@/hooks/useAlbum', () => ({ useAlbum: () => ({ album: null, urls: {}, reload: jest.fn(), error: null }) }));
 let mockObligations: object[] = [];
-jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: mockObligations, reload: jest.fn() }) }));
+jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: mockObligations, loaded: true, reload: jest.fn() }) }));
 let mockCollection: object | null = null;
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useCollection: (id?: string) => ({ collection: id ? mockCollection : null, error: null, loaded: true, reload: jest.fn() }) }));
 jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: jest.fn(), chats: 0, activity: 0 }) }));
@@ -45,7 +46,13 @@ jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockTab: string | undefined;
+let mockWide = false;
+const mockParent = { setOptions: jest.fn() };
+const mockNavigation = { setOptions: jest.fn(), getParent: () => mockParent };
+jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide, width: mockWide ? 1280 : 390 }) }));
 jest.mock('expo-router', () => ({
+  useNavigation: () => mockNavigation,
+  usePathname: () => '/event/e1',
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ id: 'e1', tab: mockTab }),
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
@@ -57,6 +64,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 type State = {
   event: object | null; eventError?: object; rsvp: object | null; guests: object[]; inviteCode: string | null; messages: object[];
   rsvpUpdate: { data?: object; error?: object | null }; insert: { error?: object | null }; muted: boolean; collection: object | null;
+  chats?: object[]; photos?: object[];
 };
 let s: State;
 let updates: object[];
@@ -66,6 +74,8 @@ const wire = () => {
   mockRpc.mockImplementation(async (fn: string) => {
     if (fn === 'get_guest_list') return { data: s.guests };
     if (fn === 'get_invite_code') return { data: s.inviteCode };
+    if (fn === 'get_my_chats') return { data: s.chats ?? [] };
+    if (fn === 'get_album') return { data: { photos: s.photos ?? [] } };
     return { data: null, error: null };
   });
   mockFrom.mockImplementation((table: string) => {
@@ -90,7 +100,7 @@ const menu = (row: string) => { fireEvent.press(screen.getByLabelText('More')); 
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockPush, mockReplace, mockShowAlert, mockConfirm].forEach((m) => m.mockReset());
-  mockTab = undefined; updates = []; inserts = []; mockObligations = []; mockCollection = null;
+  mockTab = undefined; mockWide = false; updates = []; inserts = []; mockObligations = []; mockCollection = null;
   s = { event: makeEvent(), rsvp: makeRsvp(), guests: [], inviteCode: null, messages: [], rsvpUpdate: { data: makeRsvp({ status: 'yes' }) }, insert: { error: null }, muted: false, collection: null };
   wire();
 });
@@ -202,13 +212,14 @@ describe('access rules', () => {
     expect(screen.queryByText('Bills')).toBeNull();
   });
 
-  test('a Going guest has Money (once Bills) and Photos tabs (EVT-H10, EVT-H10)', async () => {
+  test('a Going guest has Money (once Bills) and Photos pages (EVT-H10)', async () => {
     asGuest('yes');
     await open();
     expect(screen.getByText('Money')).toBeTruthy();
     expect(screen.queryByText('Bills')).toBeNull();
     fireEvent.press(screen.getByText('Money'));
     expect(screen.getByText('[bills tab]')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Back to Sunday dinner'));
     fireEvent.press(screen.getByText('Photos'));
     expect(screen.getByText('[album]')).toBeTruthy();
   });
@@ -323,16 +334,13 @@ describe('money on the event (B4)', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/pay/o-new'));
     expect(mockRpc).toHaveBeenCalledWith('join_collection', { p_id: 'c1' });
   });
-  test('a share of a bill on this event has its own Pay row; a pledge debt and other events have none', async () => {
-    const o = { id: 'o2', event_id: 'e1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 1250, description: 'Taxi', other_name: 'Mia Moss' };
-    mockObligations = [o, { ...o, id: 'o3', kind: 'pledge', description: 'Flake' }, { ...o, id: 'o4', event_id: 'e2', description: 'Other night' }];
+  test('a share of a bill on this event is summed into the Money row; a pledge debt and other events are not', async () => {
+    const o = { id: 'o2', event_id: 'e1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 1250, description: 'Taxi', other_user_id: 'mia', other_name: 'Mia Moss' };
+    mockObligations = [o, { ...o, id: 'o3', kind: 'pledge' }, { ...o, id: 'o4', event_id: 'e2' }];
     asGuest('yes');
     await open();
     expect(screen.getByText('You owe Mia $12.50')).toBeTruthy();
-    expect(screen.queryByText('Flake')).toBeNull();
-    expect(screen.queryByText('Other night')).toBeNull();
-    fireEvent.press(screen.getByText('Pay $12.50'));
-    expect(mockPush).toHaveBeenCalledWith('/pay/o2');
+    expect(screen.queryByText('Taxi')).toBeNull();
   });
   test('the organiser keeps the collection card', async () => {
     asHost();
@@ -616,5 +624,127 @@ describe('chat commands', () => {
     type('/');
     fireEvent.press(await screen.findByLabelText('Use /poll'));
     expect(screen.getByLabelText('Message').props.value).toBe('/poll ');
+  });
+});
+
+describe('the new event page (#394)', () => {
+  const debt = (over: object) => ({ id: 'o', event_id: 'e1', role: 'host', kind: 'split', status: 'owed', amount_cents: 4200, other_user_id: 'gus', other_name: 'Gus Grey', confirmed_at: null, ...over }) as never;
+
+  test.each([
+    [[], 'Nothing owed'],
+    [[debt({})], 'Gus owes you $42'],
+    [[debt({ role: 'guest', other_name: 'Hana Hill' })], 'You owe Hana $42'],
+    [[debt({}), debt({ other_user_id: 'b' }), debt({ other_user_id: 'c' })], '3 people owe you $126'],
+    [[debt({ status: 'paid' })], '1 payment to confirm'],
+    [[debt({ status: 'paid', role: 'guest', other_name: 'Hana Hill' })], 'Waiting for Hana to confirm'],
+    [[debt({ role: 'guest', other_name: 'Hana Hill' }), debt({ other_user_id: 'b' })], 'You owe Hana $42 · Gus owes you $42'],
+    [[debt({ status: 'paid', confirmed_at: '2026-12-01' })], 'Nothing owed'],
+  ])('the Money line says who owes whom (%#)', (list, line) => {
+    expect(moneyLine(list, 'e1')).toBe(line);
+  });
+
+  test('each row says what is inside', async () => {
+    asGuest('yes');
+    s.chats = [{ event_id: 'e1', last_message: 'See you there', last_sender_id: 'u-host', last_sender_name: 'Hana Hill' }];
+    s.photos = Array.from({ length: 9 }, (_, i) => ({ id: `${i}` }));
+    await open();
+    expect(await screen.findByText('Hana: See you there')).toBeTruthy();
+    expect(await screen.findByText('9 photos')).toBeTruthy();
+    expect(screen.getByText('Nothing owed')).toBeTruthy();
+  });
+
+  test('a locked chat says who it is for', async () => {
+    asGuest('invited');
+    await open();
+    expect(screen.getByText('For people who are coming')).toBeTruthy();
+  });
+
+  test('a photo sits on the page only when the event has one', async () => {
+    asGuest('yes', makeEvent({ cover_image: 'https://wya.test/cover.jpg' }));
+    await open();
+    expect(screen.getByTestId('event-photo')).toBeTruthy();
+    expect(screen.queryByTestId('poster-field')).toBeNull();
+    screen.unmount();
+    asGuest('yes');
+    await open();
+    expect(screen.queryByTestId('event-photo')).toBeNull();
+  });
+
+  test('the Money page has one button, "Ask for money", for the host or someone going', async () => {
+    mockTab = 'money';
+    asGuest('yes');
+    await open();
+    expect(screen.getByText('Ask for money')).toBeTruthy();
+    expect(screen.queryByText('Scan a receipt')).toBeNull();
+    screen.unmount();
+    asGuest('maybe');
+    await open();
+    expect(screen.queryByText('Ask for money')).toBeNull();
+    expect(screen.getByLabelText('Back')).toBeTruthy();
+  });
+
+  test('swipe-back is off while a page is open, on the stack around the event too', async () => {
+    asGuest('yes');
+    await open();
+    fireEvent.press(screen.getByText('Chat'));
+    expect(mockParent.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+    fireEvent.press(screen.getByLabelText('Back to Sunday dinner'));
+    expect(mockParent.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+  });
+
+  test('the back arrow on a page closes it, not the event', async () => {
+    mockTab = 'photos';
+    asGuest('yes');
+    await open();
+    fireEvent.press(screen.getByLabelText('Back'));
+    expect(screen.queryByText('[album]')).toBeNull();
+    expect(screen.getByText('Photos')).toBeTruthy();
+  });
+
+  test('a laptop has one menu: the event tabs in the top bar, and no rows or floating arrow', async () => {
+    mockWide = true;
+    asGuest('yes');
+    await open();
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Details', 'Chat', 'Money', 'Photos', 'You']);
+    expect(screen.getByText('All events')).toBeTruthy();
+    expect(screen.getByLabelText('More')).toBeTruthy();
+    expect(screen.queryByLabelText('Back')).toBeNull();
+    fireEvent.press(screen.getByText('Money'));
+    expect(screen.getByText('[bills tab]')).toBeTruthy();
+    // The event itself stays on the left
+    expect(screen.getByText('Sunday dinner')).toBeTruthy();
+  });
+
+  const scrollPage = (y: number) => fireEvent.scroll(screen.getByText('Chat'), {
+    nativeEvent: { contentOffset: { y }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } },
+  });
+
+  test('the floating arrow and ••• leave on the way down and come back on the way up', async () => {
+    asGuest('yes');
+    await open();
+    scrollPage(300);
+    expect(screen.getByTestId('floating-left-away')).toBeTruthy();
+    expect(screen.getByTestId('floating-right-away')).toBeTruthy();
+    scrollPage(250);
+    expect(screen.getByTestId('floating-left')).toBeTruthy();
+  });
+
+  test('closing a page brings the arrow back, even if it had left', async () => {
+    asGuest('yes');
+    await open();
+    scrollPage(300);
+    fireEvent.press(screen.getByText('Chat'));
+    fireEvent.press(screen.getByLabelText('Back to Sunday dinner'));
+    expect(screen.getByTestId('floating-left')).toBeTruthy();
+  });
+
+  test('under VoiceOver the arrow never leaves', async () => {
+    const on = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    asGuest('yes');
+    await open();
+    await act(async () => {});
+    scrollPage(300);
+    expect(screen.getByTestId('floating-left')).toBeTruthy();
+    on.mockRestore();
   });
 });
