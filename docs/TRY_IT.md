@@ -1,6 +1,6 @@
 # Try wya yourself
 
-The things to tap through by hand before launch. Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (its screen names predate the redesign).
+The things to tap through by hand before launch. Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (for the verified-guest run on #99).
 
 ## Watch the browser tests run
 
@@ -57,3 +57,5 @@ On the iPhone unless it says otherwise. Note anything wrong or confusing, with a
 | 21 | Open an event with and without a photo, then Chat, Money and Photos | Each slides up and closes; swipe back stays in the event; nothing sits under the clock | |
 | 22 | Scroll a long Home and a long event down, then up | The bottom bar and back arrow hide, then return | |
 | 23 | Open an invite link, and publish an event, each with and without a photo | Plain header, no colour or blur behind it; the title's words stay whole | |
+| 24 | Use a tall flyer as a cover photo; open the event and its invite | The whole flyer shows, and the invite's answer buttons are on screen without scrolling | |
+| 25 | Scroll Home and an event under the bottom bar | Nothing shows through the bar, light or dark | |

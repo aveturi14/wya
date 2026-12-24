@@ -8,12 +8,12 @@ Run it once on the build you plan to ship, then tick the matching row on #99 wit
 
 | Need | Detail |
 |---|---|
-| **Device A (host)** | iPhone with the app, or a laptop browser. Signed in as an account that already has a PayID (Account → Get paid). |
+| **Device A (host)** | iPhone with the app, or a laptop browser. Signed in as an account that already has a PayID (You → PayID). |
 | **Device B (guest)** | A different phone, ideally mobile Safari (no app installed). Signed out. |
 | **Inbox** | A real address that has **no wya account yet**, that you can open on a third screen. Not a `+tag` of the host's address. |
 | **Supabase email templates** | On the project you test: *Magic link* and *Confirm signup* show `{{ .Token }}` and carry no link. (`docs/GUEST_ACCESS.md`) |
 | **Sender** | Custom SMTP is on. Supabase's built-in sender is capped very low and may never send the code. |
-| **Environment** | `wya-dev` / https://wya.expo.app for now. Tick production again after the first `v*` tag (#167). |
+| **Environment** | `wya-dev` / https://wya--staging.expo.app. Tick production (https://wya.expo.app) again after the first `v*` tag (#167). |
 
 Tick each row with a ✓ or write what went wrong. A row that fails is a bug: open an issue and link it here.
 
@@ -30,11 +30,11 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 2.1 | Open the link. | Invite preview: title, date, host. **No address.** | |
-| 2.2 | Tap to join. Enter name and the real email. | "We sent a code to …". | |
+| 2.2 | Tap "I'm in". Under "Save your answer", enter a name and the real email. | "We sent a code to …". | |
 | 2.3 | Open the inbox. | Email from the wya address within about a minute, with an 8-digit code and **no sign-in link**. Not in spam. | |
 | 2.4 | Type a wrong code. | "That code is wrong or has expired." No crash. | |
-| 2.5 | Type the right code. | Lands on the event (not the home screen), shown as invited. | |
-| 2.6 | Tap "I'm in". | Address now visible. Host (A) sees the guest in the guest list and an Activity item. | |
+| 2.5 | Type the right code. | Lands on the event (not the home screen), already Going. | |
+| 2.6 | Look at the event. | Address now visible. Host (A) sees the guest in the guest list and an Activity item. | |
 
 ## 3. Chat, live, both ways
 
@@ -70,7 +70,7 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 6.1 | B opens the Create tab without a profile phone number. | Event form opens. B can create an event or open Collect money without adding a phone (#237). | |
-| 6.2 | B pays a bill and becomes the person owed: B opens Account → Get paid. | B can add a PayID without any other setup. A sees it only on a bill where A owes B. | |
+| 6.2 | B pays a bill and becomes the person owed: B opens You → PayID. | B can add a PayID without any other setup. A sees it only on a bill where A owes B. | |
 | 6.3 | A second device or tab signs in with the **host's** email using a code. | Signs into the host's existing account, not a new one. | |
 | 6.4 | B declines the event (RSVP → can't make it). | B no longer sees the address or photos. B still sees who is going. | |
 
@@ -79,7 +79,7 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 7.1 | B: set a profile photo and send one chat photo (done in 3.2). Note both image addresses. | | |
-| 7.2 | B: Account → Delete account → confirm. | Signed out. | |
+| 7.2 | B: You → Delete account → confirm. | Signed out. | |
 | 7.3 | Open both image addresses. | Both gone (404). The `delete-account` function removed the files. | |
 | 7.4 | A: open the event and the bill. | Bill history and the payment record are still there (write down how B's name shows). Other guests' balances unchanged. | |
 | 7.5 | B: sign in again with the same email and a code. | A new, empty account. None of the old events. | |
