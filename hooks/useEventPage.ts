@@ -36,7 +36,7 @@ export function useEventPage(id: string) {
       supabase.rpc('get_invite_code', { p_event_id: id }),
     ]);
     // A failed read must not look like "Event not found" (EVT-E18)
-    setLoadError(eventError ?? null);
+    setLoadError(eventError ?? rsvpRes.error ?? null);
 
     if (data) {
       // Fetched after the RSVP lookups above, so a status change is reflected straight away
@@ -47,7 +47,8 @@ export function useEventPage(id: string) {
       });
     }
     setInviteCode(code ?? null);
-    if (rsvpRes.data) setRsvp(rsvpRes.data as Rsvp);
+    // Cleared when there's no row: a declined request is deleted
+    if (!rsvpRes.error) setRsvp(rsvpRes.data as Rsvp | null);
     setGuests((guestList ?? []) as Guest[]);
     setLoading(false);
   }, [id, user]);

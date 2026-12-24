@@ -68,7 +68,7 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 Read from the code, not run. Reproduce each one before fixing it, then fix it in its own PR with a test. "Decide" rows wait for the owner's answer: don't change code before it.
 
-**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), and ACC-E39, the sign-out after Delete account (#311).
+**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), and INV-E28, someone waiting to be let in (#399).
 
 **Found in the full pass (2026-12-10), no issues opened yet.** Each ID links to its row, which has the file and line.
 
@@ -83,7 +83,7 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 | Access | [ROLE-D5](roles.md#4-disagreements), [BILL-E42](bills.md#coverage) | Receipt photos are readable by everyone on the bill before it's sent |
 | Access | [PHO-E17](photos.md#coverage) | Someone who loses access keeps seeing the album already on screen; links last an hour |
 | Access | [ROLE-D10](roles.md#4-disagreements) | A declined guest can read `events.latitude` / `longitude` (unused today) |
-| Broken screen | [INV-E28](invite.md#coverage), [HOME-E10](home.md#coverage) | Someone who asked to join gets "Event not found… you haven't been invited"; the waiting card and Home's label never show |
+| Broken screen | [HOME-E10](home.md#coverage) | Someone who asked to join doesn't see the event on Home; its "Asked to join" label never shows |
 | Broken screen | [COL-E31](collections.md#coverage), [COL-E29](collections.md#coverage), [COL-E30](collections.md#coverage) | Wrong collection link states: "You're in" with no share, "It's full" after the deadline, "I'm in" on a full collection while signed out |
 | Open events | [EVT-E22](event.md#coverage), [HOME-E8](home.md#coverage), [SYS-E9](system.md#coverage), account B9 in [account.md](account.md#coverage) | Check-in, Home's past list, reminders, and the account-deletion check use the earliest candidate time (or a hidden default) instead of a locked time. CRT-E24 (link expiry) is fixed for new events in #289 |
 | Errors look like empty | [HOME-E13](home.md#coverage), [PHO-E10](photos.md#coverage), [PAY-E8](dues.md#coverage), [EVT-E18](event.md#coverage) | Fixed: a failed load shows "Couldn't load…" with Try again on Home, Chats and Find a time (#288), and on Photos, Your dues and the event page (#306) |

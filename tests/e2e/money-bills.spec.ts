@@ -142,7 +142,7 @@ test('a guest who is going starts a bill from the Money tab (BILL-H12), a Maybe 
 
   const ritaPage = await open(browser, rita);
   await ritaPage.goto(`/event/${eventId}?tab=bills`);
-  await expect(visible(ritaPage, 'Event not found')).toBeVisible(); // a requested guest can't read the event at all
+  await expect(visible(ritaPage, 'Waiting to be let in')).toBeVisible(); // a requested guest can't read the event at all
   await expect(ritaPage.getByRole('button', { name: /^Money$/ }).filter({ visible: true })).toHaveCount(0);
   await expect(visible(ritaPage, 'Ask for money')).toHaveCount(0);
   await expect(rpc(rita, 'create_receipt', { p_event_id: eventId, p_description: 'Sneaky' })).rejects.toThrow(/42501|Only people going/);

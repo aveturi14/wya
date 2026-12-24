@@ -17,7 +17,6 @@ import WhosGoing from '@/components/event/WhosGoing';
 import InvitePeople from '@/components/InvitePeople';
 import { EventTopBar, useScreenReader } from '@/components/nav/AppTabBar';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import Confetti from '@/components/ui/Confetti';
 import EmptyState from '@/components/ui/EmptyState';
 import Screen from '@/components/ui/Screen';
@@ -40,7 +39,7 @@ import { supabase } from '@/lib/supabase';
 import { RsvpStatus } from '@/lib/types';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 type Tab = 'details' | 'chat' | 'bills' | 'photos';
@@ -110,6 +109,18 @@ export default function EventScreen() {
       />
     </Screen>
   );
+  // Someone waiting to be let in can read their own RSVP, not the event (the database treats them as not a guest)
+  if (rsvp?.status === 'requested') return (
+    <Screen style={styles.center}>
+      {bare}
+      <EmptyState
+        icon="hourglass-outline"
+        title="Waiting to be let in"
+        body="You asked to join. The host will let you know."
+        action={<Button title="Go home" onPress={() => router.replace('/(tabs)/home')} />}
+      />
+    </Screen>
+  );
   // Also shown to people who weren't invited, since they can't read the event
   if (!event) return (
     <Screen style={styles.center}>
@@ -172,11 +183,6 @@ export default function EventScreen() {
       />
       {requests}
     </>
-  ) : rsvp?.status === 'requested' ? (
-    <Card style={{ gap: Space.xs }}>
-      <Text style={theme.type.cardTitle}>{host?.full_name?.split(' ')[0] ?? 'The host'} will let you know</Text>
-      <Text style={theme.type.bodySecondary}>You asked to join. You'll get a note in Activity when they answer.</Text>
-    </Card>
   ) : rsvp ? (
     <RsvpBar event={event} rsvp={rsvp} spotsLeft={spotsLeft} stacked={isWide} onAnswer={answerRsvp} />
   ) : null;
