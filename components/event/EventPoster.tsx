@@ -15,6 +15,7 @@ export function eventWhen(event: Pick<Event, 'kind' | 'date' | 'end_date'>) {
 }
 
 const MAX_TITLE = 38;
+const TALL_PHOTO_MAX_HEIGHT = 420;
 
 type Props = {
   event: Pick<Event, 'title' | 'cover_image' | 'poster_line' | 'kind' | 'date' | 'end_date'>;
@@ -31,13 +32,24 @@ type Props = {
 export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_TITLE }: Props) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
+  const [loaded, setLoaded] = useState<{ uri: string; ratio: number } | null>(null); // the photo's width ÷ height
+  // A tall photo (a flyer) is shown whole so its words aren't cut off (#408); the rest fill a 4:3 frame
+  const ratio = loaded && loaded.uri === event.cover_image ? loaded.ratio : 1;
+  const tallWidth = ratio < 1 ? Math.min(width, TALL_PHOTO_MAX_HEIGHT * ratio) : 0;
   const accent = event.poster_line || (isHost ? "you're hosting" : null);
   const by = isHost ? null : `by ${host?.full_name?.split(' ')[0] ?? 'the host'}`;
   const fit = fitTitle(event.title, width, maxTitle * 0.88 * 2, maxTitle, 22, PAGE_TRACKING);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {!!event.cover_image && (
-        <Image testID="event-photo" source={{ uri: event.cover_image }} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors />
+        <Image
+          testID="event-photo"
+          source={{ uri: event.cover_image }}
+          style={[styles.photo, tallWidth > 0 && { width: tallWidth, aspectRatio: ratio, alignSelf: 'center' }]}
+          contentFit="cover"
+          onLoad={({ source }) => setLoaded({ uri: event.cover_image!, ratio: source.width / source.height })}
+          accessibilityIgnoresInvertColors
+        />
       )}
       {!!accent && <Text style={styles.accent} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.5}>{accent}</Text>}
       {/* Fitted first; an ellipsis only if even the smallest size runs past three lines */}

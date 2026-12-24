@@ -36,7 +36,7 @@ Decisions 1, 2, 5 and 8 replace earlier redesign decisions 6, 7 and 8 and rules 
 
 ### The event page, top to bottom
 
-1. **Photo**, only if `event.cover_image`: full width of the content, 4:3, `Radius.lg`.
+1. **Photo**, only if `event.cover_image`: full width of the content, 4:3, `Radius.lg`. A photo taller than it is wide (a flyer) is shown whole instead, centred, at most 420 high ([#408](https://github.com/aveturi14/wya/issues/408), owner, 24 December 2026).
 2. **Italic line**: `event.poster_line`, or "you're hosting" for a host without one. Nothing otherwise.
 3. **Title**: the poster face (`theme.type.poster`, uppercase, fitted with `fitTitle`), in `colors.text`. `theme.type.poster` sets no colour, so give it one.
 4. **Date line**: `eventWhen(event)` (start and end); a guest also sees "· by Hana".

@@ -158,6 +158,23 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     }
   });
 
+  // A flyer keeps its words: taller than wide is shown whole, at most 420 high; the rest fill a 4:3 frame
+  test.each([
+    ['a tall flyer', 358, 600, 900, { width: 280, aspectRatio: 600 / 900 }],
+    ['a nearly square tall photo, held to the page width', 358, 900, 1000, { width: 358, aspectRatio: 0.9 }],
+    ['a wide photo', 358, 1600, 900, { width: '100%', aspectRatio: 4 / 3 }],
+    ['a square photo', 358, 800, 800, { width: '100%', aspectRatio: 4 / 3 }],
+  ])('the header photo: %s (#408)', (_, page, w, h, frame) => {
+    const event = { title: 'Dinner', cover_image: 'https://wya.test/flyer.jpg', poster_line: null, kind: 'open' as const, date: '2026-12-19T19:30:00', end_date: null };
+    render(<EventPoster event={event} host={null} isHost={false} />, { wrapper: wrap });
+    let box = screen.getByTestId('event-photo').parent!;
+    while (!box.props.onLayout) box = box.parent!;
+    fireEvent(box, 'layout', { nativeEvent: { layout: { width: page } } });
+    const source = { width: w, height: h };
+    fireEvent(screen.getByTestId('event-photo'), 'load', { source, nativeEvent: { source } });
+    expect(flat(screen.getByTestId('event-photo').props.style)).toMatchObject(frame);
+  });
+
   test('only answers and tabs buzz: tiles, Change and calendar days stay quiet', () => {
     const tap = jest.spyOn(haptics, 'tap').mockImplementation(() => {});
     const select = jest.spyOn(haptics, 'select').mockImplementation(() => {});
