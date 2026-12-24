@@ -1,8 +1,9 @@
 // Redesign J0 (#314): the shared pieces. UI kit pieces sit below the flow level, so tests are named by piece.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { addMonths, format, startOfDay } from 'date-fns';
-import { EventThemes, leadColour, POSTER_FADE } from '@/constants/eventThemes';
+import { EventThemes, leadColour } from '@/constants/eventThemes';
+import { POSTER_GLYPH_WIDTHS } from '@/constants/posterMetrics';
 import { Themes } from '@/constants/theme';
 import ActionTiles from '@/components/ui/ActionTiles';
 import AmountTotal from '@/components/ui/AmountTotal';
@@ -10,8 +11,8 @@ import AnswerButtons from '@/components/ui/AnswerButtons';
 import AnswerCounts from '@/components/ui/AnswerCounts';
 import DayPicker from '@/components/ui/DayPicker';
 import EventThumb from '@/components/ui/EventThumb';
+import EventPoster from '@/components/event/EventPoster';
 import GlassPill from '@/components/ui/GlassPill';
-import PosterField from '@/components/ui/PosterField';
 import StatusLine from '@/components/ui/StatusLine';
 import TitleBar from '@/components/ui/TitleBar';
 import { haptics } from '@/lib/haptics';
@@ -40,24 +41,6 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
     expect(s.backgroundColor).toBe(`rgba(255, 255, 255, ${name === 'dark' ? 0.14 : 0.68})`);
   });
 
-
-  test.each(['sunset', 'ocean', 'lime'] as const)('PosterField (%s) prints the title on the lead colour in the poster ink', (theme) => {
-    const t = EventThemes[theme];
-    render(<PosterField theme={theme} title="Friday dinner at Lucio's" accent="Bring your appetite" meta={'Sat 19 Dec · 7:30 PM'} />, { wrapper: wrap });
-    const title = screen.getByRole('header', { name: "Friday dinner at Lucio's" });
-    expect(title).toHaveStyle({ color: t.posterInk });
-    expect(title.props.numberOfLines).toBe(3);
-    let box = title.parent;
-    while (box && !flat(box.props.style)?.backgroundColor) box = box.parent;
-    expect(flat(box!.props.style).backgroundColor).toBe(leadColour(t).lead);
-    expect(screen.getByText('Bring your appetite')).toBeTruthy();
-  });
-
-  test('PosterField with a photo prints white text and never a lead colour', () => {
-    render(<PosterField theme="sunset" imageUrl="https://example.test/p.jpg" title="Picnic" meta="Sun 20 Dec" />, { wrapper: wrap });
-    expect(screen.getByRole('header', { name: 'Picnic' })).toHaveStyle({ color: '#FFFFFF' });
-    expect(screen.getByText('Sun 20 Dec')).toHaveStyle({ color: '#FFFFFF' });
-  });
 
   test('TitleBar shows name and date, goes back and keeps one action', () => {
     const onBack = jest.fn();
@@ -157,18 +140,22 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
 
 
 
-  test.each([[false, POSTER_FADE.phone], [true, POSTER_FADE.desktop]])('PosterField fades into the page (wide %s: %ipt)', (wide, fade) => {
-    mockWide = wide;
-    render(<PosterField theme="sunset" title="Picnic" />, { wrapper: wrap });
-    expect(flat(screen.getByTestId('poster-fade').props.style)).toEqual(expect.objectContaining({ height: fade, bottom: -fade }));
-    expect(flat(screen.getByTestId('poster-field').props.style).marginBottom).toBe(fade);
-  });
-
-  test.each([[false, 4 / 3], [true, 4 / 5]])('PhotoPosterField frames the photo (wide %s) and fades over 38', (wide, ratio) => {
-    mockWide = wide;
-    render(<PosterField theme="sunset" imageUrl="https://example.test/p.jpg" title="Picnic" />, { wrapper: wrap });
-    expect(flat(screen.getByTestId('poster-photo').props.style)).toEqual(expect.objectContaining({ aspectRatio: ratio, borderRadius: 18 }));
-    expect(flat(screen.getByTestId('poster-fade').props.style).height).toBe(POSTER_FADE.photo);
+  // The narrowest and widest the header gets on a small phone and beside a laptop's card
+  test.each([324, 500])('no word of a title is wider than the %ipt the plain header has (#404)', (width) => {
+    for (const title of ['Gallery opening', 'Housewarming']) {
+      const event = { title, cover_image: null, poster_line: null, kind: 'open' as const, date: '2026-12-19T19:30:00', end_date: null };
+      const { unmount } = render(<EventPoster event={event} host={null} isHost={false} maxTitle={44} />, { wrapper: wrap });
+      const header = () => screen.getByRole('header', { name: title });
+      let box = header().parent!;
+      while (!box.props.onLayout) box = box.parent!;
+      fireEvent(box, 'layout', { nativeEvent: { layout: { width } } });
+      const { fontSize, letterSpacing } = StyleSheet.flatten(header().props.style);
+      for (const word of title.toUpperCase().split(' ')) {
+        const drawn = [...word].reduce((w, ch) => w + POSTER_GLYPH_WIDTHS[ch] * fontSize + letterSpacing, 0);
+        expect(drawn).toBeLessThanOrEqual(width);
+      }
+      unmount();
+    }
   });
 
   test('only answers and tabs buzz: tiles, Change and calendar days stay quiet', () => {

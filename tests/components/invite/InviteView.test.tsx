@@ -1,4 +1,4 @@
-// The invite's look (G1, D1, P1, P5): phone and laptop, colour poster and photo poster. J2 #316.
+// The invite's look (G1, D1, P1, P5): phone and laptop, with and without a photo. J2 #316.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import InviteView, { InvitePreview } from '@/components/invite/InviteView';
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -16,10 +16,12 @@ const preview = (over: Partial<InvitePreview> = {}): InvitePreview => ({
 beforeEach(() => { mockWide = false; });
 
 describe('on a phone (G1, P1)', () => {
-  test('the poster, one sticker saying who invited you, the counts, the three answers and the locked address', () => {
+  test('the event, one sticker saying who invited you, the counts, the three answers and the locked address', () => {
     const onAnswer = jest.fn();
     render(<InviteView preview={preview()} onAnswer={onAnswer} onSignIn={jest.fn()} />);
-    expect(screen.getByTestId('poster-field')).toBeTruthy();
+    // Plain page: no colour header or photo backdrop behind the words
+    expect(screen.queryByTestId('poster-field')).toBeNull();
+    expect(screen.queryByTestId('event-photo')).toBeNull();
     expect(screen.getByText('Bring your appetite')).toBeTruthy();
     expect(screen.getByText('Hana invited you')).toBeTruthy();
     expect(screen.getByText(/by Hana Host/)).toBeTruthy();
@@ -68,9 +70,10 @@ describe('on a phone (G1, P1)', () => {
     expect(screen.queryByText(/pledge|fine|Only if you don't show/i)).toBeNull();
   });
 
-  test('a photo poster draws the framed photo, and never the address', () => {
+  test('a photo is framed on the plain page, with no backdrop, and never the address', () => {
     render(<InviteView preview={preview({ cover_image: 'https://example.test/p.jpg' })} onAnswer={jest.fn()} />);
-    expect(screen.getByTestId('poster-photo')).toBeTruthy();
+    expect(screen.getByTestId('event-photo')).toBeTruthy();
+    expect(screen.queryByTestId('poster-field')).toBeNull();
     expect(screen.queryByText(/Crown St/)).toBeNull();
   });
 });
@@ -87,7 +90,7 @@ describe('on a laptop (D1, P5)', () => {
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
   });
 
-  test('Sign in is a pill in the top bar of the field; it is gone once signed in', () => {
+  test('Sign in is a pill in the top bar; it is gone once signed in', () => {
     const onSignIn = jest.fn();
     const view = render(<InviteView preview={preview()} onAnswer={jest.fn()} onSignIn={onSignIn} />);
     fireEvent.press(screen.getByText('Sign in'));
@@ -96,9 +99,9 @@ describe('on a laptop (D1, P5)', () => {
     expect(screen.queryByText('Sign in')).toBeNull();
   });
 
-  test('a photo poster puts the photo beside the title (P5)', () => {
+  test('a photo and a note sit beside the answer card', () => {
     render(<InviteView preview={preview({ cover_image: 'https://example.test/p.jpg', invite_note: 'Bring a dessert.' })} onAnswer={jest.fn()} />);
-    expect(screen.getByTestId('poster-photo')).toBeTruthy();
+    expect(screen.getByTestId('event-photo')).toBeTruthy();
     expect(screen.getByText('Are you coming?')).toBeTruthy();
     expect(screen.getByText('Bring a dessert.')).toBeTruthy();
   });

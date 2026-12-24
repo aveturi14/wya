@@ -1,9 +1,10 @@
-// It's live (H3, P3): where Create ends. The event as a poster with an "it's live!" sticker, and sending as the one job left.
+// It's live (H3, P3): where Create ends. The event under its plain header with an "it's live!" sticker, and sending as the one job left.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 // J6 H3, H4 entry, P3, M14 fallback; INV-E22/E23 (hand-offs).
 import ItsLive, { revealSpec } from '@/components/create/ItsLive';
 import { Motion } from '@/constants/motion';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 const mockPop = jest.fn();
 jest.mock('@/components/invite/PopSticker', () => {
@@ -44,7 +45,7 @@ const setup = async (over: Partial<React.ComponentProps<typeof ItsLive>> = {}) =
   results = { get_invite_code: { data: 'abc123' }, get_recent_people: { data: people } };
   mockRpc.mockImplementation(async (fn: string) => results[fn] ?? { data: null, error: null });
   const onDone = jest.fn();
-  render(<ItsLive eventId="e1" title="Friday dinner at Lucio's" theme="sunset" accent="Bring your appetite" date="2026-12-19T19:30:00" place="Lucio's" onDone={onDone} {...over} />);
+  render(<ItsLive eventId="e1" title="Friday dinner at Lucio's" accent="Bring your appetite" date="2026-12-19T19:30:00" place="Lucio's" onDone={onDone} {...over} />);
   await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('get_invite_code', { p_event_id: 'e1' }));
   return onDone;
 };
@@ -54,7 +55,7 @@ beforeEach(() => {
   process.env.EXPO_PUBLIC_WEB_URL = 'https://wya.example';
 });
 
-test('the event itself, celebrating: poster words, the sticker and the one job left (H3)', async () => {
+test('the event itself, celebrating: its words, the sticker and the one job left (H3)', async () => {
   await setup();
   expect(screen.getByText("Friday dinner at Lucio's")).toBeTruthy();
   expect(screen.getByText('Bring your appetite')).toBeTruthy();
@@ -62,8 +63,9 @@ test('the event itself, celebrating: poster words, the sticker and the one job l
   expect(screen.getByText('Sat 19 Dec · 7:30 PM · Lucio\'s')).toBeTruthy();
   expect(screen.getByText(/Send it to/)).toBeTruthy();
   for (const tile of ['WhatsApp', 'Text', 'Copy link']) expect(screen.getByLabelText(tile)).toBeTruthy();
-  expect(screen.getByTestId('poster-field')).toBeTruthy();
-  expect(screen.queryByTestId('poster-photo')).toBeNull();
+  // The plain header the event page and invite use: no colour card, and nothing in place of a photo
+  expect(screen.queryByTestId('poster-field')).toBeNull();
+  expect(screen.queryByTestId('event-photo')).toBeNull();
 });
 
 test('a "find a time" event says the time is still to be decided', async () => {
@@ -71,15 +73,17 @@ test('a "find a time" event says the time is still to be decided', async () => {
   expect(screen.getByText('Time to be decided')).toBeTruthy();
 });
 
-test('an event with a cover photo is a photo poster, with the same sticker (P3)', async () => {
+test('a cover photo sits framed on the plain page, with the same sticker (P3)', async () => {
   await setup({ imageUrl: 'https://img.example/cover.jpg' });
-  expect(screen.getByTestId('poster-photo')).toBeTruthy();
+  expect(screen.getByTestId('event-photo')).toBeTruthy();
+  expect(screen.queryByTestId('poster-field')).toBeNull();
   expect(screen.getByText("it's live!")).toBeTruthy();
 });
 
-test('on a laptop the words clear the floating top bar', async () => {
-  mockWide = true;
+test.each([[true, 'row'], [false, undefined]])('on a laptop the share card sits beside the event, on a phone under it (wide %s)', async (wide, direction) => {
+  mockWide = wide;
   await setup();
+  expect(StyleSheet.flatten(screen.getByTestId('live-columns').props.style).flexDirection).toBe(direction);
   expect(screen.getByText("it's live!")).toBeTruthy();
   expect(screen.getByLabelText('WhatsApp')).toBeTruthy();
 });
@@ -136,7 +140,7 @@ describe('sending it', () => {
   test('an invite link that did not load can be tried again, and nothing is sent until it has', async () => {
     results = { get_invite_code: { error: { message: 'boom' } }, get_recent_people: { data: [] } };
     mockRpc.mockImplementation(async (fn: string) => results[fn] ?? { data: null, error: null });
-    render(<ItsLive eventId="e1" title="Pub night" theme="ocean" date="2026-12-19T19:30:00" onDone={jest.fn()} />);
+    render(<ItsLive eventId="e1" title="Pub night" date="2026-12-19T19:30:00" onDone={jest.fn()} />);
     expect(await screen.findByText("The invite link didn't load.")).toBeTruthy();
     fireEvent.press(screen.getByLabelText('WhatsApp'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('One moment', expect.stringContaining('Tap Try again')));
@@ -185,7 +189,7 @@ describe('past people and leaving', () => {
   test('with no past people the row is not shown', async () => {
     results = { get_invite_code: { data: 'abc123' }, get_recent_people: { data: [] } };
     mockRpc.mockImplementation(async (fn: string) => results[fn] ?? { data: null, error: null });
-    render(<ItsLive eventId="e1" title="Pub night" theme="lime" date="2026-12-19T19:30:00" onDone={jest.fn()} />);
+    render(<ItsLive eventId="e1" title="Pub night" date="2026-12-19T19:30:00" onDone={jest.fn()} />);
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('get_recent_people', { p_limit: 3 }));
     expect(screen.queryByText('Pick from past events')).toBeNull();
   });

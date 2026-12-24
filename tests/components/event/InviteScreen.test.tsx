@@ -92,10 +92,10 @@ describe('a signed-out visitor', () => {
     expect(screen.getByText(/Hannah approves new guests, so this asks to join/)).toBeTruthy();
   });
 
-  test('a photo poster draws the same invite (P1)', async () => {
+  test('a photo event draws the same invite (P1)', async () => {
     previewResult = { data: [preview({ cover_image: 'https://example.test/p.jpg' })] };
     render(<InviteScreen />);
-    expect(await screen.findByTestId('poster-photo')).toBeTruthy();
+    expect(await screen.findByTestId('event-photo')).toBeTruthy();
     expect(screen.getByText("I'm in")).toBeTruthy();
   });
 

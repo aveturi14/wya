@@ -4,10 +4,10 @@ import { AvatarStack } from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import PopSticker from '@/components/invite/PopSticker';
-import PosterField from '@/components/ui/PosterField';
+import EventPoster from '@/components/event/EventPoster';
+import { useTopInset } from '@/components/ui/TabScreen';
 import { Motion } from '@/constants/motion';
-import { StoredTheme } from '@/constants/eventThemes';
-import { Fonts, Space } from '@/constants/theme';
+import { Fonts, Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
 import { TOP_BAR_SPACE, useTabBarSpace } from '@/hooks/useTabBarSpace';
@@ -22,18 +22,17 @@ import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedVa
 
 type Person = { user_id: string; full_name: string | null; avatar_url: string | null };
 
-/** M14: the fallback fades in the field, followed by the sticker and share controls. */
+/** M14: the fallback fades in the event, followed by the sticker and share controls. */
 export function revealSpec(reduceMotion: boolean) {
   return reduceMotion
     ? { field: Motion.fast, body: Motion.fast, bodyDelay: 0, rise: 0 }
     : { field: Motion.base, body: Motion.base, bodyDelay: Motion.base, rise: 8 };
 }
 
-/** H3 / P3: the event is live, with a poster, sharing options and past guests. */
-export default function ItsLive({ eventId, title, theme: themeName, imageUrl, accent, date, open, place, onDone }: {
+/** H3 / P3: the event is live, with the event's plain header, sharing options and past guests. */
+export default function ItsLive({ eventId, title, imageUrl, accent, date, open, place, onDone }: {
   eventId: string;
   title: string;
-  theme: StoredTheme;
   imageUrl?: string | null;
   accent?: string | null;
   date: string;
@@ -45,6 +44,7 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
   const styles = useStyles();
   const { user } = useAuth();
   const { isWide } = useLayout();
+  const inset = useTopInset();
   const tabBarSpace = useTabBarSpace();
   const reduceMotion = useReducedMotion();
   const spec = revealSpec(reduceMotion);
@@ -91,47 +91,54 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
   return (
     <View style={styles.page} testID="its-live">
       {/* Layout styles stay on plain Views; the animated ones only change opacity and transform (a web gotcha, CLAUDE.md) */}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarSpace + Space.xl }}>
-        <Animated.View testID="live-field" style={fieldStyle}>
-          <PosterField
-            theme={themeName}
-            imageUrl={imageUrl}
-            accent={accent}
-            title={title}
-            meta={meta}
-            top={isWide ? <View style={{ height: TOP_BAR_SPACE }} /> : undefined}
-            sticker={<PopSticker label="it's live!" tone={null} delay={spec.bodyDelay} wobble />}
-          />
-        </Animated.View>
-        <Animated.View testID="live-body" style={bodyStyle}>
-          <View style={styles.body}>
-            <Text style={styles.heading} accessibilityRole="header">
-              Send it to <Text style={styles.serif}>your people</Text>
-            </Text>
-            <ActionTiles tiles={[
-              { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={theme.colors.shareWhatsapp} icon="logo-whatsapp" /> },
-              { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={theme.colors.shareText} icon="chatbubble" /> },
-              { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('copy'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
-            ]} />
-            {failed && (
-              <View style={styles.retry}>
-                <Text style={theme.type.bodySecondary}>The invite link didn't load.</Text>
-                <Button title="Try again" variant="soft" size="sm" onPress={loadCode} />
-              </View>
-            )}
-            {people.length > 0 && (
-              <ListGroup>
-                <ListRow
-                  leading={<AvatarStack people={people.map((p) => ({ id: p.user_id, name: p.full_name, avatarUrl: p.avatar_url }))} size={26} label={false} />}
-                  title="Pick from past events"
-                  chevron
-                  onPress={() => setInviting(true)}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: inset + Space.md + (isWide ? TOP_BAR_SPACE : 0), paddingBottom: tabBarSpace + Space.xl }}>
+        <View testID="live-columns" style={isWide ? styles.columns : styles.stack}>
+          <View style={isWide ? styles.event : styles.pad}>
+            <Animated.View testID="live-field" style={fieldStyle}>
+              <View style={styles.header}>
+                <PopSticker label="it's live!" tone={null} delay={spec.bodyDelay} wobble />
+                <EventPoster
+                  event={{ title, cover_image: imageUrl ?? null, poster_line: accent ?? null, kind: open ? 'open' : 'fixed', date, end_date: null }}
+                  host={null}
+                  isHost={false}
+                  meta={meta}
+                  maxTitle={isWide ? 44 : 38}
                 />
-              </ListGroup>
-            )}
-            <Button title="Go to the event" variant="ghost" onPress={onDone} />
+              </View>
+            </Animated.View>
           </View>
-        </Animated.View>
+          <View style={isWide && styles.rail}>
+            <Animated.View testID="live-body" style={bodyStyle}>
+              <View style={[styles.body, isWide && styles.card]}>
+                <Text style={styles.heading} accessibilityRole="header">
+                  Send it to <Text style={styles.serif}>your people</Text>
+                </Text>
+                <ActionTiles tiles={[
+                  { label: 'WhatsApp', onPress: () => handOff('whatsapp'), art: <Circle bg={theme.colors.shareWhatsapp} icon="logo-whatsapp" /> },
+                  { label: 'Text', onPress: () => handOff('sms'), art: <Circle bg={theme.colors.shareText} icon="chatbubble" /> },
+                  { label: copied ? 'Copied' : 'Copy link', onPress: () => handOff('copy'), art: <Circle bg={theme.colors.text} fg={theme.colors.background} icon={copied ? 'checkmark' : 'copy-outline'} /> },
+                ]} />
+                {failed && (
+                  <View style={styles.retry}>
+                    <Text style={theme.type.bodySecondary}>The invite link didn't load.</Text>
+                    <Button title="Try again" variant="soft" size="sm" onPress={loadCode} />
+                  </View>
+                )}
+                {people.length > 0 && (
+                  <ListGroup tone={isWide ? 'alt' : undefined}>
+                    <ListRow
+                      leading={<AvatarStack people={people.map((p) => ({ id: p.user_id, name: p.full_name, avatarUrl: p.avatar_url }))} size={26} label={false} />}
+                      title="Pick from past events"
+                      chevron
+                      onPress={() => setInviting(true)}
+                    />
+                  </ListGroup>
+                )}
+                <Button title="Go to the event" variant="ghost" onPress={onDone} />
+              </View>
+            </Animated.View>
+          </View>
+        </View>
       </ScrollView>
       <InvitePeople eventId={eventId} existing={onTheEvent} visible={inviting} onClose={() => setInviting(false)} />
     </View>
@@ -140,7 +147,14 @@ export default function ItsLive({ eventId, title, theme: themeName, imageUrl, ac
 
 const useStyles = makeStyles((t) => ({
   page: { flex: 1, backgroundColor: t.colors.background },
-  body: { gap: Space.md, paddingHorizontal: Space.lg, paddingTop: Space.md, maxWidth: 1040 + Space.lg * 2, width: '100%', alignSelf: 'center' },
+  stack: { gap: Space.md },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 40, width: '100%', maxWidth: 880 + Space.xxl * 2, paddingHorizontal: Space.xxl, alignSelf: 'center' },
+  event: { flex: 1 },
+  pad: { paddingHorizontal: Space.lg },
+  header: { gap: Space.md },
+  rail: { width: 340 },
+  body: { gap: Space.md, paddingHorizontal: Space.lg },
+  card: { padding: Space.xl - 4, borderRadius: Radius.xl, backgroundColor: t.colors.surface, boxShadow: '0px 14px 40px -18px rgba(0, 0, 0, 0.35)' },
   heading: { ...t.type.title, fontSize: 21, lineHeight: 25, fontFamily: Fonts.bodyBold },
   serif: { fontFamily: Fonts.serif, fontSize: 23 },
   retry: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space.sm },

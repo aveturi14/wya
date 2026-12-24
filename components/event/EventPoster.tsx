@@ -1,4 +1,4 @@
-import { fitTitle } from '@/components/ui/Poster';
+import { fitTitle, PAGE_TRACKING } from '@/components/ui/Poster';
 import { Fonts, Radius, Space } from '@/constants/theme';
 import { makeStyles } from '@/hooks/useTheme';
 import { Event, Profile } from '@/lib/types';
@@ -16,16 +16,24 @@ export function eventWhen(event: Pick<Event, 'kind' | 'date' | 'end_date'>) {
 
 const MAX_TITLE = 38;
 
+type Props = {
+  event: Pick<Event, 'title' | 'cover_image' | 'poster_line' | 'kind' | 'date' | 'end_date'>;
+  host: Pick<Profile, 'full_name'> | null;
+  isHost: boolean;
+  meta?: string; // the invite's own lines (place and full name), instead of "when · by"
+  maxTitle?: number;
+};
+
 /**
- * The top of the event page (#394): the photo in a rounded frame if there is one, then the
- * words on the plain page. No colour card and no backdrop, so both kinds look the same.
+ * The top of the event page (#394) and the invite: the photo in a rounded frame if there is one,
+ * then the words on the plain page. No colour card and no backdrop, so both kinds look the same.
  */
-export default function EventPoster({ event, host, isHost }: { event: Event; host: Profile | null; isHost: boolean }) {
+export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_TITLE }: Props) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
   const accent = event.poster_line || (isHost ? "you're hosting" : null);
   const by = isHost ? null : `by ${host?.full_name?.split(' ')[0] ?? 'the host'}`;
-  const fit = fitTitle(event.title, width, MAX_TITLE * 0.88 * 2, MAX_TITLE, 22);
+  const fit = fitTitle(event.title, width, maxTitle * 0.88 * 2, maxTitle, 22, PAGE_TRACKING);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {!!event.cover_image && (
@@ -34,14 +42,14 @@ export default function EventPoster({ event, host, isHost }: { event: Event; hos
       {!!accent && <Text style={styles.accent} numberOfLines={1}>{accent}</Text>}
       {/* Fitted first; an ellipsis only if even the smallest size runs past three lines */}
       <Text
-        style={[styles.title, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * -0.02 }]}
+        style={[styles.title, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * PAGE_TRACKING }]}
         numberOfLines={3}
         accessibilityRole="header"
         accessibilityLabel={event.title}
       >
         {width > 0 && fit.fits ? fit.lines.join('\n') : event.title}
       </Text>
-      <Text style={styles.meta}>{[eventWhen(event), by].filter(Boolean).join(' · ')}</Text>
+      <Text style={styles.meta}>{meta ?? [eventWhen(event), by].filter(Boolean).join(' · ')}</Text>
     </View>
   );
 }
