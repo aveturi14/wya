@@ -4,55 +4,50 @@
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. This brief wins where they differ for the run.
 
-## Where things stand
+## Where things stand (24 December 2026, evening)
 
-The redesign is merged. A phone test on 2026-12-23 led to four pieces of work. All are pushed with open pull requests; **none is merged**. No database change in any of them.
+**Merged and on staging:** #396 (the new event page, which carries all of #395) and #397 (camera permission). CI and the staging deploy passed on `main` at `34c0500`. No database change. Production is still on `v1.0.4`.
 
-| PR | Branch | What | State | Issue |
-|---|---|---|---|---|
-| [#395](https://github.com/aveturi14/wya/pull/395) | `feat/393-hide-tab-bar` | Bottom bar hides on scroll; Home heading readable; the event page spec | Ready. **Merge first** | #393, #391 |
-| [#396](https://github.com/aveturi14/wya/pull/396) | `feat/394-event-page` | The new event page, and this brief | Built on #395 | #394 |
-| [#397](https://github.com/aveturi14/wya/pull/397) | `fix/389-camera-permission` | "Scan a receipt" asks for the camera. Without it, scanning does nothing on a fresh iPhone | Ready, any time | #389 |
-| [#398](https://github.com/aveturi14/wya/pull/398) | `test/390-everyday-web-tests` | 8 web tests, `docs/TRY_IT.md` | Draft: not revert-proofed | #390 |
+**Agreed, not built:** a new Home and an All events page: [`../redesign/HOME-PAGE.md`](../redesign/HOME-PAGE.md). A design review filed #402 to #408: [`../redesign/REVIEW-2026-12-24.md`](../redesign/REVIEW-2026-12-24.md). Recorded under #401.
 
-All four were merged together locally on 2026-12-24: typecheck clean, 156 unit, 1,121 component and 48 web tests passed.
+## Your first moves: the two stuck pull requests, before any UI work
 
-`feat/392-design-draft` is a rejected draft (**never merge it**). `docs/handover-2026-12-23` is already inside #395. Two Dependabot PRs ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)) also wait for the owner.
+1. `gh pr list --state open`, and check what has changed since this was written.
+2. **[#395](https://github.com/aveturi14/wya/pull/395) conflicts, and needs no fixing.** Its head is an ancestor of #396's, which was squash-merged first, so all of it is already on `main`. Don't resolve the conflicts: close it without merging (with the owner's OK).
+3. **[#398](https://github.com/aveturi14/wya/pull/398) conflicts in `docs/flows/README.md` only.** Merge `origin/main` into `test/390-everyday-web-tests`; keep `main`'s `home.md` and `bills.md` rows and the branch's `invite.md`, `create.md`, `chat.md` and `account.md` rows. Rerun `npm run test:e2e`, break each of its 8 tests once to see it fail, then mark it ready. The owner merges.
 
-## Your first moves
+## Then, in this order
 
-1. `gh pr list --state open` and check what has merged since this was written.
-2. **After #395 is squash-merged:** merge `origin/main` into `feat/394-event-page`. Expect conflicts in files both changed. Where `main`'s copy equals `feat/393-hide-tab-bar`'s, keep the event page's.
-3. **`docs/flows/README.md` conflicts** between #395, #397 and #398. Keep the `home.md` row from #395, `bills.md` from #397, and `invite.md`, `create.md`, `chat.md`, `account.md` from #398.
-4. **Finish #398:** break each of its 8 tests once, see it fail, then mark it ready.
-5. Then the list below.
+1. **The docs pull request for #401**, if the owner hasn't merged it (this file is in it).
+2. **#392, the All events page**, then **#402, the new Home**. Show the laptop Home with the plain card first, and ask the "Not decided" points in the spec.
+3. **Review fixes**, once the owner says yes: #403 and #404 (P1), #399, then #405, #406, #407 (P2). #408 (tall posters) needs the owner's decision.
+4. **The owner's checks** on a real iPhone: #350, #362 (real email, Secure password change, the new event page), #167, #216.
+5. **Phase 7:** the two testers, with the tasks in the review. A failed task sends that screen back.
+6. **Launch checks** and the release: #105, "Start here". #399 and #400 belong before submission.
 
-## What's left, in order
-
-1. **Merge the four PRs** (owner).
-2. **The owner's checks:** #350, #362 (real iPhone, real email, Secure password change; it now lists the new event page), #167 (reset the production database password), #216 (prove Delete account on production).
-3. **Phase 7:** the owner's two testers. A failed task sends that screen back.
-4. **Launch checks** and the release: #105, "Start here". #399 and #400 belong before submission.
-
-Production is still on `v1.0.4`, from before the redesign. Every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks); the next `v*` tag applies them to production.
+Every migration on `main` is on `wya-dev` (`rls_check.py` passed there on 2026-12-22, 313 checks); the next `v*` tag applies them to production.
 
 ## Waiting on the owner
 
 Ask before building any of these.
 
+- **The new Home:** the laptop layout with the plain card; the haze behind "Plans that actually happen"; date blocks in Chats, Manage, Ask for money and Money's person view; renaming the laptop event page's "All events" button to "Home".
+- **Tall posters** (#408).
 - **Two bits of wording on the event page** (#396): the Money row when several people owe or a payment waits for a yes, and "For people who are coming" on a locked Chat row.
-- **Past events on their own page** (#392): wanted, but no design is agreed. Show a mockup first.
 - **Report and block** in chat and photos (#400).
 - **Do collection items stay in Home's Needs you?** (#361). Unchanged for now.
 - The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
 - The wider list: #148.
-- **Don't reopen:** the colour posters and gradients are liked. The complaint was the backdrop behind uploaded photos, which #396 removes. The poster fade (#371) is parked.
+- **Don't reopen:** the new event page; the colour posters on the invite and "It's live"; the plain Home card (the colour card was tried as a drawing and dropped).
+
+Two Dependabot PRs ([#360](https://github.com/aveturi14/wya/pull/360), [#379](https://github.com/aveturi14/wya/pull/379)) also wait for the owner. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
 
 ## How the owner likes to work
 
 - Short, plain explanations. No jargon.
 - See a picture and agree before anything new is built.
-- Phone and desktop designed together, light and dark.
+- Phone and desktop designed together, light and dark, **with and without a photo**.
+- Base advice on what the latest pull requests actually look like, not on `main` or old mockups.
 - Agents may commit, push and open PRs when asked; the owner merges. Ask before applying a migration or deploying.
 
 ## Known gaps without their own issue

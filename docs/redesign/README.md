@@ -4,6 +4,8 @@ Rounds 2 and 3 are merged; J8 (#322) is in review (#365). The records are [ROUND
 
 **The new event page, [EVENT-PAGE.md](EVENT-PAGE.md) ([#394](https://github.com/aveturi14/wya/issues/394)), is built.** It changes the event page as described in decisions 19 to 22 below.
 
+**Home and All events, [HOME-PAGE.md](HOME-PAGE.md) ([#402](https://github.com/aveturi14/wya/issues/402), [#392](https://github.com/aveturi14/wya/issues/392)), is agreed and not built.** Decisions 23 to 25 below. The findings behind it: [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md).
+
 Read this whole file before you work on anything in [epic #313](https://github.com/aveturi14/wya/issues/313), whether that's a build job, a new screen or a change to a signed-off design. It's written for any agent (Claude, Codex or anyone else) and for people. It explains what was decided, why, how the work was done, and the standard the owner expects.
 
 **Open [`index.html`](index.html) in a browser** for the visual version: every design page, the motion demos and this guide's checklists in one place.
@@ -76,6 +78,9 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 20 | Phone event page: no tabs. Chat, Money and Photos are rows that slide up into full pages; the back arrow is bottom left on all of them, and a floating pill (photo circle, name, date) names the event | Owner, 23 December 2026. Replaces decision 7: the owner chose the pill with its photo knowing a header thumbnail had been rejected before |
 | 21 | Desktop event page: the event stays in a left column, only the right side changes, and the top bar becomes the event (Details · Chat · Money · Photos) | Owner, 23 December 2026: two menu bars was one too many, and the tabs felt unconnected |
 | 22 | The event's Money page has one button, "Ask for money". No separate scan or upload button | Owner, 23 December 2026: the two looked like they did the same thing |
+| 23 | Home has no colour card: Next up is a plain card, with the photo framed beside the words if there is one. No haze ([HOME-PAGE.md](HOME-PAGE.md)) | Owner, 24 December 2026: with the event page plain, a colour card opened onto a different-looking page. Replaces decision 8 and rule 7 **on Home only** |
+| 24 | In event lists, a photo event shows its photo; one without shows the date | Owner, 24 December 2026: rows stay lined up without colour, and past events are found by date |
+| 25 | Home keeps what needs you and what's next; every event is on an All events page (past grouped by month), and an Albums row replaces the Recent photos strip. Needs you has one row per kind | Owner, 24 December 2026: Home grew without limit. Albums stay one tap away (decision 2) |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
@@ -187,6 +192,8 @@ J0 is built (#337, merged 2026-12-13): the colour rules, glass, calendar and sha
 |---|---|
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
+| [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, not built) |
+| [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
 | `previews/` | Signed-off screenshots of the demos, phone and desktop, light and dark |
