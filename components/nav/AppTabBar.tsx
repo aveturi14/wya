@@ -174,7 +174,7 @@ function useBadges() {
 }
 
 /**
- * The desktop top bar inside an event (#394): "All events" by the logo, the event's own tabs
+ * The desktop top bar inside an event (#394): "Home" by the logo, the event's own tabs
  * in the middle, then the guest's •••, the bell and you. One menu, not two.
  */
 export function EventTopBar<T extends string>({ tabs, value, onChange, onMore }: {
@@ -213,7 +213,7 @@ function TopBar({ active, onPress, badgeFor, items = TOP_ITEMS, inEvent }: BarPr
         <PressableScale haptic={false} onPress={() => onPress('home')} style={styles.topLogo} accessibilityLabel="wya, home">
           <Logo size={26} />
         </PressableScale>
-        {inEvent && <Button title="All events" icon="chevron-back" variant="soft" size="sm" onPress={() => onPress('home')} />}
+        {inEvent && <Button title="Home" icon="chevron-back" variant="soft" size="sm" onPress={() => onPress('home')} />}
       </View>
       <View style={styles.topCentre} pointerEvents="box-none">
         {items.length > 0 && <View style={[styles.bar, styles.topPill]} accessibilityRole="tablist">

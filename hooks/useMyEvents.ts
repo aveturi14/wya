@@ -1,0 +1,70 @@
+import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
+import { supabase } from '@/lib/supabase';
+import { Event } from '@/lib/types';
+import { format } from 'date-fns';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useAuth } from './useAuth';
+
+export type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rsvpStatus?: string };
+
+/** The events you host or have an RSVP on, for Home and All events. Reloads each time the page gets focus. */
+export function useMyEvents() {
+  const { user } = useAuth();
+  const [events, setEvents] = useState<EventWithRole[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const reload = useCallback(async () => {
+    if (!user) return;
+    const [hostedRes, rsvpRes] = await Promise.all([
+      // Hidden events behind standalone collections (1.1b) aren't events to anyone
+      supabase.from('events').select(EVENT_COLUMNS).eq('host_id', user.id).neq('kind', 'collection'),
+      supabase.from('rsvps').select(`*, event:events(${EVENT_COLUMNS})`).eq('user_id', user.id),
+    ]);
+    // A failed read must not look like "nothing planned" (HOME-E4)
+    const failed = hostedRes.error ?? rsvpRes.error;
+    if (failed) { setLoadError(failed); setLoading(false); setRefreshing(false); return; }
+    setLoadError(null);
+    type Row = Omit<EventWithRole, 'address'>;
+    const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address'>), role: 'host' }));
+    const rsvped: Row[] = (rsvpRes.data ?? [])
+      .filter((r: any) => r.event && r.event.host_id !== user.id)
+      .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));
+    const unique = [...hosted, ...rsvped].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i);
+
+    setEvents(await withAddresses(unique));
+    setLoading(false);
+    setRefreshing(false);
+  }, [user]);
+
+  // Events created or joined elsewhere show up right away
+  useFocusEffect(useCallback(() => { reload(); }, [reload]));
+  const refresh = () => { setRefreshing(true); reload(); };
+
+  return { events, loading, loadError, refreshing, refresh, reload };
+}
+
+/** Split at now: coming up soonest first, past newest first. */
+export function splitByNow(events: EventWithRole[]) {
+  const now = Date.now();
+  const time = (e: EventWithRole) => new Date(e.date).getTime();
+  return {
+    upcoming: events.filter((e) => time(e) >= now).sort((a, b) => time(a) - time(b)),
+    past: events.filter((e) => time(e) < now).sort((a, b) => time(b) - time(a)),
+  };
+}
+
+// Where you stand with an event, in a few words
+export function standing(e: EventWithRole) {
+  if (e.role === 'host') return 'Hosting';
+  return { yes: "You're in", maybe: 'Maybe', no: "Can't go", requested: 'Asked to join' }[e.rsvpStatus ?? ''] ?? 'Invited';
+}
+
+// "Sat 9 Jan · 8 PM", or "Time TBD" while an open event is still picking a time
+export function when(e: Pick<Event, 'date' | 'kind'>) {
+  if (e.kind === 'open') return 'Time TBD';
+  const d = new Date(e.date);
+  return format(d, d.getMinutes() ? 'EEE d MMM · h:mm a' : 'EEE d MMM · h a');
+}

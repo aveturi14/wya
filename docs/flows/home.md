@@ -2,7 +2,7 @@
 
 The Events tab (Home), what "Needs you" asks for and where each item leads, the Activity page and the bell, the phone tab bar and the desktop top bar, and what happens with odd links, deep links into pushed pages and the Back button.
 
-Sources: `app/index.tsx`, `app/+not-found.tsx`, `app/_layout.tsx` (auth redirects), `app/(tabs)/_layout.tsx`, `app/(tabs)/home.tsx` (`fetchEvents`, `useCountdown`, `standing`, `when`, `needsYou`, `EventRow`), `components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`, `NEEDS_YOU_MAX`), `components/home/` (`NextUp`, `CardGlow`, `RecentPhotos`, `rise`), `hooks/useMyAlbums.ts`, `app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `lib/notifications.ts` (`notificationHref`, `describe`), `hooks/useUnread.tsx`, `hooks/useObligations.ts`, `lib/collections.ts` (`useMyCollections`, `isLive`), `components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `components/ui/TabScreen.tsx`, `app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
+Sources: `app/index.tsx`, `app/+not-found.tsx`, `app/_layout.tsx` (auth redirects), `app/(tabs)/_layout.tsx`, `app/(tabs)/home.tsx` (`fetchBills`, `useCountdown`, `needsYou`), `app/events.tsx` (All events), `hooks/useMyEvents.ts` (`useMyEvents`, `splitByNow`, `standing`, `when`), `components/home/EventRow.tsx`, `components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`, `NEEDS_YOU_MAX`), `components/home/` (`NextUp`, `CardGlow`, `RecentPhotos`, `rise`), `hooks/useMyAlbums.ts`, `app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `lib/notifications.ts` (`notificationHref`, `describe`), `hooks/useUnread.tsx`, `hooks/useObligations.ts`, `lib/collections.ts` (`useMyCollections`, `isLive`), `components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `components/ui/TabScreen.tsx`, `app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
 
 Legend: [README](README.md#how-to-read-these). What writes each Activity item is in [system.md](system.md). Home no longer draws pledge items (a pledge debt, a guest's excuse): J7 (#321) deleted them, and the Collecting section moved to Money (J8).
 
@@ -34,7 +34,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx fetchEvents, run on every focus (useFocusEffect) and on pull to refresh
+  %% src: hooks/useMyEvents.ts reload and home.tsx fetchBills, run on every focus (useFocusEffect) and on pull to refresh
   H(["Events tab gets focus"]) --> spin["First time only: spinner"]
   spin --> q[["In parallel: events I host, not hidden collection events; my rsvps rows with their event; get_my_open_receipts. Also get_my_obligations, get_my_collections and get_my_albums"]]:::sys
   %% src: events select policy = host or is_event_guest, which leaves out requested
@@ -42,10 +42,10 @@ flowchart TD
   q -->|"a query fails, e.g. offline"| HOMEE4["HOME-E4: Home says it couldn't load, with Try again (fixed in #288)"]:::err
   q -->|"rows"| addr[["get_event_addresses: only addresses I may see"]]:::sys
   addr --> any{"Anything coming up?"}
-  any -->|"no"| HOMEE5["HOME-E5 (K2): Hey name, nothing planned; Plans that actually happen; Plan something; then Past, if any"]:::err
+  any -->|"no"| HOMEE5["HOME-E5 (K2): Hey name, nothing planned; Plans that actually happen; Plan something; then a Past events row, if any"]:::err
   HOMEE5 -->|"Plan something"| create(("New event tab: see create.md"))
-  HOMEE5 -->|"tap a past event"| ev(("Event page: see event.md"))
-  any -->|"yes"| page["HOME-H1 (K1): Hey name, your week; Needs you; next up card; filter chips; rows; Recent photos"]
+  HOMEE5 -->|"Past events"| all(("All events, on Past"))
+  any -->|"yes"| page["HOME-H1 (K1): Hey name, your week; Needs you; next up card; Coming up; All events row; Recent photos"]
   page -->|"first load only"| m9[["M9: rows fade in and rise 6pt, 50 ms apart, capped at six; never on refresh or tab return"]]:::sys
   page -->|"pull down, phones"| q
 
@@ -54,11 +54,11 @@ flowchart TD
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 ```
 
-## 3. Next up, the filters and the list
+## 3. Next up, Coming up and All events
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx upcomingAll (date now or later, soonest first), nextUp, lists, emptyText; components/home/NextUp.tsx
+  %% src: hooks/useMyEvents.ts splitByNow (date now or later, soonest first); home.tsx nextUp; components/home/NextUp.tsx
   P(["Home has upcoming events"]) --> next{"Soonest upcoming event that is fixed, where I host or I'm Going?"}
   next -->|"yes"| label["Next up label with the day and a countdown: in 2 days, tomorrow, tonight after 5pm, on now; ticks each minute"]
   label --> kind{"Cover photo?"}
@@ -67,22 +67,25 @@ flowchart TD
   colour & photo -->|"tap"| ev(("Event page: see event.md"))
   next -->|"no: only open, Maybe, invited or declined events"| HOMEE6["HOME-E6: No card"]:::err
 
-  P --> chips{"Filter chip"}
-  chips -->|"Upcoming, default"| all["Upcoming, minus the next up event"]
-  chips -->|"Hosting"| hosting["Upcoming I host, minus the next up event"]
-  chips -->|"Invites, with a count"| invited["Upcoming I haven't answered"]
-  chips -->|"Past"| past["Before now, newest first"]
-  all & hosting & invited & past --> rows{"Anything in it?"}
-  rows -->|"no, the next up card was the only one in Upcoming or Hosting"| nothing["Says your next one is above"]
-  rows -->|"no"| HOMEE11["HOME-E11: One line per filter, e.g. Nothing hosted coming up, or No invites waiting"]:::err
-  rows -->|"yes"| row["Row: 48pt thumbnail, date, where I stand: Hosting, You're in, Maybe, Can't go, Invited. One poster per page (rule 7)"]
-  row -->|"Invited: Answer button, or tap"| ev
-  row -->|"tap"| ev
+  %% src: home.tsx comingUp, more, elsewhere
+  P --> soon["Coming up: the next two after the next up card, five on desktop"]
+  soon -->|"tap, or Answer on an invite"| ev
+  P -->|"more coming or past events: N more coming · N past"| door["HOME-H12: All events row"]
+  door --> all["All events: Upcoming, Hosting, Invites with a count, Past"]
+  L(["Past events on an empty Home, or a link to /events"]) --> si{"Signed in?"}
+  si -->|"no"| login(("Login with returnTo: see auth.md"))
+  si -->|"yes"| all
+  %% src: events.tsx coming, byMonth, wentOrNot, EMPTY
+  all -->|"Upcoming, Hosting, Invites"| rows["One card of rows: photo or date, when, where I stand"]
+  all -->|"Past"| past["By month, newest first: Hosting, You went, You said maybe, You couldn't go, No answer"]
+  rows & past -->|"tab with nothing"| HOMEE11["HOME-E11: One line for that tab"]:::err
+  rows & past -->|"tap a row"| ev
+  all -->|"Back, phones"| home(("Home"))
   %% src: when() shows Time TBD for kind open; nextUp skips open events
-  row -->|"open event"| HOMEE7["HOME-E7: Time TBD instead of a date; never the next up card"]:::err
-  %% src: upcomingAll and past compare events.date, which on an open event is its earliest candidate
+  rows -->|"open event"| HOMEE7["HOME-E7: Time TBD, ? TBD for the date; never the next up card"]:::err
+  %% src: splitByNow compares events.date, which on an open event is its earliest candidate
   HOMEE7 -->|"earliest candidate time passes before the host locks one"| HOMEE8["HOME-E8: Moves to Past while still Time TBD"]:::err
-  row -->|"I declined"| HOMEE9["HOME-E9: Stays under Upcoming as Can't go; not under Invites"]:::err
+  rows -->|"I declined"| HOMEE9["HOME-E9: Stays under Upcoming as Can't go; not under Invites"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -144,7 +147,7 @@ flowchart TD
   %% src: home.tsx isWide branch
   W(["Window 1024 px or wider"]) --> side["HOME-H10 (D5): Side column: Needs you with a heading, Recent photos, Plan something"]
   side -->|"Plan something"| create(("New event tab"))
-  W --> main["Main column: greeting, the next up card with an Open pill, chips, rows on a card"]
+  W --> main["Main column: greeting, the next up card with an Open pill, Coming up (five rows), All events"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -253,10 +256,10 @@ flowchart TD
 | Role | Home shows |
 |---|---|
 | Signed out | Never reaches Home: Welcome (HOME-E1) |
-| Host | Event under Upcoming and Hosting as Hosting; can be next up; organiser tasks for its collections in Needs you |
-| Going (`yes`) | Under Upcoming as You're in; can be next up |
-| Maybe | Under Upcoming as Maybe; never next up |
-| Invited, not answered | Under Upcoming and Invites with an Answer button; Are you coming? in Needs you |
+| Host | Event in Coming up and All events (Upcoming, Hosting) as Hosting; can be next up; organiser tasks for its collections in Needs you |
+| Going (`yes`) | In Coming up and Upcoming as You're in; past events say You went; can be next up |
+| Maybe | In Coming up and Upcoming as Maybe; never next up |
+| Invited, not answered | In Coming up, Upcoming and Invites with an Answer button; Are you coming? in Needs you |
 | Declined (`no`) | Under Upcoming as Can't go (HOME-E9); open collections on the event still show "Name is collecting" (`get_my_collections` uses `is_event_guest`, which includes declined) |
 | Asking to join (`requested`) | Not on Home (HOME-E10) |
 | Collection organiser / member / requester | Organiser tasks in Needs you; the collections themselves are in Money |
@@ -266,9 +269,9 @@ flowchart TD
 
 ## Platform differences
 
-- **Layout:** phones have one column with the bell top right, Needs you first, then the next up card, rows straight on the page and Recent photos last (K1); at 1024 px and wider there's no bell (Activity sits in the top bar), rows sit on a card, the next up card gets an Open pill, and Needs you, Recent photos and Plan something move to a side column (`isWide`, D5).
-- **Bars:** phones float a bottom bar over the page (`TabScreen` pads the end with `useTabBarSpace()`); desktop floats a top bar, and pages outside the tabs keep it through `WithTopBar`.
-- **Pull to refresh:** a phone gesture. React Native Web's `RefreshControl` has no gesture, so the web refreshes Home and Activity on focus only.
+- **Layout:** phones have one column with the bell top right, Needs you first, then the next up card, Coming up and All events on cards and Recent photos last (K1); at 1024 px and wider there's no bell (Activity sits in the top bar), Coming up shows five rows, the next up card gets an Open pill, and Needs you, Recent photos and Plan something move to a side column (`isWide`, D5).
+- **Bars:** All events has no bottom bar, only a round back button; phones float a bottom bar over the tab pages (`TabScreen` pads the end with `useTabBarSpace()`); desktop floats a top bar, and pages outside the tabs keep it through `WithTopBar`.
+- **Pull to refresh:** a phone gesture. React Native Web's `RefreshControl` has no gesture, so the web refreshes Home, All events and Activity on focus only.
 - **Haptics:** changing tabs ticks on iPhone (`haptics.select`), nothing on the web.
 - **Status bar:** on iPhone `TabScreen` adds a strip under the notch or Dynamic Island (`useTopInset`); browsers get extra top padding instead.
 
@@ -283,17 +286,18 @@ flowchart TD
 | HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H7 | Deep link into a pushed page while signed in | The page opens | none |
+| HOME-H12 | All events, from Home's row or a link | Four tabs; past events by month with what you did; Back returns | `AllEvents.test.tsx`, `Home.test.tsx` (Coming up and All events describe block); `navigation.spec.ts`; `rootRedirect.test.tsx` (signed out) |
 | HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") |
 | HOME-E2 | Opens an unknown link, signed in or out | Page not found, Go home | `notFound.test.tsx`, `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` (signed out) |
 | HOME-E3 | (retired) Signed out opens an unknown link | Sent to Welcome until J13 (#327); now HOME-E2 | — |
 | HOME-E4 | Home's reads fail | A message with Try again, not "Nothing planned yet" (fixed in #288) | `Home.test.tsx` ("failed reads say so with Try again, not \"Nothing planned yet\" (HOME-E4)", "Try again reloads and shows the events (HOME-E4)") |
-| HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; past events below | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
+| HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; a Past events row if there are any | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
 | HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no poster (HOME-E6)") |
 | HOME-E7 | Open event in the list | Time TBD, never next up | `Home.test.tsx` ("an open event is never next up and shows Time TBD (HOME-E7)") |
-| HOME-E8 | Open event whose earliest candidate time has passed | Listed under Past, still Time TBD | `Home.test.tsx` ("… listed under Past, still Time TBD (HOME-E8)") |
-| HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `Home.test.tsx` ("a declined event stays on the list as \"Can't go\" (HOME-E9)", "Hosting, Invites and Past each narrow the list…") |
+| HOME-E8 | Open event whose earliest candidate time has passed | Under Past, still Time TBD | `AllEvents.test.tsx` ("… is under Past, still Time TBD (HOME-E8)") |
+| HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `AllEvents.test.tsx` ("Upcoming has every coming event, the declined one too (HOME-E9)") |
 | HOME-E10 | Asking to join | Event not on Home | `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
-| HOME-E11 | A filter with nothing in it, including when its only event is the next up card | Its own empty line | `Home.test.tsx` ("%s with nothing in it has its own line (HOME-E11)", "Hosting leaves the next-up event out…") |
+| HOME-E11 | A tab of All events with nothing in it | Its own line | `AllEvents.test.tsx` ("%s with nothing in it has its own line (HOME-E11)") |
 | HOME-E12 | More than 3 Needs you rows after grouping | First 3, then See all | `Home.test.tsx`, `NeedsYou.test.tsx` ("only 3 Needs you rows show…", "never more than 3 rows (HOME-E12)", "See all shows the rest in place…") |
 | HOME-E13 | Activity empty or its read fails | Nothing yet | none |
 | HOME-E14 | Item about a deleted event | Icon, not tappable | `rls_check.py` ("guests are notified when an event is cancelled": the row's event id is null) |

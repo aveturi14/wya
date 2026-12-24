@@ -1,6 +1,6 @@
-// The Events tab (J7 #321, K1 K2 D5): Needs you, the next-up poster, filters, rows and empty states.
+// The Events tab (J7 #321, K1 K2 D5): Needs you, the next-up poster, Coming up, the All events row and empty states.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
-// HOME-H2, HOME-E4..E9, HOME-E11, HOME-E12, plus the Needs you rows Home builds.
+// HOME-H2, HOME-E4..E7, HOME-E12, plus the Needs you rows Home builds.
 import HomeScreen from '@/app/(tabs)/home';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { hour, makeEvent } from '@/tests/components/support/fixtures';
@@ -110,8 +110,8 @@ describe('first time and empty states', () => {
     expect(screen.getByText('nothing planned')).toBeTruthy();
     expect(screen.getByText(/Plans that\s+actually happen/)).toBeTruthy();
     expect(screen.getByText("Make an event, send the link, and see who's in.")).toBeTruthy();
-    expect(screen.queryByText('Past')).toBeNull();
-    expect(screen.queryByText('Upcoming')).toBeNull();
+    expect(screen.queryByText('Past events')).toBeNull();
+    expect(screen.queryByText('All events')).toBeNull();
     fireEvent.press(screen.getByText('Plan something'));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/create');
   });
@@ -127,13 +127,14 @@ describe('first time and empty states', () => {
     expect(screen.getByText('Maybe thing')).toBeTruthy();
   });
 
-  test('nothing coming up but past events: they show under Past so the page is never blank (K2)', async () => {
+  test('nothing coming up but past events: a Past events row opens All events on Past (K2)', async () => {
     hosted = [makeEvent({ id: 'old', title: 'Board games night', date: new Date(Date.now() - 72 * hour).toISOString() })];
     await open();
     expect(screen.getByText('nothing planned')).toBeTruthy();
-    expect(screen.getByText('Past')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(/^Board games night, /));
-    expect(mockPush).toHaveBeenCalledWith('/event/old');
+    expect(screen.queryByText('Board games night')).toBeNull();
+    expect(screen.getByText('1 event')).toBeTruthy();
+    fireEvent.press(screen.getByText('Past events'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/events', params: { show: 'past' } });
   });
 
   test('failed reads say so with Try again, not "Nothing planned yet" (HOME-E4)', async () => {
@@ -218,87 +219,41 @@ describe('next up (HOME-H2, HOME-E6, HOME-E7)', () => {
   });
 });
 
-describe('filters (HOME-E9, HOME-E11)', () => {
-  const seed = () => {
-    hosted = [at(30, { id: 'h1', title: 'Hosted one' }), at(60, { id: 'h2', title: 'Hosted two' })];
-    rsvps = [
-      rsvp(ev({ title: 'Invite A' }), 'invited'),
-      rsvp(ev({ title: 'Declined B' }), 'no'),
-      rsvp(ev({ title: 'Old C', date: new Date(Date.now() - 48 * hour).toISOString() }), 'yes'),
-    ];
-  };
+describe('Coming up and All events (#392)', () => {
+  const past = () => at(-48, { id: 'old', title: 'Old C' });
 
-  test('Upcoming shows upcoming events except the next-up one', async () => {
-    seed();
+  test('a phone shows the next two after next up, and counts the rest', async () => {
+    hosted = [...[1, 2, 3, 4, 5].map((i) => at(30 * i, { id: `h${i}`, title: `Hosted ${i}` })), past()];
     await open();
-    expect(screen.getByText('Hosted two')).toBeTruthy();
-    expect(screen.getByText('Invite A')).toBeTruthy();
+    expect(screen.getByText('Coming up')).toBeTruthy();
+    expect(screen.getByText('Hosted 3')).toBeTruthy();
+    expect(screen.queryByText('Hosted 4')).toBeNull();
     expect(screen.queryByText('Old C')).toBeNull();
+    expect(screen.getByText('2 more coming · 1 past')).toBeTruthy();
+    fireEvent.press(screen.getByText('All events'));
+    expect(mockPush).toHaveBeenCalledWith('/events');
   });
 
-  test('a declined event stays on the list as "Can\'t go" (HOME-E9)', async () => {
-    seed();
+  test('with nothing else to show there is no All events row', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
     await open();
-    expect(screen.getByText(/Can't go/)).toBeTruthy();
-  });
-
-  test('Hosting, Invites and Past each narrow the list; Invites counts unanswered ones', async () => {
-    seed();
-    await open();
-    expect(screen.getByLabelText('Invites, 1')).toBeTruthy();
-    fireEvent.press(screen.getByText('Hosting'));
-    expect(screen.getByText('Hosted two')).toBeTruthy();
-    expect(screen.queryByText('Invite A')).toBeNull();
-    fireEvent.press(screen.getByText('Invites'));
-    expect(screen.getByText('Invite A')).toBeTruthy();
-    expect(screen.queryByText('Hosted two')).toBeNull();
-    expect(screen.queryByText('Declined B')).toBeNull();
-    fireEvent.press(screen.getByText('Past'));
-    expect(screen.getByText('Old C')).toBeTruthy();
+    expect(screen.queryByText('Coming up')).toBeNull();
+    expect(screen.queryByText('All events')).toBeNull();
   });
 
   test('an invited row has a quiet Answer button that opens the event', async () => {
-    seed();
+    rsvps = [rsvp(ev({ id: 'inv', title: 'Invite A' }), 'invited')];
     await open();
     fireEvent.press(screen.getByLabelText('Answer: Invite A'));
-    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/event\/e\d+$/));
+    expect(mockPush).toHaveBeenCalledWith('/event/inv');
   });
 
-  test.each([
-    ['Hosting', 'Nothing hosted coming up. Plan something and invite your people.', () => { rsvps = [rsvp(ev({ title: 'Going one' }), 'yes')]; }],
-    ['Invites', "No invites waiting. When someone invites you, it'll land here.", () => { hosted = [at(30, { id: 'h1', title: 'Mine' })]; }],
-    ['Past', 'Events you host or go to show up here afterwards.', () => { hosted = [at(30, { id: 'h1', title: 'Mine' })]; }],
-  ])('%s with nothing in it has its own line (HOME-E11)', async (chip, line, seed) => {
-    seed();
+  test('a row shows the photo, or else the day and weekday', async () => {
+    const date = new Date(2031, 0, 9, 20).toISOString();
+    rsvps = [rsvp(makeEvent({ id: 'm', title: 'Maybe thing', host_id: 'u-host', date }), 'maybe')];
     await open();
-    fireEvent.press(screen.getByText(chip));
-    expect(screen.getByText(line)).toBeTruthy();
-  });
-
-  test('an open event whose earliest time has passed is listed under Past, still Time TBD (HOME-E8)', async () => {
-    hosted = [makeEvent({ id: 'o1', title: 'Stale open', kind: 'open', date: new Date(Date.now() - 24 * hour).toISOString() })];
-    await open();
-    fireEvent.press(screen.getByText('Past'));
-    expect(screen.getByText('Time TBD · Hosting')).toBeTruthy();
-  });
-});
-
-describe('the poster\'s event and the chips', () => {
-  test('Hosting leaves the next-up event out, like Upcoming, and says where it went', async () => {
-    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
-    await open();
-    expect(screen.getByText('Nothing else coming up. Your next one is above.')).toBeTruthy();
-    fireEvent.press(screen.getByText('Hosting'));
-    expect(screen.queryByLabelText(/^Soon thing, /)).toBeNull();
-    expect(screen.getByText("Nothing else you're hosting. Your next one is above.")).toBeTruthy();
-  });
-
-  test('other hosted events still list under Hosting', async () => {
-    hosted = [at(30, { id: 'soon', title: 'Soon thing' }), at(60, { id: 'later', title: 'Later thing' })];
-    await open();
-    fireEvent.press(screen.getByText('Hosting'));
-    expect(screen.getByLabelText(/^Later thing, /)).toBeTruthy();
-    expect(screen.queryByLabelText(/^Soon thing, /)).toBeNull();
+    expect(screen.getByText('09', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('THU', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 

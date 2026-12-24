@@ -706,7 +706,7 @@ describe('the new event page (#394)', () => {
     asGuest('yes');
     await open();
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Details', 'Chat', 'Money', 'Photos', 'You']);
-    expect(screen.getByText('All events')).toBeTruthy();
+    expect(screen.getByText('Home')).toBeTruthy();
     expect(screen.getByLabelText('More')).toBeTruthy();
     expect(screen.queryByLabelText('Back')).toBeNull();
     fireEvent.press(screen.getByText('Money'));

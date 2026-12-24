@@ -76,7 +76,7 @@ The drawing only shows one person owing. **Proposed** for the other cases (say s
 
 ## Desktop (1024px and up)
 
-- **Top bar:** wya logo and "‹ All events" on the left; a pill with **Details · Chat · Money · Photos** in the middle, in place of Events · Chats · Money · Photos · Activity; the bell (with its badge) and your avatar on the right. No "New event" button inside an event. Guests' ••• sits next to the bell.
+- **Top bar:** wya logo and "‹ Home" on the left (it said "All events" until that became a page, #392); a pill with **Details · Chat · Money · Photos** in the middle, in place of Events · Chats · Money · Photos · Activity; the bell (with its badge) and your avatar on the right. No "New event" button inside an event. Guests' ••• sits next to the bell.
 - **Width:** 1160px at most, centred.
 - **Left column, about 380px, the same on every tab:** photo, italic line, title, date, host tiles or answer buttons, who's coming. It scrolls by itself. No back arrow in it.
 - **Right column:** Details (venue, Find a time, deposit, notes, venue photos), Chat (messages with + and send under them), Money (the list with "Ask for money" under it), Photos.

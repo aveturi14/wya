@@ -96,7 +96,7 @@ flowchart TD
 
   %% src: [id].tsx isWide branch
   T --> wide{"Window 1024 px or wider?"}
-  wide -->|"yes"| desk["EVT-H11: Desktop: the event stays on the left (photo, title, host tools or answer, who's coming). The top bar becomes the event's: All events, Details, Chat, Money, Photos, •••, bell, you. The tabs change the right side only"]
+  wide -->|"yes"| desk["EVT-H11: Desktop: the event stays on the left (photo, title, host tools or answer, who's coming). The top bar becomes the event's: Home, Details, Chat, Money, Photos, •••, bell, you. The tabs change the right side only"]
   wide -->|"no"| phone["Phone: no tabs. Chat, Money and Photos slide up over the event as full pages; swipe-back is off while one is open. The floating back arrow and ••• slide away as you scroll down, never under VoiceOver"]
 
   %% src: useEventPage useFocusEffect and collections channel; MoneyTab bills channel

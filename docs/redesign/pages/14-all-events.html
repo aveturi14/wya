@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya All events: the other tabs</title>
+<style>
+/* Fonts come from the repo and node_modules: run npm install first, or the icons are missing */
+@font-face{font-family:'G';font-weight:400;font-style:normal;src:url(../../../node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf)}
+@font-face{font-family:'G';font-weight:600;font-style:normal;src:url(../../../node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf)}
+@font-face{font-family:'G';font-weight:700;font-style:normal;src:url(../../../node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf)}
+@font-face{font-family:'GM';font-weight:500;font-style:normal;src:url(../../../node_modules/@expo-google-fonts/geist-mono/500Medium/GeistMono_500Medium.ttf)}
+@font-face{font-family:'S';font-weight:400;font-style:italic;src:url(../../../node_modules/@expo-google-fonts/instrument-serif/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf)}
+@font-face{font-family:'P';font-weight:900;font-style:normal;src:url(../../../assets/fonts/ArchivoExpanded-Black.ttf)}
+@font-face{font-family:'ion';font-weight:400;font-style:normal;src:url(../../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d7d2;color:#0b0b0d;font:15px/1.5 G,system-ui,sans-serif;padding:16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 10px}
+.pc{border-radius:22px;padding:14px;display:flex;gap:14px;align-items:center;background:var(--card);box-shadow:0 2px 12px #0000000d}
+.pc h3{margin:0 0 4px;font:normal 19px/1.05 P;text-transform:uppercase}.pc small{font-weight:700;font-size:11px;white-space:nowrap}
+.pc i{width:96px;height:96px;border-radius:14px;flex:none}
+.th.date{flex-direction:column;align-items:center;justify-content:center;padding:0;background:var(--soft);color:var(--dim);font:700 9px G;font-style:normal}
+.th.date b{font-size:17px;line-height:1.1;color:var(--ink)}
+.back{position:sticky;bottom:12px;margin-top:auto;width:48px;height:48px;flex:none;border-radius:50%;background:var(--card);box-shadow:0 4px 18px #00000026;display:grid;place-items:center;font-size:24px}
+.col{width:680px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.switch{position:sticky;top:0;background:#d9d7d2;padding:8px 0;z-index:5;display:flex;gap:16px;flex-wrap:wrap}
+.switch button{font:700 13px G;border:0;border-radius:99px;padding:8px 16px;background:#fff;cursor:pointer}
+.switch button[aria-pressed=true]{background:#0b0b0d;color:#fff}
+.ph1{background:radial-gradient(circle at 30% 30%,#e8955a,transparent 45%),radial-gradient(circle at 70% 65%,#7fa89a,transparent 40%),#5a2e1c}
+.ph2{background:radial-gradient(circle at 70% 30%,#e9c46a,transparent 40%),radial-gradient(circle at 30% 70%,#9ab8d8,transparent 45%),#3d6ea8}
+.ph3{background:linear-gradient(135deg,#c04a9c,#1f5046)}
+.frames{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;overflow-x:auto;max-width:100%}
+figure{margin:0}figcaption{font-size:12px;color:#55555d;margin-top:6px}
+.frame{overflow:hidden;border:1px solid #d8d8dd;border-radius:22px}
+.phone{width:312px;height:675px}.desk{width:704px;height:440px;border-radius:12px}
+.screen{--bg:#fafafa;--card:#fff;--ink:#0b0b0d;--on:#fff;--dim:#55555d;--soft:#f0f0f2;--line:#ececee;
+  background:var(--bg);color:var(--ink);width:390px;height:844px;transform:scale(.8);transform-origin:top left;overflow-y:auto;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px;font-size:14px;position:relative}
+.screen.dark{--bg:#0b0b0d;--card:#151518;--ink:#f5f5f7;--on:#0b0b0d;--dim:#a1a1aa;--soft:#1f1f23;--line:#232327}
+.screen>*{flex:none}
+.screen.wide{width:1280px;height:800px;transform:scale(.55);padding:0 40px}
+.cols{display:flex;gap:32px}.main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}.side{width:340px;display:flex;flex-direction:column;gap:12px}
+.hello{display:flex;justify-content:space-between;align-items:center}
+.hello h2{margin:0;font-size:24px;letter-spacing:-.5px}.hello h2 span{font:italic 400 29px S}
+.bell{font-style:normal;background:var(--soft);border-radius:50%;width:42px;height:42px;display:grid;place-items:center;filter:grayscale(1)}
+.card{background:var(--card);border-radius:18px;padding:0 12px;box-shadow:0 2px 12px #0000000d}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;min-height:60px}
+.card .row+.row{border-top:1px solid var(--line)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column}.tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tx small,.label,.more{color:var(--dim);font-size:12.5px}
+em{font-style:normal;color:var(--dim);font-size:20px}
+.th{width:44px;height:44px;border-radius:11px;flex:none;font:normal 8px P;display:flex;align-items:flex-end;padding:5px;overflow:hidden}
+.ic{width:32px;height:32px;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-style:normal;font-weight:700;flex:none}
+.btn{border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;white-space:nowrap}.soft{background:var(--soft)}.ink{background:var(--ink);color:var(--on)}.big{padding:13px 24px;font-size:15px}
+.label{display:flex;justify-content:space-between;text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:-6px}
+.stack{display:flex}.stack i{width:36px;height:36px;border-radius:9px;margin-left:-12px;border:2px solid var(--card)}
+.strip{display:flex;gap:8px}.strip i{flex:1;aspect-ratio:1;border-radius:14px}
+.chips{display:flex;gap:8px}.chips span{background:var(--soft);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px}.chips .on{background:var(--ink);color:var(--on)}
+.more{text-align:center;font-weight:700;margin:0}
+.start{text-align:center;padding:24px 0}.start h1{font:normal 26px/1 P;text-transform:uppercase;margin:0 0 12px}.start p{color:var(--dim)}
+.bar{position:sticky;bottom:12px;margin-top:auto;background:var(--card);border-radius:99px;box-shadow:0 4px 18px #00000026;display:flex;justify-content:space-around;align-items:center;padding:10px;font-weight:700;font-size:11px;color:var(--dim)}
+.bar .on{color:var(--ink)}.bar .plus{background:var(--ink);color:var(--on);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:22px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 0}.top b{font-size:22px}.top b span{color:#ff2e7a}
+.top div{background:var(--card);border-radius:99px;padding:5px;display:flex;gap:4px}.top div span{padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px}.top div .on{background:var(--ink);color:var(--on)}
+</style></head><body>
+<h1>All events: the other tabs</h1>
+<p>Agreed on 24 December 2026. Spec: <a href="../HOME-PAGE.md">HOME-PAGE.md</a>. Past: <a href="13-home.html">13-home.html</a>. Names, events and pictures are made up.</p>
+<div id="out"></div>
+<script>
+const label = (t, r = '') => `<div class="label"><span>${t}</span><span>${r}</span></div>`;
+const need = (icon, t, s, btn, ink) => `<div class="row"><i class="ic">${icon}</i><div class="tx"><b>${t}</b><small>${s}</small></div><span class="btn ${ink ? 'ink' : 'soft'}">${btn}</span></div>`;
+const lead = (pic, d, wd) => pic ? `<i class="th ${pic}"></i>` : `<i class="th date"><b>${d}</b>${wd}</i>`;
+const row = (pic, d, wd, t, s, btn) => `<div class="row">${lead(pic, d, wd)}<div class="tx"><b>${t}</b><small>${s}</small></div>${btn ? `<span class="btn soft">${btn}</span>` : '<em>›</em>'}</div>`;
+const topbar = `<div class="top"><b>wya<span>.</span></b><div><span class="on">Events</span><span>Chats</span><span>Money</span><span>Photos</span><span>Activity</span></div><span class="btn ink">+ New event</span></div>`;
+
+const head = (on) => `<div class="hello"><h2>All events</h2></div><div class="chips">${['Upcoming','Hosting','Invites 3','Past'].map((c) => `<span class="${c.startsWith(on) ? 'on' : ''}">${c}</span>`).join('')}</div>`;
+const card = (rows) => `<div class="card">${rows.join('')}</div>`;
+const tbd = (t, s) => `<div class="row"><i class="th date"><b>?</b>TBD</i><div class="tx"><b>${t}</b><small>${s}</small></div><em>›</em></div>`;
+const upcoming = card([
+  row('ph1','25','FRI',"Lucio's dinner","Fri 25 Dec · 7 PM · You're in"),
+  row('ph3','27','SUN',"Bartholomew's very long thirtieth…",'Sun 27 Dec · 7 PM · Hosting'),
+  row('','28','MON','Trivia',"Mon 28 Dec · 7 PM · Maybe"),
+  row('','30','WED','Sunday gig','Wed 30 Dec · 7 PM · Invited','Answer'),
+  tbd('Picnic','Time TBD · Hosting'),
+  row('ph2','01','FRI','Housewarming',"Fri 1 Jan · 7 PM · Can't go"),
+]);
+const invites = card([
+  row('','30','WED','Sunday gig','Wed 30 Dec · 7 PM','Answer'),
+  row('ph2','01','FRI','Housewarming','Fri 1 Jan · 7 PM','Answer'),
+  row('','09','SAT','Climbing','Sat 9 Jan · 10 AM','Answer'),
+]);
+const past = label('December') + card([
+  row('ph1','22','TUE','Thai takeaway night','Tue 22 Dec · You went'),
+  row('','19','SAT','Winter solstice roast','Sat 19 Dec · Hosting'),
+  row('','16','WED','Bowling','Wed 16 Dec · You said maybe'),
+  row('ph2','12','SAT','Lantern festival',"Sat 12 Dec · You couldn't go"),
+  row('','05','SAT','Beach day','Sat 5 Dec · No answer'),
+]);
+const empty = (on, text) => head(on) + `<p class="more" style="font-weight:400;padding:24px">${text}</p>`;
+const phone = (d, b, c) => `<figure><div class="frame phone"><div class="screen ${d}">${b}<div class="back">‹</div></div></div><figcaption>${c}</figcaption></figure>`;
+const desk = (d, b, c) => `<figure><div class="frame desk"><div class="screen wide ${d}">${topbar}<div class="col">${b}</div></div></div><figcaption>${c}</figcaption></figure>`;
+document.getElementById('out').innerHTML = ['', 'dark'].map((d) => `<div class="frames" style="margin-bottom:16px">${
+  phone(d, head('Upcoming') + upcoming, 'Upcoming')
+  + phone(d, head('Invites') + invites, 'Invites')
+  + phone(d, head('Past') + past, 'Past: the other answers')
+  + phone(d, empty('Hosting', 'Nothing hosted coming up. Plan something and invite your people.'), 'Nothing in a tab')
+}</div>`).join('') + `<div class="frames">${desk('', head('Upcoming') + upcoming, 'Laptop, Upcoming')}${desk('dark', head('Upcoming') + upcoming, 'Laptop, dark')}</div>`;
+</script>
+</body></html>

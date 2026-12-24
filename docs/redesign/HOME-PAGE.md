@@ -1,6 +1,6 @@
 # Home and All events: build spec
 
-**Agreed with the owner on 24 December 2026. Not built** ([#402](https://github.com/aveturi14/wya/issues/402), [#392](https://github.com/aveturi14/wya/issues/392)).
+**Agreed with the owner on 24 December 2026.** All events is built ([#392](https://github.com/aveturi14/wya/issues/392)), and with it Home's Coming up and All events rows. **The rest of the new Home is not built** ([#402](https://github.com/aveturi14/wya/issues/402)): the plain Next up card, one row per kind in Needs you, and the Albums row.
 
 **The drawing:** open [`pages/13-home.html`](pages/13-home.html) in a browser (`npm install` first, for the fonts). Flip light/dark and busy/nothing planned. Stills: [phone](previews/home-phone.jpg), [laptop](previews/home-desktop.jpg). Names, events and pictures are made up.
 
@@ -44,16 +44,21 @@ Main column: greeting, Next up, Coming up (5 rows), All events. Side column: Nee
 ## All events
 
 - Rows: photo or date, title, then "Tue 22 Dec · You went" / "· Hosting". Invites keep their Answer button.
+- Upcoming, Hosting and Invites are plain lists; only Past has month headings (with the year when it isn't this one). Upcoming includes the next one.
+- Past says "You went" (you said you were in), "Hosting", "You said maybe", "You couldn't go" or "No answer".
+- An event with no time yet shows "? TBD" where the date goes.
+- An empty tab shows one line of text.
+- The drawing of the other tabs: [`pages/14-all-events.html`](pages/14-all-events.html).
 - Phone: no tab bar; a round back button bottom left.
 - Laptop: the Events tab stays picked; one centred column.
-- A signed-out visitor is sent to sign in, as for Home.
+- A signed-out visitor is sent to sign in, and comes back to the page.
+- The laptop event page's button by the logo now says "Home", which is where it goes.
 
 ## Not decided (ask first)
 
 - The haze behind "Plans that actually happen": keep or remove ([#371](https://github.com/aveturi14/wya/issues/371)).
 - Date blocks elsewhere (Chats, Manage, Ask for money, a person in Money): same rule, or keep colour tiles.
 - Tall posters, on the event page and in the small squares ([#408](https://github.com/aveturi14/wya/issues/408)).
-- Renaming the laptop event page's "All events" button to "Home", now that All events is a page.
 
 ## Build order and checks
 
