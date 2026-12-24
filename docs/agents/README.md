@@ -72,7 +72,7 @@ Ask before building any of these.
 - Motion not built: the photo growing from its thumbnail (M16) and pull to close on chat images.
 - The time on a poll card wraps onto two lines on iPhone.
 - A few web tests have failed once under heavy load and passed on a rerun: the stranger's collection link, "Can't go needs no account", the chat list.
-- The owner's machine has many old worktrees and merged branches, and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
+- The owner's machine still has some old worktrees, unmerged branches and stashes (the finished ones were cleared on 24 December), and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
 
 ## Trying the app with local data
 
