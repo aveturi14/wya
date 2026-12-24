@@ -14,13 +14,15 @@ const GRAIN = require('../../assets/grain.png');
 
 // Poster titles are set this tight (em), as in the mockups
 const TRACKING = -0.04;
+// Titles on the pages themselves are set a little looser. The fit must be told, or it says a word fits that wraps
+export const PAGE_TRACKING = -0.02;
 const LINE_HEIGHT = 0.88;
 
 /** How wide a line of poster title is, in em. */
-function lineWidth(text: string) {
+function lineWidth(text: string, tracking: number) {
   let w = 0;
-  for (const ch of text) w += (POSTER_GLYPH_WIDTHS[ch] ?? POSTER_GLYPH_FALLBACK) + TRACKING;
-  return w - TRACKING;
+  for (const ch of text) w += (POSTER_GLYPH_WIDTHS[ch] ?? POSTER_GLYPH_FALLBACK) + tracking;
+  return w - tracking;
 }
 
 /**
@@ -28,13 +30,13 @@ function lineWidth(text: string) {
  * the poster, so a long name shrinks instead of running off the edge. Lines break
  * between words, balanced so no line is much longer than the others.
  */
-export function fitTitle(title: string, width: number, height: number, maxSize: number, minSize = 12) {
+export function fitTitle(title: string, width: number, height: number, maxSize: number, minSize = 12, tracking = TRACKING) {
   const words = title.toUpperCase().trim().split(/\s+/).filter(Boolean);
   if (words.length === 0 || width <= 0) return { lines: [title.toUpperCase()], size: minSize, fits: true };
   let best = { lines: [words.join(' ')], size: 0 };
   for (let n = 1; n <= Math.min(3, words.length); n++) {
-    const lines = balance(words, n);
-    const widest = Math.max(...lines.map(lineWidth));
+    const lines = balance(words, n, tracking);
+    const widest = Math.max(...lines.map((l) => lineWidth(l, tracking)));
     const size = Math.min(maxSize, width / widest, height / (n * LINE_HEIGHT));
     // A second or third line has to earn its place by making the type noticeably bigger
     if (size > best.size * 1.12 || best.size === 0) best = { lines, size };
@@ -44,14 +46,14 @@ export function fitTitle(title: string, width: number, height: number, maxSize: 
 }
 
 // The split of `words` into `n` lines whose longest line is shortest
-function balance(words: string[], n: number): string[] {
+function balance(words: string[], n: number, tracking: number): string[] {
   if (n === 1) return [words.join(' ')];
   let best: string[] = [];
   let bestW = Infinity;
   const walk = (start: number, left: number, acc: string[]) => {
     if (left === 1) {
       const lines = [...acc, words.slice(start).join(' ')];
-      const w = Math.max(...lines.map(lineWidth));
+      const w = Math.max(...lines.map((l) => lineWidth(l, tracking)));
       if (w < bestW) { bestW = w; best = lines; }
       return;
     }

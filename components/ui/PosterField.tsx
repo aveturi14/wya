@@ -8,7 +8,7 @@ import { Image as ExpoImage } from 'expo-image';
 import { ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { fitTitle } from './Poster';
+import { fitTitle, PAGE_TRACKING } from './Poster';
 import { useTopInset } from './TabScreen';
 
 /** What the header says: the same words on a colour poster and a photo poster. */
@@ -108,7 +108,7 @@ function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, c
   const max = wide ? 84 : 38;
   // The words keep clear of a card on the right; top and sticker still reach the edge
   const keepClear = wide && endInset ? { marginRight: endInset } : null;
-  const fit = fitTitle(title, width - (endInset && wide ? endInset : 0), max * 0.88 * 2, max, wide ? 44 : 22);
+  const fit = fitTitle(title, width - (endInset && wide ? endInset : 0), max * 0.88 * 2, max, 22, PAGE_TRACKING);
   return (
     <View style={styles.words} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {top}
@@ -117,7 +117,7 @@ function Words({ ink, wide, photo, words: { title, accent, meta, top, sticker, c
       {!!accent && <Text style={[styles.accent, wide && styles.accentWide, keepClear, { color: ink }]} numberOfLines={1}>{accent}</Text>}
       {/* Fitted first; an ellipsis only if even the smallest size runs past three lines */}
       <Text
-        style={[styles.title, keepClear, { color: ink }, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * -0.02 }]}
+        style={[styles.title, keepClear, { color: ink }, width > 0 && { fontSize: fit.size, lineHeight: Math.round(fit.size * 0.92), letterSpacing: fit.size * PAGE_TRACKING }]}
         numberOfLines={3}
         accessibilityRole="header"
         accessibilityLabel={title}

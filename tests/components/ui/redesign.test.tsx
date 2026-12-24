@@ -1,8 +1,9 @@
 // Redesign J0 (#314): the shared pieces. UI kit pieces sit below the flow level, so tests are named by piece.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { addMonths, format, startOfDay } from 'date-fns';
 import { EventThemes, leadColour, POSTER_FADE } from '@/constants/eventThemes';
+import { POSTER_GLYPH_WIDTHS } from '@/constants/posterMetrics';
 import { Themes } from '@/constants/theme';
 import ActionTiles from '@/components/ui/ActionTiles';
 import AmountTotal from '@/components/ui/AmountTotal';
@@ -156,6 +157,21 @@ describe.each(['light', 'dark'] as const)('%s redesign pieces', (name) => {
   });
 
 
+
+  // The words get 324pt beside the photo and answer card at 1024 wide, 372pt from 1280 up
+  test.each([324, 372])('no word of a title is wider than the %ipt it has on a laptop invite (#404)', (width) => {
+    mockWide = true;
+    for (const title of ['Gallery opening', 'Housewarming']) {
+      const { unmount } = render(<PosterField theme="sunset" imageUrl="https://example.test/p.jpg" title={title} endInset={380} />, { wrapper: wrap });
+      fireEvent(screen.getByRole('header', { name: title }), 'layout', { nativeEvent: { layout: { width } } });
+      const { fontSize, letterSpacing } = StyleSheet.flatten(screen.getByRole('header', { name: title }).props.style);
+      for (const word of title.toUpperCase().split(' ')) {
+        const drawn = [...word].reduce((w, ch) => w + POSTER_GLYPH_WIDTHS[ch] * fontSize + letterSpacing, 0);
+        expect(drawn).toBeLessThanOrEqual(width);
+      }
+      unmount();
+    }
+  });
 
   test.each([[false, POSTER_FADE.phone], [true, POSTER_FADE.desktop]])('PosterField fades into the page (wide %s: %ipt)', (wide, fade) => {
     mockWide = wide;
