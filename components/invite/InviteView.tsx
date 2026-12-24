@@ -1,11 +1,10 @@
+import EventPoster from '@/components/event/EventPoster';
 import PopSticker from '@/components/invite/PopSticker';
 import { Avatar } from '@/components/ui/Avatar';
 import AnswerButtons, { Answer } from '@/components/ui/AnswerButtons';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import PosterField from '@/components/ui/PosterField';
 import PressableScale from '@/components/ui/PressableScale';
-import { eventLead, PHOTO_INK } from '@/constants/eventThemes';
 import { Fonts, Radius, Space, TOUCH } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
@@ -29,9 +28,9 @@ export type InvitePreview = {
 const RAIL = 340; // the desktop answer card (D1)
 
 /**
- * The invite (G1, D1; with a cover photo P1, P5): the poster runs full bleed and fades into the
- * page, I'm in / Maybe / Can't go come first and nothing is asked until an answer is chosen.
- * On a laptop the answer card sits beside the title. The one sticker says who invited you.
+ * The invite (G1, D1): the event page's plain header (photo in a frame, no colour or backdrop),
+ * then I'm in / Maybe / Can't go first; nothing is asked until an answer is chosen.
+ * On a laptop the answer card sits beside the event. The one sticker says who invited you.
  * `onSignIn` is only for visitors who already have an account (it is absent once signed in).
  * `after` takes the answer's place once one is given without an account (G6, J3).
  */
@@ -48,7 +47,6 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
   const inset = useTopInset();
   const hostFirst = preview.host_name?.split(' ')[0] ?? 'the host';
   const photo = !!preview.cover_image;
-  const ink = photo ? PHOTO_INK : eventLead(preview.theme).ink;
   const when = preview.kind === 'open' ? 'Time TBD' : format(new Date(preview.date), 'EEE d MMM · h:mm a');
   const meta = [when, [preview.venue_name, `by ${preview.host_name ?? 'someone'}`].filter(Boolean).join(' · ')].join('\n');
   const lock = preview.requires_approval ? `${hostFirst} approves new guests. The address shows once you're in.` : "The address shows once you're in.";
@@ -75,23 +73,22 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
     </Text>
   );
 
-  const field = (extra: { top?: ReactNode; endInset?: number }) => (
-    <PosterField
-      theme={preview.theme}
-      imageUrl={preview.cover_image}
-      accent={preview.poster_line}
-      title={preview.title}
+  const poster = (
+    <EventPoster
+      event={{ ...preview, end_date: null }}
+      host={null}
+      isHost={false}
       meta={meta}
-      sticker={isWide ? undefined : <PopSticker label={`${hostFirst} invited you`} />}
-      {...extra}
+      maxTitle={isWide ? 44 : 38}
     />
   );
 
   if (!isWide) {
     return (
       <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }} showsVerticalScrollIndicator={false}>
-        {field({})}
-        <View style={styles.body}>
+        <View style={[styles.body, { paddingTop: inset + Space.md }]}>
+          <PopSticker label={`${hostFirst} invited you`} />
+          {poster}
           {after ?? (
             <>
               {counts}
@@ -106,49 +103,39 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
     );
   }
 
-  const row = Math.min(1040, width - 64);
+  const row = Math.min(880, width - 64);
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }} showsVerticalScrollIndicator={false}>
-      <View>
-        {field({
-          endInset: RAIL + 40,
-          top: (
-            // The words on the field are printed in the poster's ink, so these are too (never theme text on a poster)
-            <View style={styles.topBar}>
-              <Text style={[styles.logo, { color: ink }]} accessibilityRole="header" accessibilityLabel="wya">wya.</Text>
-              {onSignIn && (
-                <PressableScale onPress={onSignIn} haptic={false} style={[styles.signIn, { borderColor: ink }]} accessibilityLabel="Sign in">
-                  <Text style={[styles.signInText, { color: ink }]}>Sign in</Text>
-                </PressableScale>
-              )}
-            </View>
-          ),
-        })}
-        {(counts || noteCard) && (
-          <View style={{ alignSelf: 'center', width: row, paddingRight: RAIL + 40, gap: Space.md }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl, paddingTop: inset + Space.md, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+      <View style={{ width: row, gap: Space.lg }}>
+        <View style={styles.topBar}>
+          <Text style={styles.logo} accessibilityRole="header" accessibilityLabel="wya">wya.</Text>
+          {onSignIn && (
+            <PressableScale onPress={onSignIn} haptic={false} style={styles.signIn} accessibilityLabel="Sign in">
+              <Text style={styles.signInText}>Sign in</Text>
+            </PressableScale>
+          )}
+        </View>
+        <View style={styles.columns}>
+          <View style={{ flex: 1, gap: Space.md }}>
+            {poster}
             {counts}
             {noteCard}
           </View>
-        )}
-        {/* The answer card hangs over the field's right edge (D1, P5) and stays in view as the page scrolls (web) */}
-        <View pointerEvents="box-none" style={styles.railLayer}>
-          <View pointerEvents="box-none" style={{ width: row, alignItems: 'flex-end' }}>
-            <View style={[styles.rail, { marginTop: inset + 84 }, STICKY]}>
-              <View style={styles.inviter}>
-                <Avatar name={preview.host_name} seed={preview.event_id} size={28} />
-                <Text style={[theme.type.value, { flex: 1 }]}>
-                  <Text style={{ fontFamily: Fonts.bodySemiBold }}>{hostFirst}</Text>
-                  <Text style={{ color: theme.colors.textSecondary }}> invited you</Text>
-                </Text>
-              </View>
-              {after ?? (
-                <>
-                  <Text style={styles.ask}>Are you coming?</Text>
-                  {answers}
-                  {notes}
-                </>
-              )}
+          <View style={[styles.rail, STICKY]}>
+            <View style={styles.inviter}>
+              <Avatar name={preview.host_name} seed={preview.event_id} size={28} />
+              <Text style={[theme.type.value, { flex: 1 }]}>
+                <Text style={{ fontFamily: Fonts.bodySemiBold }}>{hostFirst}</Text>
+                <Text style={{ color: theme.colors.textSecondary }}> invited you</Text>
+              </Text>
             </View>
+            {after ?? (
+              <>
+                <Text style={styles.ask}>Are you coming?</Text>
+                {answers}
+                {notes}
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -160,11 +147,10 @@ const useStyles = makeStyles((t) => ({
   body: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.md },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH },
-  logo: { fontFamily: Fonts.display, fontSize: 24, letterSpacing: -1 },
-  signIn: { minHeight: TOUCH, paddingHorizontal: Space.lg, borderRadius: Radius.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  signInText: { fontFamily: Fonts.bodySemiBold, fontSize: 14 },
-  // As tall as the page, so the sticky card has room to stay in view
-  railLayer: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', paddingHorizontal: Space.lg },
+  logo: { fontFamily: Fonts.display, fontSize: 24, letterSpacing: -1, color: t.colors.text },
+  signIn: { minHeight: TOUCH, paddingHorizontal: Space.lg, borderRadius: Radius.pill, borderWidth: 1.5, borderColor: t.colors.border, alignItems: 'center', justifyContent: 'center' },
+  signInText: { fontFamily: Fonts.bodySemiBold, fontSize: 14, color: t.colors.text },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },
   rail: { width: RAIL, gap: Space.md, padding: Space.xl - 4, borderRadius: Radius.xl, backgroundColor: t.colors.surface, boxShadow: '0px 14px 40px -18px rgba(0, 0, 0, 0.35)' },
   inviter: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   ask: { ...t.type.heading, fontSize: 21 },

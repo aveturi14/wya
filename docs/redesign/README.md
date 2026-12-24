@@ -49,7 +49,7 @@ Last updated 12 December 2026, at the end of the design work.
 
 ## The redesign in one paragraph
 
-wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-white app where colour comes from each event's poster. The redesign fixes five root causes found in the diagnosis (guests had to sign up before answering; money lived in four places with totals that disagreed; two "I'm in" buttons; a crowded RSVP area; leftovers from switched-off features) and builds real desktop layouts instead of a phone column on a wide page. The visual direction is a **mix**: pages that *are* the event (invite, the event's Details tab, It's live) let the poster's colours run edge to edge and fade into the page; every other screen is calm and neutral, with the poster as a card or a thumbnail.
+wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-white app where colour comes from each event's poster. The redesign fixes five root causes found in the diagnosis (guests had to sign up before answering; money lived in four places with totals that disagreed; two "I'm in" buttons; a crowded RSVP area; leftovers from switched-off features) and builds real desktop layouts instead of a phone column on a wide page. The visual direction was a **mix**: pages that *are* the event (invite, the event's Details tab, It's live) let the poster's colours run edge to edge and fade into the page; every other screen is calm and neutral, with the poster as a card or a thumbnail. Those three pages are now plain too (decisions 19 and 26).
 
 ## Decisions (and why). Don't reopen these without the owner
 
@@ -81,12 +81,13 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 23 | Home has no colour card: Next up is a plain card, with the photo framed beside the words if there is one. No haze ([HOME-PAGE.md](HOME-PAGE.md)) | Owner, 24 December 2026: with the event page plain, a colour card opened onto a different-looking page. Replaces decision 8 and rule 7 **on Home only** |
 | 24 | In event lists, a photo event shows its photo; one without shows the date | Owner, 24 December 2026: rows stay lined up without colour, and past events are found by date |
 | 25 | Home keeps what needs you and what's next; every event is on an All events page (past grouped by month), and an Albums row replaces the Recent photos strip. Needs you has one row per kind | Owner, 24 December 2026: Home grew without limit. Albums stay one tap away (decision 2) |
+| 26 | The invite and It's live use the event page's plain header: no colour header, backdrop or fade. On a laptop the answer card (invite) or share card (It's live) sits beside the event. Replaces decisions 6 and 8 on those pages | Owner, 24 December 2026, from pictures: the gradient and blurred backdrop behind events looked bad, and the three pages now match |
 
 Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
 ## The rules every screen follows
 
-Rules 1 to 3 no longer apply to the **event page** (decisions 19 and 20). They still apply to the invite and It's live.
+Rules 1 to 3 no longer apply to any page: the event page, the invite and It's live are all plain (decisions 19, 20 and 26).
 
 These came out of the sign-off rounds. A screen that breaks one isn't done.
 
