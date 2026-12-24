@@ -257,8 +257,8 @@ flowchart TD
 | CHAT-H7 | Command parsing | Right command, or a clear error | `supabase/tests/app_logic.mjs` ("commands: split, poll, and not a command", "commands: empty and bad input") |
 | CHAT-H8 | Chats tab lists my chats with last message and unread count (ink on pink) | Newest first; tap opens the chat | `rls_check.py` ("guest's chat list includes the seed event", "the chat list previews an image as 📷 Photo"); `Chats.test.tsx` |
 | CHAT-H9 | Opening the chat marks it read | Row count and tab badge clear | `rls_check.py` ("marking a chat read clears its unread count") |
-| CHAT-H10 | Tap your own poll pick again | Vote taken back | none (`test_8_02` covers changing a vote, not removing it) |
-| CHAT-H11 | Debtor taps Pay on a split card | Pay page for that debt | none for the card; the pay page is in dues.md |
+| CHAT-H10 | Tap your own poll pick again | Vote taken back | `tests/e2e/everyday.spec.ts` (CHAT-H10) |
+| CHAT-H11 | Debtor taps Pay on a split card | Pay page for that debt | `tests/e2e/everyday.spec.ts` (CHAT-H11) |
 | CHAT-H12 | Older bill card in the chat | Status and one action; opens the receipt page | none |
 | CHAT-H13 | `/help` | Alert listing the commands | `EventPage.test.tsx` |
 | CHAT-H14 | `/split` or `/bill` with nothing after | Ask for money opens on "After: a bill" | `EventPage.test.tsx` |

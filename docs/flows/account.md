@@ -238,7 +238,7 @@ flowchart TD
 | ACC-H7 | Sign out | This device to Welcome; other devices signed out at their next refresh (global sign-out) | `account.test.tsx` ("ACC-H7: …"); `tests/e2e/account.spec.ts` (from You, then back in with a code); `tests/e2e/host.spec.ts` (other devices not checked) |
 | ACC-H8 | Remove PayID with nothing owed | Removed | `rls_check.py` ("with nothing owed, a PayID can be removed") |
 | ACC-H9 | Albums row, with the album count | Opens Photos | `account.test.tsx` ("ACC-H9/PHO-H2: …"), `navigation.spec.ts` |
-| ACC-H10 | Change an existing PayID | Replaced (upsert) | none |
+| ACC-H10 | Change an existing PayID | Replaced (upsert) | `tests/e2e/everyday.spec.ts` (ACC-H10) |
 | ACC-E21 | Sign out while offline | Error ignored; still signed in; no message | none |
 | ACC-E22 | Save Profile with the name emptied | Refused: Save is off, and a saved name is trimmed | `account.test.tsx` ("ACC-E22: …") |
 | ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |

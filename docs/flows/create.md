@@ -150,7 +150,7 @@ flowchart TD
 | CRT-E17 | Guest tries to lock | 42501 | `test_8_07` ("guests can't…") |
 | CRT-E18 | Host locks a slot that has passed | Refused; plan stays open, date unchanged, no notification (#230) | `test_8_07` ("a time that has passed cannot be locked"; local stack); `lock_event_concurrency.py` (expires while waiting for an edit) |
 | CRT-E19 | Declined guest marks a time | Accepted (#235); RSVP stays no and address, photos and sharing stay blocked | `test_8_07` ("a declined guest can still mark a time" and declined-access checks) |
-| CRT-H5 | Leave the + tab mid-form and come back | Same step and values; a web reload or closed app starts empty | none |
+| CRT-H5 | Leave the + tab mid-form and come back | Same step and values; a web reload or closed app starts empty | `tests/e2e/everyday.spec.ts` (CRT-H5) |
 | CRT-E20 | Add a sticker with an empty field | Field closes, nothing added; at 2 stickers the add button hides | none |
 | CRT-E21 | Guest limit or link uses out of range or not a whole number | Set in Manage now: Save is off ([invite.md](invite.md) INV-E26) | `tests/components/event/Manage.test.tsx` |
 | CRT-E22 | Two candidate times set the same | Counted once; "Add another time" if only one is left | none |
