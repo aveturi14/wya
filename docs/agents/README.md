@@ -10,7 +10,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Nine migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
-- **`wya-dev`** is missing `20261227000000_link_preview_deposit_photo.sql` until the owner OKs it; it has the earlier ones (`rls_check.py` passed there on 2026-12-22, 313 checks).
+- **`wya-dev`** has every migration on `main`; `20261227000000_link_preview_deposit_photo.sql` was applied on 2026-12-27 (`rls_check.py` last passed there on 2026-12-22, 313 checks, not rerun since).
 - **The new sign-in, invite and money link** weren't tried with a real emailed code, on a real iPhone or with VoiceOver; very large text was tried only on the sign-in pages (simulator) and imitated on the web elsewhere.
 - **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
@@ -18,7 +18,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. Finish the sign-in and invite rework** (epic #436): apply `20261227000000_link_preview_deposit_photo.sql` to `wya-dev` with the owner's OK, then the owner looks at sign-in, an invite and a money link on staging. The pull requests list what was decided where nothing was drawn, under "Owner decision".
+**1. Finish the sign-in and invite rework** (epic #436): the owner looks at sign-in, an invite and a money link on staging. The pull requests list what was decided where nothing was drawn, under "Owner decision".
 
 **2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
 
