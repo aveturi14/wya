@@ -4,6 +4,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import AnswerButtons, { Answer } from '@/components/ui/AnswerButtons';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
 import { Fonts, Radius, Space, TOUCH } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
@@ -113,7 +114,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
     <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl, paddingTop: inset + Space.md, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
       <View style={{ width: row, gap: Space.lg }}>
         <View style={styles.topBar}>
-          <Text style={styles.logo} accessibilityRole="header" accessibilityLabel="wya">wya.</Text>
+          <View accessible accessibilityRole="header" accessibilityLabel="wya"><Logo size={24} /></View>
           {onSignIn && (
             <PressableScale onPress={onSignIn} haptic={false} style={styles.signIn} accessibilityLabel="Sign in">
               <Text style={styles.signInText}>Sign in</Text>
@@ -153,7 +154,6 @@ const useStyles = makeStyles((t) => ({
   foot: { marginTop: 'auto', gap: Space.md },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH },
-  logo: { fontFamily: Fonts.display, fontSize: 24, letterSpacing: -1, color: t.colors.text },
   signIn: { minHeight: TOUCH, paddingHorizontal: Space.lg, borderRadius: Radius.pill, borderWidth: 1.5, borderColor: t.colors.border, alignItems: 'center', justifyContent: 'center' },
   signInText: { fontFamily: Fonts.bodySemiBold, fontSize: 14, color: t.colors.text },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 40 },

@@ -1,5 +1,6 @@
 'use client';
 
+import Wordmark from '@/components/Wordmark';
 import { useRef, useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from '@/lib/gsap';
@@ -102,7 +103,7 @@ export default function Nav() {
     <header className="nav" ref={ref}>
       <div className="wrap nav-inner">
         <a className="logo" href="#top" aria-label="wya home">
-          wya<span>.</span>
+          <Wordmark />
         </a>
         <nav className="nav-links" aria-label="Sections">
           {LINKS.map((l) => (
