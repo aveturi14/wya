@@ -6,21 +6,21 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Where things stand
 
-- **The redesign is built**, including the rework of sign-in, the invite link and the money link (approved 27 December 2026, epic [#436](https://github.com/aveturi14/wya/issues/436)).
-- The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
-- **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
-- **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Nine migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
-- **`wya-dev`** is missing `20261227000000_link_preview_deposit_photo.sql` until the owner OKs it; it has the earlier ones (`rls_check.py` passed there on 2026-12-22, 313 checks).
-- **The new sign-in, invite and money link** weren't tried with a real emailed code, on a real iPhone or with VoiceOver; very large text was tried only on the sign-in pages (simulator) and imitated on the web elsewhere.
-- **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
+- **All redesign code is merged**, including the rework of sign-in, the invite link and the money link (epic [#436](https://github.com/aveturi14/wya/issues/436): [#439](https://github.com/aveturi14/wya/pull/439) database, [#442](https://github.com/aveturi14/wya/pull/442) sign-in, [#443](https://github.com/aveturi14/wya/pull/443) invite, [#444](https://github.com/aveturi14/wya/pull/444) money link) and one logo everywhere ([#441](https://github.com/aveturi14/wya/pull/441)). #436 stays open until the owner has looked at it on staging.
+- The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card.
+- **Staging** (`wya--staging.expo.app`) follows `main`; the deploy of #444 succeeded.
+- **`wya-dev`** has every migration on `main`. `20261227000000_link_preview_deposit_photo.sql` was applied on 27 December and spot-checked (no access gaps, both previews answer). `rls_check.py` last passed there on 2026-12-22 (313 checks) and wasn't rerun.
+- **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Nine migrations on `main` wait for the next `v*` tag.
+- **No open code pull requests** when this was written.
+- **Not tried by anyone yet:** the new sign-in, invite and money link with a real emailed code, on a real iPhone or with VoiceOver. Very large text was tried only on sign-in (simulator) and imitated on the web elsewhere. `supabase/tests/ios/split_bill.py` was updated for the new first screen, but only its `sign_in` was run.
 
 ## What to do next
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. Finish the sign-in and invite rework** (epic #436): apply `20261227000000_link_preview_deposit_photo.sql` to `wya-dev` with the owner's OK, then the owner looks at sign-in, an invite and a money link on staging. The pull requests list what was decided where nothing was drawn, under "Owner decision".
+**1. The owner looks at the new screens on staging**, on a real iPhone: sign in with a real code; an invite with and without a photo, with a deposit; its money link. Help, and record results in [#362](https://github.com/aveturi14/wya/issues/362). A problem becomes a fix under #436; when it all passes, close #436.
 
-**2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+**2. The owner's other checks** (only the owner can do these): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, the rest of #362, #216 (delete a throwaway account on production), #167.
 
 **3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
 
@@ -32,6 +32,8 @@ Run `gh pr list --state open` first, and check what changed since this was writt
 
 Ask before building any of these.
 
+- **The "I'm in" colour on invites.** As drawn and merged: the event's own colour without a photo (orange for a sunset event), black or white with one. On 27 December the owner asked why they differ and merged without choosing. Don't change it unless they ask.
+- **Small calls made where the drawing said nothing**, listed under "Owner decision" in #442, #443 and #444. The ones most likely to matter: the password page keeps its show-password eye; a deposit is called "Deposit", without its title; on the phone, "I already have an account" on a money link still sends the request after sign-in (the laptop's "Sign in" doesn't); a money link shows the event photo even when the collection is full, closed or cancelled.
 - **Report and block** in chat and photos (#400). Needed before App Store submission.
 - **Collection items in Home's Needs you** (#361).
 - **Date blocks elsewhere** (Chats, Manage, Ask for money, a person in Money): same rule as Home, or keep colour tiles.
@@ -52,6 +54,9 @@ Ask before building any of these.
 
 ## Known gaps without their own issue
 
+- A signed-out visitor to a full collection still sees "I'm in" (COL-E30 in `docs/flows/collections.md`).
+- A money link whose preview fails to load says "This link doesn't work", with no retry.
+- The CI "Database tests" job sometimes fails because the runner can't bind the database's port (twice on 27 December). Rerun the failed job.
 - On a laptop, a person on the Money tab can still show "≈ $0.00 you owe" (seen while fixing #405; no issue).
 - At the largest text size, chat, sheets, the create and edit forms, Activity, Chats, All events, receipts and sign-in weren't checked.
 - The plain invite and "It's live" weren't tried on an iPhone, the simulator, Safari or Firefox. Tall photos weren't tried on an iPhone or Android, and "It's live" with a tall photo was never pictured. The page shifts once when a tall photo loads.
@@ -63,7 +68,7 @@ Ask before building any of these.
 - The time on a poll card wraps onto two lines on iPhone.
 - A few web tests have failed once under heavy load and passed on a rerun: the stranger's collection link, "Can't go needs no account", the chat list.
 - GitHub shows Dependabot alerts on `main`; the owner said "not now" (24 December). Don't describe them in this public repo.
-- The owner's machine still has some old worktrees, unmerged branches and stashes (the finished ones were cleared on 24 December), and an untracked `docs/review-2026-12-24/` with the review's working files. Don't remove any of it without asking.
+- The owner's machine still has some old worktrees, unmerged branches and stashes (the finished ones were cleared on 24 December), and two untracked folders: `docs/review-2026-12-24/` (the review's working files) and `docs/website/` (a website plan and mockups from another session, not reviewed here). Don't remove or commit any of it without asking.
 
 ## Trying the app with local data
 
@@ -143,6 +148,9 @@ For screenshots alone, you don't need a database: build the web app and have Pla
 
 ## Lessons from the last run
 
+- **What worked for #436:** one Sonnet build agent per issue, each in its own worktree, then two read-only reviewers (spec and standards) per change. The reviewers found real bugs that green tests had missed, such as a laptop "Sign in" that could add someone to a collection. It costs a lot of usage; the owner ran low, so skip it for small jobs.
+- **After a squash merge**, move the next branch with `git rebase --onto origin/main <previous branch> <branch>`. It was clean every time.
+- **Don't push more commits to a PR you've said is ready.** The merge can happen first, and the commit is left behind.
 - **Squash merges conflict with stacked branches.** A branch built on another lane's commits conflicts with `main` after that lane is squash-merged. If `main`'s version of a file is identical to the lane's (`git rev-parse origin/main:<file>` against the lane's branch), keep yours; otherwise merge by hand.
 - **PR titles are 72 characters at most**, or the PR check fails.
 - **Component tests time out on a busy machine.** Use `--maxWorkers=3` and rerun a timed-out suite alone before calling it a failure.
