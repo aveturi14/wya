@@ -1,32 +1,33 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
+  <img src="docs/readme/hero-light.png" alt="wya. Plans that actually happen. Two phones show a karaoke night and who owes what." width="100%">
+</picture>
+
 <div align="center">
 
-# wya
+[![CI](https://github.com/aveturi14/wya/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aveturi14/wya/actions/workflows/ci.yml)
 
-**Plans that actually happen.**
-
-Invite people, see who's coming, and settle what it cost, in one place.
-
-[![CI](https://github.com/aveturi14/wya/actions/workflows/ci.yml/badge.svg)](https://github.com/aveturi14/wya/actions/workflows/ci.yml)
-![Status: pre-launch](https://img.shields.io/badge/status-pre--launch-orange)
-![Expo SDK 57](https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase&logoColor=white)
-
-[Live app](https://wya.expo.app) · [What's left before launch](https://github.com/aveturi14/wya/issues/105) · [Docs](docs/README.md)
-
-<img src="docs/redesign/previews/394-desktop.jpg" alt="The event page on a laptop, light and dark: details and chat as the host, details as a guest" width="820">
+**[Website](https://wya-gules.vercel.app)** · **[Web app](https://wya.expo.app)** · **[Launch plan](https://github.com/aveturi14/wya/issues/105)** · **[Docs](docs/README.md)**
 
 </div>
 
-## What it does
+wya is a free iPhone app for getting friends together. Send one link: your friends answer in their browser, with no download and no password. Then pick a day, chat, share photos and sort out what it cost.
 
-- **Invites:** send a link. Guests answer first, then confirm with a code sent to their email. No password, no download.
-- **Planning:** RSVPs, date voting, chat, polls and a shared photo album.
-- **Money:** collect before a booking, or split a bill afterwards. The iPhone app reads the receipt and the payer checks every line.
-- **PayID:** people pay each other in their own bank app. Only the person being paid can confirm it arrived. wya never holds or moves money.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/plan-dark.png">
+  <img src="docs/readme/plan-light.png" alt="Three phones: voting on a day, seeing who is coming, and a poll in the event chat." width="100%">
+</picture>
 
-The first release is a **free iOS app**. Guests can also take part in a browser. Android comes later.
+<br>
 
-**Where it is now:** everything is built and on staging, and nobody outside the team uses it yet. What's left is checking, fixing and releasing, in the order set out in [the launch epic (#105)](https://github.com/aveturi14/wya/issues/105).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/settle-dark.png">
+  <img src="docs/readme/settle-light.png" alt="Three phones: collecting for a karaoke room, picking items from a bill, and who owes what." width="100%">
+</picture>
+
+**wya never holds or moves money.** Friends pay each other by PayID in their own bank app, and only the person being paid can confirm it arrived.
+
+> **Where it is now:** every screen is built and on staging, and nobody outside the team uses it yet. What's left is checking, fixing and releasing, in the order set out in [the launch epic](https://github.com/aveturi14/wya/issues/105). Android comes later.
 
 ## Picking up the work
 

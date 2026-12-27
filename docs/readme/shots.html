@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Draws the README pictures from the website's app screens. After changing a screen: bash docs/readme/make.sh -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Geist; font-weight: 500; src: url(../../website/public/fonts/Geist_500Medium.ttf); }
+  @font-face { font-family: Geist; font-weight: 700; src: url(../../website/public/fonts/Geist_700Bold.ttf); }
+  @font-face { font-family: Accent; src: url(../../website/public/fonts/InstrumentSerif_400Regular_Italic.ttf); }
+  @font-face { font-family: Mono; src: url(../../website/public/fonts/GeistMono_500Medium.ttf); }
+  * { box-sizing: border-box; margin: 0; }
+  /* The page behind the panel is GitHub's own background, so the rounded corners disappear into it. */
+  html { --page: #fff; --bg: #f1f1f3; --ink: #0b0b0d; --dim: #55555d; }
+  html.dark { --page: #0d1117; --bg: #18181b; --ink: #f5f5f7; --dim: #a1a1aa; }
+  body { background: var(--page); font: 500 28px/1.35 Geist; color: var(--ink); }
+  main { position: relative; width: 1660px; height: 100vh; background: var(--bg); border-radius: 44px; overflow: hidden; }
+  svg { width: 210px; position: absolute; left: 90px; top: 90px; }
+  h1 { position: absolute; left: 86px; top: 350px; font-size: 112px; line-height: 1; letter-spacing: -0.045em; }
+  em { font: normal 1.08em/1 Accent; letter-spacing: -0.03em; white-space: nowrap; }
+  h1 i { color: #ff2e7a; font-style: normal; }
+  .lead { position: absolute; left: 92px; top: 630px; width: 640px; font-size: 34px; color: var(--dim); }
+  .phone { --w: 380px; position: relative; width: var(--w); height: calc(var(--w) * 2.09); border-radius: calc(var(--w) * 0.18);
+    background: #0b0b0d; box-shadow: 0 0 0 2px #7a7a82, 0 40px 80px #0000003d; }
+  .view { position: absolute; inset: calc(var(--w) * 0.037); overflow: hidden; border-radius: calc(var(--w) * 0.143); background: #fafafa; color: #0b0b0d; }
+  .view.dark { background: #0b0b0d; color: #f5f5f7; }
+  .view img { position: absolute; left: 4%; width: 92%; top: calc(var(--w) * 0.16); }
+  .view b { position: absolute; left: 12%; top: calc(var(--w) * 0.045); font-size: calc(var(--w) * 0.045); }
+  .view u { position: absolute; left: 50%; top: calc(var(--w) * 0.03); width: 32%; height: calc(var(--w) * 0.09); translate: -50%; border-radius: 99px; background: #000; }
+  .hero .phone { position: absolute; }
+  .strip { padding: 70px 80px 0; }
+  .strip header { display: flex; justify-content: space-between; align-items: baseline; }
+  h2 { font-size: 72px; line-height: 1.1; letter-spacing: -0.04em; }
+  header p { font: 26px Mono; color: var(--dim); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 54px; }
+  .row .phone { margin: 38px auto 0; }
+  h3 { font-size: 38px; line-height: 1.15; letter-spacing: -0.03em; }
+  .row p { margin-top: 10px; color: var(--dim); height: 76px; text-wrap: balance; }
+</style>
+<main></main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const theme = q.get('theme');
+  if (theme === 'dark') document.documentElement.className = 'dark';
+  const phone = (screen, t = theme, style = '') =>
+    `<div class="phone" style="${style}"><div class="view ${t}"><img src="../../website/public/screens/${screen}-${t}.jpg"><b>9:41</b><u></u></div></div>`;
+  const strip = (title, label, steps) =>
+    `<header><h2>${title}</h2><p>${label}</p></header><div class="row">${steps.map(([s, h, p]) => `<div><h3>${h}</h3><p>${p}</p>${phone(s)}</div>`).join('')}</div>`;
+  const other = theme === 'dark' ? 'light' : 'dark';
+  const mark = '<svg viewBox="0 0 440 166"><path fill="currentColor" fill-rule="evenodd" d="M 0 3 L 34 3 L 54 81 L 79 3 L 105 3 L 130 81 L 151 3 L 192 3 L 221 86 L 249 3 L 284 3 L 232 140 C 225 158 216 166 195 166 L 172 166 L 172 139 L 190 139 C 198 139 201 136 205 126 L 207 121 L 201 121 L 171 40 L 147 123 L 116 123 L 92 50 L 69 123 L 36 123 Z M 283 38 C 287 13 306 0 338 0 C 371 0 390 16 390 46 L 390 89 C 390 96 392 98 399 98 L 399 123 C 377 126 365 121 362 109 C 352 121 339 126 321 126 C 296 126 280 113 280 91 C 280 68 297 58 322 54 L 358 48 C 358 32 351 26 337 26 C 324 26 317 31 315 41 Z M 358 70 L 331 75 C 318 77 313 81 313 89 C 313 97 319 101 329 101 C 346 101 358 91 358 76 Z"/><rect x="408" y="91" width="32" height="32" fill="#ff2e7a"/></svg>';
+  const shots = {
+    hero: `${mark}<h1>Plans that<br><em>actually happen<i>.</i></em></h1><p class="lead">Invite your friends, find a day that works and see who’s coming.</p>`
+      + phone('money-after', other, 'left:1210px;top:210px;rotate:7deg') + phone('usual', theme, 'left:880px;top:90px;rotate:-5deg'),
+    plan: strip('Sunday <em>at the park</em>', 'Make the plan', [
+      ['vote', 'Saturday or Sunday?', 'Suggest a few times and let everyone vote.'],
+      ['count', 'Five of us so far.', 'See who’s in, who’s deciding and who can’t.'],
+      ['talk', 'Who’s bringing ice?', 'Run a poll or ask in the event chat.'],
+    ]),
+    settle: strip('Karaoke <em>night</em>', 'Settle the cost', [
+      ['collect', 'The room’s $100.', 'Collect everyone’s share before you book.'],
+      ['split', 'Who ordered the chips?', 'Everyone picks what they had from the bill.'],
+      ['money', 'Who owes what?', 'Friends pay by PayID. You confirm it arrived.'],
+    ]),
+  };
+  const main = document.querySelector('main');
+  main.className = q.get('shot') === 'hero' ? 'hero' : 'strip';
+  main.innerHTML = shots[q.get('shot')];
+</script>
