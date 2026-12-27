@@ -1,0 +1,347 @@
+"use client";
+
+import { useEffect } from "react";
+import { track } from "@vercel/analytics";
+
+import { site } from "@/lib/site";
+
+// Everything that moves: the opening, the photo reel, the either/or stories,
+// the glass cursor, the theme switch and the waitlist count.
+export default function Story() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) =>
+      document.querySelector<T>(s)!;
+    const $$ = <T extends HTMLElement = HTMLElement>(s: string) => [
+      ...document.querySelectorAll<T>(s),
+    ];
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const header = $(".top");
+    const slides = $$(".slide");
+    const reel = $$<HTMLImageElement>(".reel img");
+    const panels = $$(".panel");
+    const still = $("#still");
+    root.classList.toggle("motion", !reduced.matches);
+
+    // The header takes its colours from whatever is under it.
+    function update() {
+      const here = slides.findLast((s) => s.getBoundingClientRect().top <= 40);
+      header.dataset.tone = here?.dataset.tone ?? "photo";
+      header.classList.toggle("ink", here?.dataset.tone === "ink");
+    }
+
+    const seen = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.intersectionRatio >= 0.4) entry.target.classList.add("in");
+          else if (!entry.isIntersecting) entry.target.classList.remove("in");
+        }),
+      { threshold: [0, 0.4] },
+    );
+    const watch = () => $$("[data-reveal]").forEach((el) => seen.observe(el));
+
+    // The opening. A click or key skips it.
+    let running: Animation[] = [];
+    function open() {
+      running.forEach((a) => a.cancel());
+      running = [];
+      delete root.dataset.intro;
+      watch();
+    }
+    if (root.dataset.intro === undefined) watch();
+    else {
+      const play = (
+        el: Element,
+        frames: Keyframe[],
+        options: KeyframeAnimationOptions,
+      ) => {
+        const a = el.animate(frames, { fill: "both", ...options });
+        running.push(a);
+        return a;
+      };
+      const ease = "cubic-bezier(.5,0,.2,1)";
+      play($(".intro .strip"), [{ translate: "0 110svh" }, { translate: "0 0" }], {
+        duration: 800,
+        easing: "cubic-bezier(.2,.8,.2,1)",
+      });
+      play($(".intro .strip > div"), [{ translate: "0 0" }, { translate: "0 -60%" }], {
+        duration: 2900,
+        easing: ease,
+      });
+      play($(".intro .strip"), [{ opacity: 1 }, { opacity: 0.28 }], {
+        duration: 600,
+        delay: 1500,
+        fill: "forwards",
+      });
+      play($(".intro .mark"), [{ opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1 }], {
+        duration: 600,
+        delay: 1700,
+        easing: "cubic-bezier(.2,1.2,.4,1)",
+      });
+      play($("main"), [{ scale: 1.35 }, { scale: 1 }], {
+        duration: 1000,
+        delay: 2900,
+        easing: ease,
+        fill: "backwards",
+      });
+      play($(".intro"), [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 3 }], {
+        duration: 1000,
+        delay: 2900,
+        easing: ease,
+      }).onfinish = open;
+    }
+
+    // Photos dissolve slowly. No flashes or hard cuts.
+    let shot = 0;
+    const slideshow = setInterval(() => {
+      if (reduced.matches || root.classList.contains("still")) return;
+      reel[shot].classList.remove("on");
+      shot = (shot + 1) % reel.length;
+      reel[shot].classList.add("on");
+      $(".caption span").textContent = reel[shot].dataset.reply!;
+    }, 5000);
+
+    function pause(on: boolean) {
+      root.classList.toggle("still", on);
+      still.textContent = on ? "Play" : "Pause";
+    }
+    function step(panel: HTMLElement, i: number) {
+      panel.querySelectorAll(".steps li").forEach((li, n) => {
+        li.classList.toggle("on", n === i);
+        const button = li.querySelector("button")!;
+        if (n === i) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
+      panel
+        .querySelectorAll(".shot")
+        .forEach((s, n) => s.toggleAttribute("data-on", n === i));
+    }
+    function show(id: string) {
+      panels.forEach((p) => p.toggleAttribute("data-off", p.id !== id));
+      $$("[data-go]").forEach((b, n) => {
+        const on = b.dataset.go === id;
+        b.setAttribute("aria-pressed", String(on));
+        if (on) $(".seg").classList.toggle("two", n === 1);
+      });
+      step(document.getElementById(id)!, 0);
+      $("#story").scrollIntoView();
+    }
+    // The bar under a step fills, then the next one takes over.
+    function filled(e: AnimationEvent) {
+      if (!e.animationName.startsWith("fill")) return;
+      const li = (e.target as Element).closest("li")!;
+      const panel = li.closest<HTMLElement>(".panel")!;
+      const items = [...li.parentElement!.children];
+      step(panel, (items.indexOf(li) + 1) % items.length);
+    }
+
+    // The new palette grows as a circle out of the logo.
+    function theme(x: number, y: number) {
+      const next = root.dataset.theme === "dark" ? "light" : "dark";
+      const apply = () => {
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem("wya-theme", next);
+        } catch {}
+      };
+      if (!document.startViewTransition || reduced.matches) return apply();
+      const radius = Math.hypot(
+        Math.max(x, innerWidth - x),
+        Math.max(y, innerHeight - y),
+      );
+      document.startViewTransition(apply).ready.then(() =>
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${radius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 700,
+            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        ),
+      );
+    }
+
+    function click(e: MouseEvent) {
+      if (root.dataset.intro !== undefined) return open();
+      const target = e.target as Element;
+      const logo = target.closest("#theme");
+      if (logo) {
+        const r = logo.getBoundingClientRect();
+        theme(r.left + r.width / 2, r.top + r.height / 2);
+      }
+      if (target.closest("#still")) pause(!root.classList.contains("still"));
+      const go = target.closest<HTMLElement>("[data-go]")?.dataset.go;
+      if (go) show(go);
+      const picked = target.closest(".steps button")?.parentElement;
+      if (picked) {
+        // Choosing a step stops it moving on by itself.
+        pause(true);
+        step(
+          picked.closest<HTMLElement>(".panel")!,
+          [...picked.parentElement!.children].indexOf(picked),
+        );
+      }
+      if (target.closest("a")?.href === site.waitlistUrl)
+        track("Waitlist click");
+    }
+    function key() {
+      if (root.dataset.intro !== undefined) open();
+    }
+
+    // One glass cursor that changes shape for whatever it is over.
+    const fine = matchMedia("(pointer: fine)").matches && !reduced.matches;
+    let mx = -200;
+    let my = -200;
+    let down = false;
+    let frame = 0;
+    function move(e: PointerEvent) {
+      mx = e.clientX;
+      my = e.clientY;
+    }
+    const press = (e: PointerEvent) => (down = e.type === "pointerdown");
+    if (fine) {
+      root.classList.add("has-glass");
+      const blob = $(".glass .blob");
+      const dot = $(".glass .dot");
+      const say = $(".glass .say");
+      let x = mx;
+      let y = my;
+      let w = 46;
+      let h = 46;
+      let pulled: HTMLElement | null = null;
+      const draw = () => {
+        const under = document.elementFromPoint(mx, my);
+        const phone = under?.closest<HTMLElement>(".frame");
+        const hit =
+          phone ??
+          under?.closest<HTMLElement>("img[data-view], button, a, summary") ??
+          null;
+        let tx = mx;
+        let ty = my;
+        let tw = 46;
+        let th = 46;
+        let radius = "50%";
+        let mode = "";
+        const q = hit?.getBoundingClientRect();
+        if (phone) {
+          mode = "lens";
+          tw = th = 110;
+        } else if (q && hit!.matches("img")) {
+          mode = "view";
+          tx = q.x + q.width / 2;
+          ty = q.y + q.height / 2;
+          tw = q.width + 18;
+          th = q.height + 18;
+          radius = "18px";
+        } else if (q && q.width < 460) {
+          mode = "wrap";
+          tx = q.x + q.width / 2 + (mx - q.x - q.width / 2) * 0.15;
+          ty = q.y + q.height / 2 + (my - q.y - q.height / 2) * 0.15;
+          tw = q.width + 14;
+          th = q.height + 14;
+          radius = "99px";
+        }
+        const magnet = hit?.matches(".magnet") ? hit : null;
+        if (pulled && pulled !== magnet) pulled.style.translate = "";
+        pulled = magnet;
+        if (magnet && q)
+          magnet.style.translate = `${(mx - q.x - q.width / 2) * 0.2}px ${(my - q.y - q.height / 2) * 0.3}px`;
+        for (const p of $$(".phone")) {
+          const r = p.getBoundingClientRect();
+          if (!r.width) continue;
+          const px = (mx - r.x - r.width / 2) / innerWidth;
+          const py = (my - r.y - r.height / 2) / innerHeight;
+          p.style.transform = `perspective(1000px) rotateY(${px * 30}deg) rotateX(${-py * 16}deg)`;
+        }
+        const vx = tx - x;
+        const vy = ty - y;
+        x += vx * 0.22;
+        y += vy * 0.22;
+        w += (tw - w) * 0.22;
+        h += (th - h) * 0.22;
+        // It stretches a little in the direction it is travelling.
+        const stretch = mode ? 0 : Math.min(0.35, Math.hypot(vx, vy) / 260);
+        const squeeze = down ? 0.85 : 1;
+        blob.dataset.mode = mode;
+        Object.assign(blob.style, {
+          width: `${w}px`,
+          height: `${h}px`,
+          borderRadius: radius,
+          translate: `${x - w / 2}px ${y - h / 2}px`,
+          rotate: stretch ? `${Math.atan2(vy, vx)}rad` : "0rad",
+          scale: `${(1 + stretch) * squeeze} ${(1 - stretch * 0.6) * squeeze}`,
+        });
+        dot.style.translate = `${mx - 3}px ${my - 3}px`;
+        const words = (under as HTMLElement | null)?.dataset.reply;
+        say.style.opacity = words ? "1" : "0";
+        if (words) say.textContent = words;
+        say.style.translate = `${mx + 20}px ${my + 22}px`;
+        frame = requestAnimationFrame(draw);
+      };
+      frame = requestAnimationFrame(draw);
+    }
+
+    // Photo rows drift opposite ways and loop; a swipe or drag moves them too.
+    const rows = $$(".marquee").map((el, i) => ({ el, way: i ? -1 : 1, at: 1 }));
+    let last = performance.now();
+    let drifting = 0;
+    function drift(now: number) {
+      const moved = Math.min(now - last, 50) * 0.032;
+      last = now;
+      for (const row of rows) {
+        const { el } = row;
+        // half the row is one exact repeat, so jumping by it cannot be seen
+        const half = el.scrollWidth / 2;
+        if (Math.abs(el.scrollLeft - row.at) > 2) row.at = el.scrollLeft;
+        if (
+          !reduced.matches &&
+          !root.classList.contains("still") &&
+          !el.matches(":hover")
+        )
+          row.at += moved * row.way;
+        row.at = ((((row.at - 1) % half) + half) % half) + 1;
+        el.scrollLeft = row.at;
+      }
+      drifting = requestAnimationFrame(drift);
+    }
+    drifting = requestAnimationFrame(drift);
+    function drag(e: PointerEvent) {
+      const row = (e.target as Element).closest?.(".marquee");
+      if (e.pointerType !== "mouse" || !row || !e.buttons) return;
+      row.scrollLeft -= e.movementX;
+    }
+
+    update();
+    addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    document.addEventListener("click", click);
+    document.addEventListener("keydown", key);
+    document.addEventListener("animationend", filled);
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointermove", drag);
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("pointerup", press);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("resize", update);
+      document.removeEventListener("click", click);
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("animationend", filled);
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointermove", drag);
+      cancelAnimationFrame(drifting);
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("pointerup", press);
+      cancelAnimationFrame(frame);
+      clearInterval(slideshow);
+      seen.disconnect();
+      root.classList.remove("motion", "has-glass");
+    };
+  }, []);
+  return null;
+}
