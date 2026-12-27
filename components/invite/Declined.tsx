@@ -1,56 +1,67 @@
+import { QuietLink } from '@/components/LinkParts';
 import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
 import { Motion } from '@/constants/motion';
-import { Radius, Space } from '@/constants/theme';
-import { useLayout } from '@/hooks/useLayout';
+import { Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
+import { ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, ReduceMotion, useReducedMotion } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, ReduceMotion, useReducedMotion, withTiming } from 'react-native-reanimated';
 
 /**
- * After saying no without an account (G6): a kind confirmation, an easy way back to I'm in, and a soft
- * invitation to try wya. Nothing about the event unlocks. M4: the card fades in and rises 8pt (`base`);
- * with Reduce Motion it's a `fast` crossfade. On a laptop it sits in the answer card, so it needs no card of its own.
+ * What a link says once there's nothing left to answer (W3, W4, a stopped link): the words in the
+ * middle and the buttons at the foot. On a laptop it fills the right card.
+ */
+export function Outcome({ title, body, children }: { title: string; body: string; children: ReactNode }) {
+  const { theme } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={{ flexGrow: 1, gap: Space.md }}>
+      <View style={styles.words}>
+        <Text style={styles.title} accessibilityRole="header">{title}</Text>
+        <Text style={[theme.type.bodySecondary, styles.body]}>{body}</Text>
+      </View>
+      <View style={styles.foot}>{children}</View>
+    </View>
+  );
+}
+
+// Written like `rise`, so phones only: the web drops it (FadeInUp with initial values left the view out of the layout there)
+function cardIn() {
+  'worklet';
+  const timing = { duration: Motion.base, easing: Easing.out(Easing.quad) };
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 8 }] },
+    animations: { opacity: withTiming(1, timing), transform: [{ translateY: withTiming(0, timing) }] },
+  };
+}
+
+/**
+ * After saying no without an account (W4): a kind confirmation, an easy way back to I'm in, and a quiet
+ * invitation to try wya. Nothing about the event unlocks. M4: on a phone it fades in and rises 8pt
+ * (`base`); with Reduce Motion it's a `fast` crossfade, on the web too.
  */
 export default function Declined({ hostFirst, onChangeMind, onMakeEvent }: {
   hostFirst: string;
   onChangeMind: () => void;
   onMakeEvent: () => void;
 }) {
-  const { theme } = useTheme();
-  const styles = useStyles();
   const reduceMotion = useReducedMotion();
-  const { isWide } = useLayout();
   // MOTION.md rule 6: with Reduce Motion the move goes but a `fast` crossfade stays, so it must run (Never skip)
-  const entering = reduceMotion
-    ? FadeIn.duration(Motion.fast).reduceMotion(ReduceMotion.Never)
-    : FadeInUp.duration(Motion.base).withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] });
-
-  const done = (
-    <View style={{ gap: Space.sm }}>
-      <Text style={[theme.type.heading, { textAlign: isWide ? 'left' : 'center' }]} accessibilityRole="header">{hostFirst.charAt(0).toUpperCase() + hostFirst.slice(1)} knows you can&apos;t make it</Text>
-      <Text style={[theme.type.bodySecondary, { textAlign: isWide ? 'left' : 'center' }]}>Thanks for the heads-up.</Text>
-    </View>
-  );
-
+  const entering = reduceMotion ? FadeIn.duration(Motion.fast).reduceMotion(ReduceMotion.Never) : cardIn;
   return (
-    <Animated.View entering={entering} style={{ gap: Space.md }}>
-      {isWide ? done : <Card style={styles.done}>{done}</Card>}
-      <View style={styles.row}>
-        <Text style={[theme.type.bodySecondary, { flex: 1 }]}>Changed your mind?</Text>
-        <Button title="I'm in after all" variant="soft" size="sm" onPress={onChangeMind} />
-      </View>
-      <View style={styles.promo}>
-        <Text style={theme.type.sectionHeading}>Plans that actually happen</Text>
-        <Text style={theme.type.bodySecondary}>wya is free. Make your own event in a minute.</Text>
-        <Button title="Make an event" size="sm" onPress={onMakeEvent} style={{ alignSelf: 'flex-start', marginTop: Space.sm }} />
-      </View>
+    <Animated.View entering={entering} style={{ flexGrow: 1 }}>
+      <Outcome title={`${hostFirst.charAt(0).toUpperCase() + hostFirst.slice(1)} knows you can't make it`} body="Thanks for the heads-up.">
+        <Button title="I'm in after all" variant="soft" size="xl" onPress={onChangeMind} style={{ minHeight: 52 }} />
+        <QuietLink title="Make your own event" onPress={onMakeEvent} />
+      </Outcome>
     </Animated.View>
   );
 }
 
 const useStyles = makeStyles((t) => ({
-  done: { alignItems: 'center', paddingVertical: Space.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
-  promo: { backgroundColor: t.colors.surfaceAlt, borderRadius: Radius.lg, padding: Space.lg, gap: 2 },
+  // 38 under the small card
+  words: { alignItems: 'center', paddingTop: 26, paddingBottom: Space.sm, paddingHorizontal: 20, gap: Space.sm },
+  title: { ...t.type.heading, fontSize: 23, lineHeight: 27, letterSpacing: -0.8, textAlign: 'center' },
+  body: { fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  foot: { marginTop: 'auto', gap: 14 },
 }));

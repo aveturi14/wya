@@ -181,7 +181,7 @@ flowchart TD
   otp -->|"sent"| c["Code step: We sent a code to X"]
 
   %% src: EmailCodeSignIn.tsx verify
-  c -->|"fill or confirm"| len{"8 digits?"}
+  c -->|"the eighth digit; a collection link also has Confirm"| len{"8 digits?"}
   len -->|"no"| AUTHE5b["AUTH-E5: Enter the 8-digit code from the email"]:::err
   len -->|"yes"| vo[["verifyOtp type email"]]:::sys
   vo -->|"ok: new or existing account"| sess(("Session appears; the page that holds the form re-runs"))
@@ -198,6 +198,7 @@ flowchart TD
   ok1 -->|"offline"| AUTHE29
   AUTHE28b["AUTH-E28: No connection on Continue: Can't reach wya (fixed in #290)"]:::err
   vo -->|"offline"| AUTHE28b
+  AUTHE28b -->|"invite: Try again, the digits are kept"| vo
   %% src: send-code takes the slot before asking Auth
   AUTHE30["AUTH-E30: The slot is used even when Auth then refuses, so a refused resend still counts toward the 5 an hour"]:::err
   AUTHE21 -.-> AUTHE30

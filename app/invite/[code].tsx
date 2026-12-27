@@ -1,12 +1,11 @@
 import DeclineSheet from '@/components/invite/DeclineSheet';
-import Declined from '@/components/invite/Declined';
+import Declined, { Outcome } from '@/components/invite/Declined';
 import InviteView, { InvitePreview } from '@/components/invite/InviteView';
 import SaveAnswerSheet from '@/components/invite/SaveAnswerSheet';
+import { QuietLink } from '@/components/LinkParts';
 import { Answer } from '@/components/ui/AnswerButtons';
 import Button from '@/components/ui/Button';
-import Poster from '@/components/ui/Poster';
 import Screen, { MAX_WIDE_CONTENT_WIDTH } from '@/components/ui/Screen';
-import { useTopInset } from '@/components/ui/TabScreen';
 import { Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -54,7 +53,6 @@ export default function InviteScreen() {
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const topInset = useTopInset();
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState('');
@@ -99,16 +97,15 @@ export default function InviteScreen() {
     let current = true;
     setLoading(true); setPreview(null);
     const load = async () => {
-      const latest = await supabase.rpc('get_invite_preview_v2', { p_code: code });
+      // Staging gets app code before migrations, so an older function answers when the newer one is missing
+      let res = await supabase.rpc('get_invite_preview_v3', { p_code: code });
+      if (current && res.error?.code === 'PGRST202') res = await supabase.rpc('get_invite_preview_v2', { p_code: code }) as typeof res;
+      if (current && res.error?.code === 'PGRST202') res = await supabase.rpc('get_invite_preview', { p_code: code }) as typeof res;
       if (!current) return;
-      const legacy = latest.error?.code === 'PGRST202'
-        ? await supabase.rpc('get_invite_preview', { p_code: code })
-        : null;
-      if (!current) return;
-      const legacyRow = legacy?.data?.[0];
-      const row = legacy ? (legacyRow && { ...legacyRow, invite_note: null }) : latest.data?.[0];
-      setOffline(!!(legacy ? legacy.error : latest.error));
-      setPreview((row ?? null) as InvitePreview | null);
+      // An older function's row has no note or deposit
+      const row = res.data?.[0] as Partial<InvitePreview> | undefined;
+      setOffline(!!res.error);
+      setPreview(row ? ({ invite_note: null, collect_cents: null, collect_deadline: null, ...row } as InvitePreview) : null);
       setLoading(false);
     };
     load();
@@ -212,68 +209,66 @@ export default function InviteScreen() {
 
   const hostFirst = preview?.host_name?.split(' ')[0] ?? 'the host';
 
-  if (offline) return (
-    <Screen style={[styles.center, { gap: Space.lg }]}>
-      <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">Couldn't open the invite</Text>
-      <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>Check your connection and try again.</Text>
-      <Button title="Try again" size="lg" onPress={() => { setOffline(false); setCheckedFor(null); setLoading(true); setAttempt((n) => n + 1); }} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+  // A page with nothing to show but words: them in the middle, the one button at the foot
+  const bare = (title: string, body: string, label: string, onPress: () => void, soft?: boolean) => (
+    <Screen style={styles.bare}>
+      <View style={styles.words}>
+        <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">{title}</Text>
+        <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>{body}</Text>
+      </View>
+      <Button title={label} size="xl" variant={soft ? 'soft' : 'primary'} onPress={onPress} />
     </Screen>
   );
 
-  // Wrong link, deleted event, or a link that stopped working: say which, and what to do.
-  // Someone already on the event isn't stopped by the link: they got past this above.
-  if (!preview || error || (preview.link_status !== 'open' && !isMember)) {
+  if (offline) return bare("Couldn't open the invite", 'Check your connection and try again.', 'Try again', () => { setOffline(false); setCheckedFor(null); setLoading(true); setAttempt((n) => n + 1); });
+
+  // Wrong link or deleted event: there is nothing to draw
+  if (!preview) return bare("This invite doesn't work", 'The link may be wrong, or the event was deleted. Ask the host for a new one.', 'Go home', goHome, true);
+
+  // A link that stopped working: say which, and what to do. Someone already on the event isn't
+  // stopped by the link: they got past this above.
+  if (error || (preview.link_status !== 'open' && !isMember)) {
     // A refused join on a link already shown as full, expired or used up gets that card, not the raw error
-    const reason = !preview
-      ? { title: "This invite doesn't work", body: 'The link may be wrong, or the event was deleted. Ask the host for a new one.' }
-      : error && preview.link_status === 'open'
-        ? { title: "This invite doesn't work", body: error }
-        : {
-          expired: { title: 'This invite has expired', body: `The link for ${preview.title} has run out. Ask ${hostFirst} for a new one.` },
-          used_up: { title: 'This invite is used up', body: `The link for ${preview.title} has been used as many times as ${hostFirst} allowed. Ask them for a new one.` },
-          full: { title: 'This event is full', body: `${preview.title} has hit its guest limit. Ask ${hostFirst} to make room, or watch for the next one.` },
-          open: { title: '', body: '' },
-        }[preview.link_status];
+    const reason = error && preview.link_status === 'open'
+      ? { title: "This invite doesn't work", body: error }
+      : {
+        expired: { title: 'This invite has expired', body: `The link for ${preview.title} has run out. Ask ${hostFirst} for a new one.` },
+        used_up: { title: 'This invite is used up', body: `The link for ${preview.title} has been used as many times as ${hostFirst} allowed. Ask them for a new one.` },
+        full: { title: 'This event is full', body: `${preview.title} has hit its guest limit. Ask ${hostFirst} to make room, or watch for the next one.` },
+        open: { title: '', body: '' },
+      }[preview.link_status];
     return (
-      <Screen style={[styles.center, { gap: Space.lg }]}>
-        {preview && (
-          <View style={styles.greyed} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} date={preview.date} open={preview.kind === 'open'} height={200} lift={false} wobble={false} maxTitleSize={34} />
-          </View>
-        )}
-        <View style={{ gap: Space.sm, alignItems: 'center' }}>
-          <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">{reason.title}</Text>
-          <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>{reason.body}</Text>
-        </View>
-        <Button title="Go home" variant="soft" size="lg" onPress={goHome} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
-        {/* People already on the event can still get in through a link that stopped working */}
-        {!session && preview && (
-          <Button title="I'm already on it: sign in" variant="ghost" onPress={signIn} />
-        )}
+      <Screen maxWidth={MAX_WIDE_CONTENT_WIDTH}>
+        <InviteView
+          preview={preview}
+          onAnswer={onAnswer}
+          small
+          after={(
+            <Outcome title={reason.title} body={reason.body}>
+              <Button title="Go home" variant="soft" size="xl" onPress={goHome} style={{ minHeight: 52 }} />
+              {/* People already on the event can still get in through a link that stopped working */}
+              {!session && <QuietLink title="I'm already on it: sign in" onPress={signIn} />}
+            </Outcome>
+          )}
+        />
       </Screen>
     );
   }
-
-  if (waiting) return (
-    <Screen style={[styles.page, { paddingTop: topInset + Space.lg }]} glow={{ theme: preview.theme, imageUrl: preview.cover_image }}>
-      <Poster title={preview.title} theme={preview.theme} imageUrl={preview.cover_image} line="you've asked to join" date={preview.date} open={preview.kind === 'open'} place={preview.venue_name} height={230} stickers={[{ label: 'waiting', tone: 'light' }]} />
-      <View style={{ gap: Space.sm }}>
-        <Text style={theme.type.heading} accessibilityRole="header">{hostFirst} will let you know</Text>
-        <Text style={theme.type.bodySecondary}>You asked to join {preview.title}. You'll get a note in Activity when {hostFirst} answers.</Text>
-      </View>
-      <View style={{ flex: 1 }} />
-      <Button title="Go home" variant="soft" size="lg" onPress={() => router.replace('/(tabs)/home')} />
-    </Screen>
-  );
 
   return (
     <Screen maxWidth={MAX_WIDE_CONTENT_WIDTH}>
       <InviteView
         preview={preview}
+        member={isMember}
         busy={saving}
         onAnswer={onAnswer}
         onSignIn={session ? undefined : signIn}
-        after={declined ? (
+        line={waiting ? 'has your request' : undefined}
+        after={waiting ? (
+          <Outcome title={`${preview.host_name ? hostFirst : 'The host'} will let you know`} body="You asked to join. You'll see the answer in Activity.">
+            <Button title="Go home" variant="soft" size="xl" onPress={() => router.replace('/(tabs)/home')} style={{ minHeight: 52 }} />
+          </Outcome>
+        ) : declined ? (
           <Declined
             hostFirst={hostFirst}
             onChangeMind={() => onAnswer('going')}
@@ -306,6 +301,6 @@ export default function InviteScreen() {
 
 const useStyles = makeStyles(() => ({
   center: { justifyContent: 'center', alignItems: 'center', padding: Space.xl },
-  page: { flexGrow: 1, paddingHorizontal: Space.lg, paddingBottom: Space.xxl, gap: Space.md },
-  greyed: { width: 200, opacity: 0.45, filter: 'grayscale(1)' } as any,
+  bare: { paddingHorizontal: 20, paddingBottom: 34 },
+  words: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: Space.sm },
 }));

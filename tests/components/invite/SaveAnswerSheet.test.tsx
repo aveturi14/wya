@@ -36,8 +36,8 @@ describe('G2: save your answer', () => {
   test('says what is being saved and that there is no password', () => {
     open();
     expect(screen.getByText(/Save your/)).toBeTruthy();
-    expect(screen.getByText(/You're in for Friday dinner\. Tell Hana who you are; we'll email you a code, no password\./)).toBeTruthy();
-    expect(screen.getByText('Already used wya? Same email, same account.')).toBeTruthy();
+    expect(screen.getByText("You're in for Friday dinner. We'll email you a code, no password.")).toBeTruthy();
+    expect(screen.queryByText(/Already used wya/)).toBeNull();
   });
 
   test('the name field takes focus first', () => {
@@ -82,7 +82,7 @@ describe('G2: save your answer', () => {
 
   test('a link that needs approval says this asks to join (not for a decline)', () => {
     const view = open({ requiresApproval: true });
-    expect(screen.getByText(/Hana approves new guests, so this asks to join\./)).toBeTruthy();
+    expect(screen.getByText("You're in for Friday dinner. Hana approves new guests, so this asks to join. We'll email you a code, no password.")).toBeTruthy();
     view.rerender(<SaveAnswerSheet visible onClose={jest.fn()} answer="not_going" eventTitle="Friday dinner" hostFirst="Hana" requiresApproval />);
     expect(screen.queryByText(/asks to join/)).toBeNull();
   });
@@ -93,7 +93,7 @@ describe('G3: check your email', () => {
     await toCode();
     expect(mockInvoke).toHaveBeenCalledWith('send-code', { body: { email: 'alex@example.com', name: 'Alex Rivera' } });
     expect(screen.getByText(/Check your/)).toBeTruthy();
-    expect(screen.getByText('alex@example.com')).toBeTruthy();
+    expect(screen.getByText('Sent to alex@example.com')).toBeTruthy();
     const input = screen.getByLabelText('8-digit code');
     // Web reads autoComplete, iPhone reads textContentType: either is what lets Mail fill the code in
     expect(input.props.autoComplete === 'one-time-code' || input.props.textContentType === 'oneTimeCode').toBe(true);
@@ -109,10 +109,11 @@ describe('G3: check your email', () => {
     expect(screen.getByLabelText('8-digit code').props.value).toBe('12345678');
   });
 
-  test('AUTH-E5: Confirm waits for all eight digits', async () => {
+  test('AUTH-E5: there is no button, and nothing is checked before the eighth digit', async () => {
     await toCode();
     fireEvent.changeText(screen.getByLabelText('8-digit code'), '4821');
-    fireEvent.press(screen.getByText('Confirm'));
+    expect(screen.queryByText('Confirm')).toBeNull();
+    expect(screen.queryByText('Try again')).toBeNull();
     expect(mockVerify).not.toHaveBeenCalled();
   });
 
@@ -141,23 +142,36 @@ describe('G3: check your email', () => {
     expect(await screen.findByText(/Can't reach wya right now/)).toBeTruthy();
     expect(haptics.warning).not.toHaveBeenCalled();
     expect(screen.getByLabelText('8-digit code').props.value).toBe('12345678');
+    // With no button, "Try again" is the only way to send the kept digits
+    mockVerify.mockResolvedValue({ error: null });
+    fireEvent.press(screen.getByText('Try again'));
+    await waitFor(() => expect(mockVerify).toHaveBeenCalledTimes(2));
+    expect(mockVerify).toHaveBeenLastCalledWith({ email: 'alex@example.com', token: '12345678', type: 'email' });
   });
 
-  test('Resend counts down from 1:00; a new code clears the old digits and refocuses', async () => {
+  test('while the code is checked a spinner stands where the resend line was', async () => {
+    await toCode();
+    mockVerify.mockReturnValue(new Promise(() => {}));
+    fireEvent.changeText(screen.getByLabelText('8-digit code'), '12345678');
+    expect(screen.getByLabelText('Checking')).toBeTruthy();
+    expect(screen.queryByText(/Send a new code/)).toBeNull();
+  });
+
+  test('a new code counts down from 60s; sending one clears the old digits and refocuses', async () => {
     jest.useFakeTimers();
     await toCode();
-    expect(screen.getByText('Resend in 1:00')).toBeTruthy();
-    fireEvent.press(screen.getByText('Resend in 1:00'));
+    expect(screen.getByText('Send a new code in 60s')).toBeTruthy();
+    fireEvent.press(screen.getByText('Send a new code in 60s'));
     expect(mockInvoke).toHaveBeenCalledTimes(1); // still waiting
     // One second at a time: each tick schedules the next after the screen has updated
     for (let i = 0; i < 18; i++) act(() => { jest.advanceTimersByTime(1000); });
-    expect(screen.getByText('Resend in 0:42')).toBeTruthy();
+    expect(screen.getByText('Send a new code in 42s')).toBeTruthy();
     for (let i = 0; i < 42; i++) act(() => { jest.advanceTimersByTime(1000); });
     fireEvent.changeText(screen.getByLabelText('8-digit code'), '1234');
-    fireEvent.press(screen.getByText('Resend code'));
+    fireEvent.press(screen.getByText('Send a new code'));
     await waitFor(() => expect(mockInvoke).toHaveBeenCalledTimes(2));
     expect(mockInvoke).toHaveBeenLastCalledWith('send-code', { body: { email: 'alex@example.com', name: 'Alex Rivera' } });
-    expect(await screen.findByText('Resend in 1:00')).toBeTruthy();
+    expect(await screen.findByText('Send a new code in 60s')).toBeTruthy();
     expect(screen.getByLabelText('8-digit code').props.value).toBe('');
     expect(screen.getByLabelText('8-digit code').props.autoFocus).toBe(true);
   });
@@ -179,7 +193,7 @@ describe('G3: check your email', () => {
     fireEvent.changeText(screen.getByLabelText('Email'), 'alex2@example.com');
     fireEvent.press(screen.getByText('Email me a code'));
     await screen.findByLabelText('8-digit code');
-    expect(screen.getByText('alex2@example.com')).toBeTruthy();
+    expect(screen.getByText('Sent to alex2@example.com')).toBeTruthy();
     expect(screen.getByLabelText('8-digit code').props.value).toBe('');
   });
 });

@@ -2,9 +2,9 @@
 
 What happens when someone opens `https://wya.expo.app/invite/<code>`: signed out or in, already on the event, a bad or stopped link, and links that need the host's approval (status `requested`). Also every way people are invited from inside the event: Share invite in the guest's ••• menu, the Invite people sheet (the host's one way in) (past people, circles, WhatsApp, Text, Link) and the link settings the host edits.
 
-Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/EmailCodeSignIn.tsx`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `app/event/manage/[id].tsx` (the link settings), `components/event/HostTools.tsx` (`JoinRequests`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
+Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `components/invite/InviteView.tsx` and `SaveAnswerSheet.tsx`, `components/LinkParts.tsx` (the sender's line and the small event card), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/auth/useEmailCode.ts`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `app/event/manage/[id].tsx` (the link settings), `components/event/HostTools.tsx` (`JoinRequests`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `get_invite_preview_v3` (`20261227000000_link_preview_deposit_photo.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
 
-Not here: `request_to_join`, `withdraw_request`, `approve_request` and `decline_request` belong to collection links (`/c/<code>`), drawn in [collections.md](collections.md). The emailed-code form itself is in [auth.md](auth.md) section 4. The legacy pledge note on the poster is out of scope (`AGENTS.md`).
+Not here: `request_to_join`, `withdraw_request`, `approve_request` and `decline_request` belong to collection links (`/c/<code>`), drawn in [collections.md](collections.md). The emailed-code form itself is in [auth.md](auth.md) section 4. The invite never mentions the legacy pledge (`AGENTS.md`); "deposit" is a live collection due before the event.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -12,22 +12,24 @@ Legend: [README](README.md#how-to-read-these).
 
 | Role | Opens `/invite/<code>` | Shares the link (icon or Invite people) |
 |---|---|---|
-| Signed out | Poster, host's name, Going and Maybe counts, approval status and optional public invite note. Can say Can't go (optional name and note) without an account; nothing more unlocks | n/a |
+| Signed out | Host's name, title, date, venue name, Going and Maybe counts, a live deposit, approval status and optional public invite note. Never the address. Can say Can't go (optional name and note) without an account; nothing more unlocks | n/a |
 | Signed-in stranger (no RSVP row) | Joins at once: `invited`, or `requested` on an approval link | no |
 | Code-only guest (no password) | Same as any signed-in person: the session from the emailed code is enough | as their RSVP allows |
 | Host | Goes straight to the event (even if the preview says full) | always |
 | Going, Maybe, Invited (not answered) | Goes straight to the event | only while "Let guests share the invite link" is on |
 | Declined (`no`) | Goes straight to the event, as declined | never |
-| Requested | "You've asked to join" waiting screen | never |
+| Requested | The waiting page: "Hannah will let you know" | never |
 | Removed, or declined by the host while asking | "You can't join this event" | never |
 
 ## 1. Opening the link
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview_v2 (works signed out and omits private fields)
-  O(["Opens /invite/code, any device, signed in or out"]) -->|"load preview"| pv[["get_invite_preview_v2 code"]]:::sys
-  pv -->|"v2 is missing"| legacy[["get_invite_preview code; no public note"]]:::sys
+  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview_v3, then v2, then v1 while each is missing (works signed out and omits private fields)
+  O(["Opens /invite/code, any device, signed in or out"]) -->|"load preview"| pv[["get_invite_preview_v3 code"]]:::sys
+  pv -->|"v3 is missing"| v2[["get_invite_preview_v2 code; no deposit"]]:::sys
+  v2 -->|"row, no row or error: as for v3"| st
+  v2 -->|"v2 is missing"| legacy[["get_invite_preview code; no public note, no deposit"]]:::sys
   legacy -->|"row"| st
   legacy -->|"no row"| INVE2
   legacy -->|"error"| INVE1
@@ -44,10 +46,10 @@ flowchart TD
 
   %% src: [code].tsx; signed-in membership is read before the stopped-link screen or any use of the link
   signed -->|"yes"| mine[["Reads own RSVP and, if absent, whether they host"]]:::sys
-  mine -->|"requested"| waiting["Waiting: host will let you know; no answer saved"]
+  mine -->|"requested"| waiting["Waiting: has your request, host will let you know; no answer saved"]
   mine -->|"member, answered or host"| event(("Event page: see event.md"))
   mine -->|"invited, unanswered"| poster
-  mine -->|"not a member; stopped link"| stoppedCard["INV-E3, E4 or E5: stopped-link card"]:::err
+  mine -->|"not a member; stopped link"| stoppedCard["INV-E3, E4 or E5: who invited you, the small event card and why"]:::err
   stoppedCard -->|"Go home"| home
   %% Signed-out visitors on stopped links may sign in only to check existing membership.
   INVE3 & INVE4 & INVE5 --> stopped{"Signed in?"}
@@ -55,7 +57,7 @@ flowchart TD
   stopped -->|"yes"| mine
   INVE2 -->|"Go home"| home(("Home, or Welcome when signed out"))
 
-  signed -->|"no, open link"| poster["Poster, host, counts, three answers and the public note when filled in"]
+  signed -->|"no, open link"| poster["Who invited you, the plan (photo or card with date, venue, counts, deposit), the host's note, approval note and three answers"]
   poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
   %% src: [code].tsx onAnswer; components/invite/DeclineSheet.tsx send, rpc decline_invite (signed out allowed)
   poster -->|"Can't go, not on the event: signed out, or signed in on an approval link"| letKnow["G5: Let the host know? Optional name and note; no email, no code"]
@@ -65,9 +67,9 @@ flowchart TD
   INVE32 -->|"edit or close"| letKnow
   decline -->|"ok, light haptic"| passed["INV-H13: G6 Host knows you can't make it; host's list shows it, marked no account"]
   passed -->|"I'm in after all"| held
-  passed -->|"Make an event"| register["Register, returnTo Create"]
+  passed -->|"Make your own event"| register["Register, returnTo Create"]
   held -->|"cancel"| poster
-  held -->|"Email me a code"| code["Name, email and code: see auth.md section 4"]
+  held -->|"Email me a code"| code["Name and email, then eight boxes; the eighth digit signs in, Try again after a dropped connection: see auth.md section 4"]
   poster -->|"I already have an account"| login["Login, returnTo this invite"]
   code -->|"session appears"| membership{"Already on event?"}
   login -->|"signed in, back here; answer still held if chosen"| membership
@@ -265,7 +267,7 @@ flowchart TD
 
 | ID | Path | Expected result | Existing test |
 |---|---|---|---|
-| INV-H1 | Signed-out visitor opens a good link | Poster, counts and optional public invite note on open links | `InviteView.test.tsx` (shows a note and hides an empty one); `rls_check.py` (v1 and v2, note visibility and private fields) |
+| INV-H1 | Signed-out visitor opens a good link | Who invited you and the plan; each row hides when empty; an open event shows no date; the deposit before the answers; never the address | `InviteView.test.tsx`; `auth/invite.test.tsx` (v3, v2, v1); `tests/e2e/signed-out.spec.ts`; `rls_check.py` (v1, v2 and v3, note visibility and private fields) |
 | INV-H2 | Chooses an answer, then signs in (code or password) | Link used only after choice; own RSVP gets answer; event opens | `tests/components/invite/InviteAnswerFlow.test.tsx`; `tests/e2e/invite.spec.ts`; `rls_check.py` ("accepting the invite returns the event id") |
 | INV-H3 | Already a guest or the host reopens the link | Same event id, nothing changes | `tests/e2e/everyday.spec.ts` (INV-H3) |
 | INV-H4 | Approval link: request, host lets in | `requested` → `invited`; guest told | `phase8/test_8_01_invite_hardening.py` ("host approves", "…and they become 'invited'", "…and can now read the event"); `tests/e2e/host.spec.ts` ("the host lets in someone who asked to join") |

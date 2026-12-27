@@ -35,7 +35,7 @@ beforeEach(() => {
   mockSession = null; myRsvp = 'invited'; saveResult = { error: null }; saved = [];
   previewResult = { data: [preview()] };
   acceptResult = { data: 'e1' };
-  mockRpc.mockImplementation(async (fn: string) => (fn === 'get_invite_preview_v2' ? previewResult : acceptResult));
+  mockRpc.mockImplementation(async (fn: string) => (fn === 'get_invite_preview_v3' ? previewResult : acceptResult));
   mockFrom.mockImplementation((table: string) => ({
     select: () => query({ data: table === 'events' ? { host_id: 'u-host' } : myRsvp ? { status: myRsvp } : null }),
     update: (values: Record<string, unknown>) => { saved.push(values); return query(saveResult); },
@@ -45,14 +45,14 @@ beforeEach(() => {
 const signedIn = () => { mockSession = { user: { id: 'u-me' } }; };
 
 describe('a signed-out visitor', () => {
-  test('sees who invited them, the poster, and that the address shows once they are in', async () => {
+  test('sees who invited them, the plan, and that the address shows once they are in', async () => {
     previewResult = { data: [preview({ going_count: 4, maybe_count: 2 })] };
     render(<InviteScreen />);
-    expect(await screen.findByText(/Hannah Host/)).toBeTruthy();
-    expect(screen.getByText(/invited you/)).toBeTruthy();
-    expect(screen.getByText(/4 going/)).toBeTruthy();
+    expect(await screen.findByText('Hannah Host')).toBeTruthy();
+    expect(screen.getByText('invited you')).toBeTruthy();
+    expect(screen.getByText('4 going, 2 maybe')).toBeTruthy();
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v2', { p_code: 'abc123' });
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v3', { p_code: 'abc123' });
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
   });
 
@@ -87,7 +87,7 @@ describe('a signed-out visitor', () => {
   test('a link that needs approval says so, and the sheet says it asks to join', async () => {
     previewResult = { data: [preview({ requires_approval: true })] };
     render(<InviteScreen />);
-    expect(await screen.findByText('Hannah approves new guests. The address shows once you\'re in.')).toBeTruthy();
+    expect(await screen.findByText(/Hannah approves each guest\./)).toBeTruthy();
     fireEvent.press(screen.getByText("I'm in"));
     expect(screen.getByText(/Hannah approves new guests, so this asks to join/)).toBeTruthy();
   });
@@ -199,6 +199,14 @@ describe('a signed-in person', () => {
     expect(saved).toEqual([{ status }]);
   });
 
+  test("someone the host already invited isn't told the host still has to approve them", async () => {
+    signedIn();
+    previewResult = { data: [preview({ requires_approval: true })] };
+    render(<InviteScreen />);
+    expect(await screen.findByText("I'm in")).toBeTruthy();
+    expect(screen.queryByText(/approves each guest/)).toBeNull();
+  });
+
   test('a save that fails says so and stays on the invite for another go', async () => {
     signedIn();
     myRsvp = 'invited';
@@ -225,7 +233,7 @@ describe('a signed-in person', () => {
   test('a late join response after leaving the invite does not navigate or save', async () => {
     signedIn(); myRsvp = null;
     let finish!: (result: { data: string; error: null }) => void;
-    mockRpc.mockImplementation((fn: string) => fn === 'get_invite_preview_v2' ? Promise.resolve(previewResult) : new Promise((resolve) => { finish = resolve; }));
+    mockRpc.mockImplementation((fn: string) => fn === 'get_invite_preview_v3' ? Promise.resolve(previewResult) : new Promise((resolve) => { finish = resolve; }));
     const view = render(<InviteScreen />);
     fireEvent.press(await screen.findByText("I'm in"));
     await waitFor(() => expect(finish).toBeDefined());
@@ -256,7 +264,7 @@ describe('a signed-in person', () => {
     previewResult = { data: [preview({ requires_approval: true })] };
     render(<InviteScreen />);
     expect(await screen.findByText('Hannah will let you know')).toBeTruthy();
-    expect(screen.getByText(/You asked to join Sunday dinner/)).toBeTruthy();
+    expect(screen.getByText("You asked to join. You'll see the answer in Activity.")).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
     fireEvent.press(screen.getByText('Go home'));
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/home');

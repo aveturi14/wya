@@ -57,7 +57,7 @@ beforeEach(() => {
   [mockRpc, mockFrom, mockInvoke, mockVerify, mockReplace, mockPush].forEach((m) => m.mockReset());
   mockSession = null; previewRow = preview(); rsvpAfterAccept = null; hostId = null; writes = []; saveResult = { error: null }; declineResult = { data: null, error: null };
   mockRpc.mockImplementation(async (fn: string) => {
-    if (fn === 'get_invite_preview_v2') return { data: [previewRow] };
+    if (fn === 'get_invite_preview_v3') return { data: [previewRow] };
     if (fn === 'decline_invite') return declineResult;
     rsvpAfterAccept = previewRow && (previewRow as { requires_approval?: boolean }).requires_approval ? 'requested' : 'invited';
     return { data: 'e1' };
@@ -228,11 +228,11 @@ describe("Can't go without an account (J3, G5 and G6)", () => {
     expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy();
   });
 
-  test('Make an event signs them up, then opens Create', async () => {
+  test('Make your own event signs them up, then opens Create', async () => {
     render(<InviteScreen />);
     fireEvent.press(await screen.findByText("Can't go"));
     fireEvent.press(screen.getByText('Send'));
-    fireEvent.press(await screen.findByText('Make an event'));
+    fireEvent.press(await screen.findByText('Make your own event'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(auth)/register', params: { returnTo: '/(tabs)/create' } });
   });
 

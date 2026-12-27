@@ -2,7 +2,7 @@ import { contrastRatio, inkOn } from '@/lib/contrast';
 
 /**
  * An event's look (Phase 9.3): two colours that mix with grain into its poster,
- * glow behind its pages and fill its RSVP and pay buttons. The names must match the
+ * and fill its RSVP and pay buttons. The names must match the
  * `events.theme` check constraint (20261018000200_posters.sql).
  */
 // An event's theme as stored on the row (`events.theme`): one of the names below, an old name, or empty

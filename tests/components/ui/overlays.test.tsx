@@ -2,12 +2,12 @@
 // is about the piece itself, so tests are named by piece. Each flow's own tests cover where it opens them.
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
-import { Modal, StyleSheet, Text } from 'react-native';
+import { Modal, Text } from 'react-native';
 import { eventTheme, PHOTO_INK } from '@/constants/eventThemes';
 import Sheet from '@/components/ui/Sheet';
 import ListSection from '@/components/ui/ListSection';
 import ImageLightbox from '@/components/ui/ImageLightbox';
-import Poster, { fitTitle, posterDate, PosterThumb, PosterGlow } from '@/components/ui/Poster';
+import Poster, { fitTitle, posterDate, PosterThumb } from '@/components/ui/Poster';
 import { TestTheme } from './theme';
 
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: true }) }));
@@ -111,20 +111,6 @@ describe.each(['light', 'dark'] as const)('%s overlays', (name) => {
     expect(screen.UNSAFE_getAllByType(ExpoImage).map((i) => i.props.source)).toContainEqual({ uri: 'https://example.test/cover.jpg' });
   });
 
-  test('PosterGlow is hidden from screen readers and scales its opacity by strength', () => {
-    const opacityOf = (strength: number) => {
-      const { unmount } = render(<PosterGlow theme="ocean" strength={strength} />, { wrapper: wrap });
-      const [, glow] = screen.toJSON() as unknown as { props: Record<string, unknown>; children: { props: { style: unknown } }[] }[];
-      const opacity = (StyleSheet.flatten(glow.children[0].props.style as never) as { opacity: number }).opacity;
-      expect(glow.props.importantForAccessibility).toBe('no-hide-descendants');
-      unmount();
-      return opacity;
-    };
-    const full = opacityOf(1);
-    expect(full).toBeGreaterThan(0);
-    expect(opacityOf(0.5)).toBeCloseTo(full / 2);
-  });
-
 });
 
 test('fitTitle preserves every word within three lines and the configured size limits', () => {
@@ -142,14 +128,4 @@ test('posterDate marks open and undated events as time to be decided', () => {
   expect(posterDate(null)).toBe('TIME TBD');
   expect(posterDate('2026-12-11T12:00:00Z', true)).toBe('TIME TBD');
   expect(posterDate('2026-12-11T12:00:00Z')).toMatch(/FRI|SAT/);
-});
-
-// setup.ts answers useReducedMotion with false; this test turns reduced motion on for itself
-test('PosterGlow holds still when the phone asks for reduced motion', () => {
-  const reanimated = jest.requireMock('react-native-reanimated');
-  const still = jest.spyOn(reanimated, 'useReducedMotion').mockReturnValue(true);
-  const breathe = jest.spyOn(reanimated, 'withRepeat');
-  render(<PosterGlow theme="ocean" />, { wrapper: ({ children }: { children: React.ReactNode }) => <TestTheme name="light">{children}</TestTheme> });
-  expect(breathe).not.toHaveBeenCalled();
-  still.mockRestore(); breathe.mockRestore();
 });

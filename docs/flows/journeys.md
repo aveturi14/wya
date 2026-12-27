@@ -207,7 +207,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
   classDef undecided fill:#fff3cd,stroke:#b8860b,color:#000,stroke-dasharray: 4 3
 
-  link(["Opens /invite/code in a phone browser, signed out"]) --> prev[["INV-H1: get_invite_preview, poster and counts, never the address"]]:::sys
+  link(["Opens /invite/code in a phone browser, signed out"]) --> prev[["INV-H1: get_invite_preview_v3, the plan and counts, never the address"]]:::sys
   prev -->|"wrong code or deleted event"| e2["INV-E2: link doesn't work"]:::err
   prev -->|"expired"| e3["INV-E3"]:::err
   prev -->|"used up, or one-person link used"| e4["INV-E4"]:::err
@@ -239,7 +239,7 @@ flowchart TD
   rem -->|"remove_guest"| rm["EVT-H4, EVT-E20: Event not found, can't rejoin with the link"]:::err
 ```
 
-1. The friend taps the WhatsApp link and sees the poster, date, host and counts, never the address (INV-H1).
+1. The friend taps the WhatsApp link and sees who invited them, the plan and counts, never the address (INV-H1).
 2. Tapping to join sends them to sign in and returns them to the invite (AUTH-H6). With no account they give a name and an email, and type the 6-digit code (AUTH-H4); no password is ever asked. Wrong or expired codes and limits show plain messages (AUTH-E6, AUTH-E19, AUTH-E21).
 3. `accept_invite` makes them Unanswered and lands them on the event; the host is told (INV-H2, SYS-H1). On a link that needs approval they are Requested and wait (INV-H4, INV-H5). They can't read the event meanwhile (INV-E28) and can't withdraw (INV-E29).
 4. A stopped link (expired, used up, full, turned off) shows its own screen (INV-E3, INV-E4, INV-E5); someone already on the event who signs in still gets through (INV-H7). A removed guest or declined requester is refused (INV-E6, INV-E16).

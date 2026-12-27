@@ -27,6 +27,9 @@ test('a signed-out visitor answers first, saves it with a code, and lands on the
   await expect(button(page, "I'm in")).toBeVisible();
   await expect(button(page, 'Maybe')).toBeVisible();
   await expect(button(page, "Can't go")).toBeVisible();
+  // V1: who it's from, and the address line under the answers
+  await expect(page.getByText('invited you')).toBeVisible();
+  await expect(page.getByText("The address shows once you're in.")).toBeVisible();
   await expect(field(page, 'Your name')).toHaveCount(0);
   await expect(page.getByText(SEED_ADDRESS)).toHaveCount(0);
 
@@ -40,6 +43,7 @@ test('a signed-out visitor answers first, saves it with a code, and lands on the
   // G3: the code goes to the same address; all eight digits at once, as autofill does
   await expect(page.getByText(guest.email).filter({ visible: true })).toBeVisible();
   expect(calls).toEqual([]); // still signed out: nothing joined, nothing saved
+  await expect(button(page, 'Confirm')).toHaveCount(0); // the eighth digit is the button
   await field(page, '8-digit code').fill('12345678');
 
   // G4: the event, already answered, with the address and the celebration

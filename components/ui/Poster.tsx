@@ -1,13 +1,10 @@
-import { Motion } from '@/constants/motion';
 import { POSTER_GLYPH_FALLBACK, POSTER_GLYPH_WIDTHS } from '@/constants/posterMetrics';
 import { eventTheme, EventTheme, PHOTO_INK, posterGradient, STICKER_TONES } from '@/constants/eventThemes';
 import { Fonts, Radius } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
 import { gradient } from '@/lib/gradient';
 import { Image as ExpoImage } from 'expo-image';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { Image, LayoutChangeEvent, Platform, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { ReactNode, useMemo, useState } from 'react';
+import { Image, LayoutChangeEvent, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Sticker from './Sticker';
 
 const GRAIN = require('../../assets/grain.png');
@@ -100,7 +97,6 @@ type Props = {
   top?: ReactNode; // a pill at the top left (countdown "In 2 days")
   height?: number;
   maxTitleSize?: number;
-  lift?: boolean; // the drop shadow of a poster sitting above the page
   radius?: number;
   wobble?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -113,7 +109,7 @@ type Props = {
  */
 export default function Poster({
   title, theme: themeName, imageUrl, line, date, open, place, stickers = [], top, height = 240,
-  maxTitleSize = 84, lift = true, radius = Radius.xl, wobble = true, style,
+  maxTitleSize = 84, radius = Radius.xl, wobble = true, style,
 }: Props) {
   const t = eventTheme(themeName);
   const [width, setWidth] = useState(0);
@@ -129,7 +125,7 @@ export default function Poster({
   return (
     <View
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.poster, { height, borderRadius: radius, padding: pad }, lift && styles.lift, style]}
+      style={[styles.poster, { height, borderRadius: radius, padding: pad }, style]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={[line, title, hasFoot ? `${foot}${place ? `, ${place}` : ''}` : null, ...stickers.map((s) => s.label)].filter(Boolean).join('. ')}
@@ -210,62 +206,9 @@ export function PosterThumb({ title, theme: themeName, imageUrl, small, size }: 
   );
 }
 
-/**
- * The poster's colours glowing behind a page (Spotlight). It breathes slowly unless
- * Reduce Motion is on (and stays still on Android, where a big animated layer costs
- * too much on slower phones). With a photo, the photo itself is blurred into the glow.
- *
- * `fill` (what Screen and TabScreen use): a layer the size of the whole window,
- * fixed behind the page, so on a big monitor the glow reaches every edge and stays
- * put while the page scrolls. Without it, the glow sits at `top` in its parent at a
- * set height (for small places like a card).
- */
-export type GlowProps = { theme: string | null | undefined; imageUrl?: string | null; strength?: number };
-
-export function PosterGlow({ theme: themeName, imageUrl, top = -60, height = 440, strength = 1, fill, style }: GlowProps & {
-  top?: number;
-  height?: number;
-  fill?: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { theme } = useTheme();
-  const t = eventTheme(themeName);
-  const reduceMotion = useReducedMotion();
-  const breathe = useSharedValue(0);
-  const moving = !reduceMotion && Platform.OS !== 'android';
-
-  useEffect(() => {
-    if (!moving) return;
-    breathe.value = withRepeat(withTiming(1, { duration: Motion.glowBreathe / 2, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, [moving, breathe]);
-
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.08 * breathe.value }, { translateY: 10 * breathe.value }] }));
-  const opacity = theme.glowOpacity * strength;
-
-  // The clip box stays inside the page: a layer hanging past the edges would let the browser
-  // scroll the page sideways when a field takes focus. `fill` is fixed to the window, so it can't.
-  const box = fill ? styles.glowFill : [styles.glowClip, { top, height }];
-  // Pools as shares of the window: the colour spreads across the top and fades down the page
-  const pools = fill
-    ? `radial-gradient(48% 42% at 18% 10%, ${t.a} 0%, transparent 72%), radial-gradient(52% 46% at 82% 18%, ${t.b} 0%, transparent 72%)`
-    : `radial-gradient(55% 60% at 28% 38%, ${t.a} 0%, transparent 72%), radial-gradient(55% 60% at 74% 52%, ${t.b} 0%, transparent 72%)`;
-  return (
-    <View pointerEvents="none" style={[box, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[fill ? StyleSheet.absoluteFill : styles.glow, { opacity }, moving && animated]}>
-        {imageUrl ? (
-          <ExpoImage source={{ uri: imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={60} />
-        ) : (
-          // Two soft pools of colour; the radial stops fade to nothing, so no blur pass is needed
-          <View style={[StyleSheet.absoluteFill, gradient(pools), Platform.OS === 'web' && ({ filter: 'blur(40px) saturate(140%)' } as ViewStyle)]} />
-        )}
-      </Animated.View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  poster: { overflow: 'hidden', justifyContent: 'space-between' },
-  lift: { boxShadow: '0px 22px 44px -18px rgba(0, 0, 0, 0.55)' },
+  // The drop shadow of a poster sitting above the page
+  poster: { overflow: 'hidden', justifyContent: 'space-between', boxShadow: '0px 22px 44px -18px rgba(0, 0, 0, 0.55)' },
   topRow: { flexDirection: 'row', alignItems: 'flex-start' },
   bottom: { gap: 2 },
   serif: { fontFamily: Fonts.serif, marginBottom: 2 },
@@ -275,10 +218,4 @@ const styles = StyleSheet.create({
   place: { textAlign: 'right' },
   sticker: { position: 'absolute', zIndex: 3 },
   grain: { opacity: 0.55, width: '100%', height: '100%' },
-  glowClip: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
-  // The whole window on the web (fixed, so it doesn't scroll); the whole page elsewhere
-  glowFill: (Platform.OS === 'web'
-    ? { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', overflow: 'hidden' }
-    : { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }) as ViewStyle,
-  glow: { position: 'absolute', left: -40, right: -40, top: 0, bottom: 0 },
 });

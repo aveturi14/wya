@@ -19,8 +19,7 @@ export const Motion = {
   dragTapGuard: 300,
   // A new calendar month fades in from this opacity
   monthFadeFrom: 0.5,
-  // Poster effects (9.3): the glow breathes slowly; stickers wobble now and then
-  glowBreathe: 7000,
+  // Poster effects (9.3): stickers wobble now and then
   stickerWobble: 3200,
   // Sign-in's changing answer: each starts this long after the one before, fading out as the next begins (#433)
   answerEvery: 3500,

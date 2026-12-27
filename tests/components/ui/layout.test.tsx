@@ -29,26 +29,10 @@ describe.each(['light', 'dark'] as const)('%s page primitives', (name) => {
     expect(column()).toHaveStyle({ maxWidth: 560 });
   });
 
-  test('Screen adds a glow layer behind the column only when given a glow', () => {
-    const view = render(<Screen><Text>Page</Text></Screen>, { wrapper: wrap });
-    // The page view holds the column, plus the glow when there is one
-    const childCount = () => {
-      let n = screen.getByText('Page').parent!;
-      while (typeof n.type !== 'string') n = n.parent!;
-      n = n.parent!;
-      while (typeof n.type !== 'string') n = n.parent!;
-      return n.children.length;
-    };
-    const without = childCount();
-    view.rerender(<Screen glow={{ theme: 'ocean' }}><Text>Page</Text></Screen>);
-    expect(childCount()).toBe(without + 1);
-    expect(screen.getByText('Page')).toBeTruthy();
-  });
-
   test.each([false, true])('TabScreen renders at wide=%s and forwards scrolling', (wide) => {
     mockWide = wide;
     const onScroll = jest.fn();
-    render(<TabScreen keyboardAvoiding withTabBar={false} onScroll={onScroll} glow={{ theme: 'ocean' }}><Text>Tab content</Text></TabScreen>, { wrapper: wrap });
+    render(<TabScreen keyboardAvoiding withTabBar={false} onScroll={onScroll}><Text>Tab content</Text></TabScreen>, { wrapper: wrap });
     const event = { nativeEvent: { contentOffset: { y: 10 } } };
     fireEvent.scroll(screen.UNSAFE_getByType(ScrollView), event);
     expect(onScroll).toHaveBeenCalledWith(event);
