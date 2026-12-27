@@ -66,11 +66,11 @@ Both are instructions only (no scripts). When a change alters a path, update its
 
 **Decided 2026-12-12 by the owner:** the redesign comes **before** the iOS launch. The app goes to the App Store only once the redesigned screens pass the testers' tasks. The order of everything is in epic [#105](https://github.com/aveturi14/wya/issues/105), "Start here".
 
-**The redesign is built**, except one agreed rework: **sign-in, the invite link and the money link (epic [#436](https://github.com/aveturi14/wya/issues/436))**. The owner approved the drawings on 27 December 2026; build them exactly, from [`docs/redesign/SIGN-IN-AND-INVITES.md`](docs/redesign/SIGN-IN-AND-INVITES.md). After that: the owner's iPhone checks (#362), Phase 7 (two testers), the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: where things stand, what to do next and what's waiting on the owner.
+**The redesign is built**, including the last rework of sign-in, the invite link and the money link (epic [#436](https://github.com/aveturi14/wya/issues/436), [`docs/redesign/SIGN-IN-AND-INVITES.md`](docs/redesign/SIGN-IN-AND-INVITES.md)). Next: the owner's iPhone checks (#362), Phase 7 (two testers), the launch checks and release. **Start at [`docs/agents/README.md`](docs/agents/README.md)**: where things stand, what to do next and what's waiting on the owner.
 
 Before changing or designing any screen:
 
-- Read [`docs/redesign/README.md`](docs/redesign/README.md): the decisions and why, the rules screens follow, the owner's taste, the motion spec and a definition of done. The newest specs are [`SIGN-IN-AND-INVITES.md`](docs/redesign/SIGN-IN-AND-INVITES.md) (sign-in and invite built, money link not), [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md) and [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md).
+- Read [`docs/redesign/README.md`](docs/redesign/README.md): the decisions and why, the rules screens follow, the owner's taste, the motion spec and a definition of done. The newest specs are [`SIGN-IN-AND-INVITES.md`](docs/redesign/SIGN-IN-AND-INVITES.md) (built), [`EVENT-PAGE.md`](docs/redesign/EVENT-PAGE.md) and [`HOME-PAGE.md`](docs/redesign/HOME-PAGE.md).
 - Don't guess where it is silent: make a mockup and ask the owner.
 - The event page, the invite and "It's live" are plain, and Home has a plain card. Don't bring colour posters or blurred backdrops back. Phone sign-in is plain (decision 29): don't bring the posters back.
 - Use the shared pieces in `components/ui/` (listed in `CLAUDE.md`, convention 3); don't re-make them.
@@ -79,7 +79,7 @@ Before changing or designing any screen:
 
 `docs/flows/` lists every path and which ones have no test; epic [#190](https://github.com/aveturi14/wya/issues/190) lists the suites and its latest comment says where each stands. The tools: unit tests (`npm test`), component tests with coverage (`npm run test:components`, Jest with `jest-expo`), web end-to-end (`npm run test:e2e`, Playwright on a local Supabase) and the database tests (`bash scripts/test-db.sh`). How to add each kind: `docs/TESTING.md`.
 
-- **Every screen is built**, so screen tests and visual baselines (#201) can be written; one Phase 7 sends back may still change. Leave the money link until #435 is merged: it's about to change.
+- **Every screen is built**, so screen tests and visual baselines (#201) can be written; one Phase 7 sends back may still change.
 - Write tests for existing behaviour first. If a test finds a bug, don't fix it in the test PR: check whether `docs/flows/README.md` already lists it, open or link its issue, and mark the test as expected to fail with the issue number.
 - Changed-code coverage is **report only** until the suites exist; the owner will turn it into a hard 85% rule then (remove `continue-on-error` in `ci.yml`). Don't switch it on yourself.
 - **Parallel lanes (Claude and Codex):** `docs/agents/README.md` has the rules, the stack lock and the coordinator's checks. Only the lock holder may use the local Supabase stack.

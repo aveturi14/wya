@@ -139,6 +139,8 @@ export type CollectionPreview =
     organiser_avatar: string | null;
     joined: number;
     confirmed: number;
+    // The event's photo (#432): null without one, and missing until the migration is applied
+    event_image?: string | null;
     // Signed in: organiser, member (in it), guest (on the event: joins straight away), or your request
     me: null | 'organiser' | 'member' | 'guest' | 'none' | RequestState;
   };

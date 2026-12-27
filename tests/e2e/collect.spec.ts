@@ -41,12 +41,19 @@ test('a stranger opens a collection link signed out, asks to join, and the organ
   await expect(visible(page, title).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /I'm in, \$25$/ }).filter({ visible: true })).toBeVisible();
 
-  // AUTH-H6: make an account from the link, and land back on it; the tap goes through as a request (COL-H4)
-  await button(page, 'I already have an account').click();
-  const asked = page.waitForResponse((r) => r.url().includes('/rpc/request_to_join'), { timeout: 30_000 });
+  // AUTH-H6: make an account from the link, and land back on it. A laptop-sized window has "Sign in" in the top
+  // bar (M2): it only signs in, so nothing is asked until "I'm in" is tapped (COL-H4)
+  const asks: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/rpc/request_to_join')) asks.push(r.url()); });
+  await button(page, 'Sign in').click();
   await register(page, 'Sid Stranger', uniqueEmail('stranger'));
+  await expect(page).toHaveURL(new RegExp(`/c/${code}$`));
+  const imIn = page.getByRole('button', { name: /I'm in, \$25$/ }).filter({ visible: true });
+  await expect(imIn).toBeVisible();
+  expect(asks).toEqual([]);
+  const asked = page.waitForResponse((r) => r.url().includes('/rpc/request_to_join'), { timeout: 30_000 });
+  await imIn.click();
   expect((await asked).ok()).toBe(true);
-  await expect(page).toHaveURL(new RegExp(`/c/${code}`));
   await expect(visible(page, 'Waiting for Olive to let you in. You don\'t owe anything until then.')).toBeVisible();
 
   // Nobody owes anything yet: the organiser sees a request, not a person in

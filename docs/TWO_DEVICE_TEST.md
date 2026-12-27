@@ -30,7 +30,7 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 2.1 | Open the link. | Invite preview: title, date, host. **No address.** | |
-| 2.2 | Tap "I'm in". Under "Save your answer", enter a name and the real email. | "We sent a code to …". | |
+| 2.2 | Tap "I'm in". Under "Save your answer", enter a name and the real email. | "Check your email", "Sent to …". | |
 | 2.3 | Open the inbox. | Email from the wya address within about a minute, with an 8-digit code and **no sign-in link**. Not in spam. | |
 | 2.4 | Type a wrong code. | "That code is wrong or has expired." No crash. | |
 | 2.5 | Type the right code. | Lands on the event (not the home screen), already Going. | |

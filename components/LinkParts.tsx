@@ -12,7 +12,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 /**
  * What every link page shares (#436, decision 30): who sent it at the top, the small event card,
- * and the laptop's two columns. The invite uses them now; the money link is next.
+ * and the laptop's two columns. The invite and the money link use them.
  */
 
 // The drawing's card shadow, light only
@@ -97,6 +97,16 @@ export function EventMini({ title, imageUrl, when }: { title: string; imageUrl?:
   );
 }
 
+/** A grey box of small print: the deposit, who approves, the money link's safety note. */
+export function LinkNote({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.note}>
+      <Text style={styles.noteText}>{children}</Text>
+    </View>
+  );
+}
+
 /** A grey line that is tapped, under a link page's buttons. */
 export function QuietLink({ title, onPress }: { title: string; onPress: () => void }) {
   const styles = useStyles();
@@ -146,6 +156,8 @@ const useStyles = makeStyles((t) => ({
   mini: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: Space.lg, borderRadius: 20, backgroundColor: t.colors.surface, boxShadow: cardShadow(t.isDark) },
   thumb: { width: 64, height: 64, borderRadius: 14 },
   miniWhen: { ...t.type.bodySecondary, fontSize: 14, lineHeight: 19 },
+  note: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: t.colors.surfaceAlt },
+  noteText: { ...t.type.bodySecondary, fontSize: 14, lineHeight: 19 },
   // 44 to the finger, 20 in the layout
   quiet: { alignSelf: 'center', paddingVertical: 12, marginVertical: -12, paddingHorizontal: Space.sm },
   quietText: { fontFamily: Fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: t.colors.textSecondary, textAlign: 'center' },

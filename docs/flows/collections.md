@@ -2,7 +2,7 @@
 
 Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amount per person, a minimum and maybe a maximum, and a deadline. People join, pay the organiser by PayID, and the organiser confirms each payment. The collection is funded once enough payments are confirmed, then booked. It can also be cancelled or expire, which leaves refunds to send. A collection can belong to an event or stand alone with a share link (`/c/<code>`) that works signed out.
 
-Sources: `components/money/AskSheet.tsx` (`collect`), `components/money/AskPeople.tsx`, `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261209000000_collections_back_to_approval.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
+Sources: `components/money/AskSheet.tsx` (`collect`), `components/money/AskPeople.tsx`, `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `components/LinkParts.tsx` (the sender's line, the photo and the laptop's columns), `components/EmailCodeSignIn.tsx` (the sign-in sheet), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261227000000_link_preview_deposit_photo.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
 
 Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation terms are still being decided (#98): the diagrams show what the code does today.
 
@@ -89,14 +89,18 @@ flowchart TD
 flowchart TD
   %% src: app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address; each open is logged privately
   L(["Opens /c/code"]) --> pv[["get_collection_preview"]]:::sys
-  pv -->|"no row: mistyped, or replaced by a new link"| COLE13["COL-E13: This link doesn't work"]:::err
-  pv -->|"link turned off"| COLE14["COL-E14: This link is turned off"]:::err
-  pv -->|"ok"| sg{"Signed in?"}
-  sg -->|"no"| so["Organiser, title, amount each, pay by, in so far, scam check"]
-  so -->|"closed or past the deadline"| closedSO["This collection isn't taking people any more"]
+  pv -->|"no row: mistyped, or replaced by a new link"| COLE13["COL-E13: This link doesn't work; Go home at the foot"]:::err
+  pv -->|"link turned off"| COLE14["COL-E14: This link is turned off; Go home at the foot"]:::err
+  pv -->|"ok"| note["COL-H21: Organiser, title, amount each, pay by, in so far, and the safety note, in every state"]
+  note -.->|"the event has a photo"| COLH20["COL-H20: The photo shows, signed out too"]
+  note -->|"then"| sg{"Signed in?"}
+  sg -->|"no"| so["I'm in at the foot; on a laptop it is in a card beside the photo and words, under Sign in"]
+  so -->|"closed or past the deadline"| closedSO["This collection isn't taking people any more; a laptop still has Sign in"]
   so -->|"open, even when full"| COLE30["COL-E30: I'm in still shows when it's full; the request is saved and Let in later fails with full"]:::err
-  so -->|"I'm in, amount"| code["Emailed code form: auth.md section 4"]
+  so -->|"I'm in, amount"| code["Emailed code sheet: auth.md section 4"]
   so -->|"I already have an account"| login["Login, returnTo this link with go=1"]
+  so -->|"Sign in, on a laptop"| plain["Login, returnTo this link without go=1: nothing is asked until they tap I'm in"]
+  plain --> sg
   code -->|"session appears"| auto
   login -->|"back with go=1"| auto[["Auto-asks once if open and me is none, withdrawn or guest"]]:::sys
   auto -->|"conditions met"| ask
@@ -317,7 +321,7 @@ flowchart TD
 |---|---|---|---|
 | COL-H1 | Host starts a collection on an event | Card in chat; guests told; nobody owes | `phase8/test_s1_1_collections.py` ("Hannah starts collecting $60 each", "a collect card is posted in the chat", "…and nobody owes anything yet") |
 | COL-H2 | Guest joins, pays, organiser confirms; minimum reached | Funded, everyone told; booked | `test_s1_1` ("Gary taps I'm in", "Hannah confirms Gary's $60", "two confirmed: funded", "Hannah marks it booked") |
-| COL-H3 | Standalone collection with a link | Hidden event, link works signed out | `phase8/test_s1_1b_collection_links.py` ("Hannah starts a standalone collection", "the link works signed out") |
+| COL-H3 | Standalone collection with a link | Hidden event, link works signed out | `phase8/test_s1_1b_collection_links.py` ("Hannah starts a standalone collection", "the link works signed out"); `CollectLink.test.tsx` (the page, phone and laptop); `tests/e2e/collect.spec.ts` |
 | COL-H4 | Stranger asks, organiser lets in | Owes only after approval; becomes a Going guest | `test_s1_1b` ("Gary taps I'm in: a request", "Hannah approves Gary", "…now he owes $60", "…as going") |
 | COL-H5 | Event guest opens the link | Joins straight away | `test_s1_1b` ("event guests join straight away through the link") |
 | COL-H6 | Deadline passes | Expired; unpaid removed; paid flagged; refunds | `test_s1_1` ("process_collection_deadlines runs", "…the collection expired", "Hannah refunds Gary after expiry") |
@@ -333,8 +337,8 @@ flowchart TD
 | COL-E10 | Join or ask after close or deadline | `not_open` | `test_s1_1` ("joins are refused once it isn't open", "joins after the deadline are refused", "no joining a cancelled collection") |
 | COL-E11 | Join past `max_people` | `full` | `test_s1_1` ("over max_people is refused (full)") |
 | COL-E12 | Join on an event at its guest limit | Refused before any debt, with a message about the collection (fixed in #225) | `test_s1_1b_collection_links.py` ("letting someone into a collection on a full event is refused") |
-| COL-E13 | Mistyped or replaced link | "This link doesn't work" | `test_s1_1b` ("…the old link is dead") |
-| COL-E14 | Link turned off | "This link is turned off"; requests refused | `test_s1_1b` ("a link that's off shows as off", "…and refuses requests") |
+| COL-E13 | Mistyped or replaced link | "This link doesn't work" | `test_s1_1b` ("…the old link is dead"); `CollectLink.test.tsx` ("COL-E13 broken…") |
+| COL-E14 | Link turned off | "This link is turned off"; requests refused | `test_s1_1b` ("a link that's off shows as off", "…and refuses requests"); `CollectLink.test.tsx` ("COL-E14 turned off…") |
 | COL-E15 | Ask again after being declined | `declined` | `test_s1_1b` ("…and can't ask again with this link") |
 | COL-E16 | Over 30 requests an hour | `rate_limited` | none |
 | COL-E17 | Report fails | Message | `test_s1_1b` ("…signed-out visitors can't report") |
@@ -364,9 +368,11 @@ flowchart TD
 | COL-E28 | The event host opens a collection a guest started | Only possible for collections made before 20261223000000: the host is refused | none |
 | COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
 | COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
-| COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | none |
+| COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | `CollectLink.test.tsx` ("approved: …", the link's words); none for the collection page or the missing way back |
 | COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders | none |
 | COL-E33 | "Not received" through the API on a share flagged for refund | Refund flag cleared and the share is owed again, even on a closed collection (possible bug) | none |
 | COL-E34 | A person reads the collection stats | Refused: service role only | `test_s1_1` ("only the service role can read the stats"); `test_s1_1b` ("the stats are still service role only") |
 | COL-E35 | Withdraw a request that's no longer waiting | Nothing happens, no error | none |
 | COL-E36 | The collect card can't load | "Collecting money" with the reason | none |
+| COL-H20 | Link of a collection on an event with a photo | The photo shows above the title, signed out too; a standalone collection, or no photo, keeps the plain card on a phone | `CollectLink.test.tsx` ("M1: …", "no photo, event_image …", "M2 …"); `rls_check.py` for what the preview returns |
+| COL-H21 | Any open link, whoever is looking | The safety note is there in full | `CollectLink.test.tsx` ("…: its words, and the whole safety note") |
