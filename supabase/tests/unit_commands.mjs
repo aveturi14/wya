@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commandsFor, suggestCommands, parseCommand } from '../../lib/commands.ts';
+import { commandsFor, suggestCommands, parseCommand } from '../../src/lib/commands.ts';
 
 for (const [amount, expected] of [['0.01', 1], ['0.29', 29], ['1.01', 101], ['10,99', 1099], ['$45.50', 4550], ['10000', 1000000]]) {
   test(`CHAT-H4 split cents stay exact: ${amount}`, () => assert.deepEqual(parseCommand(`/split ${amount} Dinner`, false), { name: 'split', totalCents: expected, description: 'Dinner' }));

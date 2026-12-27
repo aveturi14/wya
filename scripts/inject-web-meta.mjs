@@ -1,5 +1,5 @@
 // Adds link-preview (Open Graph / Twitter) and theme tags to the exported web app.
-// The `single` web build ignores app/+html.tsx, and previews in iMessage, WhatsApp
+// The `single` web build ignores src/app/+html.tsx, and previews in iMessage, WhatsApp
 // or Slack are built from raw HTML without running JavaScript, so the tags have to
 // be in dist/index.html itself. Runs after `expo export` in `npm run deploy:web`.
 import { readFileSync, writeFileSync } from 'node:fs';

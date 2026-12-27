@@ -5,7 +5,7 @@
 ## Principles
 
 1. **Motion explains, it doesn't decorate.** Something moves because it changed state (an answer saved, a sheet opened, a debt settled), never to fill a screen.
-2. **One rhythm.** Use the tokens in `constants/motion.ts` (`Motion.fast` 150, `base` 220, `slow` 320 ms; `press`/`release` springs; `stagger` 50). Don't invent new durations in screens; add a token if you truly need one.
+2. **One rhythm.** Use the tokens in `src/constants/motion.ts` (`Motion.fast` 150, `base` 220, `slow` 320 ms; `press`/`release` springs; `stagger` 50). Don't invent new durations in screens; add a token if you truly need one.
 3. **Touch-driven things spring, everything else eases.** Presses, sheets and drags use springs. Fades and size changes use timing: ease-out to enter, ease-in to leave, exits at about two thirds of the entrance (`fast` for a `base` entrance).
 4. **Celebrate the event, never the money.** Confetti and stickers are for joining things. Money settles quietly: a check, a haptic, no confetti, and amounts never count up or bounce. People must trust the numbers.
 5. **Calm screens stay calm.** Home, Money, lists and settings move only for press feedback, first-load entrances and real changes. The poster is the only thing allowed to breathe.
@@ -45,7 +45,7 @@
 
 The calendar's selected day uses a glass pill. Nothing else in the app is glass: not cards, sheets, buttons, the tab bar or money.
 
-**wya draws its own glass (decision 12).** It is not the system's Liquid Glass: don't use `GlassView` or `expo-glass-effect`, and don't blur. The pill is four plain layers, built once as a shared `GlassPill` in `components/ui/` (J0, #314) with `lib/gradient.ts` and `boxShadow`, which the app already uses. It looks the same on iPhone, the web and later Android, so there is no second look to keep in step. The layers follow [Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/) (fill, light edge, soft shadow), adapted to a small pill on a flat track.
+**wya draws its own glass (decision 12).** It is not the system's Liquid Glass: don't use `GlassView` or `expo-glass-effect`, and don't blur. The pill is four plain layers, built once as a shared `GlassPill` in `src/components/ui/` (J0, #314) with `src/lib/gradient.ts` and `boxShadow`, which the app already uses. It looks the same on iPhone, the web and later Android, so there is no second look to keep in step. The layers follow [Figma's glassmorphism guide](https://www.figma.com/resource-library/glassmorphism/) (fill, light edge, soft shadow), adapted to a small pill on a flat track.
 
 | Layer | Light | Dark |
 |---|---|---|
@@ -75,7 +75,7 @@ The app replaces the system date picker (`@react-native-community/datetimepicker
 
 ## Haptics
 
-Use `lib/haptics.ts` (a no-op on the web). Light: answer buttons, swatches, tab changes. Success: I'm in saved (M3), payment confirmed (M13). Error: wrong code (M18). Nothing else: haptics lose meaning when they fire on every tap.
+Use `src/lib/haptics.ts` (a no-op on the web). Light: answer buttons, swatches, tab changes. Success: I'm in saved (M3), payment confirmed (M13). Error: wrong code (M18). Nothing else: haptics lose meaning when they fire on every tap.
 
 ## Checking motion in a PR
 

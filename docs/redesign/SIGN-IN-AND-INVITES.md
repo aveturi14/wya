@@ -36,7 +36,7 @@
 
 - 1 CSS px in the drawing is 1pt in the app. Phones are drawn 393 × 852, laptops 1280 wide.
 - Positions are from the top left of the screen, status bar included (54 high in the drawing). In the app, the top padding comes from `useTopInset()`, so treat the vertical positions as gaps, not fixed offsets.
-- Colours are theme roles from `constants/theme.ts`, never hex values in a screen.
+- Colours are theme roles from `src/constants/theme.ts`, never hex values in a screen.
 - `theme.type.*` styles are the base; override size and line height where a number here differs. Keep `TEXT_FIX`.
 
 | In the drawing | Role |
@@ -80,7 +80,7 @@ The answer reads as a reply to "wya" (where you at). It changes between these fo
 |---|---|---|---|
 | rooftop, / from 8. bring / a jacket | Nonna's / at 7, table / for nine | the beach. / Gus has / the esky | ten minutes / away, save / me a seat |
 
-**Motion:** each stays 3.5 seconds, start to start. Fade in 420ms, hold, fade out 420ms ending as the next begins. Opacity only: no sliding, typing or blur. The first is already visible when the page opens. Add named tokens in `constants/motion.ts` and a row in [MOTION.md](MOTION.md). With Reduce Motion on, show the first and never change it.
+**Motion:** each stays 3.5 seconds, start to start. Fade in 420ms, hold, fade out 420ms ending as the next begins. Opacity only: no sliding, typing or blur. The first is already visible when the page opens. Add named tokens in `src/constants/motion.ts` and a row in [MOTION.md](MOTION.md). With Reduce Motion on, show the first and never change it.
 
 **Screen readers:** the answers are decoration, so hide them. "wya" is the page's heading.
 
@@ -106,7 +106,7 @@ The keyboard is up when the page opens. The last email used on the device is sti
 
 ### L4. Name (phone)
 
-New people only, asked once, after the code (`components/auth/AskName.tsx`). Same layout as L2, but **no back button** (they're already signed in); keep the empty 52 where it would be. "What's your name?", "Friends see it on guest lists and in chat.", the input, **"Save name"**.
+New people only, asked once, after the code (`src/components/auth/AskName.tsx`). Same layout as L2, but **no back button** (they're already signed in); keep the empty 52 where it would be. "What's your name?", "Friends see it on guest lists and in chat.", the input, **"Save name"**.
 
 ### L5. Password (phone)
 
@@ -200,7 +200,7 @@ Shown whole and centred, corner 18, no crop. Keep `EventPoster`'s rule (decision
 
 ## Part 3: after you answer
 
-What happens is unchanged (`app/invite/[code].tsx`, `docs/flows/invite.md`). Only the look and words change.
+What happens is unchanged (`src/app/invite/[code].tsx`, `docs/flows/invite.md`). Only the look and words change.
 
 ### W1. "Save your *answer*" (I'm in or Maybe, signed out)
 
@@ -249,7 +249,7 @@ Same frame as V8/V9. Left: top line, photo 340 high, title (34 bold, line height
 
 ## Dates and amounts
 
-- On these pages: "Wed 30 Dec, 7pm", or "7:30pm" when it isn't on the hour. Not "Wed 30 Dec · 7:00 PM". `formatDeadline` in `lib/collections.ts` already does the time part; share it rather than writing another.
+- On these pages: "Wed 30 Dec, 7pm", or "7:30pm" when it isn't on the hour. Not "Wed 30 Dec · 7:00 PM". `formatDeadline` in `src/lib/collections.ts` already does the time part; share it rather than writing another.
 - Deposit due date: day only, "Mon 28 Dec". If it's due today: "today".
 - "Pay by" on the money link keeps the time when it's due today (`formatDeadline`), otherwise the day only, as drawn.
 - Amounts: `formatMoney` ("$20", "$20.50"). In Geist, as drawn and as the money link does today: a small exception to rule 8, which asks for Geist Mono.
@@ -271,11 +271,11 @@ One new, re-runnable migration ([#432](https://github.com/aveturi14/wya/issues/4
 - Return a deposit only when all are true: the link is `open`; the collection is for this event, not `standalone`, `status = 'open'` and `deadline > now()`; its organiser is the event's host (the page says "Pay Hannah"); and it isn't full (`max_people`).
 - Never return its title, note, id, link code, who joined, how many paid, or a PayID.
 - Follow v2: `security definer`, `set search_path = ''`, revoke from public, grant to `anon` and `authenticated`, and add the name to the allow list in `private.access_gaps()`.
-- The app calls v3 and falls back to v2, then v1, on `PGRST202`, as `app/invite/[code].tsx` does for v2 now. Staging gets app code before migrations, so without this every staging invite breaks.
+- The app calls v3 and falls back to v2, then v1, on `PGRST202`, as `src/app/invite/[code].tsx` does for v2 now. Staging gets app code before migrations, so without this every staging invite breaks.
 
 **`get_collection_preview(p_code)`**: returns `jsonb`, so replace it in place and add `event_image` (the event's `cover_image`). Null for a standalone collection, and not returned at all when the link is off. Not the event's title, date, place or id.
 
-**Checks in `rls_check.py`:** signed out, v3 shows the amount and date of a live deposit; it shows nothing for a passed deadline, a cancelled or full collection, one run by someone else, or an expired or used-up link; v3's keys are exactly v2's plus two; the collection preview has the photo when open and doesn't when off or standalone. Regenerate `lib/database.types.ts`. Update `docs/ACCESS_MATRIX.md`.
+**Checks in `rls_check.py`:** signed out, v3 shows the amount and date of a live deposit; it shows nothing for a passed deadline, a cancelled or full collection, one run by someone else, or an expired or used-up link; v3's keys are exactly v2's plus two; the collection preview has the photo when open and doesn't when off or standalone. Regenerate `src/lib/database.types.ts`. Update `docs/ACCESS_MATRIX.md`.
 
 Saying "I'm in" to the event doesn't join the deposit. Nobody owes anything until they tap "I'm in" on the deposit itself. Nothing on these pages may suggest otherwise.
 
@@ -283,10 +283,10 @@ Saying "I'm in" to the event doesn't join the deposit. Nobody owes anything unti
 
 | Job | Change | Remove |
 |---|---|---|
-| Database | new migration, `rls_check.py`, `lib/database.types.ts`, `docs/ACCESS_MATRIX.md` | |
-| Sign-in | `components/AuthShell.tsx`, `app/(auth)/login.tsx`, `app/(auth)/forgot.tsx`, `app/reset-password.tsx`, `components/auth/AskName.tsx`, `components/auth/CodeBoxes.tsx`, `constants/motion.ts`, `MOTION.md`; a new component for the changing answer | `components/auth/PosterWall.tsx`, `Motion.wallLoop`, `Motion.wallLoopSlow` |
-| Invite | `components/invite/InviteView.tsx`, `SaveAnswerSheet.tsx`, `Declined.tsx`, `app/invite/[code].tsx`, `components/ui/AnswerButtons.tsx` (stacked, three rows); new shared top line and small event card | the "invited you" sticker on this page |
-| Money link | `app/c/[code].tsx`, `components/EmailCodeSignIn.tsx`, the preview type in `lib/collections.ts` | |
+| Database | new migration, `rls_check.py`, `src/lib/database.types.ts`, `docs/ACCESS_MATRIX.md` | |
+| Sign-in | `src/components/AuthShell.tsx`, `src/app/(auth)/login.tsx`, `src/app/(auth)/forgot.tsx`, `src/app/reset-password.tsx`, `src/components/auth/AskName.tsx`, `src/components/auth/CodeBoxes.tsx`, `src/constants/motion.ts`, `MOTION.md`; a new component for the changing answer | `src/components/auth/PosterWall.tsx`, `Motion.wallLoop`, `Motion.wallLoopSlow` |
+| Invite | `src/components/invite/InviteView.tsx`, `SaveAnswerSheet.tsx`, `Declined.tsx`, `src/app/invite/[code].tsx`, `src/components/ui/AnswerButtons.tsx` (stacked, three rows); new shared top line and small event card | the "invited you" sticker on this page |
+| Money link | `src/app/c/[code].tsx`, `src/components/EmailCodeSignIn.tsx`, the preview type in `src/lib/collections.ts` | |
 
 Careful with shared pieces:
 

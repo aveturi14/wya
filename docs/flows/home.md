@@ -2,7 +2,7 @@
 
 The Events tab (Home), what "Needs you" asks for and where each item leads, the Activity page and the bell, the phone tab bar and the desktop top bar, and what happens with odd links, deep links into pushed pages and the Back button.
 
-Sources: `app/index.tsx`, `app/+not-found.tsx`, `app/_layout.tsx` (auth redirects), `app/(tabs)/_layout.tsx`, `app/(tabs)/home.tsx` (`fetchBills`, `useCountdown`, `needsYou`), `app/events.tsx` (All events), `hooks/useMyEvents.ts` (`useMyEvents`, `splitByNow`, `standing`, `when`), `components/home/EventRow.tsx`, `components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`), `components/home/` (`NextUp`, `AlbumsRow`, `rise`), `hooks/useMyAlbums.ts`, `app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `lib/notifications.ts` (`notificationHref`, `describe`), `hooks/useUnread.tsx`, `hooks/useObligations.ts`, `lib/collections.ts` (`useMyCollections`, `isLive`), `components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `components/ui/TabScreen.tsx`, `app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
+Sources: `src/app/index.tsx`, `src/app/+not-found.tsx`, `src/app/_layout.tsx` (auth redirects), `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/home.tsx` (`fetchBills`, `useCountdown`, `needsYou`), `src/app/events.tsx` (All events), `src/hooks/useMyEvents.ts` (`useMyEvents`, `splitByNow`, `standing`, `when`), `src/components/home/EventRow.tsx`, `src/components/NeedsYou.tsx` (`group`, `NEEDS_YOU_ORDER`), `src/components/home/` (`NextUp`, `AlbumsRow`, `rise`), `src/hooks/useMyAlbums.ts`, `src/app/activity.tsx` (`load`, `markAllRead`, `open`, `goBack`), `src/lib/notifications.ts` (`notificationHref`, `describe`), `src/hooks/useUnread.tsx`, `src/hooks/useObligations.ts`, `src/lib/collections.ts` (`useMyCollections`, `isLive`), `src/components/nav/AppTabBar.tsx` (`AppTabBar`, `BottomBar`, `TopBar`, `WithTopBar`), `src/components/ui/TabScreen.tsx`, `src/app/event/_layout.tsx`, and the `goBack` in each pushed page. Database: `events` select policy and `is_event_guest` (`20261017000100_invite_hardening.sql`), `get_event_addresses` (`20261207000300_declined_and_phone.sql`), `get_my_open_receipts` (`20261017001000_receipts.sql`), `is_going` (`20261019000000_bills_everyone_album_anytime.sql`), `get_my_collections` (`20261022000000_collection_links.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_my_chats` (`20261021000000_collections.sql`), `mark_notifications_read` and the notifications policies (`20261010000500_chats_and_activity.sql`).
 
 Legend: [README](README.md#how-to-read-these). What writes each Activity item is in [system.md](system.md). Home no longer draws pledge items (a pledge debt, a guest's excuse): J7 (#321) deleted them, and the Collecting section moved to Money (J8).
 
@@ -10,18 +10,18 @@ Legend: [README](README.md#how-to-read-these). What writes each Activity item is
 
 ```mermaid
 flowchart TD
-  %% src: app/index.tsx always redirects to Welcome; app/_layout.tsx then moves signed-in people on
+  %% src: src/app/index.tsx always redirects to Welcome; src/app/_layout.tsx then moves signed-in people on
   R(["Opens / or the app"]) --> idx["Redirect to Welcome"]
   idx --> sess{"Signed in?"}
   sess -->|"no"| welcome(("Welcome: see auth.md"))
   sess -->|"yes: in the auth group, no returnTo"| home["HOME-H1: Events tab: Home"]
 
-  %% src: app/_layout.tsx, tabs are not in the returnTo list
+  %% src: src/app/_layout.tsx, tabs are not in the returnTo list
   T(["Opens /home, /chats, /create, /photos or /account"]) --> s2{"Signed in?"}
   s2 -->|"no"| HOMEE1["HOME-E1: Sent to Welcome; the tab isn't remembered"]:::err
   s2 -->|"yes"| tabs["That tab, with the bar"]
 
-  %% src: app/+not-found.tsx; app/_layout.tsx leaves it in place when signed out
+  %% src: src/app/+not-found.tsx; src/app/_layout.tsx leaves it in place when signed out
   U(["Opens a link that matches no page, e.g. the old wallet, signed in or out"]) --> HOMEE2["HOME-E2: Page not found"]:::err
   HOMEE2 -->|"Go home: replace with /"| idx
 
@@ -34,7 +34,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: hooks/useMyEvents.ts reload and home.tsx fetchBills, run on every focus (useFocusEffect) and on pull to refresh
+  %% src: src/hooks/useMyEvents.ts reload and home.tsx fetchBills, run on every focus (useFocusEffect) and on pull to refresh
   H(["Events tab gets focus"]) --> spin["First time only: spinner"]
   spin --> q[["In parallel: events I host, not hidden collection events; my rsvps rows with their event; get_my_open_receipts. Also get_my_obligations, get_my_collections and get_my_albums"]]:::sys
   %% src: events select policy = host or is_event_guest, which leaves out requested
@@ -58,7 +58,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: hooks/useMyEvents.ts splitByNow (date now or later, soonest first); home.tsx nextUp; components/home/NextUp.tsx
+  %% src: src/hooks/useMyEvents.ts splitByNow (date now or later, soonest first); home.tsx nextUp; src/components/home/NextUp.tsx
   P(["Home has upcoming events"]) --> next{"Soonest upcoming event that is fixed, where I host or I'm Going?"}
   next -->|"yes"| label["Next up label with the day and a countdown: in 2 days, tomorrow, tonight after 5pm, on now; ticks each minute"]
   label --> kind{"Cover photo?"}
@@ -96,7 +96,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx needsYou; components/NeedsYou.tsx group, order owe, confirm, bill, collect, invite
+  %% src: home.tsx needsYou; src/components/NeedsYou.tsx group, order owe, confirm, bill, collect, invite
   N(["Home builds Needs you"]) --> owe{"A split or collection debt where I'm the guest, owed or not received? Pledge debts are left out"}
   owe -->|"yes"| pay["Pay: You owe name amount, or Pay name amount for a collection; Not received says name hasn't received it"]
   pay -->|"Pay"| payp(("Pay page: see dues.md"))
@@ -136,7 +136,7 @@ Not in Needs you: requests to join the host's own event (the host hears through 
 
 ```mermaid
 flowchart TD
-  %% src: components/home/AlbumsRow.tsx, hooks/useMyAlbums.ts (shared with the Photos page)
+  %% src: src/components/home/AlbumsRow.tsx, src/hooks/useMyAlbums.ts (shared with the Photos page)
   R(["Home gets focus"]) --> alb[["get_my_albums, then signed links for the thumbnails"]]:::sys
   alb -->|"no albums, or the read fails"| HOMEE22["HOME-E22: No Albums row; You, Albums is the way in"]:::err
   alb -->|"albums"| row["HOME-H9: Albums row: how many, and a stack of up to three (newest photo, or the cover before anyone adds one)"]
@@ -155,7 +155,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: phones: the bell on Home; desktop: Activity in the top bar; app/_layout.tsx guards /activity
+  %% src: phones: the bell on Home; desktop: Activity in the top bar; src/app/_layout.tsx guards /activity
   A(["Bell on Home, or Activity in the desktop top bar, or a link to /activity"]) --> si{"Signed in?"}
   si -->|"no"| login(("Login with returnTo: see auth.md"))
   si -->|"yes"| ld[["Newest 60 of my notifications, then the names of their events"]]:::sys
@@ -191,7 +191,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: hooks/useUnread.tsx refresh: get_my_chats unread sum, count of my notifications with read_at null
+  %% src: src/hooks/useUnread.tsx refresh: get_my_chats unread sum, count of my notifications with read_at null
   S(["Signed in"]) --> cnt[["Count unread chat messages and unread Activity items"]]:::sys
   cnt --> live[["Live: a new notification for me, or any new chat message I can see"]]:::sys
   live -->|"insert"| cnt
@@ -199,14 +199,14 @@ flowchart TD
   %% src: useUnread subscribes to INSERT only; refresh is called by Activity, Chats and the event page
   badge -->|"read on another device, or a row changed but not added"| HOMEE17["HOME-E17: Count stays until a new item arrives or I open Activity, Chats or a chat"]:::err
 
-  %% src: components/nav/AppTabBar.tsx
+  %% src: src/components/nav/AppTabBar.tsx
   S --> wide{"Window 1024 px or wider?"}
   wide -->|"no"| bottom["HOME-H5: Floating bottom bar: Events · Chats · + · Money · You; no bar on Photos, which has Back"]
   homePhotos(["Albums row on Home"]) -->|"tap"| albums(("Photos"))
   bottom -->|"tap another tab"| tab(("That tab; haptic on iPhone"))
   bottom -->|"tap the tab I'm on"| stay["Nothing happens"]
   bottom -->|"+"| create(("New event tab"))
-  %% src: barHiddenAfter in hooks/useTabBarSpace.ts
+  %% src: barHiddenAfter in src/hooks/useTabBarSpace.ts
   bottom -->|"scroll down a tab page"| away["HOME-H11: Bar slides off the bottom; VoiceOver keeps it"]
   away -->|"scroll up, reach the top or change page"| bottom
   wide -->|"yes"| top["HOME-H6: Top bar: logo, Events · Chats · Money · Photos · Activity, New event, my avatar"]
@@ -215,7 +215,7 @@ flowchart TD
   top -->|"avatar"| acc(("You tab"))
   top -->|"New event"| create
 
-  %% src: WithTopBar wraps app/event/_layout.tsx, activity, dues, pay, collect, receipt
+  %% src: WithTopBar wraps src/app/event/_layout.tsx, activity, dues, pay, collect, receipt
   P(["Event page, Activity, Money, a pay page, a collection or a bill on desktop"]) --> wtb["Same top bar over the page; Events lit on event pages, Activity on Activity, nothing lit elsewhere"]
   P -->|"phones"| nobar["No bar: a Back button instead"]
 
@@ -228,7 +228,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx: pay, collect, event, receipt, dues and activity keep returnTo
+  %% src: src/app/_layout.tsx: pay, collect, event, receipt, dues and activity keep returnTo
   L(["Link to /event, /pay, /collect, /receipt, /dues or /activity"]) --> si{"Signed in?"}
   si -->|"no"| login(("Login with returnTo, back to the link after: see auth.md"))
   si -->|"yes"| pg["HOME-H7: The page, with no history behind it"]

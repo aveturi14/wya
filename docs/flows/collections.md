@@ -2,7 +2,7 @@
 
 Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amount per person, a minimum and maybe a maximum, and a deadline. People join, pay the organiser by PayID, and the organiser confirms each payment. The collection is funded once enough payments are confirmed, then booked. It can also be cancelled or expire, which leaves refunds to send. A collection can belong to an event or stand alone with a share link (`/c/<code>`) that works signed out.
 
-Sources: `components/money/AskSheet.tsx` (`collect`), `components/money/AskPeople.tsx`, `components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `components/collect/PayIdCard.tsx`, `app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `components/LinkParts.tsx` (the sender's line, the photo and the laptop's columns), `components/EmailCodeSignIn.tsx` (the sign-in sheet), `lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `app/event/[id].tsx` (`fetchCollection`, Collect money row), `components/event/EventChat.tsx` (collect card), `app/(tabs)/create.tsx` (Just collecting money?), `app/(tabs)/home.tsx` (Needs you, Collecting), `lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261227000000_link_preview_deposit_photo.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
+Sources: `src/components/money/AskSheet.tsx` (`collect`), `src/components/money/AskPeople.tsx`, `src/components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `src/components/collect/PayIdCard.tsx`, `src/app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `src/app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `src/components/LinkParts.tsx` (the sender's line, the photo and the laptop's columns), `src/components/EmailCodeSignIn.tsx` (the sign-in sheet), `src/lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `src/app/event/[id].tsx` (`fetchCollection`, Collect money row), `src/components/event/EventChat.tsx` (collect card), `src/app/(tabs)/create.tsx` (Just collecting money?), `src/app/(tabs)/home.tsx` (Needs you, Collecting), `src/lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261227000000_link_preview_deposit_photo.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
 
 Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation terms are still being decided (#98): the diagrams show what the code does today.
 
@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these). Refund deadlines and cancellation
 
 ```mermaid
 flowchart TD
-  %% src: components/money/AskSheet.tsx (before): event Money tab, chat +, Manage (host only); Money tab (your own events or none)
+  %% src: src/components/money/AskSheet.tsx (before): event Money tab, chat +, Manage (host only); Money tab (your own events or none)
   E1(["Ask for money on your own event: Money tab, chat +, Manage; only the host sees Before: a deposit"]) --> form
   E2(["Money tab: Ask for money, one of your events or no event"]) --> form
   %% src: AskSheet useMyPayid, reloaded each time the sheet opens
@@ -44,7 +44,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/collect/[id].tsx; get_collection
+  %% src: src/app/collect/[id].tsx; get_collection
   O(["/collect/id"]) --> sg{"Signed in?"}
   sg -->|"no"| login(("Login, returnTo: auth.md"))
   sg -->|"yes"| gc[["get_collection"]]:::sys
@@ -87,7 +87,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address; each open is logged privately
+  %% src: src/app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address; each open is logged privately
   L(["Opens /c/code"]) --> pv[["get_collection_preview"]]:::sys
   pv -->|"no row: mistyped, or replaced by a new link"| COLE13["COL-E13: This link doesn't work; Go home at the foot"]:::err
   pv -->|"link turned off"| COLE14["COL-E14: This link is turned off; Go home at the foot"]:::err
@@ -140,7 +140,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/collect/[id].tsx mine card; get_collection my_state
+  %% src: src/app/collect/[id].tsx mine card; get_collection my_state
   S(["My share"]) -->|"get_collection"| st{"my_state"}
   st -->|"in: owes"| in1["You're in for X; Pay X"]
   in1 -->|"Pay"| pay(("PayID card: dues.md section 2"))
@@ -172,7 +172,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/collect/[id].tsx organiser tools; tools and link card only while open or funded
+  %% src: src/app/collect/[id].tsx organiser tools; tools and link card only while open or funded
   G(["Organiser on /collect/id"]) -->|"sees"| rows["People and their states"]
   rows -->|"says_paid: Got it"| cr[["confirm_received: participant told collect_confirmed"]]:::sys
   cr -->|"then"| fund[["check_collection_funding: open becomes funded when confirmed shares meet the minimum; everyone told"]]:::sys
@@ -282,7 +282,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx fetchCollection (latest by created_at, read through RLS); components/receipts/BillsTab.tsx; components/event/EventChat.tsx; components/collect/CollectCard.tsx; app/(tabs)/home.tsx; lib/notifications.ts; lib/collections.ts useCollection
+  %% src: src/app/event/[id].tsx fetchCollection (latest by created_at, read through RLS); src/components/receipts/BillsTab.tsx; src/components/event/EventChat.tsx; src/components/collect/CollectCard.tsx; src/app/(tabs)/home.tsx; src/lib/notifications.ts; src/lib/collections.ts useCollection
   ev(["Event page"]) -->|"fetchCollection"| latest{"The event's latest collection"}
   latest -->|"none"| rowC["COL-H12: nothing on Details; the host asks from the Money tab or Manage, one live deposit at a time"]
   mt(["Event Money tab"]) -->|"every collection on the event"| card

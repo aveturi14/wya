@@ -7,7 +7,7 @@ import { ReactNode, useMemo, useState } from 'react';
 import { Image, LayoutChangeEvent, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Sticker from './Sticker';
 
-const GRAIN = require('../../assets/grain.png');
+const GRAIN = require('../../../assets/grain.png');
 
 // Poster titles are set this tight (em), as in the mockups
 const TRACKING = -0.04;

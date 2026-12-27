@@ -1,10 +1,10 @@
 // npm test — the app's parsers and money helpers (#30)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseBillText } from '../../lib/billText.ts';
-import { parseCommand } from '../../lib/commands.ts';
-import { uploadEventPhotos, discardRefusedEventPhotos } from '../../lib/eventPhotoUploads.ts';
-import { formatMoney, isAwaiting } from '../../lib/pledges.ts';
+import { parseBillText } from '../../src/lib/billText.ts';
+import { parseCommand } from '../../src/lib/commands.ts';
+import { uploadEventPhotos, discardRefusedEventPhotos } from '../../src/lib/eventPhotoUploads.ts';
+import { formatMoney, isAwaiting } from '../../src/lib/pledges.ts';
 
 test('bill text: items, quantities and a percentage surcharge', () => {
   const bill = parseBillText("Dinner: pizza 24, 2 beers 26, service 10%");
@@ -87,7 +87,7 @@ test('event photos: cleanup failure never masks the original failure', async () 
 
 // INV-E15: the row follows the same invited/Going/Maybe rule as can_invite.
 test('invite sharing includes unanswered guests only when the host permits it', async () => {
-  const { canInvitePeople } = await import('../../lib/inviteAccess.ts');
+  const { canInvitePeople } = await import('../../src/lib/inviteAccess.ts');
   for (const status of ['invited', 'yes', 'maybe']) {
     assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: true, status }), true);
     assert.equal(canInvitePeople({ isHost: false, allowGuestInvites: false, status }), false);

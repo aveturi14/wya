@@ -2,7 +2,7 @@
 
 Paying someone back and being paid: the Money tab (two totals, Needs you, one row per person, and one person's page), the pay page for one debt, PayID transfers made outside wya, and the report → confirm or dispute flow. Only the person being paid can confirm a payment. wya never holds or moves money.
 
-Sources: `app/(tabs)/money.tsx`, `app/money/[id].tsx`, `components/money/` (`people.ts`: grouping, totals, Needs you, history, Remind; `MoneyNeeds`, `PeopleList`, `PersonView`), `app/dues.tsx` (redirect), `components/dues/ConfirmPayments.tsx` (`ConfirmPaymentSheet`), `lib/dues.ts` (`useDues`), `app/pay/[id].tsx`, `components/dues/PayCard.tsx` (hands split debts to `PayIdCard`), `components/collect/PayIdCard.tsx` (`claim`), `hooks/useObligations.ts`, `lib/payments/payid.ts`, `lib/payments/index.ts`, `lib/payidPrompt.ts` (`offerPayidSetup`), `components/dues/GetPaidCard.tsx`, `lib/notifications.ts` (`notificationHref`), `app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261219000000_dues_include_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
+Sources: `src/app/(tabs)/money.tsx`, `src/app/money/[id].tsx`, `src/components/money/` (`people.ts`: grouping, totals, Needs you, history, Remind; `MoneyNeeds`, `PeopleList`, `PersonView`), `src/app/dues.tsx` (redirect), `src/components/dues/ConfirmPayments.tsx` (`ConfirmPaymentSheet`), `src/lib/dues.ts` (`useDues`), `src/app/pay/[id].tsx`, `src/components/dues/PayCard.tsx` (hands split debts to `PayIdCard`), `src/components/collect/PayIdCard.tsx` (`claim`), `src/hooks/useObligations.ts`, `src/lib/payments/payid.ts`, `src/lib/payments/index.ts`, `src/lib/payidPrompt.ts` (`offerPayidSetup`), `src/components/dues/GetPaidCard.tsx`, `src/lib/notifications.ts` (`notificationHref`), `src/app/(tabs)/home.tsx` (Needs you). Database: `get_my_dues` (`20261219000000_dues_include_collections.sql`), `get_my_obligations` (`20261021000000_collections.sql`), `get_payment_instructions`, `obligation_for` (`20261011000000_pledges.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `waive_obligation` (`20261210074535_serialize_payment_waivers.sql`), `notify_obligation_change` (`20261021000000_collections.sql`), `log_obligation_event` and `obligation_events` (`20261209000300_payment_history.sql`), `cancel_split` (`20261017000300_splits.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), email queue (`20261209000400_email_queue.sql`).
 
 Kinds of debt: `split` (an even split, or a locked bill, which Money calls a bill) and `collect` (a collection; Money counts it, and its confirm and refund steps are in [collections.md](collections.md)). `pledge` debts, `waive_all` (pledges only), excuses and the wallet are switched off and left out.
 
@@ -22,7 +22,7 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/money.tsx; components/money/people.ts groupPeople, moneyTotals, needsYou; lib/dues.ts useDues reads get_my_dues plus reported, unconfirmed ids from obligations
+  %% src: src/app/(tabs)/money.tsx; src/components/money/people.ts groupPeople, moneyTotals, needsYou; src/lib/dues.ts useDues reads get_my_dues plus reported, unconfirmed ids from obligations
   E1(["Money in the phone or desktop bar"]) -->|"tap"| dues
   old(["Saved /dues link, Activity: X says they paid you"]) -->|"redirect"| dues
   dues["Money"] -->|"opens"| ld2[["useDues: get_my_dues (bills, splits, collections), then marks reported, unconfirmed rows as awaiting; reloads on focus"]]:::sys
@@ -48,7 +48,7 @@ flowchart TD
   itm -->|"I owe"| r3
   pp -->|"id with nothing between us"| MONE1["MON-E1: Nothing between you, Back to Money"]:::err
 
-  %% src: app/pay/[id].tsx; root layout sends signed-out visitors to Login with returnTo
+  %% src: src/app/pay/[id].tsx; root layout sends signed-out visitors to Login with returnTo
   P0(["Link to /pay/id: section 5"]) --> sgn{"Signed in?"}
   sgn -->|"no"| login(("Login, then back here: auth.md"))
   sgn -->|"yes"| ld[["useObligations: get_my_obligations"]]:::sys
@@ -76,7 +76,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/collect/PayIdCard.tsx; get_payment_instructions returns the payee's PayID only while owed or disputed
+  %% src: src/components/collect/PayIdCard.tsx; get_payment_instructions returns the payee's PayID only while owed or disputed
   C(["PayID card"]) --> gi[["get_payment_instructions, again whenever the status changes"]]:::sys
   gi -->|"loading"| load["Payment details are loading"]
   gi -->|"offline or read fails"| retry["Couldn't load payment details; Try again"]
@@ -103,7 +103,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/dues/ConfirmPayments.tsx ConfirmPaymentSheet, split debts only; collections use their own page. Opened from Money: Needs you, or an item on a person's page
+  %% src: src/components/dues/ConfirmPayments.tsx ConfirmPaymentSheet, split debts only; collections use their own page. Opened from Money: Needs you, or an item on a person's page
   N(["Activity: X says they paid you, opens Money"]) -->|"tap"| K
   K(["Did X pay you? with what for and the reference"]) -->|"Yes, it's in"| cr[["confirm_received"]]:::sys
   cr -->|"not marked paid: not_claimed"| PAYE5["PAY-E5: They haven't said they've paid yet"]:::err
@@ -150,14 +150,14 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/home.tsx needsYou; app/(tabs)/money.tsx, components/money; components/chat/SplitCard, ReceiptCard; app/receipt/[id].tsx; components/receipts/BillsTab; components/collect/CollectCard; app/collect/[id].tsx
+  %% src: src/app/(tabs)/home.tsx needsYou; src/app/(tabs)/money.tsx, src/components/money; src/components/chat/SplitCard, ReceiptCard; src/app/receipt/[id].tsx; src/components/receipts/BillsTab; src/components/collect/CollectCard; src/app/collect/[id].tsx
   n1(["Home, Needs you: You owe X, or Pay X for a collection; disputed says X hasn't received it"]) -->|"Pay"| pay(("/pay/id: section 1"))
   n2(["Money: Pay X under Needs you, or an item I owe on a person's page"]) -->|"tap"| pay
   n3(["Split card in the chat: Pay"]) -->|"tap"| pay
   n4(["Bill card, bill page or Money tab: Pay X"]) -->|"tap"| pay
   n5(["Collection card or page: I'm in, then Pay X"]) -->|"tap"| pay
 
-  %% src: lib/notifications.ts notificationHref; notify_obligation_change writes the rows
+  %% src: src/lib/notifications.ts notificationHref; notify_obligation_change writes the rows
   a1(["Activity item"]) -->|"tap"| typ{"Type"}
   typ -->|"split_owed"| pay
   typ -->|"payment_claimed"| duesp(("Money: Needs you, Check"))
@@ -194,7 +194,7 @@ flowchart TD
 - **Bank app:** wya doesn't open a bank app or deep link on either platform (PayID has no `deepLink`); the person switches apps themselves.
 - **Money:** phones show the list, and a person on their own page (`/money/<id>`); laptops (≥ 1024px) show people on the left and the selected person on the right. Remind opens the share sheet on iPhone; most desktop browsers have none, so the message is copied instead.
 - **Pay page and one person's layout:** desktop keeps the top bar (`WithTopBar`); phones hide the tab bar (`withTabBar={false}`).
-- **Alerts:** `showAlert` and `confirmAction` (`lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. The only haptic on this path is the success tap when the person being paid confirms (M13), iPhone only.
+- **Alerts:** `showAlert` and `confirmAction` (`src/lib/alert.ts`) use the browser's dialogs on the web and native alerts on iPhone. The only haptic on this path is the success tap when the person being paid confirms (M13), iPhone only.
 
 ## Coverage
 

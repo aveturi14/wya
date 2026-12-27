@@ -2,7 +2,7 @@
 
 The event chat: who can read and post, text and image messages, slash commands, and the cards they post (poll, split, plan). Also the Chats tab and its unread counts. Bill cards and collection cards also show here; their flows are in [bills.md](bills.md) and [collections.md](collections.md).
 
-Sources: `app/event/[id].tsx` (`canChat`, `isGoing`), `hooks/useEventChat.ts` (`send`, `runCommand`, `pickImage`, `fetchMessages`, `appendMessage`, `markRead`, the `chat:<id>` Realtime channel), `components/event/ChatTab.tsx`, `components/money/AskSheet.tsx`, `components/event/EventChat.tsx` (`ChatBubble`, `DRAWN_KINDS`), `components/event/SplitWhoSheet.tsx`, `components/chat/PollCard.tsx`, `SplitCard.tsx`, `SplitPeople.tsx`, `ReceiptCard.tsx`, `LiveIn.tsx`, `ChatPane.tsx`, `lib/commands.ts` (`COMMANDS`, `parseCommand`, `suggestCommands`), `lib/billText.ts`, `lib/payidPrompt.ts`, `app/(tabs)/chats.tsx` (D7), `hooks/useUnread.tsx`. Database: `can_chat` and the `chat_messages` policies (`20261010000200_access_control.sql`, `20261017000000_phase8_foundations.sql`), the column grant, kind, sender and body checks (`20261017000000_phase8_foundations.sql`), `chat_messages_image_path_own` (`20261012000100_chat_images.sql`), the `event-images` size limit (`20261208000200_image_bucket_limits.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `create_poll`, `vote_poll`, `close_poll`, `get_poll_results` (`20261017000200_polls.sql`), `create_split` (`20261017001000_receipts.sql`), `create_split_core` (`20261019000100_wallet.sql`), `get_split` (`20261210074600_split_shows_confirmed.sql`), `cancel_split` (`20261017000300_splits.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `require_payid` (`20261208000000_payid_required.sql`), `get_plan`, `add_plan_item`, `delay_plan_item`, `remove_plan_item` (`20261017000900_plans.sql`), `mark_chat_read` (`20261010000500_chats_and_activity.sql`), `get_my_chats` (`20261022000000_collection_links.sql`).
+Sources: `src/app/event/[id].tsx` (`canChat`, `isGoing`), `src/hooks/useEventChat.ts` (`send`, `runCommand`, `pickImage`, `fetchMessages`, `appendMessage`, `markRead`, the `chat:<id>` Realtime channel), `src/components/event/ChatTab.tsx`, `src/components/money/AskSheet.tsx`, `src/components/event/EventChat.tsx` (`ChatBubble`, `DRAWN_KINDS`), `src/components/event/SplitWhoSheet.tsx`, `src/components/chat/PollCard.tsx`, `SplitCard.tsx`, `SplitPeople.tsx`, `ReceiptCard.tsx`, `LiveIn.tsx`, `ChatPane.tsx`, `src/lib/commands.ts` (`COMMANDS`, `parseCommand`, `suggestCommands`), `src/lib/billText.ts`, `src/lib/payidPrompt.ts`, `src/app/(tabs)/chats.tsx` (D7), `src/hooks/useUnread.tsx`. Database: `can_chat` and the `chat_messages` policies (`20261010000200_access_control.sql`, `20261017000000_phase8_foundations.sql`), the column grant, kind, sender and body checks (`20261017000000_phase8_foundations.sql`), `chat_messages_image_path_own` (`20261012000100_chat_images.sql`), the `event-images` size limit (`20261208000200_image_bucket_limits.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `create_poll`, `vote_poll`, `close_poll`, `get_poll_results` (`20261017000200_polls.sql`), `create_split` (`20261017001000_receipts.sql`), `create_split_core` (`20261019000100_wallet.sql`), `get_split` (`20261210074600_split_shows_confirmed.sql`), `cancel_split` (`20261017000300_splits.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `require_payid` (`20261208000000_payid_required.sql`), `get_plan`, `add_plan_item`, `delay_plan_item`, `remove_plan_item` (`20261017000900_plans.sql`), `mark_chat_read` (`20261010000500_chats_and_activity.sql`), `get_my_chats` (`20261022000000_collection_links.sql`).
 
 Legend: [README](README.md#how-to-read-these). The `@wya` assistant (8.10) is out of scope; its `bot` messages are only drawn as a wya bubble.
 
@@ -10,7 +10,7 @@ Legend: [README](README.md#how-to-read-these). The `@wya` assistant (8.10) is ou
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/chats.tsx lists get_my_chats; tapping opens /event/id?tab=chat
+  %% src: src/app/(tabs)/chats.tsx lists get_my_chats; tapping opens /event/id?tab=chat
   C(["Chats tab, or the Chat tab on an event"]) --> can{"Host, or RSVP yes or maybe?"}
   can -->|"no: invited, declined, requested"| lock["CHAT-E24: Chat is for people who are coming. Say I'm in or Maybe"]
   can -->|"yes"| load[["Loads every message with sender profiles; mark_chat_read; subscribes to chat, poll votes, plan, bill claims"]]:::sys
@@ -27,7 +27,7 @@ flowchart TD
   CHATE1 -->|"Send again"| ins
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
-  %% src: hooks/useEventChat.ts pickImage
+  %% src: src/hooks/useEventChat.ts pickImage
   list -->|"+, disabled while an image is sending"| plus["CHAT-H16: Photo or Poll (Poll puts /poll in the box)"]
   plus -->|"Photo"| pick["Photo library"]
   pick -->|"cancelled"| list
@@ -57,7 +57,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: lib/commands.ts parseCommand; hooks/useEventChat.ts runCommand
+  %% src: src/lib/commands.ts parseCommand; src/hooks/useEventChat.ts runCommand
   S(["Text starting with /"]) --> known{"A command wya knows?"}
   known -->|"no, e.g. /pol"| CHATE4["CHAT-E4: There's no /x. Did you mean ...? or Type /help"]:::err
   known -->|"help"| help["CHAT-H13: Alert listing poll, split and bill"]
@@ -100,7 +100,7 @@ The app only starts single-choice polls (`p_multi` false); a multi-choice poll c
 
 ```mermaid
 flowchart TD
-  %% src: components/chat/PollCard.tsx; vote_poll, close_poll, get_poll_results
+  %% src: src/components/chat/PollCard.tsx; vote_poll, close_poll, get_poll_results
   P(["Poll card"]) --> res[["get_poll_results; until it answers, the options show 0 votes"]]:::sys
   res -->|"tap an option"| vp[["vote_poll: single choice replaces your vote"]]:::sys
   res -->|"tap your own pick again"| unv[["vote_poll with no options: CHAT-H10 vote taken back"]]:::sys
@@ -126,7 +126,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/chat/SplitCard.tsx, get_split (payer and debtors only)
+  %% src: src/components/chat/SplitCard.tsx, get_split (payer and debtors only)
   K(["Split card"]) --> me{"Who am I on it?"}
   me -->|"I owe, status owed or disputed, not cancelled"| pay["Pay name amount"]
   pay --> paypage(("CHAT-H11: Pay page: dues.md"))
@@ -152,7 +152,7 @@ The app no longer draws the plan card (#326, decision 17). A `plan` message post
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/chats.tsx load; get_my_chats
+  %% src: src/app/(tabs)/chats.tsx load; get_my_chats
   T(["Chats tab, on focus or pull to refresh"]) --> gm[["get_my_chats: events I host or said yes or maybe to, not collection pages"]]:::sys
   gm -->|"loading"| spin["Spinner"]
   gm -->|"error"| CHATE23["CHAT-E23: Couldn't load your chats, with Try again (fixed in #288)"]:::err
@@ -163,7 +163,7 @@ flowchart TD
   rows -->|"tap, phone"| open(("Event chat: section 1"))
   quiet -->|"tap, phone"| open
 
-  %% src: chats.tsx selectedId; components/chat/ChatPane.tsx
+  %% src: chats.tsx selectedId; src/components/chat/ChatPane.tsx
   rows -->|"laptop width"| none["CHAT-H18: List on the left, Pick a chat on the right; nothing is marked read"]
   none -->|"click a row"| pane["Chat beside the list with title, date, going count, Open event; the row is highlighted"]
   pane -->|"click another row"| pane
@@ -173,7 +173,7 @@ flowchart TD
   pane -->|"page hidden behind another"| quietPane[["Realtime unsubscribed until you come back"]]:::sys
   pane -->|"event can't load"| CHATE39["CHAT-E39: Couldn't load this chat, with Try again; or Event not found"]:::err
 
-  %% src: hooks/useUnread.tsx; Realtime INSERTs on notifications and chat_messages
+  %% src: src/hooks/useUnread.tsx; Realtime INSERTs on notifications and chat_messages
   B(["Any screen, signed in"]) --> badge[["useUnread: total unread from get_my_chats, unread Activity count"]]:::sys
   badge -->|"new chat message or notification arrives"| badge
   pane & open -->|"loads or receives messages"| mr[["mark_chat_read: CHAT-H9 badge and row count clear"]]:::sys
@@ -193,7 +193,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx canChat; private.can_chat; chat_messages select and insert policies
+  %% src: src/app/event/[id].tsx canChat; private.can_chat; chat_messages select and insert policies
   R(["Opens an event's Chat tab"]) --> who{"Who am I?"}
   who -->|"signed out"| out(("Login, then back: auth.md"))
   who -->|"stranger"| stranger(("Event not found: event.md; the API returns no messages and refuses posts: CHAT-E25"))
@@ -216,7 +216,7 @@ New bills don't post a card (they live on the event's Money page); bill cards fr
 
 ```mermaid
 flowchart TD
-  %% src: components/chat/ReceiptCard.tsx ReceiptSummary; getReceipt
+  %% src: src/components/chat/ReceiptCard.tsx ReceiptSummary; getReceipt
   RC(["Older bill card"]) --> gr[["get_receipt"]]:::sys
   gr -->|"null: not on the bill any more, or an error"| CHATE38["CHAT-E38: Headline only, no button"]:::err
   gr -->|"cancelled"| cx["Cancelled chip"]
@@ -240,7 +240,7 @@ flowchart TD
 ## Platform differences
 
 - **Keyboard:** on iPhone the chat uses `KeyboardAvoidingView` with padding and scrolls to the end when the keyboard opens; the web input starts one line tall and grows.
-- **Images:** iPhone reads the file with `expo-file-system`; the web uses `fetch` on the `blob:` URL (`lib/upload.ts`). Both shrink to 2560 px first.
+- **Images:** iPhone reads the file with `expo-file-system`; the web uses `fetch` on the `blob:` URL (`src/lib/upload.ts`). Both shrink to 2560 px first.
 - **Desktop (`isWide`):** on the event page the chat is the right column, picked in the top bar; phones open it as a full page over the event. The Chats tab shows the list and the open chat side by side (D7: section 6); phones open the event's chat.
 - **Alerts** for commands use `showAlert` and `confirmAction`, which work on both.
 

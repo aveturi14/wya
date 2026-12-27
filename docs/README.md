@@ -1,41 +1,22 @@
-# wya docs: where to look
+# wya docs
 
-One line per doc: what it is and when to read it. GitHub issues are the live copy of what's planned; epic [#105](https://github.com/aveturi14/wya/issues/105) has the order to work in.
+What to do next is not here: it's in [epic #105](https://github.com/aveturi14/wya/issues/105).
 
-## Start here
-
-| Doc | Read it when |
+| When you're… | Read |
 |---|---|
-| [README.md](../README.md) | You're new: what wya is, setup, how the pieces fit |
-| [AGENTS.md](../AGENTS.md) | Before planning anything: scope, what not to build, how we work |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | Before opening a PR: branches, commits, PRs, code review |
-| [SECURITY.md](../SECURITY.md) | You found a security problem |
+| Picking up the work | [agents/README.md](agents/README.md), the handover |
+| Running several agents at once, or sharing the local database | [agents/PARALLEL.md](agents/PARALLEL.md) |
+| Writing app code | [CLAUDE.md](../CLAUDE.md) for the rules, [CODE_MAP.md](CODE_MAP.md) for where things are and every command |
+| Changing the database | [supabase/CLAUDE.md](../supabase/CLAUDE.md) |
+| Deciding who may see or do something | [ACCESS_MATRIX.md](ACCESS_MATRIX.md) |
+| Changing a screen | [redesign/README.md](redesign/README.md), then [EVENT-PAGE](redesign/EVENT-PAGE.md), [HOME-PAGE](redesign/HOME-PAGE.md), [SIGN-IN-AND-INVITES](redesign/SIGN-IN-AND-INVITES.md) or [MOTION](redesign/MOTION.md) |
+| Seeing what a change touches, or finding an untested path | [flows/](flows/README.md): every user path as a diagram |
+| Writing or running a test | [TESTING.md](TESTING.md) |
+| Trying the app by hand, or running the two testers | [TRY_IT.md](TRY_IT.md); two devices: [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) |
+| Working on polls, splits, receipts or open events | [PHASE8.md](PHASE8.md): the contracts the tests check |
+| Working on the emailed code | [GUEST_ACCESS.md](GUEST_ACCESS.md) |
+| Releasing or rolling back | [RELEASING.md](RELEASING.md) |
+| Working on the logo, words or marketing site | [BRAND.md](BRAND.md), [website/CLAUDE.md](../website/CLAUDE.md) |
+| Opening a pull request | [CONTRIBUTING](../.github/CONTRIBUTING.md) |
 
-## Working on the code
-
-| Doc | Read it when |
-|---|---|
-| [CLAUDE.md](../CLAUDE.md) | Writing app code: stack, commands, security model, design system, code map, gotchas |
-| [supabase/CLAUDE.md](../supabase/CLAUDE.md) | Writing a migration, an Edge Function or a database test |
-| [website/CLAUDE.md](../website/CLAUDE.md) | Changing the marketing site |
-| [redesign/](redesign/README.md) | Changing or designing any screen: decisions, rules, owner's taste, motion, definition of done (mockups in `redesign/index.html`) |
-| [redesign/EVENT-PAGE.md](redesign/EVENT-PAGE.md) | Changing the event page: the agreed layout it was built to (#394) |
-| [redesign/HOME-PAGE.md](redesign/HOME-PAGE.md) | Changing Home or All events: the agreed design they were built to (#402, #392); findings in [redesign/REVIEW-2026-12-24.md](redesign/REVIEW-2026-12-24.md) |
-| [redesign/SIGN-IN-AND-INVITES.md](redesign/SIGN-IN-AND-INVITES.md) | **Building sign-in, the invite link or the money link** (epic #436): the approved design, with every size, word and edge case. Built |
-| [agents/README.md](agents/README.md) | **Picking up the work:** where things stand, what's next, owner decisions, and how to run several agents in parallel |
-| [simplify/PLAN.md](simplify/PLAN.md) | History of what the redesign cut and why, and the hallway tasks for Phase 7 |
-| [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |
-| [PHASE8.md](PHASE8.md) | Building or testing a coordination feature: contracts, secrets, open decisions |
-| [flows/](flows/README.md) | Planning tests or checking what a change touches: every user path as a diagram, with IDs and coverage |
-| [ACCESS_MATRIX.md](ACCESS_MATRIX.md) | Deciding who may see or do something |
-| [GUEST_ACCESS.md](GUEST_ACCESS.md) | How guests sign in with an email code (#96) |
-| [TRY_IT.md](TRY_IT.md) | Testing by hand: watch the browser tests run, put the app on your iPhone, the checklist before launch |
-| [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) | Hand-run checklist: a host and a guest on two devices (#96, run under #99) |
-
-## Archive (don't plan from these)
-
-| Doc | What it is |
-|---|---|
-| [archive/split-app/](archive/split-app/) | The parked bill-splitting brand and group card research, and the historical build plans and results for collections (stage 1.1, 1.1b). Code comments and two migrations still cite the old `docs/split-app/` path; the file names are unchanged |
-
-Older phase plans and handoffs (Phases 3–9) were removed on 2026-12-08 and live in git history.
+[archive/](archive/) is history: the simplification plan, the December design review and the parked bill-splitting brand. Don't plan from it.

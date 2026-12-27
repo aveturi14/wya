@@ -4,7 +4,7 @@ Thanks for helping. This page is the short version of how work gets into `main`.
 
 ## Setup
 
-Follow the setup steps in the [README](README.md). Copy `.env.example` to `.env` and fill in the publishable values. Ask a maintainer for access to the shared dev project and test accounts. Never commit `.env` or any password.
+Follow the setup steps in the [README](../README.md). Copy `.env.example` to `.env` and fill in the publishable values. Ask a maintainer for access to the shared dev project and test accounts. Never commit `.env` or any password.
 
 ## Start from an issue
 
@@ -38,7 +38,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): 
 
 ## Environments and releases
 
-A merge to `main` deploys **staging** (`wya-dev`, "wya Staging"). Pushing a tag like `v1.0.0` deploys **production** (`wya-production`). Details and rollback are in the README ("Environments, deploys and rollback"). Agents never push tags.
+A merge to `main` deploys **staging** (`wya-dev`, "wya Staging"). Pushing a tag like `v1.0.0` deploys **production** (`wya-production`). Details and rollback: [docs/RELEASING.md](../docs/RELEASING.md). Agents never push tags.
 
 From the first App Store build on, old app versions keep running after a release, so a database change must not break them:
 - Add columns as nullable or with a default.
@@ -55,7 +55,7 @@ From the first App Store build on, old app versions keep running after a release
 
 ## Tests and checks
 
-**A behaviour change ships with a test, or the PR says why not** (in Evidence and Not verified). `PR checks` fails when Evidence is empty. Which kind of test, how to run it and how to add one: [docs/TESTING.md](docs/TESTING.md).
+**A behaviour change ships with a test, or the PR says why not** (in Evidence and Not verified). `PR checks` fails when Evidence is empty. Which kind of test, how to run it and how to add one: [docs/TESTING.md](../docs/TESTING.md).
 
 ```bash
 npm run typecheck                          # keep at zero errors
@@ -70,9 +70,9 @@ Run the stress and RLS scripts one at a time, because they share a test account.
 
 ## Code conventions
 
-- Use the kit in `components/ui/` and the tokens in `constants/theme.ts`. No raw hex values in screens.
+- Use the kit in `src/components/ui/` and the tokens in `src/constants/theme.ts`. No raw hex values in screens.
 - Read the versioned [Expo SDK 57 docs](https://docs.expo.dev/versions/v57.0.0/) before using an Expo API.
-- Use `lib/alert.ts` (`showAlert`, `confirmAction`), not `Alert.alert`, which does nothing on web.
+- Use `src/lib/alert.ts` (`showAlert`, `confirmAction`), not `Alert.alert`, which does nothing on web.
 - Use `theme.type.*` for text styles.
 - Write copy in plain, friendly sentence case.
 - Never put secrets in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored. See `AGENTS.md` for how we work and `CLAUDE.md` for code conventions.
@@ -99,4 +99,4 @@ Every change reaches `main` through a reviewed PR. This follows the [Microsoft C
 - Comment kindly and specifically: ask questions, explain why, suggest a change rather than order it, and say whether it's a must-fix or a preference. Prefix small things with `Nit:`. Use GitHub's suggestion feature for concrete edits.
 - Approve when what's left is nits. Request changes only for a real problem.
 
-**Merging.** Squash merge once CI is green, conversations are resolved and a reviewer has approved. The `main` ruleset enforces squash merges, resolved conversations and the required checks (Typecheck, Lint, Test, Build, Website, PR checks). It does not require an approving review, so waiting for the reviewer is on the author. `Database tests` becomes a required check after 10 green runs (#165).
+**Merging.** Squash merge once CI is green, conversations are resolved and a reviewer has approved. The `main` ruleset enforces squash merges, resolved conversations and the required checks (Typecheck, Lint, Test, Build, Website, PR checks). It does not require an approving review, so waiting for the reviewer is on the author. `Database tests`, `Component tests` and `Web end-to-end` still need adding by an admin (#192).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseReceiptRows } from '../../lib/receiptRows.ts';
+import { parseReceiptRows } from '../../src/lib/receiptRows.ts';
 
 test('BILL-H4 receipt rows ignore metadata and preserve quantities, thousands and cents', () => {
   const result = parseReceiptRows(['Synthetic cafe', 'Table 12', '2x Tea @ 3.50 7.00 AUD', 'Dinner 1,250.50', 'Subtotal 1,257.50', 'Total (inc GST) 1,257.50']);

@@ -1,6 +1,6 @@
 // The one place wya talks to its AI provider (OpenAI; docs/PHASE8.md AI-1).
 //
-// Every model call goes through here, like lib/payments/ for PayID, so changing
+// Every model call goes through here, like src/lib/payments/ for PayID, so changing
 // provider or model later touches one file. Models come from secrets with a
 // default in code; token counts are logged per call for cost tracking.
 // 8.10's assistant adds a `complete()` with tools next to `extractJson()`.

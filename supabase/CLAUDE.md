@@ -7,8 +7,8 @@ Read the root `CLAUDE.md` (stack and security model) and `AGENTS.md` (scope) fir
 - **Database changes = a new file in `supabase/migrations/`** (timestamp prefix, e.g. `20261011000000_name.sql`).
   - **Write migrations to be safe to re-run:** `if not exists`, `drop … if exists` before `create`, `on conflict do nothing`, `create or replace`.
   - Apply to `wya-dev` with the Supabase MCP `apply_migration` (its recorded versions don't match the file names, so `supabase db push` would try to re-run old files). Then add checks to `supabase/tests/rls_check.py` and run it.
-  - **`lib/database.sql` is outdated**, kept for reference only. The migrations are the source of truth.
-- Never change an applied migration's SQL; add a new file. A new `events` column also needs the column grant and `EVENT_COLUMNS` in `lib/events.ts`.
+  - **`src/lib/database.sql` is outdated**, kept for reference only. The migrations are the source of truth.
+- Never change an applied migration's SQL; add a new file. A new `events` column also needs the column grant and `EVENT_COLUMNS` in `src/lib/events.ts`.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canInvitePeople } from '../../lib/inviteAccess.ts';
+import { canInvitePeople } from '../../src/lib/inviteAccess.ts';
 
 for (const isHost of [false, true]) {
   for (const allowGuestInvites of [false, true]) {

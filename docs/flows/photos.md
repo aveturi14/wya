@@ -2,7 +2,7 @@
 
 Each event has a shared album. The Photos tab lists every album you can see; an event's Photos tab shows its album, where Going guests and the host add photos, and anyone who can see the album views and saves them.
 
-Sources: `app/(tabs)/photos.tsx` (`get_my_albums`), `components/album/AlbumTab.tsx` (`pick`, `upload`, delete and save handlers), `components/album/PhotoGrid.tsx`, `components/album/PhotoViewer.tsx`, `hooks/useAlbum.ts` (`get_album`, signed links, live inserts and deletes), `lib/album.ts` (`shrink` to 2560 px plus a 720 px thumb, `uploadPhotos`, `signPaths` with one-hour links, `deletePhoto`, `albumOpen`, `albumClosed`, `canDelete`), `lib/savePhoto.ts` (web) and `lib/savePhoto.native.ts` (iPhone). Database: `add_photo`, `delete_photo`, `album_limits` (30 per person, 300 per event) (`20261012000000_album.sql`), `get_album`, `can_add_photos` (`20261019000000_bills_everyone_album_anytime.sql`), `can_view_photos` (`20261207000300_declined_and_phone.sql`), `get_my_albums` (`20261022000000_collection_links.sql`), `notify_photo_added`, storage policies for the private `album` bucket.
+Sources: `src/app/(tabs)/photos.tsx` (`get_my_albums`), `src/components/album/AlbumTab.tsx` (`pick`, `upload`, delete and save handlers), `src/components/album/PhotoGrid.tsx`, `src/components/album/PhotoViewer.tsx`, `src/hooks/useAlbum.ts` (`get_album`, signed links, live inserts and deletes), `src/lib/album.ts` (`shrink` to 2560 px plus a 720 px thumb, `uploadPhotos`, `signPaths` with one-hour links, `deletePhoto`, `albumOpen`, `albumClosed`, `canDelete`), `src/lib/savePhoto.ts` (web) and `src/lib/savePhoto.native.ts` (iPhone). Database: `add_photo`, `delete_photo`, `album_limits` (30 per person, 300 per event) (`20261012000000_album.sql`), `get_album`, `can_add_photos` (`20261019000000_bills_everyone_album_anytime.sql`), `can_view_photos` (`20261207000300_declined_and_phone.sql`), `get_my_albums` (`20261022000000_collection_links.sql`), `notify_photo_added`, storage policies for the private `album` bucket.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -10,7 +10,7 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/photos.tsx
+  %% src: src/app/(tabs)/photos.tsx
   home(["Home"]) -->|"Albums row"| T
   you(["You"]) -->|"Albums"| T
   desk(["Desktop top bar"]) -->|"Photos"| T
@@ -26,7 +26,7 @@ flowchart TD
   tiles -->|"ok"| shown["Mosaic, name, count and date; an album with no photos shows its cover or the event colours"]
   shown -->|"tap"| ev(("Event page, Photos tab"))
 
-  %% src: hooks/useAlbum.ts, live only while the tab is open
+  %% src: src/hooks/useAlbum.ts, live only while the tab is open
   E(["Event Photos tab"]) --> ga[["get_album: photos, limits, my count, opens and closes"]]:::sys
   ga -->|"can't view: declined, requested, stranger"| PHOE1["PHO-E1: Couldn't load the photos, Try again"]:::err
   ga -->|"network error"| PHOE1
@@ -81,7 +81,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: AlbumTab, PhotoViewer; lib/album.ts canDelete; delete_photo
+  %% src: AlbumTab, PhotoViewer; src/lib/album.ts canDelete; delete_photo
   V(["Photo viewer"]) --> del{"I added it, or I'm the host?"}
   del -->|"yes: More, Delete photo, then confirm"| dp[["delete_photo, then remove both files"]]:::sys
   dp -->|"not mine and not host, or already gone"| PHOE7["PHO-E7: Could not delete, Photo not found"]:::err
@@ -133,7 +133,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: hooks/useAlbum.ts live only while the event's Photos tab is chosen; notify_photo_added trigger
+  %% src: src/hooks/useAlbum.ts live only while the event's Photos tab is chosen; notify_photo_added trigger
   N(["Someone's add_photo saves a row"]) --> trig[["notify_photo_added: host and everyone Going, except the uploader"]]:::sys
   trig -->|"they have an unread photos note for this event"| bump[["Same note: count and uploaders go up, moved to the top"]]:::sys
   trig -->|"no unread note"| newn[["New photos added note in Activity"]]:::sys
@@ -150,7 +150,7 @@ flowchart TD
 
 ## Platform differences
 
-- **Saving:** the web downloads the file (`lib/savePhoto.ts`); iPhone asks for photo library access and saves with `expo-media-library` (`lib/savePhoto.native.ts`).
+- **Saving:** the web downloads the file (`src/lib/savePhoto.ts`); iPhone asks for photo library access and saves with `expo-media-library` (`src/lib/savePhoto.native.ts`).
 - **Picking:** both use `expo-image-picker` with multiple selection and a limit equal to the room left; on the web the result is `blob:` URLs.
 - **Grid:** 5 columns at 1024 px and wider, 3 on phones.
 - **Photos tab:** three albums per row at 1024 px and wider; one big, then pairs, on phones.

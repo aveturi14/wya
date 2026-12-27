@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseBillText, billTotal } from '../../lib/billText.ts';
+import { parseBillText, billTotal } from '../../src/lib/billText.ts';
 
 for (const [text, cents] of [['Item 0', 0], ['Item 0.01', 1], ['Item 0.29', 29], ['Item $1.05', 105], ['Item 1,250.50', 125050], ['Discount 5.25', -525]]) {
   test(`BILL-H5 typed money ${text}`, () => assert.equal(billTotal(parseBillText(text).lines), cents));

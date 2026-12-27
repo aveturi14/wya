@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 
-const APP = /^(app|components|hooks|lib)\/.*\.tsx?$/;
+const APP = /^src\/(app|components|hooks|lib)\/.*\.tsx?$/;
 const SKIP = /\.d\.ts$/;
 
 /** `git diff -U0` text → Map(file → Set of added/changed line numbers in the new file) */
@@ -71,7 +71,7 @@ const ranges = (ns) => ns.reduce((acc, n) => {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [base, min, ...files] = process.argv.slice(2);
   if (!base || !min || !files.length) { console.error('usage: diff-coverage.mjs <base-ref> <min-percent> <lcov>...'); process.exit(2); }
-  const diff = execFileSync('git', ['diff', '-U0', '--no-color', `${base}...HEAD`, '--', 'app', 'components', 'hooks', 'lib'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const diff = execFileSync('git', ['diff', '-U0', '--no-color', `${base}...HEAD`, '--', 'src/app', 'src/components', 'src/hooks', 'src/lib'], { encoding: 'utf8', maxBuffer: 64 << 20 });
   const r = measure(changedLines(diff), lineHits(files.map((f) => readFileSync(f, 'utf8'))));
   const ok = r.pct >= Number(min);
   const report = [

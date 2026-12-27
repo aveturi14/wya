@@ -8,7 +8,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
     ? { url: 'data:text/javascript,export const PaymentProvider = undefined', shortCircuit: true }
     : next(specifier, context);
 } });
-const { payid } = await import('../../lib/payments/payid.ts');
+const { payid } = await import('../../src/lib/payments/payid.ts');
 hooks.deregister();
 
 for (const raw of ['0412 345 678', '(0412) 345-678', '+61412345678', '61412345678']) {

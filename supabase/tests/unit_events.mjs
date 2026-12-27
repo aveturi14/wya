@@ -9,7 +9,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined' : null;
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
-const { EVENT_COLUMNS, withAddresses } = await import('../../lib/events.ts');
+const { EVENT_COLUMNS, withAddresses } = await import('../../src/lib/events.ts');
 hooks.deregister();
 
 test('EVT-H1 public event projection never includes address or a wildcard', () => {

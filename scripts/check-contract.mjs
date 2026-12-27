@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Contract check (#194): the app only calls what the database has.
 // Reads the schema from a local Postgres built from the migrations (scripts/test-db.sh's stack),
-// scans app/, components/, lib/ and hooks/ for supabase.rpc / supabase.from, and fails when:
+// scans app/, components/, lib/ and hooks/ in src/ for supabase.rpc / supabase.from, and fails when:
 //   - an RPC doesn't exist, isn't callable by signed-in users, or is called with argument names it doesn't have
 //   - a table or a selected / filtered / written column doesn't exist or isn't granted to `authenticated`
 //     (events.address and profiles.phone are the ones that bite)
 //   - a hint the app branches on is raised nowhere in the database's functions
-// Decision: the generated types (lib/database.types.ts, checked in CI) cover names, arguments and columns at typecheck time; this script still covers what types can't see: column grants, callability by signed-in users, hints, unused functions.
+// Decision: the generated types (src/lib/database.types.ts, checked in CI) cover names, arguments and columns at typecheck time; this script still covers what types can't see: column grants, callability by signed-in users, hints, unused functions.
 // Unused public functions are only a warning: some are for Edge Functions, triggers' helpers or the dashboard.
 //
 //   node scripts/check-contract.mjs              (DB: $SUPABASE_DB_URL or the local stack's default)
@@ -17,7 +17,7 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE_DIRS = ['app', 'components', 'lib', 'hooks'];
+const SOURCE_DIRS = ['src/app', 'src/components', 'src/lib', 'src/hooks'];
 
 // Known failures the check found in real code. Each names the issue; the entry must still fire or the check fails
 // (so the list shrinks as bugs are fixed). key = the `key` printed with the error.

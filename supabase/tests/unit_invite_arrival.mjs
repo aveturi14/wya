@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { markInviteArrival, takeInviteArrival } from '../../lib/inviteArrival.ts';
+import { markInviteArrival, takeInviteArrival } from '../../src/lib/inviteArrival.ts';
 
 test('INV-H2 an invite celebration belongs to the guest and is consumed once', () => {
   markInviteArrival('event', 'guest');

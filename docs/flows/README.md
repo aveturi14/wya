@@ -23,10 +23,10 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 14 / 40 | 20 |
 | [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 19 / 30 | 20 |
 
-**Completeness check (2026-12-10).** Every screen, component, hook and `lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
+**Completeness check (2026-12-10).** Every screen, component, hook and `src/lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
 
 ```bash
-for f in $(find app components hooks lib -name '*.ts' -o -name '*.tsx' | grep -v -E 'components/(pledges|ui)/|_layout|\.d\.ts'); do b=$(basename "$f" | sed -E 's/\.(native\.)?tsx?$//'); grep -rqF "$b" docs/flows/ || echo "$f"; done
+for f in $(find src/app src/components src/hooks src/lib -name '*.ts' -o -name '*.tsx' | grep -v -E 'src/components/(pledges|ui)/|_layout|\.d\.ts'); do b=$(basename "$f" | sed -E 's/\.(native\.)?tsx?$//'); grep -rqF "$b" docs/flows/ || echo "$f"; done
 grep -ho 'function public\.[a-z_]*' supabase/migrations/*.sql | sed 's/function public\.//' | sort -u | while read fn; do grep -rqw "$fn" docs/flows/ || echo "$fn"; done
 ```
 
@@ -52,7 +52,17 @@ Every arrow is labelled with what triggers it. **Web** and **iPhone** labels mar
 
 ## Keeping them current
 
-These were drawn with the `user-flow-diagram` and `mermaid-diagrams` skills; `AGENTS.md` has the install commands. When a PR changes a path, it updates that diagram and its coverage row too. When a test is added for a path, put its name in the row and lower the "With no test" count above. The rows marked "none" are the test plan for epic [#190](https://github.com/aveturi14/wya/issues/190).
+These were drawn with two skills (instructions only, no scripts). Install them before adding or changing a diagram:
+
+```bash
+npx skills add https://github.com/owl-listener/designer-skills --skill user-flow-diagram -g -y
+```
+
+```bash
+npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagrams -g -y
+```
+
+When a PR changes a path, it updates that diagram and its coverage row too. When a test is added for a path, put its name in the row and lower the "With no test" count above. The rows marked "none" are the test plan for epic [#190](https://github.com/aveturi14/wya/issues/190).
 
 ## Checking the diagrams render
 
@@ -70,7 +80,7 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 
 **Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), and INV-E28, someone waiting to be let in (#399).
 
-**Found in the full pass (2026-12-10), no issues opened yet.** Each ID links to its row, which has the file and line.
+**Found in the full pass (2026-12-10).** The Money and Access rows are tracked in [#457](https://github.com/aveturi14/wya/issues/457), the broken screens in [#458](https://github.com/aveturi14/wya/issues/458) and open events in [#308](https://github.com/aveturi14/wya/issues/308); the rest have no issue. Each ID links to its row, which has the file and line.
 
 | Kind | IDs | What the code does |
 |---|---|---|
@@ -99,7 +109,6 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 
 Paths drawn yellow and dashed wait on these issues:
 
-- [#139](https://github.com/aveturi14/wya/issues/139): how the web reads receipts once the OpenAI scan goes (BILL)
-- [#93](https://github.com/aveturi14/wya/issues/93): the scan's 502, and reopening a bill after someone has paid (BILL-E28)
+- [#139](https://github.com/aveturi14/wya/issues/139): how the web reads receipts once the OpenAI scan goes, including its 502 today (BILL)
 - [#98](https://github.com/aveturi14/wya/issues/98): refund deadlines and cancellation terms for collections (COL-E18)
 - [#100](https://github.com/aveturi14/wya/issues/100), [#154](https://github.com/aveturi14/wya/issues/154): sending the queued emails; nothing sends yet (ACC-E18, ACC-E19)

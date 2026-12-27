@@ -1,7 +1,7 @@
 {
   "name": "wya",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",

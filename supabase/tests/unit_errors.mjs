@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { friendlyError, errorHint } from '../../lib/errors.ts';
+import { friendlyError, errorHint } from '../../src/lib/errors.ts';
 
 const offline = "Can't reach wya right now. Check your connection and try again.";
 const expired = 'Your sign-in has expired. Sign in again and try once more.';

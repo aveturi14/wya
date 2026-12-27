@@ -2,7 +2,7 @@
 
 Planning something from the + tab: two steps (the event basics, then the poster), then It’s live with the invite link ready to send. Fixed time or “Let guests pick a time” stays supported. Link limits and guest sharing are changed later in Edit.
 
-Sources: `app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `components/create/ItsLive.tsx` (`loadCode`, `handOff`), `components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `app/event/[id].tsx` (where the slots card shows), `lib/upload.ts`, `lib/eventPhotoUploads.ts`, `lib/eventPhotos.ts`, `app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host.
+Sources: `src/app/(tabs)/create.tsx` (`create`, `finish`, `fresh`), `src/components/create/ItsLive.tsx` (`loadCode`, `handOff`), `src/components/EventForm.tsx` (`handleSubmit`, `next`, `back`, `addSticker`, `pickImage`, `SlotEditor`), `src/components/OpenEventSlots.tsx` (`load`, `answer`, `lock`), `src/app/event/[id].tsx` (where the slots card shows), `src/lib/upload.ts`, `src/lib/eventPhotoUploads.ts`, `src/lib/eventPhotos.ts`, `src/app/(tabs)/_layout.tsx` (tabs stay mounted). Database: `create_event` (`20261207000400_atomic_create.sql`), `set_invite_limits` (`20261017000100_invite_hardening.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `add_slots`, `set_availability`, `get_slot_summary`, `notify_event_change` (`20261017000700_open_events.sql`), `create_event_invite` trigger (`20261010000200_access_control.sql`), `keep_deleted_event_ids_reserved` (`20261210071230_event_delete_before_files.sql`). Who can reach the + tab: anyone signed in (signed-out visitors are sent to Login by `src/app/_layout.tsx`, see [auth.md](auth.md)); there's no role on a new event until it exists, then the creator is its host.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -10,7 +10,7 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/create.tsx; signed-in people reach Create
+  %% src: src/app/(tabs)/create.tsx; signed-in people reach Create
   T(["+ tab"]) -->|"open"| basics["Step 1: name, date and time, address; phone is optional"]
   basics -->|"Let guests pick a time"| open["Open event: add candidate times"]
   open -->|"switch back"| basics
@@ -35,7 +35,7 @@ The new event starts tomorrow at 7 PM. The host can change access settings after
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/create.tsx, components/create/ItsLive.tsx
+  %% src: src/app/(tabs)/create.tsx, src/components/create/ItsLive.tsx
   S(["Create event"]) --> busy{"Already saving?"}
   busy -->|"yes: second tap"| CRT25["CRT-E25: Spinner; second tap ignored"]:::err
   busy -->|"no"| rpc[["create_event: one transaction, stable event id on retry"]]:::sys
@@ -61,7 +61,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/OpenEventSlots.tsx; app/event/[id].tsx shows it when kind is open and you're the host or have any RSVP row (yes, maybe, invited, no, requested); loads on focus, not live
+  %% src: src/components/OpenEventSlots.tsx; src/app/event/[id].tsx shows it when kind is open and you're the host or have any RSVP row (yes, maybe, invited, no, requested); loads on focus, not live
   P(["Event page, kind open: Time TBD"]) --> sum[["get_slot_summary: counts, ranks, who can make each"]]:::sys
   sum -->|"call fails, e.g. offline"| CRTE29["CRT-E29: Card says it couldn't load, with Try again (fixed in #288)"]:::err
   sum -->|"requested: the summary returns nothing"| CRTE28["CRT-E28: Asking to join: card shows No times yet"]:::err
@@ -95,7 +95,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/_layout.tsx keeps tab screens mounted; create.tsx resets after ItsLive
+  %% src: src/app/(tabs)/_layout.tsx keeps tab screens mounted; create.tsx resets after ItsLive
   F(["Halfway through Create"]) -->|"switch tabs and return"| same["Same step and values; CRT-H5"]
   F -->|"reload browser or close app"| blank["Form starts empty with a new event id"]
   live(["It's live after a successful save"]) -->|"stay on + tab"| live
@@ -114,7 +114,7 @@ flowchart TD
 ## Platform differences
 
 - **Date and time pickers:** the web uses `<input type="datetime-local">`; iPhone uses the native spinner, which stays open until **Done** (it fires on every wheel move); Android picks date, then time, one dialog each.
-- **Images:** on the web the picker returns `blob:` URLs, so the file type comes from the asset's `mimeType` (`lib/upload.ts`), never the URL.
+- **Images:** on the web the picker returns `blob:` URLs, so the file type comes from the asset's `mimeType` (`src/lib/upload.ts`), never the URL.
 - **Editing an open event** keeps its times on the event page; the form's "Find a time" switch only shows when creating.
 - **Candidate times:** the web shows one `datetime-local` field per time; iPhone opens one date-and-time spinner with **Done**; Android opens a date dialog, then a time dialog.
 - **End time:** native pickers set only the time and roll it to the next day if needed; the web field takes any date and time, so only the Create check (CRT-E7) catches an end before the start.
