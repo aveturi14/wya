@@ -1087,6 +1087,162 @@ if urllib.parse.urlparse(URL).hostname in ("127.0.0.1", "localhost") and urllib.
         subprocess.check_output(psql + ["-c", f"delete from private.rate_limits where key = '{hits_key}'"])
         rpc("delete_event", {"p_event_id": limit_event}, host)
 
+print("Link previews: a live deposit and the event photo, only when the link allows it (#432)")
+V2_KEYS = {"event_id", "title", "date", "host_name", "cover_image", "theme", "requires_approval", "link_status",
+           "poster_line", "stickers", "venue_name", "kind", "going_count", "maybe_count", "deposit_mode",
+           "deposit_cents", "cutoff_hours", "invite_note"}
+V3_KEYS = V2_KEYS | {"collect_cents", "collect_deadline"}
+PHOTO = "https://example.test/cover.jpg"
+# The keys of the money link's preview, signed out: anything new here is a widening
+COLLECT_KEYS = {"link_status", "event_image", "id", "title", "merchant_note", "per_person_cents", "min_people",
+                "max_people", "target_cents", "deadline", "status", "organiser_name", "organiser_avatar",
+                "joined", "confirmed", "me"}
+link_events = []
+
+
+def link_event(name):
+    """A host's event with a photo, and its invite code."""
+    status, body = request("POST", "/rest/v1/events?select=id", host,
+                           {"host_id": HOST_ID, "title": f"RLS temp event: link {name}", "date": "2030-01-01T19:00:00Z",
+                            "address": "Secret St", "cover_image": PHOTO}, {"Prefer": "return=representation"})
+    if status != 201:
+        check(f"host can create the event for the {name} checks", False, (status, body))
+        return None, None
+    event_id = body[0]["id"]
+    link_events.append(event_id)
+    return event_id, rpc("get_invite_code", {"p_event_id": event_id}, host)[1]
+
+
+def deposit(event_id, deadline=None, max_people=None, min_people=1):
+    """Starts a $20 collection; returns (id, link code)."""
+    status, cid = rpc("create_collection", {"p_event_id": event_id, "p_title": "Secret deposit title", "p_per_person_cents": 2000,
+                                            "p_min_people": min_people, "p_deadline": deadline or iso(48),
+                                            "p_max_people": max_people, "p_merchant_note": "Secret note"}, host)
+    if status != 200:
+        check("host can start a collection for the preview checks", False, (status, cid))
+        return None, None
+    return cid, rpc("get_collection", {"p_id": cid}, host)[1]["link_code"]
+
+
+def v3(code, token=None):
+    status, rows = rpc("get_invite_preview_v3", {"p_code": code}, token)
+    return rows[0] if status == 200 and rows else {"error": (status, rows)}
+
+
+def no_deposit(row, link_status="open"):
+    return (set(row) == V3_KEYS and row["link_status"] == link_status
+            and row["collect_cents"] is None and row["collect_deadline"] is None)
+
+
+rpc("set_payid", {"p_value": HOST_PAYID}, host)
+try:
+    ev, code = link_event("live deposit")
+    row = v3(code)
+    check("an event with no collection shows no deposit", no_deposit(row), row)
+    soon = iso(48)
+    cid, ccode = deposit(ev, soon)
+    row = v3(code)
+    check("signed out, the invite shows a live deposit's amount and date", row.get("collect_cents") == 2000
+          and row["collect_deadline"] and datetime.datetime.fromisoformat(row["collect_deadline"]) == datetime.datetime.fromisoformat(soon), row)
+    check("v3 returns exactly v2's keys plus the two deposit ones", set(row) == V3_KEYS, sorted(row))
+    status, old = rpc("get_invite_preview_v2", {"p_code": code})
+    check("...and v2's values are unchanged", status == 200 and old and set(old[0]) == V2_KEYS
+          and old[0] == {k: row.get(k) for k in V2_KEYS}, (old, row))
+    status, rows = rpc("get_invite_preview_v3", {"p_code": "not-a-code"})
+    check("an invalid invite code previews nothing in v3", status == 200 and rows == [], (status, rows))
+    _, other_code = link_event("other event")
+    row = v3(other_code)
+    check("another event's link doesn't show this deposit", no_deposit(row), row)
+
+    status, seen = rpc("get_collection_preview", {"p_code": ccode})
+    check("signed out, an open money link shows the event's photo", status == 200 and seen.get("event_image") == PHOTO, seen)
+    check("...and nothing else about the event", status == 200 and set(seen) == COLLECT_KEYS, sorted(seen))
+    rpc("set_collection_link", {"p_collection_id": cid, "p_enabled": False}, host)
+    status, seen = rpc("get_collection_preview", {"p_code": ccode})
+    check("a switched-off money link returns no photo at all", status == 200
+          and set(seen) == {"link_status", "title", "organiser_name"} and seen["link_status"] == "off", seen)
+
+    rpc("set_invite_limits", {"p_event_id": ev, "p_expires_at": iso(-1), "p_max_uses": None, "p_requires_approval": False}, host)
+    row = v3(code)
+    check("an expired invite link shows no deposit", no_deposit(row, "expired"), row)
+    rpc("set_invite_limits", {"p_event_id": ev, "p_expires_at": None, "p_max_uses": 1, "p_requires_approval": False}, host)
+    rpc("accept_invite", {"p_code": code}, stranger)
+    row = v3(code)
+    check("a used-up invite link shows no deposit", no_deposit(row, "used_up"), row)
+    rpc("set_invite_limits", {"p_event_id": ev, "p_expires_at": None, "p_max_uses": None, "p_requires_approval": False}, host)
+    patch("events", f"id=eq.{ev}", {"max_guests": 1}, host)
+    patch("rsvps", f"event_id=eq.{ev}&user_id=eq.{STRANGER_ID}", {"status": "yes"}, stranger)
+    row = v3(code)
+    check("a full event's link shows no deposit", no_deposit(row, "full"), row)
+    patch("events", f"id=eq.{ev}", {"max_guests": None}, host)
+    row = v3(code)
+    check("...and it's back once the link is open again", row.get("collect_cents") == 2000, row)
+    rpc("cancel_collection", {"p_id": cid}, host)
+    row = v3(code)
+    check("a cancelled collection shows no deposit", no_deposit(row), row)
+
+    ev, code = link_event("full collection")
+    cid, ccode = deposit(ev, max_people=1)
+    row = v3(code)
+    check("a collection with a place left shows its deposit", row.get("collect_cents") == 2000, row)
+    rpc("request_to_join", {"p_code": ccode}, guest)
+    status, body = rpc("approve_request", {"p_collection_id": cid, "p_user_id": GUEST_ID}, host)
+    _, c = rpc("get_collection", {"p_id": cid}, host)
+    row = v3(code)
+    check("a full collection shows no deposit", status in (200, 204) and c["status"] == "open" and no_deposit(row), (status, body, row))
+
+    ev, code = link_event("funded collection")
+    cid, ccode = deposit(ev)
+    rpc("request_to_join", {"p_code": ccode}, guest)
+    rpc("approve_request", {"p_collection_id": cid, "p_user_id": GUEST_ID}, host)
+    ob = (debt(ev, GUEST_ID, guest) or {}).get("id")
+    rpc("claim_paid", {"p_obligation_id": ob}, guest)
+    status, body = rpc("confirm_received", {"p_obligation_id": ob}, host)
+    _, c = rpc("get_collection", {"p_id": cid}, host)
+    row = v3(code)
+    check("a collection that's no longer open (funded) shows no deposit", c["status"] == "funded" and no_deposit(row), (c["status"], status, body, row))
+
+    # A standalone collection sits on a hidden event: give that a photo too, so "none" means something
+    status, cid = rpc("create_standalone_collection", {"p_title": "RLS temp event: link standalone", "p_per_person_cents": 2000,
+                                                       "p_min_people": 1, "p_deadline": iso(48), "p_max_people": None,
+                                                       "p_target_cents": None, "p_merchant_note": None}, host)
+    _, c = rpc("get_collection", {"p_id": cid}, host)
+    hidden = c["event_id"]
+    link_events.append(hidden)
+    status, body = patch("events", f"id=eq.{hidden}", {"cover_image": PHOTO}, host)
+    check("the hidden event can be given a photo for the check", status == 200 and body, (status, body))
+    status, seen = rpc("get_collection_preview", {"p_code": c["link_code"]})
+    check("a standalone money link has no event photo", status == 200 and set(seen) == COLLECT_KEYS and seen["event_image"] is None, seen)
+    hidden_code = rpc("get_invite_code", {"p_event_id": hidden}, host)[1]
+    row = v3(hidden_code)
+    check("a standalone collection is never an invite's deposit", no_deposit(row), row)
+
+    # Local stack only: the API can't set a deadline in the past, or (since #334) let a guest run a new
+    # collection, so both are written with psql
+    if urllib.parse.urlparse(URL).hostname in ("127.0.0.1", "localhost") and urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+        def sql(statement):
+            subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", statement])
+
+        ev, code = link_event("passed deadline")
+        cid, _ = deposit(ev)
+        row = v3(code)
+        check("a deposit before its deadline shows", row.get("collect_cents") == 2000, row)
+        sql(f"update public.collections set deadline = now() - interval '1 minute' where id = '{cid}'")
+        row = v3(code)
+        check("a passed deadline shows no deposit", no_deposit(row), row)
+
+        ev, code = link_event("someone else's collection")
+        cid, _ = deposit(ev)
+        check("the host's own collection shows first", v3(code).get("collect_cents") == 2000, v3(code))
+        sql(f"update public.collections set organiser_id = '{GUEST_ID}' where id = '{cid}'")
+        row = v3(code)
+        check("a collection run by someone else shows no deposit", no_deposit(row), row)
+finally:
+    for event_id in link_events:
+        status, body = rpc("delete_event", {"p_event_id": event_id}, host)
+        if status >= 400:
+            check("the preview checks clean up their events", False, (event_id, status, body))
+
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")
 
