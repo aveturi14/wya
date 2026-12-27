@@ -34,12 +34,12 @@ for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]
     await page.goto(url);
     await expect(page.locator("html")).toHaveClass(/motion/);
     const tall = await page.locator(".slide").evaluateAll(
-      (slides, height) => slides.filter((s) => s.offsetHeight > height + 1).map((s) => s.className),
+      (slides, height) => slides.filter((s) => s.offsetHeight > height + (innerWidth > 900 ? 1 : 65)).map((s) => s.className),
       height,
     );
     expect(tall).toEqual([]);
     for (const id of ["karaoke", "park"]) {
-      await page.locator(`[data-go="${id}"]`).click();
+      await page.locator(`[data-go="${id}"]:visible`).click();
       await expect.poll(() => page.locator("#story").evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
       for (let n = 0; n < 4; n++) {
         await page.locator(`#${id} .steps button`).nth(n).click({ force: true });
@@ -48,7 +48,8 @@ for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]
         const fits = () =>
           page.evaluate((id) => {
             const top = document.querySelector(".top").getBoundingClientRect().bottom;
-            const dock = document.querySelector(".dock").getBoundingClientRect().top;
+            const bar = document.querySelector(".dock").getBoundingClientRect();
+            const dock = bar.height ? bar.top : innerHeight;
             return [...document.querySelectorAll(`#${id} h2, #${id} .frame, #${id} .steps li.on p`)].every((el) => {
               const r = el.getBoundingClientRect();
               return r.top >= top - 1 && r.bottom <= dock + 1;
@@ -64,7 +65,7 @@ for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]
 test("the dock shows one story or the other, never both", async ({ page }) => {
   await page.goto(url);
   await expect(page.locator("#karaoke")).toBeHidden();
-  await page.locator('[data-go="karaoke"]').click();
+  await page.locator('[data-go="karaoke"]:visible').click();
   await expect(page.locator("#karaoke")).toBeVisible();
   await expect(page.locator("#park")).toBeHidden();
 });
@@ -130,4 +131,21 @@ test("photo rows drift, and can be swiped or dragged both ways without ending", 
   // past the start it carries on from the far side
   await row.evaluate((e) => (e.scrollLeft = 0));
   await expect.poll(at).toBeGreaterThan(500);
+});
+
+test("a phone has no floating bar: the switch is with the stories", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 750 });
+  await page.goto(url);
+  await expect(page.locator(".dock")).toBeHidden();
+  await expect(page.locator(".top .join")).toBeVisible();
+  await page.locator('.story [data-go="karaoke"]').click();
+  await expect(page.locator("#karaoke")).toBeVisible();
+  await expect(page.locator("#park")).toBeHidden();
+  // Safari once let the screen spill out of the frame
+  const inside = await page.locator("#karaoke .frame").evaluate((f) => {
+    const a = f.getBoundingClientRect();
+    const b = f.querySelector(".screen").getBoundingClientRect();
+    return b.bottom < a.bottom && b.top > a.top && b.right < a.right;
+  });
+  expect(inside).toBe(true);
 });

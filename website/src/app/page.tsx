@@ -173,6 +173,23 @@ const REEL = [
   ["picnic", "bring ice"],
 ];
 
+// The story picker: in the dock on laptops, above the story on phones.
+const Switch = ({ className = "" }) => (
+  <div className={`seg ${className}`} role="group" aria-label="Pick a story">
+    {PLANS.map((plan, i) => (
+      <button
+        key={plan.id}
+        type="button"
+        data-go={plan.id}
+        aria-pressed={i === 0}
+      >
+        {plan.name}
+      </button>
+    ))}
+    <i aria-hidden="true" />
+  </div>
+);
+
 const d = (n: number) => ({ "--d": n }) as React.CSSProperties;
 
 const waitlist = (className: string, label = "Join the waitlist") => (
@@ -224,6 +241,7 @@ export default function Home() {
             Pause
           </button>
           <a href="#questions">Questions</a>
+          {waitlist("join", "Join")}
         </nav>
       </header>
 
@@ -291,6 +309,7 @@ export default function Home() {
 
         {/* One story or the other: the dock at the bottom picks. */}
         <section className="slide story" id="story" data-tone="paper" data-reveal>
+          <Switch className="inline" />
           {PLANS.map((plan, n) => (
             <div
               className="panel wrap"
@@ -423,19 +442,7 @@ export default function Home() {
       </main>
 
       <div className="dock">
-        <div className="seg" role="group" aria-label="Pick a story">
-          {PLANS.map((plan, i) => (
-            <button
-              key={plan.id}
-              type="button"
-              data-go={plan.id}
-              aria-pressed={i === 0}
-            >
-              {plan.name}
-            </button>
-          ))}
-          <i aria-hidden="true" />
-        </div>
+        <Switch />
         {waitlist("join magnet", "Join")}
       </div>
 

@@ -211,6 +211,10 @@ html:not(.motion) #still {
   background: #fafafa;
   color: #0b0b0d;
 }
+.seg.inline,
+.top .join {
+  display: none;
+}
 .seg {
   position: relative;
   display: grid;
@@ -499,7 +503,6 @@ figure {
   aspect-ratio: 434 / 906;
   container-type: size;
   position: relative;
-  padding: calc(var(--w) * 0.037);
   border-radius: calc(var(--w) * 0.18);
   background: #1c1c1f;
   box-shadow:
@@ -535,8 +538,8 @@ figure {
   box-shadow: 0 34cqh 0 -1px #55555d;
 }
 .screen {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: calc(var(--w) * 0.037);
   overflow: hidden;
   border-radius: calc(var(--w) * 0.143);
   background: var(--screen);
@@ -962,7 +965,7 @@ html.has-glass * {
 @media (max-width: 900px) {
   :root {
     --bar: 60px;
-    --dock: 76px;
+    --dock: 12px;
   }
   .wrap {
     padding-inline: 22px;
@@ -970,18 +973,67 @@ html.has-glass * {
   .top {
     padding: 0 12px;
   }
+  /* no floating bar: the switch sits with the stories, Join sits at the top */
   .dock {
-    bottom: 10px;
-    gap: 4px;
-    padding: 5px;
+    display: none;
   }
-  .seg button {
-    font-size: 12px;
-    padding: 0 8px;
+  .top .join {
+    display: block;
   }
-  .join {
-    font-size: 12px;
-    padding: 0 10px;
+  .top nav > .join {
+    font: 700 14px/38px Geist;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+  }
+  .seg.inline {
+    display: grid;
+    align-self: center;
+    margin-bottom: 1.5svh;
+    padding: 3px;
+    border-radius: 15px;
+    background: var(--soft);
+  }
+  .seg.inline button {
+    line-height: 40px;
+    font-size: 14px;
+    padding: 0 16px;
+  }
+  .seg.inline button[aria-pressed="true"],
+  [data-theme="dark"] .seg.inline button[aria-pressed="true"] {
+    color: var(--bg);
+  }
+  .seg.inline i,
+  [data-theme="dark"] .seg.inline i {
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    background: var(--ink);
+  }
+  .story h2 {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The browser bar comes and goes. Sections are as tall as the screen ever
+     gets, so the next one never peeks; content stays in the smallest view. */
+  .slide {
+    /* Safari also draws 64px under its shrunken address bar, which no
+       viewport unit counts */
+    --under: 64px;
+    min-height: calc(100dvh + var(--under));
+    min-height: calc(max(100lvh, 100dvh) + var(--under));
+    padding-bottom: calc(var(--dock) + var(--under) + 100lvh - 100svh);
+    scroll-snap-stop: normal;
+  }
+  /* cheaper on a phone: no developing filters or endless zooms */
+  .motion :is(.marquee img, .close > img),
+  .motion [data-reveal]:not(.in) :is(.marquee img, .close > img) {
+    filter: none;
+  }
+  .motion .close > img {
+    animation: none;
+  }
+  .reel img {
+    scale: 1;
   }
   h1 {
     font-size: min(13vw, 10svh);
@@ -995,7 +1047,7 @@ html.has-glass * {
   .hero .caption {
     left: 0;
     right: 0;
-    bottom: calc(var(--dock) + 8px);
+    bottom: calc(var(--under) + 100lvh - 100svh + 20px);
     font-size: 24px;
   }
   .chat > .wrap,
@@ -1092,7 +1144,7 @@ html.has-glass * {
     animation-name: fill-short;
   }
   .story .frame {
-    --w: min(270px, 62vw, (100svh - var(--bar) - var(--dock) - 190px) / 2.09);
+    --w: min(270px, 62vw, (100svh - var(--bar) - var(--dock) - 215px) / 2.09);
   }
   .money ul {
     gap: 22px;

@@ -16,6 +16,7 @@ export default function Story() {
       ...document.querySelectorAll<T>(s),
     ];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const small = matchMedia("(max-width: 900px)");
     const header = $(".top");
     const slides = $$(".slide");
     const reel = $$<HTMLImageElement>(".reel img");
@@ -33,10 +34,13 @@ export default function Story() {
     const seen = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
-          if (entry.intersectionRatio >= 0.4) entry.target.classList.add("in");
-          else if (!entry.isIntersecting) entry.target.classList.remove("in");
+          if (entry.intersectionRatio >= (small.matches ? 0.2 : 0.4))
+            entry.target.classList.add("in");
+          // on a phone each section arrives once, so nothing is ever waiting
+          else if (!entry.isIntersecting && !small.matches)
+            entry.target.classList.remove("in");
         }),
-      { threshold: [0, 0.4] },
+      { threshold: [0, 0.2, 0.4] },
     );
     const watch = () => $$("[data-reveal]").forEach((el) => seen.observe(el));
 
@@ -78,6 +82,8 @@ export default function Story() {
         delay: 1700,
         easing: "cubic-bezier(.2,1.2,.4,1)",
       });
+      // scaling the whole page is too heavy for a phone
+      if (!small.matches)
       play($("main"), [{ scale: 1.35 }, { scale: 1 }], {
         duration: 1000,
         delay: 2900,
@@ -118,11 +124,10 @@ export default function Story() {
     }
     function show(id: string) {
       panels.forEach((p) => p.toggleAttribute("data-off", p.id !== id));
-      $$("[data-go]").forEach((b, n) => {
-        const on = b.dataset.go === id;
-        b.setAttribute("aria-pressed", String(on));
-        if (on) $(".seg").classList.toggle("two", n === 1);
-      });
+      $$("[data-go]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.go === id)),
+      );
+      $$(".seg").forEach((s) => s.classList.toggle("two", id === panels[1].id));
       step(document.getElementById(id)!, 0);
       $("#story").scrollIntoView();
     }
@@ -287,7 +292,22 @@ export default function Story() {
     }
 
     // Photo rows drift opposite ways and loop; a swipe or drag moves them too.
-    const rows = $$(".marquee").map((el, i) => ({ el, way: i ? -1 : 1, at: 1 }));
+    // Only rows on screen do any work, and a finger on a row is left alone.
+    const rows = $$(".marquee").map((el, i) => ({
+      el,
+      way: i ? -1 : 1,
+      at: 1,
+      seen: false,
+      held: 0,
+    }));
+    const onScreen = new IntersectionObserver((entries) =>
+      entries.forEach(
+        (entry) =>
+          (rows.find((r) => r.el === entry.target)!.seen =
+            entry.isIntersecting),
+      ),
+    );
+    rows.forEach((r) => onScreen.observe(r.el));
     let last = performance.now();
     let drifting = 0;
     function drift(now: number) {
@@ -295,21 +315,28 @@ export default function Story() {
       last = now;
       for (const row of rows) {
         const { el } = row;
+        if (!row.seen || now < row.held) continue;
         // half the row is one exact repeat, so jumping by it cannot be seen
         const half = el.scrollWidth / 2;
-        if (Math.abs(el.scrollLeft - row.at) > 2) row.at = el.scrollLeft;
+        const real = el.scrollLeft;
+        if (Math.abs(real - row.at) > 2) row.at = real;
         if (
           !reduced.matches &&
           !root.classList.contains("still") &&
-          !el.matches(":hover")
+          !(fine && el.matches(":hover"))
         )
           row.at += moved * row.way;
         row.at = ((((row.at - 1) % half) + half) % half) + 1;
-        el.scrollLeft = row.at;
+        if (Math.abs(real - row.at) >= 0.5) el.scrollLeft = row.at;
       }
       drifting = requestAnimationFrame(drift);
     }
     drifting = requestAnimationFrame(drift);
+    // keep off a swiped row until its momentum has run out
+    function touch(e: Event) {
+      const row = rows.find((r) => r.el.contains(e.target as Node));
+      if (row) row.held = performance.now() + 2500;
+    }
     function drag(e: PointerEvent) {
       const row = (e.target as Element).closest?.(".marquee");
       if (e.pointerType !== "mouse" || !row || !e.buttons) return;
@@ -324,6 +351,8 @@ export default function Story() {
     document.addEventListener("animationend", filled);
     document.addEventListener("pointermove", move);
     document.addEventListener("pointermove", drag);
+    document.addEventListener("touchstart", touch, { passive: true });
+    document.addEventListener("touchmove", touch, { passive: true });
     document.addEventListener("pointerdown", press);
     document.addEventListener("pointerup", press);
     return () => {
@@ -334,6 +363,9 @@ export default function Story() {
       document.removeEventListener("animationend", filled);
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointermove", drag);
+      document.removeEventListener("touchstart", touch);
+      document.removeEventListener("touchmove", touch);
+      onScreen.disconnect();
       cancelAnimationFrame(drifting);
       document.removeEventListener("pointerdown", press);
       document.removeEventListener("pointerup", press);

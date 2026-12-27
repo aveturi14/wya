@@ -12,7 +12,7 @@ test("the static page offers the beta without the retired payment pitch", () => 
   assert.match(home, /PayID/);
   assert.match(home, /wya doesn’t hold or move money/);
   assert.doesNotMatch(home, /deposit|no.show fine|wallet/i);
-  assert.equal(home.match(/href="https:\/\/forms.gle\//g)?.length, 2);
+  assert.equal(home.match(/href="https:\/\/forms.gle\//g)?.length, 3);
 });
 test("all linked information pages and phone images ship with the export", () => {
   for (const route of ["privacy", "support"]) {
