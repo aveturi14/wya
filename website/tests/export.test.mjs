@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 
-const home = readFileSync("out/index.html", "utf8").replace(
-  /<script[^>]*>[\s\S]*?<\/script>/g,
-  "",
-);
+// The words on the page, without Next's script payload that repeats them.
+const home = readFileSync("out/index.html", "utf8")
+  .split(/<script/i)
+  .map((part, i) => (i ? part.slice(part.search(/<\/script/i) + 9) : part))
+  .join("");
 test("the static page offers the beta without the retired payment pitch", () => {
   assert.match(home, /Plans that/);
   assert.match(home, /PayID/);
