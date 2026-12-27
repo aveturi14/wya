@@ -82,17 +82,21 @@ def shot(name):
 
 
 def sign_in(email):
-    tap("Use a password instead")
-    wait("Your password", kind="TextField")
+    tap("Continue with email")
+    box = wait("What's your email?", kind="TextField")
     time.sleep(2)  # let the screen finish sliding in, or the first tap misses the field
     for _ in range(3):
-        tap_frame(wait("you@example.com", kind="TextField") if find("you@example.com") else wait(email))
+        idb("tap", str(int(box["x"] + box["width"] - 10)), str(int(box["y"] + box["height"] / 2)))  # cursor at the end
+        time.sleep(1)
+        idb("key-sequence", *["42"] * 60)  # delete the last email the phone filled in
+        time.sleep(3)  # the deletes are still landing when idb returns
         idb("text", email)
         time.sleep(1)
-        if find(email):
+        if find(email, kind="TextField"):
             break
-    assert find(email), "couldn't type the email"
-    tap_frame(wait("Your password", kind="TextField"))
+    assert find(email, kind="TextField"), "couldn't type the email"
+    tap("Use a password instead")
+    tap_frame(wait("Enter your password", kind="TextField"))
     idb("text", h.password)
     time.sleep(1)
     idb("key", "40")  # return
@@ -108,7 +112,7 @@ def sign_out():
     tap_frame(scroll_to("Sign out", kind="Button"))
     time.sleep(1)
     tap_frame([f for t, l, f in screen() if t == "Button" and l == "Sign out"][-1])  # the dialog's button
-    wait("Use a password instead")
+    wait("Continue with email")
 
 
 def step(name):
@@ -152,7 +156,7 @@ try:
         tap_frame(scroll_to(button, below=find(reference)["y"], kind="Button"))
 
     open_page("account")
-    if not find("Use a password instead"):
+    if not find("Continue with email"):
         sign_out()  # left signed in by an earlier run
 
     sign_in(H.JOINER)

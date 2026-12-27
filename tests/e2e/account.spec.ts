@@ -17,11 +17,11 @@ test('signs out from You, then signs back in with a code; the web forgets the em
   });
   await page.route('**/auth/v1/verify', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(session) }));
 
-  // First visit: the code is the main way in, and "Email me a code" makes or finds the account
+  // First visit: the code is the main way in, and "Send code" makes or finds the account
   await page.goto('/login');
-  await field(page, 'Email').fill(person.email);
-  await button(page, 'Email me a code').click();
-  await expect(page.getByText(`We sent a code to ${person.email}.`, { exact: false }).filter({ visible: true })).toBeVisible();
+  await field(page, "What's your email?").fill(person.email);
+  await button(page, 'Send code').click();
+  await expect(page.getByText(`Sent to ${person.email}`, { exact: true }).filter({ visible: true })).toBeVisible();
   await field(page, '8-digit code').fill('12345678'); // all eight digits send it
   await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
   expect(sentTo).toBe(person.email);
@@ -36,10 +36,10 @@ test('signs out from You, then signs back in with a code; the web forgets the em
   await expect(page).toHaveURL(/\/welcome/, { timeout: 20_000 });
 
   // S1: back on the first screen. Browsers get shared, so signing out on the web forgot the email (phones keep it)
-  await expect(field(page, 'Email')).toHaveValue('');
-  await field(page, 'Email').fill(person.email);
+  await expect(field(page, "What's your email?")).toHaveValue('');
+  await field(page, "What's your email?").fill(person.email);
   sentTo = '';
-  await button(page, 'Email me a code').click();
+  await button(page, 'Send code').click();
   await field(page, '8-digit code').fill('12345678'); // all eight digits send it
   await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
   expect(sentTo).toBe(person.email);

@@ -17,7 +17,8 @@ export default function Button({ title, onPress, variant = 'primary', icon, load
   loading?: boolean;
   disabled?: boolean;
   // sm: a compact pill in rows · md: 48pt, the default (redesign) · lg: 52pt for the one big action on a page
-  size?: 'sm' | 'md' | 'lg';
+  // xl: 54pt with 16pt words, the main button on sign-in and link pages (#436)
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   style?: StyleProp<ViewStyle>;
   // Fill and text in the event's colour (RSVP and pay buttons)
   color?: { bg: string; fg: string };
@@ -57,7 +58,7 @@ export default function Button({ title, onPress, variant = 'primary', icon, load
       ) : (
         <>
           {icon && <Ionicons name={icon} size={size === 'sm' ? 14 : 17} color={p.fg} />}
-          <Text style={[theme.type.button, size === 'sm' && styles.smText, { color: p.fg }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={2}>{title}</Text>
+          <Text style={[theme.type.button, size === 'sm' && styles.smText, size === 'xl' && styles.xlText, { color: p.fg }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={2}>{title}</Text>
         </>
       )}
     </PressableScale>
@@ -69,7 +70,9 @@ const useStyles = makeStyles((t) => ({
   sm: { minHeight: 32, paddingVertical: 6, paddingHorizontal: 13 },
   md: { minHeight: TOUCH + 4, paddingHorizontal: 18 },
   lg: { minHeight: 52, paddingHorizontal: 22 },
+  xl: { minHeight: 54, paddingHorizontal: 22 },
   smText: { fontSize: 13 },
+  xlText: { fontSize: 16 },
   hover: HOVER_DIM,
   ghostHover: { backgroundColor: t.colors.surfaceAlt },
 }));

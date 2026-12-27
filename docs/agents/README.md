@@ -6,7 +6,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Where things stand
 
-- **The redesign is built and merged, except one rework**: sign-in, the invite link and the money link. The owner approved the drawings on 27 December 2026 (epic [#436](https://github.com/aveturi14/wya/issues/436)). **No code for it exists yet.** What #429 built for sign-in (moving posters) is still what runs.
+- **The redesign is built and merged, except one rework**: sign-in, the invite link and the money link. The owner approved the drawings on 27 December 2026 (epic [#436](https://github.com/aveturi14/wya/issues/436)). **Sign-in is built** (#433); the database (#432), the invite (#434) and the money link (#435) are separate jobs: check their issues.
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).

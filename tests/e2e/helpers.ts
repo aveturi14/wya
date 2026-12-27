@@ -16,12 +16,23 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 
 export { button, field };
 
-/** From an open sign-in page: the code comes first (J11), so switch to the password option, then sign in. */
-export async function signIn(page: Page, email: string, password = PASSWORD) {
+/**
+ * From an open sign-in page to a filled password step. The code comes first (J11), so the email goes in first; a phone
+ * shows the first screen before the email box, a laptop shows the box straight away (#433).
+ */
+export async function fillPassword(page: Page, email: string, password: string) {
+  const first = button(page, 'Continue with email');
+  const emailBox = field(page, "What's your email?");
+  await expect(first.or(emailBox)).toBeVisible();
+  if (await first.isVisible()) await first.click();
+  await emailBox.fill(email);
   await button(page, 'Use a password instead').click();
-  // Password first: it only exists once the steps have crossfaded; the old step's email box is still there until then
-  await field(page, 'Password').fill(password);
-  await field(page, 'Email').fill(email);
+  await field(page, 'Enter your password').fill(password);
+}
+
+/** From an open sign-in page: sign in with the password. */
+export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await fillPassword(page, email, password);
   await button(page, 'Sign in').click();
 }
 
@@ -115,9 +126,7 @@ export async function newEvent(host: Person, title: string, going: Person[] = []
  */
 export async function signInAs(page: Page, person: Person) {
   await page.goto('/login');
-  await button(page, 'Use a password instead').click();
-  await field(page, 'Password').fill(person.password); // first, as in signIn
-  await field(page, 'Email').fill(person.email);
+  await fillPassword(page, person.email, person.password);
   await expect(async () => {
     const [answer] = await Promise.all([
       page.waitForResponse((r) => r.url().includes('/auth/v1/token'), { timeout: 30_000 }),

@@ -1,4 +1,4 @@
-import { Fonts, Radius } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 import { makeStyles } from '@/hooks/useTheme';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -19,23 +19,30 @@ export default function CodeBoxes({ value, onChange, onFull, onSubmit, disabled 
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const type = (raw: string) => {
+    // Ignored, not editable={false}: that drops the keyboard on iPhone, and it is needed after a wrong code
+    if (disabled) return;
     const next = raw.replace(/\D/g, '').slice(0, CODE_LENGTH);
     onChange(next);
     // Autofill drops all the digits in at once: check them without another tap
-    if (next.length === CODE_LENGTH && !disabled) onFull(next);
+    if (next.length === CODE_LENGTH) onFull(next);
   };
   return (
     <View style={styles.boxes}>
-      {Array.from({ length: CODE_LENGTH }, (_, i) => (
-        <View key={i} style={[styles.box, focused && i === Math.min(value.length, CODE_LENGTH - 1) && styles.boxCurrent]}>
-          <Text style={styles.digit}>{value[i] ?? ''}</Text>
-        </View>
-      ))}
+      {Array.from({ length: CODE_LENGTH }, (_, i) => {
+        const current = focused && i === Math.min(value.length, CODE_LENGTH - 1);
+        return (
+          <View key={i} style={[styles.box, current && styles.boxCurrent]}>
+            {value[i]
+              ? <Text style={styles.digit} maxFontSizeMultiplier={1.2}>{value[i]}</Text>
+              : current && <View style={styles.cursor} />}
+          </View>
+        );
+      })}
       <TextInput
         value={value}
         onChangeText={type}
-        onSubmitEditing={onSubmit}
-        editable={!disabled}
+        onSubmitEditing={() => { if (!disabled) onSubmit(); }}
+        aria-busy={disabled}
         autoFocus
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -54,10 +61,11 @@ export default function CodeBoxes({ value, onChange, onFull, onSubmit, disabled 
 }
 
 const useStyles = makeStyles((t) => ({
-  boxes: { flexDirection: 'row', gap: 5 },
-  box: { flex: 1, height: 46, borderRadius: Radius.sm, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  boxCurrent: { borderColor: t.colors.text },
-  digit: { fontFamily: Fonts.mono, fontSize: 20, color: t.colors.text },
+  boxes: { flexDirection: 'row', gap: 7 },
+  box: { flex: 1, height: 54, borderRadius: 12, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  boxCurrent: { backgroundColor: t.colors.surface, borderColor: t.colors.text },
+  digit: { fontFamily: Fonts.bodySemiBold, fontSize: 22, color: t.colors.text },
+  cursor: { width: 2, height: 22, backgroundColor: t.colors.secondary },
   // The real input covers the boxes, invisible: taps, paste and autofill land on it
   input: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0, outlineStyle: 'none' } as any,
 }));

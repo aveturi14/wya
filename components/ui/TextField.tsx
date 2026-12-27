@@ -8,9 +8,11 @@ import PressableScale from './PressableScale';
 /**
  * Labelled input on the surface colour with a hairline edge; the edge turns the text
  * colour while focused. `secure` adds a show/hide toggle for passwords, `optional`
- * marks the label, and `hint` sits under the field.
+ * marks the label, and `hint` sits under the field. `big` is the one box on a sign-in page (#433):
+ * taller, always edged in the text colour, with a pink cursor.
  */
-export default function TextField({ label, required, optional, hint, secure, multiline, style, ...input }: TextInputProps & {
+export default function TextField({ label, required, optional, hint, secure, big, multiline, style, ...input }: TextInputProps & {
+  big?: boolean;
   label?: string;
   required?: boolean;
   optional?: boolean;
@@ -30,7 +32,7 @@ export default function TextField({ label, required, optional, hint, secure, mul
           {optional && <Text style={styles.optional}> (optional)</Text>}
         </Text>
       )}
-      <View style={[styles.box, multiline && styles.multi, focused && styles.focused]}>
+      <View style={[styles.box, multiline && styles.multi, focused && !big && styles.focused, big && styles.big]}>
         <TextInput
           placeholderTextColor={theme.colors.textMuted}
           // The visible label isn't tied to the input, so screen readers need it here
@@ -38,10 +40,11 @@ export default function TextField({ label, required, optional, hint, secure, mul
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : 'center'}
           secureTextEntry={secure && !shown}
+          {...(big && { selectionColor: theme.colors.secondary, cursorColor: theme.colors.secondary })}
           {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
-          style={[styles.input, multiline && styles.multiInput, style]}
+          style={[styles.input, multiline && styles.multiInput, big && styles.bigInput, style]}
         />
         {secure && (
           <PressableScale
@@ -81,6 +84,9 @@ const useStyles = makeStyles((t) => ({
     outlineStyle: 'none',
   } as any,
   multiInput: { minHeight: 104, paddingTop: 12 },
+  big: { borderRadius: 14, borderWidth: 1.5, borderColor: t.colors.text },
+  // 53 and the two edges make 56
+  bigInput: { minHeight: 53, fontSize: 17, paddingHorizontal: Space.lg, ...(Platform.OS === 'web' ? { caretColor: t.colors.secondary } : {}) },
   // A colour change alone is easy to miss, so the web also gets a ring like the buttons' focus ring
   focused: {
     borderColor: t.colors.text,

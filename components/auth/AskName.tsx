@@ -15,7 +15,7 @@ import { Modal, Text } from 'react-native';
 /**
  * Accounts made from Sign in have no name, so they'd be a blank line in guest lists and chat (#361).
  * One required step, over whatever page they land on, until a name is saved: on a phone it looks like
- * the rest of signing in (#426), on a laptop it's a dialog.
+ * the rest of signing in (L4, #433), on a laptop it's a dialog.
  */
 export default function AskName() {
   // One sheet per account, so a shared browser never shows the last person's name
@@ -45,19 +45,16 @@ function NameSheet() {
     setSaving(false);
   };
 
-  const fields = (
-    <>
-      <TextField label="Your name" value={name} onChangeText={setName} autoFocus autoCapitalize="words" autoComplete="name" textContentType="name" maxLength={60} returnKeyType="done" onSubmitEditing={save} />
-      {!!error && <Text style={[theme.type.caption, { color: theme.colors.dangerText }]} accessibilityRole="alert">{error}</Text>}
-      <Button title="Save name" size="lg" onPress={save} loading={saving} disabled={!name.trim()} />
-    </>
-  );
   const why = 'Friends see it on guest lists and in chat.';
+  const box = { value: name, onChangeText: setName, autoFocus: true, autoCapitalize: 'words', autoComplete: 'name', textContentType: 'name', maxLength: 60, returnKeyType: 'done', onSubmitEditing: save } as const;
+  const button = <Button title="Save name" size={isWide ? 'lg' : 'xl'} onPress={save} loading={saving} disabled={!name.trim()} />;
 
   if (!isWide) {
     return (
       <Modal visible={visible} animationType="fade" onRequestClose={() => {}} statusBarTranslucent navigationBarTranslucent>
-        <AuthShell back={false} heading="What's your" accent="name?" subheading={why}>{fields}</AuthShell>
+        <AuthShell back={false} heading="What's your name?" subheading={why} error={error} action={button}>
+          <TextField big accessibilityLabel="What's your name?" {...box} />
+        </AuthShell>
       </Modal>
     );
   }
@@ -69,7 +66,9 @@ function NameSheet() {
       title={<Text style={theme.type.heading} accessibilityRole="header">What&apos;s your <Text style={{ fontFamily: Fonts.serif, fontSize: 24 }}>name?</Text></Text>}
     >
       <Text style={theme.type.bodySecondary}>{why}</Text>
-      {fields}
+      <TextField label="Your name" {...box} />
+      {!!error && <Text style={[theme.type.caption, { color: theme.colors.dangerText }]} accessibilityRole="alert">{error}</Text>}
+      {button}
     </Sheet>
   );
 }

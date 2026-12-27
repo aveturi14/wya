@@ -1,7 +1,7 @@
-// The frame every sign-in screen shares: heading + serif accent, error and notice banners, Back.
+// The frame every sign-in screen shares (#433): heading, box, error and notice, Back.
 import AuthShell from '@/components/AuthShell';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useFocusEffect: jest.fn() }));
@@ -9,31 +9,30 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useFocusEffect: j
 beforeEach(() => Object.values(mockRouter).forEach((m) => m.mockClear()));
 
 const shell = (props: Partial<Parameters<typeof AuthShell>[0]> = {}) => render(
-  <AuthShell heading="Welcome" accent="back" subheading="Sign in to see your plans." footer={<Text>Footer link</Text>} {...props}>
-    <Text>The form</Text>
+  <AuthShell heading="What's your email?" subheading="We'll send you a code." links={<Text>A link</Text>} action={<Text>The button</Text>} {...props}>
+    <Text>The box</Text>
   </AuthShell>,
 );
 
-test('shows the heading with its accent, the line under it, the form and the footer', () => {
+test('shows the heading, the line under it, the box, the links and the button', () => {
   shell();
-  expect(screen.getByRole('header')).toHaveTextContent('Welcome back');
-  expect(screen.getByText('Sign in to see your plans.')).toBeTruthy();
-  expect(screen.getByText('The form')).toBeTruthy();
-  expect(screen.getByText('Footer link')).toBeTruthy();
+  expect(screen.getByRole('header')).toHaveTextContent("What's your email?");
+  expect(screen.getByText("We'll send you a code.")).toBeTruthy();
+  expect(screen.getByText('The box')).toBeTruthy();
+  expect(screen.getByText('A link')).toBeTruthy();
+  expect(screen.getByText('The button')).toBeTruthy();
 });
 
-test('shows an error and a notice when given, and drops them when cleared', () => {
-  shell({ error: 'Enter your email and password', notice: 'A reset link is on its way.' });
-  expect(screen.getByText('Enter your email and password')).toBeTruthy();
+test('announces an error, shows a notice, and drops both when cleared', () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  shell({ error: 'Enter your email', notice: 'A reset link is on its way.' });
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter your email');
   expect(screen.getByText('A reset link is on its way.')).toBeTruthy();
-  screen.rerender(
-    <AuthShell heading="Welcome" subheading="Sign in to see your plans." error="">
-      <Text>The form</Text>
-    </AuthShell>,
-  );
-  expect(screen.queryByText('Enter your email and password')).toBeNull();
+  expect(announce).toHaveBeenCalledWith('Enter your email');
+  screen.rerender(<AuthShell heading="What's your email?" error=""><Text>The box</Text></AuthShell>);
+  expect(screen.queryByText('Enter your email')).toBeNull();
   expect(screen.queryByText('A reset link is on its way.')).toBeNull();
-  expect(screen.getByRole('header')).toHaveTextContent('Welcome');
+  announce.mockRestore();
 });
 
 test('Back goes back when there is history', () => {

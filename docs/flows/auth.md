@@ -2,7 +2,7 @@
 
 How someone gets an account and a session: the emailed code (`send-code`, the main way in since J11 #325, and how new accounts are made), password sign-in for those who set one, forgot and reset, where the root layout sends people afterwards (`returnTo`), app start, losing the session mid-use, links opened signed out, and what a code-only account can do.
 
-Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/login.tsx` (the first screen and sign-in in one, code first; `welcome.tsx` shows the same screen), `components/auth/CodeBoxes.tsx`, `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (Back), `components/EmailCodeSignIn.tsx`, `components/auth/AskName.tsx` (asks a nameless account for a name), `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
+Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/login.tsx` (the first screen and sign-in in one, code first; `welcome.tsx` shows the same screen), `components/auth/Answers.tsx` (the changing answer), `components/auth/CodeBoxes.tsx`, `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (the frame of every sign-in page, and Back), `components/EmailCodeSignIn.tsx`, `components/auth/AskName.tsx` (asks a nameless account for a name), `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
 
 Legend, ID scheme and colours: [README](README.md#how-to-read-these).
 
@@ -55,39 +55,46 @@ flowchart TD
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
 ```
 
-## 2. Sign in or sign up with a code (S1, J11, #426)
+## 2. Sign in or sign up with a code (S1, J11, #426, L1 to L6 #433)
 
-Password registration is gone: `register.tsx` only redirects to Login (keeping `returnTo`), and the same "Email me a code" button makes a new account. Retired rows: AUTH-H1, AUTH-H2, AUTH-E2, AUTH-E3, AUTH-E4, AUTH-E8 (see Coverage).
+Password registration is gone: `register.tsx` only redirects to Login (keeping `returnTo`), and the same "Send code" button makes a new account. Retired rows: AUTH-H1, AUTH-H2, AUTH-E2, AUTH-E3, AUTH-E4, AUTH-E8 (see Coverage).
 
 ```mermaid
 flowchart TD
   %% src: app/(auth)/welcome.tsx re-exports login.tsx; register.tsx redirects to login
   W(["Welcome, Login or Register"]) -->|"one screen, returnTo kept"| L
   %% src: app/(auth)/login.tsx, LAST_EMAIL_KEY in components/auth/useEmailCode.ts
-  L(["Plans that actually happen"]) --> last{"An email kept on this device?"}
-  last -->|"yes"| AUTHH10["AUTH-H10: Email filled in: Last used on this device"]
-  last -->|"no"| e["Empty email box; the keyboard waits for a tap"]
+  L{"Laptop (1024 and wider)?"}
+  L -->|"no"| first["L1: wya. with a changing answer; Continue with email"]
+  L -->|"yes"| e
+  first -->|"Continue with email"| e["L2 (laptop: L6, the answers beside it): What's your email? The keyboard is up"]
+  e -->|"Back, on a phone"| first
+  %% src: LAST_EMAIL_KEY in components/auth/useEmailCode.ts
+  kept[["An email kept on this device"]]:::sys -.-> AUTHH10["AUTH-H10: The box is already filled in"]
   AUTHH10 --> e
-  e -->|"Email me a code"| has{"Email has @ ?"}
+  e -->|"Send code"| has{"Email has @ ?"}
   has -->|"no"| AUTHE39["AUTH-E39: Enter your email"]:::err
   has -->|"yes"| fn[["send-code with the email alone (section 4)"]]:::sys
   fn -->|"refused or offline"| sec4["Messages as in section 4: AUTH-E18 to E22, E29"]:::err
   fn -->|"sent"| keep[["Email kept on this device (AsyncStorage), never on a server"]]:::sys
-  keep --> c["Check your email: 8 boxes; the steps crossfade (M20)"]
-  c -->|"8th digit, or Continue"| vo[["verifyOtp type email"]]:::sys
+  keep --> c["L3: Enter your code, 8 boxes, no button; the steps crossfade (M20)"]
+  c -->|"8th digit"| vo[["verifyOtp type email; the boxes stop taking input"]]:::sys
   vo -->|"ok"| layout(("Root layout: returnTo or Home"))
-  vo -->|"wrong, short or offline"| errs["AUTH-E5, E6, E28 as in section 4; a wrong code empties the boxes"]:::err
-  c -->|"Change email: the steps crossfade both ways (M20); the address stays editable"| e
+  vo -->|"wrong: AUTH-E6, boxes empty"| c
+  vo -->|"offline: AUTH-E28, digits stay"| again["Try again, under the boxes"]:::err
+  again -->|"Try again"| vo
+  c -->|"Back: the email stays filled in and editable (M20)"| e
   c -->|"Send a new code, after 60 s"| fn
-  L -.->|"came from a link or an invite"| AUTHH12["AUTH-H12: Back arrow to where they were"]
-  e -->|"Use a password instead"| P["Password option (section 3)"]
+  first -.->|"came from a link or an invite"| AUTHH12["AUTH-H12: Back arrow to where they were"]
+  e -->|"Use a password instead, with an email"| P["L5: password (section 3)"]
+  e -.->|"Use a password instead, no email"| AUTHE39
   %% src: send-code makes the account when the address is new
   %% src: components/auth/AskName.tsx, mounted once in app/_layout.tsx (#361)
-  layout -.->|"profile loaded, name blank; not on reset-password"| AUTHE40["AUTH-E40: Required sheet What's your name?"]
+  layout -.->|"profile loaded, name blank; not on reset-password"| AUTHE40["AUTH-E40: Required step What's your name? (L4; a dialog on a laptop)"]
   AUTHE40 -->|"Save name, or Return"| nb{"Blank?"}
   nb -->|"yes"| AUTHE41["AUTH-E41: Nothing is sent; Save name stays off"]:::err
   nb -->|"no"| up[["profiles update full_name"]]:::sys
-  up -->|"ok"| AUTHH11["AUTH-H11: Sheet closes for good; the page stays"]
+  up -->|"ok"| AUTHH11["AUTH-H11: The step closes for good; the page stays"]
   up -->|"fails"| AUTHE42["AUTH-E42: Why it failed; the typed name stays"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -99,12 +106,12 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: app/(auth)/login.tsx handleLogin
-  L(["Login, Set a password? Use it instead"]) -->|"Sign in"| f{"Email and password filled?"}
+  L(["L5: Enter your password, For the email given on L2"]) -->|"Sign in"| f{"Password filled?"}
   f -->|"no"| AUTHE9["AUTH-E9: Enter your email and password"]:::err
   f -->|"yes"| sp[["signInWithPassword"]]:::sys
   sp -->|"ok"| layout(("Root layout: returnTo or Home"))
   sp -->|"wrong password, unknown email, code-only account"| AUTHE10["AUTH-E10: Auth's message, e.g. Invalid login credentials"]:::err
-  L -->|"Email me a code instead"| C["Code step (section 2)"]
+  L -->|"Email me a code instead"| C["L2: the email step (section 2)"]
 
   %% src: app/(auth)/forgot.tsx send
   L -->|"Forgot password? passes email"| F["Forgot: email"]
@@ -257,7 +264,7 @@ flowchart TD
   %% src: app/_layout.tsx protected list; login.tsx stays on the route, so returnTo is kept; register.tsx passes it on
   D(["Signed out, opens /event/x, /pay/x, /collect/x, /receipt/x, /dues or /activity"]) -->|"redirect"| L["Login with returnTo"]
   L -->|"Sign in"| AUTHH6(("AUTH-H6: Back on the page"))
-  L -->|"Email me a code, then the code"| AUTHH6
+  L -->|"Send code, then the code"| AUTHH6
   L -->|"Forgot password?"| F["Forgot: returnTo is dropped"]
   F -->|"reset on the web"| home(("Home, not the page"))
   AUTHH6 -.->|"page refuses: not your event, removed"| refuse(("That page's own message"))
@@ -271,9 +278,9 @@ An account made by the emailed code (sections 2 and 4) has no password. It is a 
 flowchart TD
   G(["Code-only person, signed out"]) --> where{"Where are they?"}
   where -->|"an invite or collection link"| code["Continue with email: code again"]
-  where -->|"Login"| code2["Email me a code (section 2)"]
+  where -->|"Login"| code2["Send code (section 2)"]
   code & code2 -->|"verifyOtp"| in(("Signed in"))
-  where -->|"Login, Use it instead, then a password"| AUTHE10b["AUTH-E10: no password to match"]:::err
+  where -->|"Login, Use a password instead, then a password"| AUTHE10b["AUTH-E10: no password to match"]:::err
   AUTHE10b -->|"Forgot password?"| F[["resetPasswordForEmail: Auth sends a link to any existing account"]]:::sys
   F -->|"link opens on the web"| RP["/reset-password: pick a password"]
   RP -->|"Save and sign in"| AUTHH7(("AUTH-H7: Password set; password sign-in works from now on"))
@@ -311,12 +318,12 @@ flowchart TD
 | AUTH-E2 | Register with a field empty | Retired by J11 | n/a |
 | AUTH-E3 | Register with a password under 8 | Retired by J11; You's Password sheet has the same rule (account.md ACC-H13) | n/a |
 | AUTH-E4 | Register an address already registered | Retired by J11: the code signs in to it instead (AUTH-H9) | n/a |
-| AUTH-E5 | Code under 8 digits | Message, no request | `EmailCodeSignIn.test.tsx` ("AUTH-E5: …"); `login.test.tsx` |
-| AUTH-E6 | Wrong or expired code | "That code is wrong or has expired"; sign-in empties the boxes | `login.test.tsx` ("a wrong code says so…") |
+| AUTH-E5 | Code under 8 digits | On a link: message, no request. Sign-in has no button: nothing is sent until the 8th digit | `EmailCodeSignIn.test.tsx` ("AUTH-E5: …"); `login.test.tsx` ("AUTH-H4/H9: …") |
+| AUTH-E6 | Wrong or expired code | "That code is wrong or has expired"; sign-in empties the boxes | `login.test.tsx` ("a wrong code says so and empties the boxes") |
 | AUTH-E7 | Resend refused by Auth | Friendly message | none |
 | AUTH-E8 | Register an existing address with confirmation on | Retired by J11 | n/a |
-| AUTH-E9 | Password sign-in with a field empty | Message, no request | `login.test.tsx` ("AUTH-E9: …") |
-| AUTH-E10 | Wrong password, or password sign-in on a code-only account | Auth's message | `code_only_account.py` ("there is no password to guess") |
+| AUTH-E9 | Password sign-in with the password empty | Message, no request | `login.test.tsx` ("L5: the address comes from L2; an empty password asks and sends nothing (AUTH-E9)") |
+| AUTH-E10 | Wrong password, or password sign-in on a code-only account | Auth's message | `login.test.tsx` ("AUTH-E10: …"); `code_only_account.py` ("there is no password to guess") |
 | AUTH-E11 | Forgot with no `@` | Message, no request | none |
 | AUTH-E12 | Forgot refused by Auth (rate limit) | Auth's message | none |
 | AUTH-E13 | Reset link carries `error_description` | Shown; no form | none |
@@ -331,7 +338,7 @@ flowchart TD
 | AUTH-E22 | Auth can't send | 502 | none |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
 | AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo") |
-| AUTH-H12 | Sign-in opened from a link or an invite | Back arrow; opened directly, none | `login.test.tsx` ("coming from an invite…", "S1: …") |
+| AUTH-H12 | Sign-in opened from a link or an invite | Back arrow; opened directly, none | `login.test.tsx` ("coming from an invite…", "L1: …") |
 | AUTH-H7 | Code-only person sets a password: Forgot and the web reset page, or You → Password | Password set; password sign-in works | `account.test.tsx` ("ACC-H13: …") covers the You route |
 | AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |
 | AUTH-H9 | Emailed code for an address that already has an account | Signed in to it; typed name ignored | `login.test.tsx` ("AUTH-H4/H9: …", the client half); `tests/e2e/account.spec.ts` (stubbed) |
@@ -339,8 +346,8 @@ flowchart TD
 | AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
 | AUTH-E26 | Unknown link | Page not found, signed in or out; Go home leads to Home or Welcome | `rootRedirect.test.tsx`, `notFound.test.tsx`; `tests/e2e/signed-out.spec.ts` ("an unknown address says Page not found…") |
 | AUTH-E27 | No connection on Sign in, Send reset link or Save new password | "Can't reach wya" (fixed in #294) | `login.test.tsx`, `forgot.test.tsx`, `resetPassword.test.tsx` ("AUTH-E27: … offline shows the friendly connection message") |
-| AUTH-E28 | No connection on Continue with a code | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290) | `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
-| AUTH-E29 | No connection on Email me a code | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
+| AUTH-E28 | No connection when the 8th digit is checked (on a link: on Continue) | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290). Sign-in keeps the digits and offers Try again | `login.test.tsx` ("AUTH-E28: with no connection the digits stay and Try again sends them again"); `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
+| AUTH-E29 | No connection on Send code (on a link: Email me a code) | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
 | AUTH-E30 | Resend refused by Auth (once a minute) or Auth fails after the slot is taken | Still counts toward 5 an hour | none |
 | AUTH-E31 | Token refresh refused (signed out elsewhere, deleted, revoked), or signed out in another web tab | Protected page: Login with `returnTo`. Tab: Welcome. Invite, `c`, reset: stays | `code_only_account.py` ("the old session can't be refreshed") covers the refusal only |
 | AUTH-E32 | Offline when the token needs refreshing | Session kept; screens show offline or expired messages; no redirect | none |
@@ -350,10 +357,12 @@ flowchart TD
 | AUTH-E36 | `/reset-password` opened while signed in, no link | Password form for the current account; no old password asked | none |
 | AUTH-E37 | Stored session read throws | `loading` stays true; blank, no redirect | none |
 | AUTH-H13 | Close the collection link's sheet, then open it again | What was typed and the code step are still there | `EmailCodeSignIn.test.tsx` ("closing the sheet and opening it again keeps the code step") |
-| AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("S1: …", "AUTH-H4/H9: …") |
-| AUTH-H10 | Login after a code or password sign-in on this device | Email filled in, "Last used on this device". Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |
-| AUTH-E39 | Email me a code on Login with no `@` | "Enter your email", no request | `login.test.tsx` ("AUTH-E39: …") |
+| AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("AUTH-H4/H9: …") |
+| AUTH-H10 | Login after a code or password sign-in on this device | Email filled in on the email step. Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |
+| AUTH-E39 | Send code, or Use a password instead, with no `@` | "Enter your email", no request | `login.test.tsx` ("AUTH-E39: …", "Use a password instead with no email says so and stays") |
 | AUTH-E40 | Signed in with a blank name (a new account from Login, or an older one) | A required step asks for it over the page until saved (phone: the sign-in look; laptop: a dialog) | `AskName.test.tsx` ("AUTH-E40: …", "stays away when …"); `tests/e2e/ask-name.spec.ts` |
 | AUTH-H11 | Save name | Trimmed name saved; the sheet never returns | `AskName.test.tsx` ("AUTH-H11: …"); `tests/e2e/ask-name.spec.ts` |
 | AUTH-E41 | Save name with a blank field | Nothing sent | `AskName.test.tsx` ("AUTH-E41: …") |
 | AUTH-E42 | Saving the name fails (offline) | Message in the sheet; typed name kept | `AskName.test.tsx` ("AUTH-E42: …") |
+| AUTH-H14 | First screen on a phone | wya. with four answers in turn (3.5 s each); the first one holds with Reduce Motion; screen readers hear "wya" and not the answers; Continue with email opens the email step | `login.test.tsx` ("L1: …", "the answer changes every 3.5 seconds, in order, and comes round again", "with Reduce Motion the first answer stays"); `tests/e2e/signed-out.spec.ts` ("the first screen leads to the email box, and Back returns (#433)") |
+| AUTH-H15 | Sign-in on a laptop | No first screen: the answers on the left, the email card on the right | `login.test.tsx` ("L6: …") |
