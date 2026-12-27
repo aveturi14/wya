@@ -2,7 +2,7 @@
 
 How someone gets an account and a session: the emailed code (`send-code`, the main way in since J11 #325, and how new accounts are made), password sign-in for those who set one, forgot and reset, where the root layout sends people afterwards (`returnTo`), app start, losing the session mid-use, links opened signed out, and what a code-only account can do.
 
-Sources: `app/_layout.tsx` (`RootLayoutNav`), `app/(auth)/login.tsx` (the first screen and sign-in in one, code first; `welcome.tsx` shows the same screen), `components/auth/Answers.tsx` (the changing answer), `components/auth/CodeBoxes.tsx`, `register.tsx` (now only a redirect to Login), `forgot.tsx`, `app/reset-password.tsx`, `app/index.tsx`, `app/+not-found.tsx`, `components/AuthShell.tsx` (the frame of every sign-in page, and Back), `components/EmailCodeSignIn.tsx`, `components/auth/AskName.tsx` (asks a nameless account for a name), `components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `hooks/useAuth.tsx`, `lib/supabase.ts` (session storage, token refresh), `lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
+Sources: `src/app/_layout.tsx` (`RootLayoutNav`), `src/app/(auth)/login.tsx` (the first screen and sign-in in one, code first; `welcome.tsx` shows the same screen), `src/components/auth/Answers.tsx` (the changing answer), `src/components/auth/CodeBoxes.tsx`, `register.tsx` (now only a redirect to Login), `forgot.tsx`, `src/app/reset-password.tsx`, `src/app/index.tsx`, `src/app/+not-found.tsx`, `src/components/AuthShell.tsx` (the frame of every sign-in page, and Back), `src/components/EmailCodeSignIn.tsx`, `src/components/auth/AskName.tsx` (asks a nameless account for a name), `src/components/auth/useEmailCode.ts` (shared code logic; remembers the last email on the device), `src/hooks/useAuth.tsx`, `src/lib/supabase.ts` (session storage, token refresh), `src/lib/errors.ts`, `supabase/functions/send-code/index.ts`, `supabase/migrations/20261209000100_code_limits.sql` (`take_code_slot`), `20261010000100_fix_handle_new_user.sql` (`handle_new_user`).
 
 Legend, ID scheme and colours: [README](README.md#how-to-read-these).
 
@@ -12,13 +12,13 @@ Runs on every route change once the stored session has loaded (`useAuth().loadin
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx RootLayoutNav useEffect
+  %% src: src/app/_layout.tsx RootLayoutNav useEffect
   start(["Any route opens"]) --> loaded{"Session loaded?"}
   loaded -->|"no: still reading storage"| wait["Nothing happens yet"]
   wait -->|"getSession resolves"| loaded
   loaded -->|"yes"| signed{"Signed in?"}
 
-  %% src: app/_layout.tsx, list of protected first segments
+  %% src: src/app/_layout.tsx, list of protected first segments
   signed -->|"no"| prot{"First segment is pay, collect, event, receipt, dues or activity?"}
   prot -->|"yes"| toLogin["Login, with returnTo = current path"]
   prot -->|"no"| open{"In (auth), invite, c, reset-password or Page not found?"}
@@ -27,29 +27,29 @@ flowchart TD
 
   signed -->|"yes"| inAuth{"On an (auth) page?"}
   inAuth -->|"no"| stay2(("Stays on the page"))
-  %% src: app/_layout.tsx, returnTo regex
+  %% src: src/app/_layout.tsx, returnTo regex
   inAuth -->|"yes"| rt{"returnTo is a path inside wya: one slash, not two?"}
   rt -->|"yes"| back["Goes to returnTo"]
   rt -->|"no, missing, or https://..."| home["Home tab"]
 
-  %% src: app/index.tsx
+  %% src: src/app/index.tsx
   root(["Opens the site root"]) -->|"Redirect"| toWelcome
 
   AUTHE1["AUTH-E1: returnTo is an outside URL, like https://evil.example or //evil.example"]:::err
   rt -.->|"crafted link"| AUTHE1
   AUTHE1 -.->|"ignored"| home
 
-  %% src: app/_layout.tsx passes usePathname(), which has no ?query
+  %% src: src/app/_layout.tsx passes usePathname(), which has no ?query
   AUTHE25["AUTH-E25: returnTo keeps the path only: /event/x?tab=chat comes back as /event/x"]:::err
   toLogin -.->|"link had a ?query"| AUTHE25
-  %% src: app/_layout.tsx, tabs are not in the protected list
+  %% src: src/app/_layout.tsx, tabs are not in the protected list
   AUTHE24["AUTH-E24: A tab link like /chats or /account?payid=1 opened signed out: Welcome, and the target is forgotten"]:::err
   toWelcome -.->|"was a tab page"| AUTHE24
 
-  %% src: app/+not-found.tsx
+  %% src: src/app/+not-found.tsx
   nf(["Opens a link wya doesn't have, signed in or out"]) --> nfp["AUTH-E26: Page not found"]:::err
   nfp -->|"Go home: / then the redirect above, to Welcome if signed out"| root
-  %% src: app/index.tsx when signed in
+  %% src: src/app/index.tsx when signed in
   root -.->|"signed in: Welcome is an (auth) page"| home
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -61,15 +61,15 @@ Password registration is gone: `register.tsx` only redirects to Login (keeping `
 
 ```mermaid
 flowchart TD
-  %% src: app/(auth)/welcome.tsx re-exports login.tsx; register.tsx redirects to login
+  %% src: src/app/(auth)/welcome.tsx re-exports login.tsx; register.tsx redirects to login
   W(["Welcome, Login or Register"]) -->|"one screen, returnTo kept"| L
-  %% src: app/(auth)/login.tsx, LAST_EMAIL_KEY in components/auth/useEmailCode.ts
+  %% src: src/app/(auth)/login.tsx, LAST_EMAIL_KEY in src/components/auth/useEmailCode.ts
   L{"Laptop (1024 and wider)?"}
   L -->|"no"| first["L1: wya. with a changing answer; Continue with email"]
   L -->|"yes"| e
   first -->|"Continue with email"| e["L2 (laptop: L6, the answers beside it): What's your email? The keyboard is up"]
   e -->|"Back, on a phone"| first
-  %% src: LAST_EMAIL_KEY in components/auth/useEmailCode.ts
+  %% src: LAST_EMAIL_KEY in src/components/auth/useEmailCode.ts
   kept[["An email kept on this device"]]:::sys -.-> AUTHH10["AUTH-H10: The box is already filled in"]
   AUTHH10 --> e
   e -->|"Send code"| has{"Email has @ ?"}
@@ -89,7 +89,7 @@ flowchart TD
   e -->|"Use a password instead, with an email"| P["L5: password (section 3)"]
   e -.->|"Use a password instead, no email"| AUTHE39
   %% src: send-code makes the account when the address is new
-  %% src: components/auth/AskName.tsx, mounted once in app/_layout.tsx (#361)
+  %% src: src/components/auth/AskName.tsx, mounted once in src/app/_layout.tsx (#361)
   layout -.->|"profile loaded, name blank; not on reset-password"| AUTHE40["AUTH-E40: Required step What's your name? (L4; a dialog on a laptop)"]
   AUTHE40 -->|"Save name, or Return"| nb{"Blank?"}
   nb -->|"yes"| AUTHE41["AUTH-E41: Nothing is sent; Save name stays off"]:::err
@@ -105,7 +105,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/(auth)/login.tsx handleLogin
+  %% src: src/app/(auth)/login.tsx handleLogin
   L(["L5: Enter your password, For the email given on L2"]) -->|"Sign in"| f{"Password filled?"}
   f -->|"no"| AUTHE9["AUTH-E9: Enter your email and password"]:::err
   f -->|"yes"| sp[["signInWithPassword"]]:::sys
@@ -113,7 +113,7 @@ flowchart TD
   sp -->|"wrong password, unknown email, code-only account"| AUTHE10["AUTH-E10: Auth's message, e.g. Invalid login credentials"]:::err
   L -->|"Email me a code instead"| C["L2: the email step (section 2)"]
 
-  %% src: app/(auth)/forgot.tsx send
+  %% src: src/app/(auth)/forgot.tsx send
   L -->|"Forgot password? passes email"| F["Forgot: email"]
   F -->|"Send reset link"| fe{"Contains @ ?"}
   fe -->|"no"| AUTHE11["AUTH-E11: Enter the email you signed up with"]:::err
@@ -123,7 +123,7 @@ flowchart TD
   sent -->|"Send it again"| rp
   sent -.->|"email link, opens in a browser"| RP
 
-  %% src: app/reset-password.tsx
+  %% src: src/app/reset-password.tsx
   RP(["/reset-password with tokens in the hash"]) --> plat{"Web?"}
   plat -->|"no: the app reads no hash"| noLink
   plat -->|"yes"| hash{"Hash has error_description?"}
@@ -160,7 +160,7 @@ On an invite, choosing an answer opens “Save your answer”. On a collection l
 
 ```mermaid
 flowchart TD
-  %% src: components/EmailCodeSignIn.tsx send
+  %% src: src/components/EmailCodeSignIn.tsx send
   E(["Invite or collection link"]) -->|"choose an invite answer or continue on a collection"| d["Your name, email"]
   d -->|"close the invite sheet"| C(["Return to the invite and clear the held answer"])
   d -.->|"close the collection sheet: what was typed, and the code step, are kept"| AUTHH13["AUTH-H13: Back on the collection; I'm in opens it where it was"]
@@ -216,20 +216,20 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx RootLayout, useFonts and SplashScreen
+  %% src: src/app/_layout.tsx RootLayout, useFonts and SplashScreen
   A(["App or site opens"]) --> f{"Fonts loaded or failed?"}
   f -->|"no, phone"| splash["Splash stays up"]
   splash -->|"fonts ready or fail"| f
   f -->|"no, web, after 3 s"| sys["Carries on with system fonts"]
   f -->|"yes"| AUTHH8["AUTH-H8: Splash hides; the stored session is read"]
   sys --> AUTHH8
-  %% src: hooks/useAuth.tsx getSession has no catch
+  %% src: src/hooks/useAuth.tsx getSession has no catch
   AUTHH8 -->|"getSession resolves"| nav(("Section 1 decides the page"))
   AUTHH8 -.->|"storage read throws"| AUTHE37["AUTH-E37: loading stays true: blank page, no redirect"]:::err
   %% src: useAuth.tsx fetchProfile ignores errors
   nav -.->|"profile read fails"| AUTHE34["AUTH-E34: No profile: You tab says Set your name; nothing else warns"]:::err
 
-  %% src: useAuth.tsx onAuthStateChange; lib/supabase.ts autoRefreshToken
+  %% src: useAuth.tsx onAuthStateChange; src/lib/supabase.ts autoRefreshToken
   U(["Signed in, using the app"]) --> ref[["Token refresh, about hourly; phones only while open"]]:::sys
   ref -->|"ok"| U
   ref -->|"refused: signed out on another device, account deleted, token revoked"| out[["SIGNED_OUT: session gone, profile cleared"]]:::sys
@@ -247,7 +247,7 @@ flowchart TD
 
 ## 6. A link opened while signed out
 
-Every route, and where it lands (`app/_layout.tsx`).
+Every route, and where it lands (`src/app/_layout.tsx`).
 
 | Link | Signed out goes to | After signing in |
 |---|---|---|
@@ -262,7 +262,7 @@ Every route, and where it lands (`app/_layout.tsx`).
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx protected list; login.tsx stays on the route, so returnTo is kept; register.tsx passes it on
+  %% src: src/app/_layout.tsx protected list; login.tsx stays on the route, so returnTo is kept; register.tsx passes it on
   D(["Signed out, opens /event/x, /pay/x, /collect/x, /receipt/x, /dues or /activity"]) -->|"redirect"| L["Login with returnTo"]
   L -->|"Sign in"| AUTHH6(("AUTH-H6: Back on the page"))
   L -->|"Send code, then the code"| AUTHH6
@@ -285,7 +285,7 @@ flowchart TD
   AUTHE10b -->|"Forgot password?"| F[["resetPasswordForEmail: Auth sends a link to any existing account"]]:::sys
   F -->|"link opens on the web"| RP["/reset-password: pick a password"]
   RP -->|"Save and sign in"| AUTHH7(("AUTH-H7: Password set; password sign-in works from now on"))
-  %% src: app/(tabs)/account.tsx savePassword
+  %% src: src/app/(tabs)/account.tsx savePassword
   S(["Code-only person, signed in"]) -->|"You, Password, Save password (account.md ACC-H13)"| AUTHH7
   S -.->|"types /reset-password"| AUTHE36b["AUTH-E36: Form sets a password for this account"]:::err
   AUTHE36b --> AUTHH7
@@ -299,7 +299,7 @@ flowchart TD
 - **Reset link:** only the web page reads the tokens in the address (`detectSessionInUrl` is off). On iPhone, `/reset-password` shows "Open the link from your reset email on this device". The email link itself opens `https://wya.expo.app` in a browser.
 - **Code field:** `textContentType="oneTimeCode"` lets iOS offer the code from Mail; the web gets `autoComplete="one-time-code"`.
 - **Fonts and splash:** phones keep the splash up until fonts load or fail; the web waits at most 3 seconds, then draws with system fonts.
-- **Token refresh:** phones refresh only while the app is in the foreground (`AppState` in `lib/supabase.ts`); the web refreshes all the time, and browser tabs share one session, so signing out in one tab signs out the others.
+- **Token refresh:** phones refresh only while the app is in the foreground (`AppState` in `src/lib/supabase.ts`); the web refreshes all the time, and browser tabs share one session, so signing out in one tab signs out the others.
 - **Session storage:** iPhone keeps the session in SecureStore, split into chunks over 2 KB; the web uses `localStorage`.
 - **Links into the app:** the iPhone app has the `wya://` scheme but no universal links yet (needs an Apple Developer account), so emailed and shared links open the website.
 - **Offline words:** Auth calls (sign in, sign up, forgot, reset) show "Can't reach wya" through `friendlyError` (AUTH-E27, fixed in #294); before that they showed the platform's raw text.

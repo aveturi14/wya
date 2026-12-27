@@ -4,10 +4,10 @@ import { registerHooks } from 'node:module';
 
 const hooks = registerHooks({ resolve(specifier, context, next) {
   if (specifier === '@/constants/theme') return { url: 'data:text/javascript,export const Theme = undefined', shortCircuit: true };
-  if (specifier === '@/lib/pledges') return next(new URL('../../lib/pledges.ts', import.meta.url).href, context);
+  if (specifier === '@/lib/pledges') return next(new URL('../../src/lib/pledges.ts', import.meta.url).href, context);
   return next(specifier, context);
 } });
-const { notificationHref, describe } = await import('../../lib/notifications.ts');
+const { notificationHref, describe } = await import('../../src/lib/notifications.ts');
 hooks.deregister();
 const theme = { colors: { success: 'green', danger: 'red', warning: 'amber', highlight: 'pink', secondary: 'purple' } };
 const note = (type, data = {}) => ({ type, event_id: 'event-test', data });

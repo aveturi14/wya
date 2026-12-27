@@ -1,6 +1,6 @@
 # Try wya yourself
 
-The things to tap through by hand before launch. Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (for the verified-guest run on #99).
+The things to tap through by hand before launch. Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (part of #362).
 
 ## Watch the browser tests run
 
@@ -59,3 +59,23 @@ On the iPhone unless it says otherwise. Note anything wrong or confusing, with a
 | 23 | Open an invite link, and publish an event, each with and without a photo | Plain header, no colour or blur behind it; the title's words stay whole | |
 | 24 | Use a tall flyer as a cover photo; open the event and its invite | The whole flyer shows, and the invite's answer buttons are on screen without scrolling | |
 | 25 | Scroll Home and an event under the bottom bar | Nothing shows through the bar, light or dark | |
+
+## Two testers
+
+For [#456](https://github.com/aveturi14/wya/issues/456), after the checklist above has no open failures. Two people who haven't seen the redesign, each on their own phone, on staging. Read the task out, then stay quiet. A failed task sends that screen back.
+
+| As | Say this | Pass |
+|---|---|---|
+| Guest | "Open this invite and say you're coming." (signed out) | Unaided, under 60 seconds including the code; the first tap is an answer |
+| Guest | "You can't make this other one. Tell the host." | Unaided, 2 taps or fewer, no email asked |
+| Guest | "On a laptop, sign back in and find the address of the event you said yes to." | Unaided, no password reset |
+| Host | "Make a dinner for Friday at a real address and send it to the group chat." | Unaided, under 2 minutes, no settings opened |
+| Host | "Your friends need to put down $20 each before you book. Set it up." | Finds Ask for money, and picks "before" without asking the difference |
+| Guest | "You paid $90 for pizza for four. Get everyone to pay you back." | Finds Ask for money unaided, without trying Chat first |
+| Guest | "You typed `/split 60 taxi` in the chat. What happens next?" | Says they'll see a sheet to check before anything is sent |
+| Anyone | "How much do you owe altogether, and to whom?" | Right, within 2 taps of opening the app |
+| Anyone | "Pay Hana for the taxi and mark it paid." | Unaided; says it's done only once "I've paid" is tapped |
+| Anyone | "What are you doing next, and when?" | Right within 5 seconds |
+| Anyone | "Open something you went to last week, and show me a photo from it." | Within a minute, one wrong turn at most |
+
+Write down what each person did, what they said, and your reading of it, separately. If either gets lost finding a past event, add a "Past" link on Home.

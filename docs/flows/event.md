@@ -2,7 +2,7 @@
 
 What each kind of person sees and can do on `/event/<id>`: the host, a guest who is Going, Maybe, invited (not answered), declined, asking to join, someone not on the event, and a signed-out visitor. Also how you get to Chat, Money and Photos (rows that open full pages on a phone, tabs in the top bar on a laptop), the RSVP answer, money, directions, the guest list, removing guests, and Manage: who can get in, editing and deleting the event (including the block on deleting an event with money on it).
 
-Sources: `app/event/_layout.tsx` (stack inside `WithTopBar`), `app/event/[id].tsx` (which pages and layout you get, `remind`, `goBack`), `hooks/useEventPage.ts` (loading, the `collections:<id>` channel, answering), `hooks/useEventChat.ts`, `components/nav/AppTabBar.tsx` (`EventTopBar`), `components/event/` (`EventRows`, `FullPage`, `FloatingButton`, `EventPoster`, `RsvpBar`, `DetailsTab`, `useMoneyRows`, `WhosGoing`, `GuestSheet`, `EventMenu`, `ChatTab`, `MoneyTab` with the `bills:<id>` channel, `PhotosTab`, `HostTools` with `JoinRequests`, `eventLinks`), `components/GuestList.tsx`, `app/event/manage/[id].tsx` (`saveEvent`, `saveLink`, `remove`), `app/event/edit/[id].tsx` (`save`), `app/_layout.tsx` (signed-out redirect), `lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `lib/inviteAccess.ts`, `lib/album.ts` (`deleteEvent`), `lib/eventPhotos.ts` (`deleteEventPhotos`), `lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `remove_guest` (`20261010000300_guest_list.sql`), the `link_declines` host delete policy (`20261219120000_link_declines.sql`), `set_invite_limits`, `notify_rsvp_change`, `mute_host`, `unmute_host`, the `host_mutes` select policy (`20261017000800_agent_actions.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
+Sources: `src/app/event/_layout.tsx` (stack inside `WithTopBar`), `src/app/event/[id].tsx` (which pages and layout you get, `remind`, `goBack`), `src/hooks/useEventPage.ts` (loading, the `collections:<id>` channel, answering), `src/hooks/useEventChat.ts`, `src/components/nav/AppTabBar.tsx` (`EventTopBar`), `src/components/event/` (`EventRows`, `FullPage`, `FloatingButton`, `EventPoster`, `RsvpBar`, `DetailsTab`, `useMoneyRows`, `WhosGoing`, `GuestSheet`, `EventMenu`, `ChatTab`, `MoneyTab` with the `bills:<id>` channel, `PhotosTab`, `HostTools` with `JoinRequests`, `eventLinks`), `src/components/GuestList.tsx`, `src/app/event/manage/[id].tsx` (`saveEvent`, `saveLink`, `remove`), `src/app/event/edit/[id].tsx` (`save`), `src/app/_layout.tsx` (signed-out redirect), `src/lib/events.ts` (`EVENT_COLUMNS`, `withAddresses`), `src/lib/inviteAccess.ts`, `src/lib/album.ts` (`deleteEvent`), `src/lib/eventPhotos.ts` (`deleteEventPhotos`), `src/lib/collections.ts` (`isLive`). Database: `events` select policy, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `rsvp_capacity`, `rsvp_join_guard` (`20261017000100_invite_hardening.sql`), `get_event_addresses`, `can_view_photos`, `can_invite`, `get_invite_code` (`20261207000300_declined_and_phone.sql`), `get_guest_list`, `remove_guest` (`20261010000300_guest_list.sql`), the `link_declines` host delete policy (`20261219120000_link_declines.sql`), `set_invite_limits`, `notify_rsvp_change`, `mute_host`, `unmute_host`, the `host_mutes` select policy (`20261017000800_agent_actions.sql`), `remember_late_cancel` (`20261017000500_track_records.sql`), `update_event` (`20261207000400_atomic_create.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`), `delete_event` and album permissions (`20261210071230_event_delete_before_files.sql`).
 
 Drawn elsewhere and only linked here: the chat ([chat.md](chat.md)), the Money tab ([bills.md](bills.md)), the Photos tab ([photos.md](photos.md)), the collection card and Ask for money ([collections.md](collections.md)), finding a time on open events and the form's field checks ([create.md](create.md)), the invite link and Invite people ([invite.md](invite.md)).
 
@@ -38,7 +38,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx sends signed-out visitors on event/* to Login with returnTo
+  %% src: src/app/_layout.tsx sends signed-out visitors on event/* to Login with returnTo
   O(["Opens /event/id: Home, Chats, Activity, Photos tab, invite link, typed URL"]) --> s{"Signed in?"}
   s -->|"no"| login(("Login, returnTo this event: see auth.md"))
   s -->|"yes"| load[["Parallel: events row with EVENT_COLUMNS, get_guest_list, own rsvps row, get_invite_code; then get_event_addresses and the host's profile"]]:::sys
@@ -71,7 +71,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx tabFrom and the page a person may not see
+  %% src: src/app/event/[id].tsx tabFrom and the page a person may not see
   T(["Event page loaded"]) --> init{"?tab in the link"}
   init -->|"chat, from Chats"| chatT
   init -->|"photos, from Activity"| may{"May see photos?"}
@@ -113,7 +113,7 @@ On a phone, Chat, Money and Photos are not addresses of their own: the browser's
 
 ```mermaid
 flowchart TD
-  %% src: components/event/RsvpBar.tsx, hooks/useEventPage.ts answer
+  %% src: src/components/event/RsvpBar.tsx, src/hooks/useEventPage.ts answer
   G(["Guest with an RSVP row"]) --> line{"Answered already?"}
   line -->|"yes"| st["Status line: You're in, a maybe, or can't make it"]
   st -->|"Change"| pick
@@ -136,7 +136,7 @@ flowchart TD
   %% src: RsvpBar spotsLeft line, shown while not Going
   G -.->|"max_guests set and not Going"| spots["Line: N spots left, or It's full"]
 
-  %% src: components/event/EventMenu.tsx
+  %% src: src/components/event/EventMenu.tsx
   G -->|"•••"| menu{"Already muted this host?"}
   menu -->|"no: Stop direct invites, then confirm"| mute[["mute_host"]]:::sys
   menu -->|"yes: Let the host invite me again"| unmute[["unmute_host"]]:::sys
@@ -157,7 +157,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/event/eventLinks.ts openDirections, only when the address is visible
+  %% src: src/components/event/eventLinks.ts openDirections, only when the address is visible
   D(["Place row, with an address"]) -->|"EVT-H9: Directions"| plat{"Platform"}
   plat -->|"web"| gm["New tab: Google Maps search"]
   plat -->|"iPhone, no Google Maps or Waze"| am["Apple Maps"]
@@ -170,7 +170,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/GuestList.tsx; get_guest_list returns everyone with notes to the host, Going and Maybe without notes to guests
+  %% src: src/components/GuestList.tsx; get_guest_list returns everyone with notes to the host, Going and Maybe without notes to guests
   L(["The who's going row, or the host's Who's coming counts"]) --> who{"Host?"}
   who -->|"no"| gview["EVT-H7: Who's going: In and Maybe, notes hidden"]
   gview -->|"nobody yet"| ge["EVT-E26: Nobody's said they're going yet. Be the first"]:::err
@@ -188,7 +188,7 @@ flowchart TD
   rg -->|"ok: they aren't told"| gone[["RSVP deleted; added to event_removed_guests"]]:::sys
   gone --> nojoin(("EVT-H4: They lose access and can't rejoin with the link: invite.md INV-E6"))
 
-  %% src: HostTools onRemind, app/event/[id].tsx remind
+  %% src: HostTools onRemind, src/app/event/[id].tsx remind
   H(["Host's tools"]) -->|"Remind"| rem["remind_unanswered: CHAT-H6, a second time within 12 h says Already reminded (CHAT-E13)"]
   H -->|"Invite"| inv["Invite people: invite.md section 5"]
   H -->|"Manage"| mg["Manage page: section 6"]
@@ -202,7 +202,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/manage/[id].tsx, app/event/edit/[id].tsx
+  %% src: src/app/event/manage/[id].tsx, src/app/event/edit/[id].tsx
   H(["Host taps Manage"]) --> M["Manage: details row, Who can get in, Money, Delete event"]
   M -->|"not the host, or deleted"| EVTE10["EVT-E10: Event not found, Go home"]:::err
   M -->|"the read fails"| EVTE41["EVT-E41: Couldn't load this event, Try again"]:::err
@@ -271,7 +271,7 @@ flowchart TD
 - **Directions:** web opens Google Maps in a new tab; iPhone offers Apple Maps plus Google Maps or Waze when installed (`Linking.canOpenURL`); Android hands a `geo:` link to the system (not a focus, #141).
 - **Layout:** at 1024 px and wider the event is two columns, at most 1160 px: the event on the left, and Details, Chat, Money or Photos on the right, picked in the top bar (`EventTopBar`; edit and Manage keep the normal bar). Phones are one column with a floating back arrow bottom left, and Chat, Money and Photos are full pages that slide up over it.
 - **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees Money and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
-- **Confirmations** use `confirmAction` (`lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
+- **Confirmations** use `confirmAction` (`src/lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
 - **Share invite** (in the ••• menu, guests only; the host uses Invite): iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
 
 ## Coverage

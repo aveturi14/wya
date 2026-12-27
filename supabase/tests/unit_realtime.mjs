@@ -9,7 +9,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
     ? { url: 'data:text/javascript,export const supabase = globalThis.wyaRealtimeClient', shortCircuit: true }
     : next(specifier, context);
 } });
-const { freshChannel } = await import('../../lib/realtime.ts');
+const { freshChannel } = await import('../../src/lib/realtime.ts');
 hooks.deregister();
 
 test('COL-H16 helper quick resubscriptions get distinct channels even in the same millisecond', (t) => {

@@ -1,10 +1,10 @@
 # The wya redesign: decisions and rules
 
-**The redesign is built, including the rework of sign-in, the invite and the money link** (agreed 27 December 2026, epic [#436](https://github.com/aveturi14/wya/issues/436), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md)). This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
+**The redesign is built, including the rework of sign-in, the invite and the money link** (agreed 27 December 2026, [#436](https://github.com/aveturi14/wya/issues/436), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md)). This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
 
 The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26) , [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25) and [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) (decisions 29 to 32). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
 
-Still to do before launch: Phase 7, the owner's two testers on the built app, against the tasks on the [structure page](pages/03-structure.html) and the hallway tasks in the [simplification plan](../simplify/PLAN.md).
+Still to do before launch: two testers try the built app ([#456](https://github.com/aveturi14/wya/issues/456); their tasks are in [TRY_IT.md](../TRY_IT.md)).
 
 ## Read before changing a screen
 
@@ -112,7 +112,7 @@ For any new or changed screen, on top of the issue's own acceptance criteria:
 
 - [ ] Matches the signed-off screens on phone and desktop, light and dark. Compare side by side with the design page, not from memory.
 - [ ] Follows every rule above. Where the mockup and a rule disagree, the rule wins; mention it in the PR.
-- [ ] Uses the design system (`constants/theme.ts`, `components/ui/*`, `makeStyles`, `theme.type.*`): no raw hex in screens. New shared pieces go in `components/ui/` (job #314 makes most of them).
+- [ ] Uses the design system (`src/constants/theme.ts`, `src/components/ui/*`, `makeStyles`, `theme.type.*`): no raw hex in screens. New shared pieces go in `src/components/ui/` (job #314 makes most of them).
 - [ ] Works with all seven event themes and with a photo poster. Check at least sunset, ocean, lime and a photo.
 - [ ] Edge cases: long event names (two lines then ellipsis), no guests, 50 guests, no money, zero amounts, a signed-out visitor, a declined guest (no address, no photos).
 - [ ] Contrast: text at least 4.5:1, large text 3:1. Unread badges keep ink text on pink (`onSecondary`); the mockups drew white, which is too faint.
@@ -157,7 +157,6 @@ References came from the owner's `ui-catalogue` library (a separate local repo w
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, built) |
 | [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December, built) |
-| [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
 | `previews/` | Screenshots of the newest pages as built |

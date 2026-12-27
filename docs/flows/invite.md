@@ -2,7 +2,7 @@
 
 What happens when someone opens `https://wya.expo.app/invite/<code>`: signed out or in, already on the event, a bad or stopped link, and links that need the host's approval (status `requested`). Also every way people are invited from inside the event: Share invite in the guest's ••• menu, the Invite people sheet (the host's one way in) (past people, circles, WhatsApp, Text, Link) and the link settings the host edits.
 
-Sources: `app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `components/invite/InviteView.tsx` and `SaveAnswerSheet.tsx` (its words on `components/EmailCodeSignIn.tsx`), `components/LinkParts.tsx` (the sender's line and the small event card), `app/invite/_layout.tsx` (plain stack, no header), `app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `components/auth/useEmailCode.ts`, `app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `lib/inviteAccess.ts` (`canInvitePeople`), `lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `components/GuestList.tsx` (Asking to join, no-account declines), `app/event/manage/[id].tsx` (the link settings), `components/event/HostTools.tsx` (`JoinRequests`), `components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `app/event/edit/[id].tsx` (`save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `get_invite_preview_v3` (`20261227000000_link_preview_deposit_photo.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
+Sources: `src/app/invite/[code].tsx` (`InviteScreen`: `load`, `accept`, `goHome`), `src/components/invite/InviteView.tsx` and `SaveAnswerSheet.tsx` (its words on `src/components/EmailCodeSignIn.tsx`), `src/components/LinkParts.tsx` (the sender's line and the small event card), `src/app/invite/_layout.tsx` (plain stack, no header), `src/app/_layout.tsx` (lets signed-out visitors stay on `/invite`), `src/components/auth/useEmailCode.ts`, `src/app/event/[id].tsx` (`shareInvite`, `approveJoin`, `declineJoin`), `src/lib/inviteAccess.ts` (`canInvitePeople`), `src/lib/links.ts` (`webUrl`, `whatsappUrl`, `smsUrl`), `src/components/invite/DeclineSheet.tsx` and `Declined.tsx` (Can't go without an account), `src/components/GuestList.tsx` (Asking to join, no-account declines), `src/app/event/manage/[id].tsx` (the link settings), `src/components/event/HostTools.tsx` (`JoinRequests`), `src/components/InvitePeople.tsx` (`load`, `invite`, `saveCircle`, `handOff`, `pickCircle`), `src/app/event/edit/[id].tsx` (`save`). Database: `get_invite_preview` (`20261018000200_posters.sql`), `get_invite_preview_v3` (`20261227000000_link_preview_deposit_photo.sql`), `accept_invite` (`20261210000300_invite_full_event.sql`), `approve_join`, `decline_join`, `set_invite_limits`, `rsvp_join_guard`, `is_event_guest` (`20261017000100_invite_hardening.sql`), `create_event_invite` trigger and the `events` select policy (`20261010000200_access_control.sql`), `create_personal_invite`, `can_invite`, `get_invite_code`, `approve_action` (`20261207000300_declined_and_phone.sql`), `propose_action`, `mark_action_executed`, `get_recent_people`, `create_circle`, `add_circle_member`, `remove_circle_member`, `delete_circle`, `mute_host`, `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `hit_rate_limit` (`20261017000000_phase8_foundations.sql`), `decline_invite`, `link_declines`, `get_guest_list` (`20261219120000_link_declines.sql`), `update_event` (`20261207000400_atomic_create.sql`).
 
 Not here: `request_to_join`, `withdraw_request`, `approve_request` and `decline_request` belong to collection links (`/c/<code>`), drawn in [collections.md](collections.md). The emailed-code form itself is in [auth.md](auth.md) section 4. The invite never mentions the legacy pledge (`AGENTS.md`); "deposit" is a live collection due before the event.
 
@@ -25,7 +25,7 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/_layout.tsx inInviteGroup lets signed-out visitors stay; app/invite/[code].tsx load, rpc get_invite_preview_v3, then v2, then v1 while each is missing (works signed out and omits private fields)
+  %% src: src/app/_layout.tsx inInviteGroup lets signed-out visitors stay; src/app/invite/[code].tsx load, rpc get_invite_preview_v3, then v2, then v1 while each is missing (works signed out and omits private fields)
   O(["Opens /invite/code, any device, signed in or out"]) -->|"load preview"| pv[["get_invite_preview_v3 code"]]:::sys
   pv -->|"v3 is missing"| v2[["get_invite_preview_v2 code; no deposit"]]:::sys
   v2 -->|"row, no row or error: as for v3"| st
@@ -59,7 +59,7 @@ flowchart TD
 
   signed -->|"no, open link"| poster["Who invited you, the plan (photo or card with date, venue, counts, deposit), the host's note, approval note and three answers"]
   poster -->|"choose an answer"| held["Chosen answer held; no RSVP or link use yet"]
-  %% src: [code].tsx onAnswer; components/invite/DeclineSheet.tsx send, rpc decline_invite (signed out allowed)
+  %% src: [code].tsx onAnswer; src/components/invite/DeclineSheet.tsx send, rpc decline_invite (signed out allowed)
   poster -->|"Can't go, not on the event: signed out, or signed in on an approval link"| letKnow["G5: Let the host know? Optional name and note; no email, no code"]
   letKnow -->|"close"| poster
   letKnow -->|"Send"| decline[["decline_invite code, name, note: writes a link_declines row, returns nothing; the host gets an Activity item (system.md SYS-H19)"]]:::sys
@@ -148,7 +148,7 @@ flowchart TD
   R -->|"tries to change own status through the API"| INVE9["INV-E9: P0001 join_pending, The host hasn't let you in yet"]:::err
   R -->|"wants to take the request back"| INVE29["INV-E29: No button and no function: the request stays until the host answers"]:::err
 
-  %% src: HostTools JoinRequests (a card each, three at most); components/GuestList.tsx Asked to join, under the All filter
+  %% src: HostTools JoinRequests (a card each, three at most); src/components/GuestList.tsx Asked to join, under the All filter
   H(["Host: a request card on the event, or Who's coming, Asked to join"]) -->|"Let in"| ap[["approve_join"]]:::sys
   ap -->|"not the host"| INVE10["INV-E10: 42501 Only the host can let people in"]:::err
   ap -->|"row is no longer requested"| INVE11["INV-E11: Could not let them in: That person isn't asking to join"]:::err
@@ -170,7 +170,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/[id].tsx shareInvite; get_invite_code, can_invite; lib/inviteAccess.ts canInvitePeople mirrors it
+  %% src: src/app/event/[id].tsx shareInvite; get_invite_code, can_invite; src/lib/inviteAccess.ts canInvitePeople mirrors it
   S(["Event page"]) --> code[["get_invite_code: host always; a guest only if allow_guest_invites and status is not requested or no"]]:::sys
   code -->|"null"| none["No Share invite, no Invite people, no Link button"]
   code -->|"code"| btn["Guests: Share invite in •••. The host has no share button: Invite (section 5)"]
@@ -199,7 +199,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: components/InvitePeople.tsx load on open: get_recent_people 60, circles, circle_members; drops anyone already on the event
+  %% src: src/components/InvitePeople.tsx load on open: get_recent_people 60, circles, circle_members; drops anyone already on the event
   IP(["Invite people sheet opens"]) --> ld[["get_recent_people: people from past events you hosted or went to; your circles"]]:::sys
   ld -->|"nobody left"| INVE25["INV-E25: Once you've been to events with people, they'll show up here. Invite button disabled"]:::err
   ld -->|"people"| list["Ticks for each person; circle chips on top"]
@@ -219,7 +219,7 @@ flowchart TD
   cc -->|"a member can't be added"| INVE31["INV-E31: Skipped silently, no message"]:::err
   cc -->|"ok"| INVH10(("INV-H10: Circle chip appears; ticks stay"))
 
-  %% src: InvitePeople and ItsLive; lib/inviteHandOff.ts (useInviteHandOff)
+  %% src: InvitePeople and ItsLive; src/lib/inviteHandOff.ts (useInviteHandOff)
   list -->|"WhatsApp, Text or Copy link"| sh[["get_invite_code: inviter, title and /invite/code"]]:::sys
   sh -->|"no code"| INVE22["INV-E22: Could not share"]:::err
   sh -->|"ok"| open{"Opens wa.me or sms with the message, or copies it"}
@@ -237,7 +237,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/event/manage/[id].tsx; each change saves on its own
+  %% src: src/app/event/manage/[id].tsx; each change saves on its own
   E(["Host: Manage, Who can get in"]) --> form["Guest limit, Invite link expires, Link uses, Approve new people, Guests can share the link: each row shows its value"]
   form -->|"limit or uses: a number sheet with N joined so far"| sheet["Sheet with Save"]
   sheet -->|"outside 1 to 500, or 1 to 10,000 for uses"| INVE26["INV-E26: Save is off, with the range"]:::err

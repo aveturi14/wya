@@ -5,7 +5,9 @@
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"]
+      "@/modules/*": ["./modules/*"],
+      "@/tests/*": ["./tests/*"],
+      "@/*": ["./src/*"]
     }
   },
   "exclude": [

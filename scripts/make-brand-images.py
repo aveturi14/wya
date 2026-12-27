@@ -1,5 +1,5 @@
-"""Generates every wya logo image from one drawing: "wya." as components/ui/Logo.tsx shows it
-(Geist Bold, tight letters, pink dot), in the colours of constants/theme.ts.
+"""Generates every wya logo image from one drawing: "wya." as src/components/ui/Logo.tsx shows it
+(Geist Bold, tight letters, pink dot), in the colours of src/constants/theme.ts.
 
     python3 -I scripts/make-brand-images.py
 
@@ -23,7 +23,7 @@ FONTS = ROOT / "node_modules/@expo-google-fonts/geist"
 BOLD = str(FONTS / "700Bold/Geist_700Bold.ttf")
 MEDIUM = str(FONTS / "500Medium/Geist_500Medium.ttf")
 
-# constants/theme.ts: page and text in light and dark, the quiet text, and the sticker pink
+# src/constants/theme.ts: page and text in light and dark, the quiet text, and the sticker pink
 PAGE, INK, QUIET = "#FAFAFA", "#0B0B0D", "#55555D"
 DARK_PAGE, WHITE, PINK = "#0B0B0D", "#F5F5F7", "#FF2E7A"
 TRACKING = -0.05  # letter spacing in ems, as in Logo.tsx

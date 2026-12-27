@@ -96,7 +96,7 @@ export default function RootLayout() {
     GeistMono_500Medium,
     InstrumentSerif_400Regular_Italic,
     // Not in Expo's Archivo package (normal width only), so it's bundled; names match Fonts in constants/theme.ts
-    ArchivoExpanded_900Black: require('../assets/fonts/ArchivoExpanded-Black.ttf'),
+    ArchivoExpanded_900Black: require('../../assets/fonts/ArchivoExpanded-Black.ttf'),
   });
   const ready = loaded || !!error || webGaveUp;
   useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);

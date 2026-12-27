@@ -41,17 +41,17 @@ Take one issue and branch per implementation PR. Check existing work first. The 
 ### 2. Give all renderers one approved mark
 
 - [ ] Review the proposed ink, reverse, black, white and icon SVGs from the owner’s brand kit. Proof the wordmark at 56, 80 and 160 px, favicons at 16 and 32 px and the 1024 px icon under iOS masking. Two square widths of clear space is a proposal. Record approval or request a new proof before replacing anything.
-- [ ] Today components/ui/Logo.tsx renders text, website/src/components/Wordmark.tsx uses outlines and scripts/make-brand-images.py draws type. Use one approved vector source to generate local outputs for each build. Keep website/ independent of app runtime imports. Keep the existing Logo sizing contract, theme contrast and one accessible name.
+- [ ] Today src/components/ui/Logo.tsx renders text, website/src/components/Wordmark.tsx uses outlines and scripts/make-brand-images.py draws type. Use one approved vector source to generate local outputs for each build. Keep website/ independent of app runtime imports. Keep the existing Logo sizing contract, theme contrast and one accessible name.
 - [ ] Update the generator before regenerating icons, splash, favicons, touch icons and previews. Check app.json, assets/, public/ and website/public/. Compare the site’s og.png with #448 before writing it. Site and app previews can have different content. Regeneration twice should produce no further diff.
-- [ ] Map constants/theme.ts to the site’s CSS roles and check font loading, fallback and licences. Keep functional colour roles intact. Compare the two builds side by side. Document the approved source, regeneration command and checks in docs/README.md, CLAUDE.md and website/CLAUDE.md.
+- [ ] Map src/constants/theme.ts to the site’s CSS roles and check font loading, fallback and licences. Keep functional colour roles intact. Compare the two builds side by side. Document the approved source, regeneration command and checks in docs/README.md, CLAUDE.md and website/CLAUDE.md.
 
 ### 3. Check iOS and browser guests together
 
 | Area | Implementation check | Evidence |
 | --- | --- | --- |
-| Sign-in | Keep components/auth/Answers.tsx, the medium mark, changing reply and single email action. Keep the code flow and laptop layout. | Narrow phone, desktop, large text and reduced motion. No duplicate spoken reply. |
-| Home and creation | Inspect app/(tabs)/home.tsx, empty states, create and share confirmation. Review existing headline placement before changing it. | Plain Home card, clear next action, no competing slogans on “It’s live”. |
-| Invite and collection | Check app/invite/[code].tsx and app/c/[code].tsx against [the approved link designs](redesign/SIGN-IN-AND-INVITES.md). Keep sender, dates, amounts and deadlines visible. | Signed out and verified, with and without photo or deposit, undecided date, full, closed and cancelled. Tall photos stay whole. |
+| Sign-in | Keep src/components/auth/Answers.tsx, the medium mark, changing reply and single email action. Keep the code flow and laptop layout. | Narrow phone, desktop, large text and reduced motion. No duplicate spoken reply. |
+| Home and creation | Inspect src/app/(tabs)/home.tsx, empty states, create and share confirmation. Review existing headline placement before changing it. | Plain Home card, clear next action, no competing slogans on “It’s live”. |
+| Invite and collection | Check src/app/invite/[code].tsx and src/app/c/[code].tsx against [the approved link designs](redesign/SIGN-IN-AND-INVITES.md). Keep sender, dates, amounts and deadlines visible. | Signed out and verified, with and without photo or deposit, undecided date, full, closed and cancelled. Tall photos stay whole. |
 | Event | Follow [the event spec](redesign/EVENT-PAGE.md) and [Home spec](redesign/HOME-PAGE.md). Audit voting, guest list, chat, polls, album and management for consistent labels and recovery. | Host, going, maybe and declined views. No blurred backdrop. Check empty, loading and error states. |
 | Money | Explain who owes whom and how much. Transfers happen outside wya via PayID. Distinguish “I’ve paid” from receipt confirmed by the recipient. Keep receipt review explicit. | Pending, confirmed, correction and failed actions. Check long names, decimal amounts and large text. |
 
@@ -68,5 +68,5 @@ Take one issue and branch per implementation PR. Check existing work first. The 
 
 - [ ] Follow [testing guidance](TESTING.md). Run npm run typecheck, npm run lint and npm test at the root. For website changes run npm run typecheck and npm run build inside website/ plus the static export checks on the current branch. Read and report the output.
 - [ ] Add component coverage for accessible names, exact copy and amount states. Exercise host and browser guest paths with Playwright. Follow the local stack lock. If a path changes, update its [flow and coverage](flows/README.md) in the same PR. Keep changed-code coverage report-only.
-- [ ] Attach before and after screenshots on phone and desktop in both themes. Record motion and its reduced alternative. Check 44 pt targets, keyboard focus, VoiceOver, large text and contrast. Recheck owner iPhone tasks, two-device verification (#99) and Phase 7 with real testers under #105.
+- [ ] Attach before and after screenshots on phone and desktop in both themes. Record motion and its reduced alternative. Check 44 pt targets, keyboard focus, VoiceOver, large text and contrast. Recheck owner iPhone tasks, two-device verification (#362) and the two testers (#456).
 - [ ] Keep app, site and managed templates independently reversible. Revert the affected change through a PR, restore the prior approved source and its generated outputs together, then recheck cached previews. Preserve old template copy for authorised restoration. Never restore misleading charge claims. Ask before deploying. No database changes are planned.

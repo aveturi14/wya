@@ -168,7 +168,7 @@ or command shows "Not available yet".
 
 Each item lists the migration slug (the file must be `supabase/migrations/<timestamp>_<slug>.sql`), the contract the
 tests check, and the decisions it depends on (§6). New `events` columns must also go into the column grant (new
-migration, same pattern as `20261012000200_address_gating.sql`) and into `EVENT_COLUMNS` in `lib/events.ts`.
+migration, same pattern as `20261012000200_address_gating.sql`) and into `EVENT_COLUMNS` in `src/lib/events.ts`.
 
 ### 8.0 Foundations
 **Slug:** `phase8_foundations` · **Test:** `test_8_00_foundations.py`
@@ -219,7 +219,7 @@ An invite forwarded into an 80-person group chat shouldn't be able to flood a 12
 ### 8.2 Slash commands and polls
 **Slug:** `polls` · **Test:** `test_8_02_polls.py` · **Decisions:** CMD-1
 
-- **Slash commands are parsed on the client** (`lib/commands.ts`) into RPC calls. The server never parses free text for
+- **Slash commands are parsed on the client** (`src/lib/commands.ts`) into RPC calls. The server never parses free text for
   commands; each command is its own RPC with its own permission checks. Typing `/` in the chat shows the commands
   available to *you* in this event (`/help` lists them).
 - Commands this phase: `/poll`, `/split` (8.3), `/here` (8.4), `/plan` (8.9), `/remind` (host: same as the 8.6 nudge,
@@ -382,7 +382,7 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
 - **Outside wya (client only, nothing on the server):**
   - **WhatsApp:** the share sheet, or WhatsApp's own "send text" link, with the message and link prefilled. **The person
     picks the group.** wya can't read WhatsApp groups or their activity and doesn't try.
-  - **SMS:** an `sms:` link (`lib/links.ts`) opens the composer with the text; the person picks who and taps send.
+  - **SMS:** an `sms:` link (`src/lib/links.ts`) opens the composer with the text; the person picks who and taps send.
   - **Contacts:** `expo-contacts`, asked when first used; the person picks people; nothing is uploaded (AGT-3).
   - Links sent outside wya use the event's invite link, or a personal link (8.1) for SMS.
 - **Capability switches** (database only: the screen was removed until the assistant exists), all **off by default**: "Suggest people from my past events", "Use my
@@ -431,7 +431,7 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
   decide?" summaries. Pick the current models from OpenAI's list when building. Log token counts per call for cost
   tracking.
 - **One provider file:** all OpenAI calls go through `supabase/functions/_shared/llm.ts` (one `complete()` with tools),
-  like `lib/payments/` for PayID, so changing provider later touches one file.
+  like `src/lib/payments/` for PayID, so changing provider later touches one file.
 
 ### 8.11 "Ask wya" bar on Events (after the beta)
 **Function:** `assistant-home` · **Test:** `test_8_11_assistant_home.py` · **Secrets:** `OPENAI_API_KEY` ·
@@ -512,7 +512,7 @@ Developer account, APNs key · **Decisions:** LA-1, WID-1
 - No server-side calendar integration and no OAuth this phase (CAL-1), so no secrets.
 
 ### 8.18 Receipt splits (scan, claim, confirm, lock)
-**Beta change:** iPhone reads the receipt on the phone (`modules/receipt-ocr`, `lib/receiptRows.ts`). The `scan-receipt` function below is only used on web and Android until #139 is decided. The payer always reviews (`OCR-1`), and typing the bill in always works. Settlement follows `PAY-1`.
+**Beta change:** iPhone reads the receipt on the phone (`modules/receipt-ocr`, `src/lib/receiptRows.ts`). The `scan-receipt` function below is only used on web and Android until #139 is decided. The payer always reviews (`OCR-1`), and typing the bill in always works. Settlement follows `PAY-1`.
 
 **Slug:** `receipts` · **Function:** `scan-receipt` · **Test:** `test_8_18_receipts.py` · **Secrets:** `OPENAI_API_KEY`
 (optional `OPENAI_MODEL_VISION`) · **Decisions:** RCPT-1 … RCPT-3, SPLIT-2
@@ -545,17 +545,17 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
   on dev builds / `@wya.test`, RCPT-3).
 - **App:** a **Bills** tab on the event page (Details · Chat · Bills · Photos, for people going) with "Paid the bill?"
   and every bill with its live progress; `/split` on its own opens it. Bills are kept **out of the chat**
-  (`…000000_bills_tab.sql`: `send_receipt` posts no card), so the chat stays for talking. `app/receipt/[id].tsx` for
+  (`…000000_bills_tab.sql`: `send_receipt` posts no card), so the chat stays for talking. `src/app/receipt/[id].tsx` for
   the bill itself; Needs you "What did you have?"; Activity `receipt_to_claim`, `receipt_ready`, `receipt_reopened`.
 - **Dues (`…000100_dues.sql`):** `get_my_dues(p_event_id default null)` is the one answer to "what do I owe, what am
   I owed, and why": every debt you're part of (bills, even splits, pledges) plus bills still being claimed (`pending`,
   an estimate), each with who, how much, what for, where (the receipt's merchant or the venue, never the address), the
   event, the state, and for bills the items behind it (`shared_by`, `my_cents`) and your share of the extras. Drawn by
-  `components/dues/DuesPanel` at the top of the Bills tab (one event) and on `app/dues.tsx` (Your dues, every event,
+  `src/components/dues/DuesPanel` at the top of the Bills tab (one event) and on `src/app/dues.tsx` (Your dues, every event,
   linked from You).
 - **Typing a bill:** `/bill pizza 24, 2 beers 26, service 10%` in the chat (or `/bill Dinner at Ming's: …` to name it)
   makes a draft and opens it; the bill editor has the same "Type or paste the bill" box. One parser:
-  `lib/billText.ts` (quantities like `2 x` / `x2`, thousands separators, percentages from the items, discounts
+  `src/lib/billText.ts` (quantities like `2 x` / `x2`, thousands separators, percentages from the items, discounts
   negative, GST/total/payment lines skipped). `/bill` on its own opens Bills.
 - **Checked with a real receipt (Uncle Ming's, $289.80), legacy OpenAI scan:** `gpt-5-mini` read all 11 items and both surcharges exactly
   in ~20 s (3.2k tokens in, 1.5k out). Its "Service charge (10%)" was $24.15, not 10% of the subtotal, so a
@@ -595,7 +595,7 @@ supabase/tests/phase8/
   runner stops listing it.
 - Run it **on its own**, not at the same time as `rls_check.py` or `stress_pledges.py` (they share accounts).
 - Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
-- Known failures on wya-dev (2026-12-09): the 8.18 scan while the OpenAI key is expired (#93; 53 pass, 1 fail, 3 open decisions). S1.1b failed because
+- Known failures on wya-dev (2026-12-09): the 8.18 scan while the OpenAI key is expired (#139; 53 pass, 1 fail, 3 open decisions). S1.1b failed because
   wya-dev had an auto-join change that is not on `main`; #140 decided on approval (2026-12-09) and
   `20261209000000_collections_back_to_approval.sql` puts wya-dev back.
 

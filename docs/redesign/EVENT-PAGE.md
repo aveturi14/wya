@@ -52,7 +52,7 @@ The end of the page needs room for the floating arrow (about 84px in the drawing
 
 | Row | Text | Where the data is |
 |---|---|---|
-| Chat | `Sender: last message` ("You" for your own); "No messages yet" | `get_my_chats` (has `event_id`, `last_message`, `last_sender_id`, `last_sender_name`), as `app/(tabs)/chats.tsx` does |
+| Chat | `Sender: last message` ("You" for your own); "No messages yet" | `get_my_chats` (has `event_id`, `last_message`, `last_sender_id`, `last_sender_name`), as `src/app/(tabs)/chats.tsx` does |
 | Money | "Gus owes you $103.09" / "You owe Hana $103.09" / "Nothing owed" | `useObligations()`, already loaded by the page, filtered to this event |
 | Photos | "9 photos" / "None yet" | `get_album` (`useAlbum`) |
 
@@ -70,7 +70,7 @@ The drawing only shows one person owing. **Proposed** for the other cases (say s
 
 ### The floating buttons on the event page
 
-- **Back arrow**, bottom left (52pt, `colors.surface`, soft shadow): goes where today's back goes. It slides away when the page scrolls down and returns on scroll up, using the same rule as the bottom bar (`barHiddenAfter` in `hooks/useTabBarSpace.ts`). Never hidden under VoiceOver.
+- **Back arrow**, bottom left (52pt, `colors.surface`, soft shadow): goes where today's back goes. It slides away when the page scrolls down and returns on scroll up, using the same rule as the bottom bar (`barHiddenAfter` in `src/hooks/useTabBarSpace.ts`). Never hidden under VoiceOver.
 - **••• (guests only)**, bottom right, mirroring the arrow: opens today's `EventMenu` (share, invite, stop direct invites). Show it only when `openMenu` exists. (Claude's choice; the owner was told and did not object.)
 - Both sit at `useTabBarOffset()` above the bottom edge.
 
@@ -113,7 +113,7 @@ Keep today's behaviour and put a screenshot in the PR for each, so the owner can
 
 ## Motion
 
-All timings from `constants/motion.ts`; `transform` and `opacity` only. In [MOTION.md](MOTION.md) these are M22 and M23 (the bottom bar is M21).
+All timings from `src/constants/motion.ts`; `transform` and `opacity` only. In [MOTION.md](MOTION.md) these are M22 and M23 (the bottom bar is M21).
 
 - **Full page:** up over `Motion.slow`, ease-out; down over `Motion.base`, ease-in. Under Reduce Motion it just appears and disappears.
 - **Floating arrow:** out over `Motion.fast`, back over `Motion.base`, like the bottom bar.
@@ -123,20 +123,20 @@ All timings from `constants/motion.ts`; `transform` and `opacity` only. In [MOTI
 
 The owner also asked for the phone bottom bar (Events · Chats · + · Money · You) to **disappear when you scroll down and come back when you scroll up**. That is [#393](https://github.com/aveturi14/wya/issues/393), built on branch `feat/393-hide-tab-bar` together with the fix for the invisible Home heading (#391). If it isn't on `main` yet, start from that branch.
 
-- The rule (`barHiddenAfter`, `hooks/useTabBarSpace.ts`): down hides, up shows, near the top always shows; moves under 8px and the iOS bounce past the end are ignored.
-- `components/ui/TabScreen.tsx` reports scrolling; `BottomBar` in `components/nav/AppTabBar.tsx` slides. Changing tab brings it back; VoiceOver never loses it; desktop is unaffected.
+- The rule (`barHiddenAfter`, `src/hooks/useTabBarSpace.ts`): down hides, up shows, near the top always shows; moves under 8px and the iOS bounce past the end are ignored.
+- `src/components/ui/TabScreen.tsx` reports scrolling; `BottomBar` in `src/components/nav/AppTabBar.tsx` slides. Changing tab brings it back; VoiceOver never loses it; desktop is unaffected.
 - Evidence it is the usual pattern: [Android Material](https://developer.android.com/reference/com/google/android/material/behavior/HideViewOnScrollBehavior), [Apple, iOS 26](https://developer.apple.com/documentation/swiftui/tabbarminimizebehavior/onscrolldown).
 
 ## Build notes
 
 | File | Change |
 |---|---|
-| `app/event/[id].tsx` | The layout: phone page plus three full pages; desktop two columns. `EventTabs` and `TitleBar` are no longer used here (`TitleBar` stays for Manage and the guest sheet) |
-| `components/event/EventPoster.tsx` | Becomes the plain header (photo, line, title, date). Keep the `eventWhen` export; Manage and `ChatPane` use it |
-| `components/event/DetailsTab.tsx`, `useMoneyRows.tsx` | Venue and notes cards; bill-share rows leave the page |
-| `components/receipts/BillsTab.tsx`, `components/event/MoneyTab.tsx` | Remove the scan/upload button with `onScan`, `starting` and `useStartReceipt` there. `AskSheet` still scans (After, "Tick what you had") |
-| `app/event/_layout.tsx`, `components/nav/AppTabBar.tsx` | The desktop event top bar. `WithTopBar` wraps every event route, so the event page needs its own bar while edit and Manage keep the normal one |
-| `components/ui/PosterField.tsx` | Left alone here; removed once "It's live" went plain (decision 26) |
+| `src/app/event/[id].tsx` | The layout: phone page plus three full pages; desktop two columns. `EventTabs` and `TitleBar` are no longer used here (`TitleBar` stays for Manage and the guest sheet) |
+| `src/components/event/EventPoster.tsx` | Becomes the plain header (photo, line, title, date). Keep the `eventWhen` export; Manage and `ChatPane` use it |
+| `src/components/event/DetailsTab.tsx`, `useMoneyRows.tsx` | Venue and notes cards; bill-share rows leave the page |
+| `src/components/receipts/BillsTab.tsx`, `src/components/event/MoneyTab.tsx` | Remove the scan/upload button with `onScan`, `starting` and `useStartReceipt` there. `AskSheet` still scans (After, "Tick what you had") |
+| `src/app/event/_layout.tsx`, `src/components/nav/AppTabBar.tsx` | The desktop event top bar. `WithTopBar` wraps every event route, so the event page needs its own bar while edit and Manage keep the normal one |
+| `src/components/ui/PosterField.tsx` | Left alone here; removed once "It's live" went plain (decision 26) |
 
 - **Links:** `?tab=chat`, `?tab=money`, `?tab=bills` and `?tab=photos` (from Chats, Activity, Home, notifications) must still open the right page on phones and tab on desktop.
 - **Suggested, smallest way to do the full pages:** keep one route and today's `tab` state, draw the page as an overlay, and turn off the iOS swipe-back while one is open (`navigation.setOptions` on the screen and its parent; a `Stack.Screen` on the inner stack alone did not stop it) so it can't drop you out of the event. Check what the browser's back button does.

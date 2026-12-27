@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatMoney, isAwaiting } from '../../lib/pledges.ts';
+import { formatMoney, isAwaiting } from '../../src/lib/pledges.ts';
 
 for (const [cents, expected] of [[0, '$0'], [1, '$0.01'], [29, '$0.29'], [100, '$1'], [101, '$1.01'], [19999, '$199.99'], [20000, '$200'], [1000000, '$10000'], [-1, '$-0.01'], [-100, '$-1']]) {
   test(`money formatting (no flow ID: shared helper) ${cents} cents`, () => assert.equal(formatMoney(cents), expected));

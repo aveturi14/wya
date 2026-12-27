@@ -64,7 +64,7 @@ try:
     status, again = h.rpc("create_bill", good, host)
     check("a retry reuses the draft", again == first and len(drafts()) == 1, (status, again, drafts()))
 
-    # Every field the event form sends (components/EventForm.tsx), through both functions
+    # Every field the event form sends (src/components/EventForm.tsx), through both functions
     full = {"title": H.TEMP_PREFIX + "full form", "description": None, "date": h.iso(48), "end_date": h.iso(50), "kind": "fixed",
             "venue_name": "v", "address": H.TEMP_ADDRESS, "dress_code": None, "notes": "n", "cover_image": None,
             "venue_images": ["https://example.com/a.jpg"], "contact_numbers": ["0400 000 000"], "allow_guest_invites": False,

@@ -1,6 +1,6 @@
 // node supabase/tests/receipt_rows.mjs — rows as Apple Vision reads them off real receipts
 import assert from 'node:assert/strict';
-import { parseReceiptRows } from '../../lib/receiptRows.ts';
+import { parseReceiptRows } from '../../src/lib/receiptRows.ts';
 
 const check = (name, rows, total, count) => {
   const r = parseReceiptRows(rows);

@@ -4,7 +4,7 @@ The You tab: profile, photo, changing the sign-in email, PayID, Albums, appearan
 
 Who can reach it: only signed-in people. Signed out, `/account` (and `/account?payid=1`) goes to Welcome and the target is forgotten ([auth.md](auth.md) AUTH-E24). A code-only guest account sees the same tab; differences are in section 6.
 
-Sources: `app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `components/ChangeEmail.tsx` (`send`, `verify`), `components/dues/GetPaidCard.tsx` (set and remove PayID), `lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_my_albums`, `circles` and `circle_members` (Your groups). Theme: `hooks/useTheme.tsx`. Avatar upload: `lib/upload.ts`.
+Sources: `src/app/(tabs)/account.tsx` (`pickAvatar`, `saveProfile`, `?payid=1`), `src/components/ChangeEmail.tsx` (`send`, `verify`), `src/components/dues/GetPaidCard.tsx` (set and remove PayID), `src/lib/payidPrompt.ts` (`offerPayidSetup` sends people here), `src/components/DeleteAccount.tsx` (`download`, `remove`), `supabase/functions/delete-account/index.ts`, `src/hooks/useAuth.tsx` (`signOut`). Database: `set_payid`, `normalize_payid` (`20261011000000_pledges.sql`), `remove_payid` (`20261021000000_collections.sql`), `delete_my_account`, `export_my_data` (`20261209000200_delete_export_complete.sql`), `get_email_reminders`, `set_email_reminders`, `notifications_enqueue_email` (`20261209000400_email_queue.sql`), `get_my_phone` (`20261207000300_declined_and_phone.sql`), `delete_my_account` latest in `20261210000100_delete_waiting_requests.sql`, `get_my_albums`, `circles` and `circle_members` (Your groups). Theme: `src/hooks/useTheme.tsx`. Avatar upload: `src/lib/upload.ts`.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -12,7 +12,7 @@ Legend: [README](README.md#how-to-read-these).
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/account.tsx
+  %% src: src/app/(tabs)/account.tsx
   Y(["You tab"]) -->|"tap the avatar"| pick["Photo library"]
   pick -->|"cancelled"| Y
   pick -->|"picked"| av[["Upload to avatars/my-id/avatar, replace in place; profiles update avatar_url with a version"]]:::sys
@@ -26,7 +26,7 @@ flowchart TD
   sp -->|"phone cleared"| ACCE3["ACC-E3: Phone cleared; hosting stays available"]:::sys
   ACCE3 -->|"continue"| Y
 
-  %% src: components/ChangeEmail.tsx; Supabase secure email change can ask for codes at both addresses
+  %% src: src/components/ChangeEmail.tsx; Supabase secure email change can ask for codes at both addresses
   prof -->|"Change email"| addr["New email"]
   addr -->|"Send codes"| ok1{"Has @ and differs from the current one?"}
   ok1 -->|"no"| ACCE4["ACC-E4: Enter a different email address"]:::err
@@ -62,7 +62,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx Get paid row, ?payid=1 from offerPayidSetup; components/dues/GetPaidCard.tsx
+  %% src: account.tsx Get paid row, ?payid=1 from offerPayidSetup; src/components/dues/GetPaidCard.tsx
   P1(["You tab: Get paid"]) --> card
   P2(["A payid_required or needs_payid refusal: Add PayID"]) -->|"/account?payid=1"| card
   card["Get paid sheet: mobile, email or ABN"] -->|"Save"| sp[["set_payid: normalised, mobile to +61, ABN checksum"]]:::sys
@@ -90,7 +90,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx sign out; components/DeleteAccount.tsx
+  %% src: account.tsx sign out; src/components/DeleteAccount.tsx
   Y(["You tab"]) -->|"Sign out, then confirm"| so[["auth.signOut, every device"]]:::sys
   so --> welcome(("Root layout: Welcome"))
   so -.->|"other devices"| ACCH7["ACC-H7: Signed out at their next token refresh (auth.md AUTH-E31)"]
@@ -134,7 +134,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: 20261209000400_email_queue.sql; app/(tabs)/account.tsx toggleReminders
+  %% src: 20261209000400_email_queue.sql; src/app/(tabs)/account.tsx toggleReminders
   N(["A notification row is written, e.g. split_owed, payment_claimed"]) --> q[["Trigger notifications_enqueue_email"]]:::sys
   q --> opt{"profiles.email_reminders on? default yes"}
   opt -->|"no"| skip(("Nothing queued"))
@@ -157,7 +157,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: account.tsx Appearance row opens a sheet with the Segmented; hooks/useTheme.tsx AsyncStorage
+  %% src: account.tsx Appearance row opens a sheet with the Segmented; src/hooks/useTheme.tsx AsyncStorage
   A(["You tab: Appearance row, shows the choice"]) -->|"sheet: Light, Dark or Auto"| set[["Saved on this device"]]:::sys
   set --> ACCH6(("ACC-H6: The whole app switches straight away"))
   set -.->|"Auto"| sys["Follows the phone or browser setting, and changes with it"]
@@ -171,7 +171,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: app/(tabs)/account.tsx (Y1, J11 #325)
+  %% src: src/app/(tabs)/account.tsx (Y1, J11 #325)
   Y(["You tab"]) -->|"opens"| cnt[["get_my_albums and circles and circle_members: the numbers on Albums and Your groups"]]:::sys
   Y -->|"Your groups"| ACCH11["ACC-H11: Sheet listing each saved group and how many people; none yet says how to make one"]
   ACCH11 -.->|"groups are made and used in Invite people (InvitePeople)"| inv(("event.md"))
@@ -199,7 +199,7 @@ flowchart TD
 ## Platform differences
 
 - **Data export:** the web downloads a JSON file; iPhone opens the share sheet with the text.
-- **Avatar:** both use the image picker; the web reads `blob:` URLs with `fetch` (`lib/upload.ts`).
+- **Avatar:** both use the image picker; the web reads `blob:` URLs with `fetch` (`src/lib/upload.ts`).
 - **Appearance** (Light, Dark, Auto) follows the phone's or browser's setting on Auto. The choice is stored on the device (`AsyncStorage`, `localStorage` on the web), not with the account.
 - **Download on the web** builds a file link and revokes it straight after clicking (ACC-E35); iPhone shares the whole JSON as message text, which can be long.
 - **Confirm dialogs** (sign out, remove PayID, delete) use `confirmAction`: a browser dialog on the web, an alert on iPhone.
@@ -248,7 +248,7 @@ flowchart TD
 | ACC-E28 | `get_host_record` fails | Retired by J11 (#325): Y1 has no Came to / Hosted stats | n/a |
 | ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |
 | ACC-E30 | Delete account offline | "Can't reach wya" (fixed in #285) | `DeleteAccount.test.tsx` ("ACC-E30: offline, the alert says the connection failed") |
-| ACC-E31 | Delete on production before `delete-account` is deployed (#216) | Refused with the gateway's words | none |
+| ACC-E31 | Delete when `delete-account` isn't deployed (fixed on production; the deploy now checks, #217) | Refused with the gateway's words | none |
 | ACC-E32 | Delete while hosting an open event whose earliest candidate time has passed | Allowed; event left with a Deleted user host | none |
 | ACC-E33 | Other devices after delete | Signed out at next refresh; current token works until it expires | `code_only_account.py` ("the old session can't be refreshed"); `delete_account.py` ("the old sign-in no longer works") |
 | ACC-E34 | Files after delete | Album, chat images, receipts, avatar removed; event covers and venue photos kept | none |

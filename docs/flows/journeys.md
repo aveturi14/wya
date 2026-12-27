@@ -423,7 +423,7 @@ A journey step with no existing path ID. Strict list: each is an "unmapped" step
 |---|---|---|
 | Changing RSVP to Can't go after paying into a collection | No path says what the collection does. No code ties the RSVP to a share (shown from the absence of any trigger on `rsvps` touching `obligations`). The only exit is Leave (COL-H8). Worth a flow row and a test | `rsvps` update policy, `leave_collection` |
 | Getting back into an event after leaving it | The person can't leave an event at all (ROLE-D7), so there is no "I changed my mind and left" journey beyond answering Can't go | rsvp delete revoked in `20261010000200_access_control.sql` |
-| Host opens the collection a guest organises | Drawn as an error (COL-E28, ROLE-D16) but there is no happy path for the host to follow the money | `can_see_collection`, `app/event/[id].tsx` |
+| Host opens the collection a guest organises | Drawn as an error (COL-E28, ROLE-D16) but there is no happy path for the host to follow the money | `can_see_collection`, `src/app/event/[id].tsx` |
 | Receiving the queued emails | Nothing sends yet (ACC-E18, ACC-E22, SYS-E22); journeys that rely on an email (reminders, "you owe") only reach Activity today | `private.email_outbox`, issues 100 and 154 |
 
 Everything else in sections 2 and 3 cites an existing ID.
