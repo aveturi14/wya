@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>16. Sign-in and invite links</title>
+<!-- Agreed with the owner on 27 December 2026. Build spec: ../SIGN-IN-AND-INVITES.md. 1 CSS px here = 1 pt in the app (phones are 393 x 852, drawn at 80%; laptops 1280 wide, at 86%). -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Geist:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--pg:light-dark(#dcdce0,#26262b);--ink:light-dark(#0b0b0d,#f5f5f7);--sub:light-dark(#4b4b53,#b4b4bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--pg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:40px 20px 80px}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.04em}h2{font-size:26px;line-height:1.15;letter-spacing:-.035em;margin-bottom:12px}
+.intro{color:var(--sub);max-width:60ch;margin-top:10px}
+section{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;margin-top:64px;align-items:start}
+section p{color:var(--sub);margin-bottom:12px}section b{color:var(--ink);font-weight:600}
+.phones{display:flex;gap:24px;overflow-x:auto;padding-bottom:12px}
+@media(max-width:860px){section{grid-template-columns:minmax(0,1fr);gap:18px}}
+/* phone: a 393 x 852 iPhone, shown smaller */
+.ph{zoom:.8;flex:none;width:393px;height:852px;border-radius:52px;overflow:hidden;position:relative;background:var(--b);color:var(--t);display:flex;flex-direction:column;
+--b:#fafafa;--t:#0b0b0d;--s:#55555d;--card:#fff;--alt:#f0f0f2;--line:#e3e3e6;--on:#fff;--kb:#d3d5db;--key:#fff;--pink:#ff2e7a}
+.ph.d{--b:#0b0b0d;--t:#f5f5f7;--s:#a1a1aa;--card:#151518;--alt:#1f1f23;--line:#2a2a2f;--on:#0b0b0d;--kb:#1b1b1e;--key:#46464b}
+.bar{height:54px;flex:none;padding:19px 32px 0;display:flex;justify-content:space-between;font-weight:600;font-size:16px;line-height:20px}
+.bar i{width:25px;height:12px;border-radius:4px;background:currentColor;margin-top:4px}
+.foot{padding:0 20px 38px;margin-top:auto}
+.btn{height:54px;border-radius:99px;background:var(--t);color:var(--on);font-weight:600;font-size:16px;display:grid;place-items:center}
+.dot{color:var(--pink)}
+.what{color:var(--s);font-size:16px;line-height:23px;margin-bottom:22px}
+/* steps */
+.back{width:44px;height:44px;border-radius:50%;background:var(--alt);margin:8px 20px 0;display:grid;place-items:center;font-size:26px;line-height:1;padding-bottom:4px}
+.st{padding:26px 20px 0}.st h3{font-weight:700;font-size:34px;line-height:37px;letter-spacing:-.045em}
+.st .sub{color:var(--s);font-size:16px;line-height:23px;margin-top:8px}
+.inp{height:56px;border-radius:14px;border:1.5px solid var(--t);background:var(--card);margin-top:24px;padding:0 16px;display:flex;align-items:center;font-size:17px}
+.inp:after,.bx.on:after{content:"";width:2px;height:22px;background:var(--pink);margin-left:1px}
+.alt{margin-top:18px;color:var(--s);font-weight:500;font-size:15px}
+.bxs{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:24px}
+.bx{height:54px;border-radius:12px;background:var(--alt);display:grid;place-items:center;font-weight:600;font-size:22px}.bx.on{background:var(--card);border:1.5px solid var(--t)}
+.go{margin:auto 20px 14px}.kb{background:var(--kb);height:291px;padding:10px 4px;display:flex;flex-direction:column;gap:11px;flex:none}
+.kb div{display:flex;justify-content:center;gap:6px}.kb s{flex:0 1 33px;height:43px;border-radius:6px;background:var(--key);display:grid;place-items:center;text-decoration:none;font-size:21px}
+.kb.n s{flex:1;height:48px;font-size:24px}.kb .sp{flex:0 0 180px}
+
+.M .ans{position:relative;height:200px;margin:8px 20px 0}
+@keyframes say{0%{opacity:0}3%,22%{opacity:1}25%,100%{opacity:0}}
+.S .ans{position:relative;margin:auto 20px 0;height:218px}.M .ans{position:relative;height:200px;margin:8px 20px 0}
+.M .ans span{position:absolute;inset:0;font:italic 72px/70px "Instrument Serif",serif;letter-spacing:-.025em;opacity:0;animation:say 14s infinite}
+.M .ans span{font-size:60px;line-height:60px}
+.M .ans span:nth-child(2){animation-delay:3.5s}.M .ans span:nth-child(3){animation-delay:7s}.M .ans span:nth-child(4){animation-delay:10.5s}
+@media(prefers-reduced-motion:reduce){.ph .ans span{animation:none}.ph .ans span:first-child{opacity:1}}
+.M .w{margin:190px 20px 0;font-weight:700;font-size:60px;line-height:1;letter-spacing:-.055em}
+.pg{flex:1;display:flex;flex-direction:column;gap:12px;padding:10px 20px 34px;min-height:0}
+.who{display:flex;align-items:center;gap:12px;line-height:1.25}.who u{width:52px;height:52px;border-radius:50%;background:#e040a0;color:#0b0b0d;display:grid;place-items:center;font-size:20px;font-weight:600;text-decoration:none;flex:none}
+.who b{display:block;font-size:19px;font-weight:700;letter-spacing:-.03em}.who span{color:var(--s);font-size:15px}.who .logo{margin-left:auto;align-self:flex-start;font-weight:700;letter-spacing:-.05em;font-size:20px;padding:0;color:var(--t)}
+.cd{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 8px 28px -14px rgba(0,0,0,.18)}.d .cd{box-shadow:none}
+.tt2{font-family:Archivo;font-stretch:125%;font-weight:900;font-size:33px;line-height:.94;letter-spacing:-.03em;text-transform:uppercase}
+.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.fx div{background:var(--alt);border-radius:12px;padding:9px 11px;font-size:15px;line-height:20px;font-weight:500}.fx small{display:block;color:var(--s);font-size:13px;line-height:18px;font-weight:400}
+.nt{background:var(--alt);border-radius:14px;padding:12px 14px;font-size:14px;line-height:19px;color:var(--s)}.nt b{color:var(--t)}
+.say{background:var(--alt);border-radius:20px 20px 20px 5px;padding:12px 16px;font-size:16px;line-height:22px;align-self:flex-start;max-width:88%}
+.pic{border-radius:18px;object-fit:cover;display:block;width:100%;aspect-ratio:4/3;flex:none}.pic.tall{aspect-ratio:auto;width:auto;max-height:340px;align-self:center}
+.act{margin-top:auto;display:grid;gap:10px}.rs{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:7px}.rs i{font-style:normal;height:52px;border-radius:99px;background:var(--alt);display:grid;place-items:center;font-weight:600;font-size:16px}.rs i:first-child{background:var(--go,var(--t));color:var(--gt,var(--on))}
+.cap{font-size:14px;line-height:19px;color:var(--s);text-align:center}.cap.k{font-weight:600;padding-top:4px}
+.ln{font-weight:600;font-size:15px;line-height:21px}.ln em{font-style:normal;color:var(--s);font-weight:400}
+.dep{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:14px;padding:11px 14px;font-size:15px;line-height:20px;font-weight:600;box-shadow:0 8px 28px -14px rgba(0,0,0,.18)}.dep small{display:block;font-weight:400;color:var(--s);font-size:13px}.dep strong{font-size:20px;letter-spacing:-.03em}.d .dep{box-shadow:none}
+.it{flex:none}.it>p{margin:10px 6px 0;max-width:300px;font-size:15px}.wide{display:block;margin-top:64px}.wide .phones{margin-top:18px}.wide>div:first-child{max-width:62ch}
+.ph b{color:var(--t)}.who .logo .dot{color:var(--pink);font-size:inherit}
+.ph .cap,.ph .what{max-width:none}.it .ph p.cap{margin:0;max-width:none;font-size:14px}
+.big{padding:24px 22px 8px;border-radius:26px}.big .tt2{font-size:47px;line-height:.9;letter-spacing:-.04em;margin-bottom:22px}
+.big dl{margin:0}.big dl div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:14px 0;font-size:17px;line-height:23px}.big dt{all:unset;color:var(--s)}.big dd{margin:0;font-weight:600;text-align:right}
+@media(min-width:861px){.wide .phones{flex-wrap:wrap;row-gap:36px}}
+.M .ans span:first-child{animation-delay:-.6s}
+
+/* round 3 */
+.wide .phones{flex-wrap:nowrap}@media(min-width:861px){.wide .phones.w{flex-wrap:wrap}}
+.dim{position:absolute;inset:0;background:rgba(11,11,13,.45)}.d .dim{background:rgba(0,0,0,.6)}
+.sh{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:28px 28px 0 0;padding:12px 20px 0}.d .sh{background:#18181c}
+.sh:before{content:"";display:block;width:38px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 16px}
+.sh h3{font-weight:700;font-size:23px;line-height:28px;letter-spacing:-.035em}.sh h3 em{font:italic 28px/28px "Instrument Serif",serif;letter-spacing:0}
+.sh .sub{color:var(--s);font-size:15px;line-height:21px;margin-top:6px}.sh .kb{margin:14px -20px 0}
+.fld{margin-top:12px;font-size:13px;font-weight:600;color:var(--s)}.fld i{font-style:normal;display:flex;align-items:center;height:50px;border-radius:13px;border:1px solid var(--line);background:var(--card);padding:0 15px;margin-top:5px;font-size:16px;font-weight:400;color:var(--s)}.fld i.on{border:1.5px solid var(--t);color:var(--t)}
+.sh .btn{margin-top:14px}.sh .bxs{margin-top:16px}
+.done{text-align:center;padding:26px 20px}.done h3,.lp h3{font-weight:700;font-size:23px;line-height:27px;letter-spacing:-.035em}.done p{color:var(--s);font-size:16px;line-height:23px;margin-top:8px}
+.soft{height:52px;border-radius:99px;background:var(--alt);display:grid;place-items:center;font-weight:600;font-size:16px}
+.mini{display:flex;gap:14px;align-items:center}.mini svg{width:64px;height:64px;border-radius:14px;flex:none}.mini .tt2{font-size:22px}.mini p{font-size:14px;color:var(--s);margin:5px 0 0}
+.ph p,.lp p{margin-bottom:0}.ph .what{margin-bottom:22px}.co .say{justify-self:start}.fld,.sh .alt{display:block}
+/* laptop */
+.lp{zoom:.86;flex:none;width:1280px;height:700px;border-radius:18px;overflow:hidden;background:var(--b);color:var(--t);display:flex;flex-direction:column;--b:#fafafa;--t:#0b0b0d;--s:#55555d;--card:#fff;--alt:#f0f0f2;--line:#e3e3e6;--on:#fff;--pink:#ff2e7a}
+.lp.d{--b:#0b0b0d;--t:#f5f5f7;--s:#a1a1aa;--card:#151518;--alt:#1f1f23;--line:#2a2a2f;--on:#0b0b0d}
+.lp b{color:var(--t)}.lp .tp{display:flex;justify-content:space-between;align-items:center;width:920px;margin:26px auto 0}.lp .tp .logo{font-weight:700;letter-spacing:-.05em;font-size:26px}
+.lp .tp i{font-style:normal;font-weight:600;font-size:15px;border:1.5px solid var(--line);border-radius:99px;padding:10px 18px}
+.co{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;width:920px;margin:22px auto 0;align-items:start}.co>div{display:grid;gap:14px}
+.rail{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 14px 40px -18px rgba(0,0,0,.3)}.d .rail{box-shadow:none}.lp .cap{max-width:none;margin:0}
+.rail .rs{grid-template-columns:1fr}.lp .pic{aspect-ratio:auto;height:340px}.lp .who .logo{display:none}
+.lp.M .co{flex:1;align-items:center;margin-top:0;grid-template-columns:minmax(0,1fr) 380px}.lp.M .w{margin:0;font-size:92px}.lp.M .ans{margin:0;height:290px}.lp.M .ans span{font-size:92px;line-height:90px}
+.lp.M .co>div:first-child{gap:6px}
+
+.sig{background:var(--ink);color:var(--pg);border-radius:18px;padding:18px 22px;margin-top:24px;max-width:70ch}.sig b{display:block;margin-bottom:4px}
+.it>p b,.id{font-weight:600}
+svg.pic{background:#1d3fae}
+</style></head><body><main>
+<h1>Sign-in and invite links</h1>
+<p class="intro">Agreed with the owner on 27 December 2026. Not built yet. The build spec, with every size, word and edge case, is <a href="../SIGN-IN-AND-INVITES.md" style="color:inherit">SIGN-IN-AND-INVITES.md</a>. Names, plans, prices and pictures are made up.</p>
+<div id="out"></div>
+</main><script>{// Drawn stand-ins for a host's photo (the repo is public, so no one else's pictures)
+const ART={dinner:['0 0 400 300','<rect width="400" height="300" fill="#efe9dc"/><g stroke="#1d3fae" stroke-width="15" fill="none"><path d="M-10 30C70 0 120 70 210 35S340 20 410 50M-10 85C80 50 130 125 220 90S350 75 410 105M-10 140C80 105 130 180 220 145S350 130 410 160M-10 195C80 160 130 235 220 200S350 185 410 215M-10 250C80 215 130 290 220 255S350 240 410 270"/></g><circle cx="235" cy="150" r="88" fill="#fff"/><circle cx="235" cy="150" r="60" fill="#f1ede4"/><g fill="#8d8f96"><rect x="106" y="70" width="8" height="165" rx="4"/><rect x="92" y="60" width="6" height="52" rx="3"/><rect x="107" y="60" width="6" height="52" rx="3"/><rect x="122" y="60" width="6" height="52" rx="3"/><rect x="92" y="106" width="36" height="9" rx="4"/><ellipse cx="358" cy="92" rx="17" ry="30"/><rect x="354" y="112" width="8" height="122" rx="4"/></g>'],
+paint:['0 0 400 300','<rect width="400" height="300" fill="#f6b6d8"/><rect width="400" height="150" fill="#1d4fd8"/><rect x="215" y="25" width="150" height="150" fill="#fbf7ec" stroke="#e5392b" stroke-width="14"/><circle cx="265" cy="80" r="26" fill="#ffc83d"/><path d="M235 160 300 90 350 160Z" fill="#1f9d57"/><path d="M60 130h90l-12 120H72Z" fill="#fbf7ec"/><path d="M60 130h90l-3 26H63Z" fill="#e5392b"/><g stroke-width="9" stroke-linecap="round"><path d="M85 130 70 50" stroke="#ffc83d"/><path d="M105 130 108 40" stroke="#ff7a3d"/><path d="M125 130 145 55" stroke="#1f9d57"/></g><ellipse cx="250" cy="240" rx="80" ry="34" fill="#8a5a34"/><circle cx="215" cy="232" r="11" fill="#e5392b"/><circle cx="245" cy="224" r="11" fill="#ffc83d"/><circle cx="278" cy="232" r="11" fill="#1d4fd8"/>'],
+flyer:['0 0 300 400','<rect width="300" height="400" fill="#ffd84d"/><g font-family="Archivo" font-weight="900" fill="#0b0b0d" font-size="52"><text x="22" y="86">GAMES</text><text x="22" y="136">NIGHT</text></g><rect x="50" y="190" width="92" height="92" rx="16" fill="#e5392b" transform="rotate(-10 96 236)"/><g fill="#fff"><circle cx="74" cy="217" r="8"/><circle cx="96" cy="236" r="8"/><circle cx="118" cy="255" r="8"/></g><rect x="162" y="206" width="84" height="84" rx="16" fill="#1d4fd8" transform="rotate(12 204 248)"/><circle cx="204" cy="248" r="9" fill="#fff"/><text x="24" y="368" font-family="Geist" font-weight="600" font-size="16" fill="#0b0b0d">Bring snacks. Winner picks next.</text>']};
+const art=(n,c='')=>`<svg class="${c}" viewBox="${ART[n][0]}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[n][1]}</svg>`,pic=(n,c='')=>art(n,'pic '+c);
+
+const bar='<div class="bar"><span>9:41</span><i></i></div>',logo='wya<span class="dot">.</span>',O='--go:#ff7a3d;--gt:#16161a';
+const ans='<div class="ans"><span>rooftop,<br>from 8. bring<br>a jacket</span><span>Nonna\'s<br>at 7, table<br>for nine</span><span>the beach.<br>Gus has<br>the esky</span><span>ten minutes<br>away, save<br>me a seat</span></div>';
+const what='<p class="what">Invites, chat and shared costs for plans with friends.</p>';
+const row=k=>`<div>${[...k].map(c=>`<s>${c}</s>`).join('')}</div>`;
+const kb=`<div class="kb">${row('qwertyuiop')+row('asdfghjkl')+row('zxcvbnm')}<div><s class="sp"></s><s>@</s><s>.</s></div></div>`;
+const nk=`<div class="kb n" style="margin-top:auto">${row('123')+row('456')+row('789')+row(' 0⌫')}</div>`;
+const bx=`<div class="bxs">${[4,8,2,1,'','','',''].map((n,i)=>`<div class="bx${i==4?' on':''}">${n}</div>`).join('')}</div>`;
+const step=(h,s,m,b,k=kb)=>`<div class="back">‹</div><div class="st"><h3>${h}</h3>${s?`<p class="sub">${s}</p>`:''}${m}</div>${b?`<div class="btn go">${b}</div>`:''}${k}`;
+const s1=`<div class="w">${logo}</div>${ans}<div class="foot">${what}<div class="btn">Continue with email</div></div>`;
+const s2=step("What's your email?","We'll send you a code. Same step if you're new.",'<div class="inp">alex@example.com</div><p class="alt">Use a password instead</p>','Send code');
+const s3=step('Enter your code','Sent to alex@example.com',bx+'<p class="alt">Send a new code in 42s</p>','',nk);
+const s4=step("What's your name?",'Friends see it on guest lists and in chat.','<div class="inp">Alex Rivera</div>','Save name').replace('<div class="back">‹</div>','<div style="height:52px"></div>');
+const s5=step('Enter your password','For alex@example.com','<div class="inp">••••••••</div><p class="alt">Forgot password?</p><p class="alt">Email me a code instead</p>','Sign in');
+const who=t=>`<div class="who"><u>H</u><div><b>Hannah Host</b><span>${t}</span></div><div class="logo">${logo}</div></div>`;
+const btns='<div class="rs"><i>I\'m in</i><i>Maybe</i><i>Can\'t go</i></div>',lock='<p class="cap">The address shows once you\'re in.</p>',have='<p class="cap k">I already have an account</p>';
+const act=`<div class="act" style="${O}">${btns}${lock}${have}</div>`;
+const card=(...r)=>`<div class="cd big"><div class="tt2">Dinner<br>party</div><dl>${r.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
+const W=['When','Wed 30 Dec, 7pm'],P=['Where',"Hannah's place"],C=["Who's coming",'4 going, 1 maybe'],D=['Deposit','$20 by Mon 28 Dec'];
+const say='<div class="say">Bring a dessert!</div>';
+const pg=(...x)=>`<div class="pg">${x.join('')}</div>`;
+const base=pg(who('invited you'),card(W,P,C),say,act);
+const sheet=x=>`${base}<div class="dim"></div><div class="sh">${x}</div>`;
+const i1=pg(who('invited you'),card(['When',"Not set yet. You'll<br>vote once you're in"],P,C),say,act);
+const i2=pg(who('invited you'),card(W,P,C,D),say,act);
+const a1=sheet(`<h3>Save your <em>answer</em></h3><p class="sub">You're in for Dinner party. We'll email you a code, no password.</p><div class="fld">Your name<i class="on">Alex Rivera</i></div><div class="fld">Email<i>you@example.com</i></div><div class="btn">Email me a code</div>${kb}`);
+const a2=sheet(`<h3>Check your <em>email</em></h3><p class="sub">Sent to alex@example.com</p>${bx}<p class="alt" style="display:flex;justify-content:space-between"><span>Send a new code in 42s</span><span style="color:var(--t)">Change email</span></p>${nk.replace('margin-top:auto','')}`);
+const mini=`<div class="cd mini">${art("dinner")}<div><div class="tt2">Dinner party</div><p>Wed 30 Dec, 7pm</p></div></div>`;
+const a3=pg(who('has your request'),mini,`<div class="done"><h3>Hannah will let you know</h3><p>You asked to join. You'll see the answer in Activity.</p></div>`,'<div class="act"><div class="soft">Go home</div></div>');
+const a4=pg(who('invited you'),mini,`<div class="done"><h3>Hannah knows you can't make it</h3><p>Thanks for the heads-up.</p></div>`,'<div class="act"><div class="soft">I\'m in after all</div><p class="cap k">Make your own event</p></div>');
+const ph=(k,h,d)=>`<div class="ph ${k} ${d?'d':''}">${bar}${h}</div>`,it=(p,c)=>`<div class="it">${p}<p>${c}</p></div>`;
+const top=`<div class="tp"><div class="logo">${logo}</div><i>Sign in</i></div>`;
+const lp=(k,h,d)=>`<div class="lp ${k} ${d?'d':''}">${h}</div>`;
+const rail=(o,x='')=>`<div class="rail" style="${o}"><h3>Are you coming?</h3>${x}${btns}${lock}</div>`;
+const l1=`<div class="co"><div><div class="w">${logo}</div>${ans}</div><div class="rail"><h3>What's your email?</h3><p class="cap" style="text-align:left">We'll send you a code. Same step if you're new.</p><div class="inp" style="margin-top:0">alex@example.com</div><div class="btn">Send code</div><p class="cap k">Use a password instead</p></div></div>`;
+const l2=top+`<div class="co"><div>${who('invited you')}${card(W,P,C)}${say}</div>${rail(O)}</div>`;
+const l3=top+`<div class="co"><div>${who('invited you')}${pic("dinner")}<div class="tt2" style="font-size:42px">Dinner party</div><div class="ln">Wed 30 Dec, 7pm<br>Hannah's place <em>&nbsp;4 going, 1 maybe</em></div>${say}</div>${rail('','<div class="nt"><b>$20 deposit for the table.</b> Pay Hannah by Mon 28 Dec, once you\'re in.</div>')}</div>`;
+const fx=`<div class="fx" style="margin:0">${[['Each','$25'],['Pay by','Wed 30 Dec'],['In so far','3 of 8']].map(([k,v])=>`<div><small>${k}</small>${v}</div>`).join('')}</div>`;
+const l4=top+`<div class="co"><div>${who('is collecting money')}${pic("paint")}<div style="font-weight:700;font-size:34px;line-height:37px;letter-spacing:-.045em">Paint and sip</div><p class="cap" style="text-align:left">Needs 4 people paid by Wed 30 Dec, or it closes and anyone who paid is refunded.</p></div><div class="rail">${fx}<div class="btn">I'm in, $25</div><p class="cap" style="text-align:left">You pay Hannah by PayID once they let you in.</p><div class="nt">wya never holds the money. When you pay, check your bank shows <b>Hannah Host</b>. If it doesn't, don't send it.</div></div></div>`;
+
+// The invite with a photo, on a phone
+const actP=act.replace(O,''),T=t=>`<div class="tt2">${t}</div>`,L='<div class="ln">Wed 30 Dec, 7pm<br>Hannah\'s place <em>&nbsp;4 going, 1 maybe</em></div>';
+const p1=pg(who('invited you'),pic('dinner'),T('Dinner party'),L,say,actP);
+const p2=pg(who('invited you'),pic('dinner'),T('Dinner party'),L,'<div class="nt"><b>Hannah approves each guest.</b> Say you\'re in and they\'ll get a note to let you in.</div>',actP);
+const p3=pg(who('invited you'),pic('dinner'),T('Dinner party'),L,'<div class="dep"><div>Deposit for the table<small>Pay Hannah by Mon 28 Dec, once you\'re in</small></div><strong>$20</strong></div>',actP);
+const p4=pg(who('invited you'),pic('flyer','tall'),T('Games night'),L,actP);
+const p5=pg(who('is collecting money'),pic('paint'),'<div style="font-weight:700;font-size:27px;line-height:30px;letter-spacing:-.045em">Paint and sip</div>',`<div style="margin-top:2px">${fx}</div>`,'<p class="cap" style="text-align:left">Needs 4 people paid by then, or it closes and anyone who paid is refunded. You pay Hannah by PayID once they let you in.</p><div class="nt">wya never holds the money. When you pay, check your bank shows <b>Hannah Host</b>. If it doesn\'t, don\'t send it.</div>','<div class="act"><div class="btn">I\'m in, $25</div><p class="cap k">I already have an account</p></div>');
+const row2=(...a)=>a.map(([id,h,c,d,k])=>it(ph(k||'',h,d),`<b>${id}</b> ${c}`)).join('');
+const sec=(h,x,p,w='')=>`<section class="wide"><div><h2>${h}</h2><p>${x}</p></div><div class="phones ${w}">${p}</div></section>`;
+document.getElementById('out').innerHTML=
+sec('Signing in on a phone','The first screen, then one question per page.',row2(['L1','' +s1,'First screen',0,'M'],['L1',s1,'First screen, dark',1,'M'],['L2',s2,'Email',0],['L3',s3,'Code. Signs you in at the last number',0],['L4',s4,'Name. New people only, asked once',0],['L5',s5,'Password. Only if you set one',1]),'w')+
+sec('Signing in on a laptop','L6. The same words, with the email box beside them, so there is no extra click.',lp('M',l1))+
+sec('Invite without a photo','One card, like the money link. A line changes or is added when there is no date, or a deposit.',row2(['V1',base,'Open invite',0],['V1',base,'Open invite, dark',1],['V2',i1,'No date yet',0],['V3',i2,'With a deposit',0],['V3',i2,'With a deposit, dark',1]),'w')+
+sec('Invite with a photo','Same top and same buttons each time. Only the middle changes.',row2(['V4',p1,'Open invite',0],['V4',p1,'Open invite, dark',1],['V5',p2,'Host approves',0],['V6',p3,'With a deposit',0],['V7',p4,'Tall flyer, shown whole',1]),'w')+
+sec('Invite on a laptop, no photo','V8. The plan on the left, your answer on the right.',lp('',l2))+
+sec('Invite on a laptop, with a photo and a deposit','V9. The deposit sits above the buttons, so you see it before you answer.',lp('',l3))+
+sec('After you answer','What each button leads to. I\'m in on an open invite goes straight to the event after the code.',row2(['W1',a1,"I'm in or Maybe: save it",0],['W2',a2,'Then the code',0],['W3',a3,'Host approves: you wait',0],['W4',a4,"Can't go: no account needed",0]),'w')+
+sec('Money link with a photo','M1. New: today it never shows a photo.',row2(['M1',p5,'Phone',0],['M1',p5,'Phone, dark',1]),'w')+
+sec('Money link on a laptop','M2. Shown in dark.',lp('',l4,1));
+}</script></body></html>
