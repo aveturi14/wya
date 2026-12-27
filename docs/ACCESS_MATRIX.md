@@ -22,6 +22,8 @@ whatever the sign-in method._
 | What | Anonymous | Pending | Member | Declined | Withdrawn | Removed | Host |
 |---|---|---|---|---|---|---|---|
 | Invite preview (title, date, counts, optional public note on open links) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Live deposit on the invite preview (amount and due date only, #432) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| Event photo on a money link's preview (#432; link on, not standalone) | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Say Can't go with an optional name and note, without an account (J3, #317; open or full link) | Yes | n/a | n/a | n/a | Yes | Signed out only | n/a |
 | Event details | No | No | Yes | Yes | No | No | Yes |
 | Address | No | No | Yes | No | No | No | Yes |
@@ -35,6 +37,11 @@ whatever the sign-in method._
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
 
 The host sets the public note in Create or Edit. The preview returns it to anyone who has a working invite code. The address, event description, guest notes and guest names have their own access rules.
+
+Signed-out visitors with a link see two more things (agreed 2026-12-27, #432):
+
+- `get_invite_preview_v3` adds the deposit's amount per person and due date. Only when all are true: the invite link is `open`; the collection is for this event, not standalone, `open`, its deadline is ahead and it isn't full; and its organiser is the event's host. Never its title, note, id, link code, who joined, how many paid, or a PayID.
+- `get_collection_preview` adds `event_image`, the event's cover photo, and nothing else about the event. It is null for a standalone collection and absent when the link is off.
 
 Can't go without an account is the one thing a signed-out visitor can write (redesign decision 1). `decline_invite` takes a working invite code, records the optional name and note for the host, and returns nothing, so it reveals no more than the preview. It is limited to 10 per link per 10 minutes and to the link's places (its max uses, 1 for a one-person link, else 50). Only the host reads these rows (in `get_guest_list`, marked `no_account`) and can clear them. Someone signed in who is already on the event (host, member, declined, asking or removed) is refused (`already_member`) and answers on the event page. A removed person with no session can't be told apart from anyone else, so the database can't stop them saying no this way; they gain nothing by it.
 

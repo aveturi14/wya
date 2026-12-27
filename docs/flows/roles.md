@@ -12,7 +12,7 @@ RSVP statuses in the database are `invited`, `requested`, `yes`, `maybe` and `no
 
 | Role | How you get it | What the database calls it |
 |---|---|---|
-| Signed-out visitor | No session; has an invite link `/invite/<code>` or a collection link `/c/<code>` | `anon`: no table rights at all (`20261208000100_anon_no_tables.sql`), only `get_invite_preview` and `get_collection_preview` |
+| Signed-out visitor | No session; has an invite link `/invite/<code>` or a collection link `/c/<code>` | `anon`: no table rights at all (`20261208000100_anon_no_tables.sql`), only the link previews, `get_invite_preview`, `get_invite_preview_v2`, `get_invite_preview_v3` (adds a live deposit's amount and due date) and `get_collection_preview` (adds the event's photo), plus `decline_invite` |
 | Signed-in stranger | Signed in, no RSVP row, not host | `authenticated`, every helper returns false |
 | Host | Created the event | `events.host_id = auth.uid()`, `private.is_event_host` |
 | Going guest | RSVP `yes` | `can_chat`, `is_event_guest`, `can_add_photos` (until 30 days after), `is_going` |
@@ -235,7 +235,8 @@ Columns: **Out** signed out, **Str** signed-in stranger, **Host**, **Yes** Going
 
 | Action | Out | Str | Host | Yes | Maybe | Inv | No | Req | Rem | Enforced by |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Invite preview (title, date, host, counts, never the address) | yes | yes | yes | yes | yes | yes | yes | yes | yes | `get_invite_preview` (anon granted) |
+| Invite preview (title, date, host, counts, never the address) | yes | yes | yes | yes | yes | yes | yes | yes | yes | `get_invite_preview`, `_v2`, `_v3` (anon granted) |
+| Live deposit on the invite (amount and due date only) | yes | yes | yes | yes | yes | yes | yes | yes | yes | `get_invite_preview_v3`: link `open`; the host's own collection for this event, not standalone, open, before its deadline, not full |
 | See the event row | no | no | yes | yes | yes | yes | yes | no | no | policy "Events viewable by host and guests" (`is_event_guest` excludes `requested`) |
 | See the address | no | no | yes | yes | yes | yes, except pledge events | no | no | no | `events.address` not in column grant; `get_event_addresses` |
 | See coordinates, contact numbers | no | no | yes | yes | yes | yes | yes | no | no | `latitude`, `longitude`, `contact_numbers` in column grant (ROLE-D10, ROLE-D11) |
@@ -306,6 +307,7 @@ Columns: **Out** signed out with the link, **Str** signed-in stranger (no reques
 | Action | Out | Str | Org | Guest | Host | Mem | Wait | Dec | Enforced by |
 |---|---|---|---|---|---|---|---|---|---|
 | Link preview (title, amount, organiser, counts) | yes | yes | yes | yes | yes | yes | yes | yes | `get_collection_preview` (off links show only title and organiser) |
+| Event photo on the link preview | yes | yes | yes | yes | yes | yes | yes | yes | `get_collection_preview` `event_image` (null if standalone, absent if the link is off; nothing else about the event) |
 | Start one on an event | no | no | n/a | Going, not absent | yes | n/a | no | no | `create_collection` (needs a PayID, one live per event) |
 | Start a standalone one | no | yes | n/a | yes | yes | yes | yes | yes | `create_standalone_collection` (PayID, 10 an hour) |
 | Open the collection page (people, states, counts) | no | no | yes | event collections only | no (ROLE-D16) | yes | yes | yes (ROLE-D17) | `can_see_collection`; policy "Organisers and guests see collections" |
@@ -366,7 +368,7 @@ None. Every rule here is enforced in the database, so the web and the iPhone app
 
 | ID | Cell group | Expected result | Existing test |
 |---|---|---|---|
-| ROLE-1 | Signed out: no tables, only the two previews | Refused, previews answer | `rls_check.py` ("every table has row-level security and nothing else is open signed out", "invite preview hides the address", "can't accept an invite", "can't get an invite code", "logged-out visitor can't get the guest list", "logged-out visitor can't list chats", "a signed-out visitor still gets the collection preview call (nothing for a missing code)"); `test_s1_1b_collection_links.py` ("the link works signed out", "signed-out visitors can't ask to join") |
+| ROLE-1 | Signed out: no tables, only the link previews and Can't go | Refused, previews answer; deposit and photo only when allowed | `rls_check.py` ("every table has row-level security and nothing else is open signed out", "invite preview hides the address", "can't accept an invite", "can't get an invite code", "logged-out visitor can't get the guest list", "logged-out visitor can't list chats", "a signed-out visitor still gets the collection preview call (nothing for a missing code)", "signed out, the invite shows a live deposit's amount and date", "a passed deadline shows no deposit", "signed out, an open money link shows the event's photo", "a switched-off money link returns no photo at all"); `test_s1_1b_collection_links.py` ("the link works signed out", "signed-out visitors can't ask to join") |
 | ROLE-2 | Stranger sees no event, profile, chat, guest list, address, photos | Empty or refused | `rls_check.py` ("can't open the seed event by id", "sees only their own profile", "sees no chat messages", "can't post in the seed event's chat", "stranger gets an empty guest list", "a stranger gets no address", "a stranger can't see it") |
 | ROLE-3 | Host sees every guest, notes, track records | Full list | `rls_check.py` ("host sees guests with their notes", "host also sees guests who haven't answered", "host sees each guest's track record") |
 | ROLE-4 | Guests see Going and Maybe only, no notes | Filtered list | `rls_check.py` ("guest sees only Going/Maybe", "guest never sees anyone's notes", "guest never sees pledges or track records") |
