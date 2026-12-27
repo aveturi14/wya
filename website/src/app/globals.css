@@ -466,7 +466,7 @@ html.js .steps li:not(.on) p {
 .phone {
   position: relative;
   justify-self: center;
-  transition: transform 0.25s ease-out;
+
 }
 .app .shot {
   position: absolute;
@@ -563,6 +563,7 @@ figure {
 }
 .app {
   position: relative;
+  text-align: left; /* phones centre the words around the phone, not in it */
   height: calc(100% * 812 / 874);
 }
 .app img {
@@ -963,6 +964,23 @@ html.has-glass * {
     width: calc(50% - 3px);
     background: var(--ink);
   }
+  /* the narrowest phones: the header and each story's name stay on one line */
+  @media (max-width: 360px) {
+    .top nav {
+      gap: 0;
+    }
+    .top nav > :not(.join) {
+      padding: 0 8px;
+    }
+    .top nav > .join {
+      padding: 0 12px;
+    }
+    .seg.inline button {
+      padding: 0 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+  }
   .story h2 {
     position: absolute;
     opacity: 0;
@@ -1232,8 +1250,8 @@ html:not(.js) .advance {
 [data-screen="vote"] { --x: 79%; --y: 62%; }
 [data-screen="count"] { --x: 22%; --y: 48%; }
 [data-screen="usual"] { --x: 28%; --y: 65%; }
-[data-screen="album"] { --x: 50%; --y: 23%; }
-[data-screen="split"] { --x: 10%; --y: 43%; }
+[data-screen="album"] { --x: 82%; --y: 38%; }
+[data-screen="split"] { --x: 10%; --y: 44%; }
 .motion .shot[data-on]:is([data-screen="vote"], [data-screen="count"], [data-screen="usual"], [data-screen="album"], [data-screen="split"])::before {
   content: "";
   position: absolute;
@@ -1258,59 +1276,179 @@ html:not(.js) .advance {
 .motion .shot[data-on]:is([data-screen="album"], [data-screen="split"])::before {
   animation-duration: 2.4s;
 }
-.motion [data-on][data-screen="album"] img {
-  transform-origin: 50% 10%;
-  animation: open-photo var(--beat) both;
+/* Match the app captures. Keep all moving layers on the story's clock. */
+html.has-glass .glass[hidden], .action { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .motion .story:not([data-manual]) .shot[data-on] .action {
+    display: block;
+  }
 }
-@keyframes open-photo {
-  0%, 35%, 94%, 100% { transform: none; }
-  45%, 84% { transform: translateY(2%) scale(3.35); }
-}
-/* Reveal the actual replies in sequence, ending with the composer. */
-.motion [data-on][data-screen="talk"] img {
-  animation: replies var(--beat) steps(1) both;
-}
-@keyframes replies {
-  0% { clip-path: inset(0 0 80%); }
-  18% { clip-path: inset(0 0 70%); }
-  36% { clip-path: inset(0 0 38%); }
-  64% { clip-path: inset(0 0 29%); }
-  80%, 100% { clip-path: inset(0); }
-}
-/* Show the checked item and the corresponding share together. */
-.motion [data-on][data-screen="split"]::after {
-  content: "";
+.action {
   position: absolute;
-  inset: 41% auto auto 6.5%;
-  width: 5%;
-  aspect-ratio: 1;
+  inset: 0;
+  font: 400 3.35cqw/1.35 Geist;
+  color: var(--ink);
+  --card: #fff;
+  --track: #b0b0b2;
+}
+[data-theme="dark"] .action { --card: #151517; --track: #5a595e; }
+.action, .action * { animation-duration: var(--beat); animation-fill-mode: both; }
+.motion .story:is(:not([data-viewing]), [data-held], [data-away]) .action,
+.motion .story:is(:not([data-viewing]), [data-held], [data-away]) .action * {
+  animation-play-state: paused;
+}
+.replies span {
+  position: absolute;
+  inset: 20.5% 0 69.8%;
   background: var(--screen);
-  border: 1px solid var(--dim);
-  border-radius: 20%;
-  animation: claim var(--beat) steps(1) both;
+  animation-name: answer;
 }
-@keyframes claim {
-  0% { opacity: 1; }
-  35%, 100% { opacity: 0; }
+.replies span:nth-child(2) { inset: 30.1% 0 38%; animation-name: poll; }
+.replies span:nth-child(3) { inset: 62% 0 30.3%; animation-name: send; }
+.replies span:nth-child(4) { inset: 69.7% 0 15%; animation-name: reply; }
+@keyframes answer { 0%,14% {opacity:1} 18%,100% {opacity:0} }
+@keyframes poll { 0%,29% {opacity:1} 34%,100% {opacity:0} }
+@keyframes send { 0%,63% {opacity:1} 67%,100% {opacity:0} }
+@keyframes reply { 0%,80% {opacity:1} 85%,100% {opacity:0} }
+.app .viewer {
+  background: #050505;
+  color: white;
+  padding: 6%;
+  font-size: 4cqw;
+  animation-name: view-photo;
 }
-.motion [data-on]:is([data-screen="collect"], [data-screen="money"], [data-screen="split"]) img {
-  transform-origin: 50% 20%;
-  animation: read-detail var(--beat) both;
+.app .viewer img { object-fit: contain; }
+/* The viewer takes the whole screen, status bar and home indicator included. */
+.motion .story:not([data-manual]) .screen:has([data-screen="album"][data-on]) {
+  animation: blackout var(--beat) both;
 }
-.motion [data-on][data-screen="split"] img {
-  transform-origin: 50% 79%;
-  animation-name: read-share;
+.motion .story:is(:not([data-viewing]), [data-held], [data-away]) .screen { animation-play-state: paused; }
+@keyframes blackout { 0%,34% { background:var(--screen); color:var(--ink); } 41%,100% { background:#050505; color:#fff; } }
+@keyframes view-photo {
+  0%,34% { opacity:0; translate: 0 4%; }
+  41%,100% { opacity:1; translate:0; }
 }
-@keyframes read-detail {
-  0%, 18%, 88%, 100% { scale: 1; }
-  28%, 76% { scale: 1.07; }
+.meter {
+  position: absolute;
+  inset: 18.35% 7.96% auto;
+  height: 1.23%;
+  box-shadow: 0 0 0 1px var(--card); /* hides the captured bar's soft edge */
+  border-radius: 99px;
+  background: var(--track);
 }
-@keyframes read-share {
-  0% { clip-path: inset(0 0 29%); }
-  34% { clip-path: inset(0 0 29%); }
-  38%, 92%, 100% { scale: 1; clip-path: inset(0); }
-  49%, 80% { scale: 1.07; }
+.meter::after {
+  content:"";
+  display:block;
+  height:100%;
+  background: var(--ink);
+  border-radius:inherit;
+  animation: progress var(--beat) both;
 }
+@keyframes progress { 0%,58% {width:50%} 68%,100% {width:75%} }
+.story:is(:not([data-viewing]), [data-held], [data-away]) .meter::after { animation-play-state:paused; }
+/* States dissolve over the capture, so nothing has to line up by hand. */
+.action > .before { animation-name: pending; }
+.action > .after { animation-name: confirmed; }
+.action > .done { animation-name: saved; }
+@keyframes pending { 0%,58% {opacity:1} 62%,100% {opacity:0} }
+@keyframes confirmed { 0%,58% {opacity:0} 62%,100% {opacity:1} }
+.confirmation {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:end;
+  animation-name: check-bank;
+  z-index:1;
+}
+.confirmation > div {
+  width:100%;
+  padding: 8% 6% 13%;
+  background:var(--card);
+  box-shadow: 0 -4px 24px #0003;
+  border-radius:7cqw 7cqw 0 0;
+  font-size:4cqw;
+  animation-name: sheet;
+}
+.confirmation b { display:block; font-size:5.5cqw; margin-bottom:3%; }
+.confirmation strong {
+  display:block;
+  text-align:center;
+  padding:4%;
+  border-radius:99px;
+  color:var(--screen);
+  background:var(--ink);
+}
+.confirmation strong { margin-top:7%; animation-name: accept; }
+@keyframes check-bank { 0%,16%,66%,100% {background:#0000} 22%,58% {background:#0006} }
+@keyframes sheet { 0%,16%,66%,100% {translate:0 110%; visibility:hidden} 23%,58% {translate:0; visibility:visible} }
+@keyframes accept { 0%,52%,60%,100% {scale:1} 56% {scale:.94} }
+[data-screen="split"] .action > .before { animation-name: select-fries; }
+@keyframes select-fries { 0%,34% {opacity:1} 37%,100% {opacity:0} }
+@keyframes saved { 0%,68% {opacity:0} 73%,100% {opacity:1} }
+
+/* 44pt tall and 34pt off the bottom, like iOS. */
+.composer {
+  position: absolute;
+  inset: auto 4% 4.2%;
+  height: 5.42%;
+  display: flex;
+  gap: 2%;
+  font: 400 3.45cqw/1 Geist;
+  color: var(--ink);
+}
+.field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 0 3.5cqw 0 4cqw;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--screen);
+}
+[data-theme="dark"] .field { background: #151517; }
+[data-theme="light"] .field { background: #fff; }
+.composer svg {
+  width: 5cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.field svg { margin-left: auto; }
+.send {
+  height: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #85858a;
+  color: #0b0b0d;
+}
+[data-theme="light"] .send { color: #fff; }
+.hint { color: var(--dim); }
+.draft {
+  position: absolute;
+  left: 4cqw;
+  white-space: nowrap;
+  opacity: 0;
+}
+.motion .story:not([data-manual]) .shot[data-on] .composer :is(.hint, .draft, .send) {
+  animation: var(--beat) both;
+}
+.motion .story:not([data-manual]) .shot[data-on] .composer .hint { animation-name: hint; }
+.motion .story:not([data-manual]) .shot[data-on] .composer .draft { animation-name: typing; animation-timing-function: steps(25); }
+.motion .story:not([data-manual]) .shot[data-on] .composer .send { animation-name: ready; }
+.motion .story:is(:not([data-viewing]), [data-held], [data-away]) .composer * { animation-play-state: paused !important; }
+@keyframes hint { 0%,38%,65%,100% {opacity:1} 40%,63% {opacity:0} }
+@keyframes typing {
+  0%,38% { opacity:0; clip-path: inset(0 100% 0 0); }
+  40% { opacity:1; clip-path: inset(0 100% 0 0); }
+  61%,63% { opacity:1; clip-path: inset(0); }
+  65%,100% { opacity:0; clip-path: inset(0); }
+}
+@keyframes ready { 0%,38%,65%,100% { background: #85858a; } 40%,63% { background: var(--ink); } }
 .motion .story:is(:not([data-viewing]), [data-held], [data-away]) :is(.steps .on, .shot)::after,
 .motion .story:is(:not([data-viewing]), [data-held], [data-away]) .shot::before,
 .motion .story:is(:not([data-viewing]), [data-held], [data-away]) .shot img {
