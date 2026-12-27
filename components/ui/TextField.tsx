@@ -9,10 +9,12 @@ import PressableScale from './PressableScale';
  * Labelled input on the surface colour with a hairline edge; the edge turns the text
  * colour while focused. `secure` adds a show/hide toggle for passwords, `optional`
  * marks the label, and `hint` sits under the field. `big` is the one box on a sign-in page (#433):
- * taller, always edged in the text colour, with a pink cursor.
+ * taller, always edged in the text colour, with a pink cursor. `sheet` is a field in a link's
+ * sign-in sheet (#434): 50 high, edged in the text colour only while you type in it.
  */
-export default function TextField({ label, required, optional, hint, secure, big, multiline, style, ...input }: TextInputProps & {
+export default function TextField({ label, required, optional, hint, secure, big, sheet, multiline, style, ...input }: TextInputProps & {
   big?: boolean;
+  sheet?: boolean;
   label?: string;
   required?: boolean;
   optional?: boolean;
@@ -32,7 +34,7 @@ export default function TextField({ label, required, optional, hint, secure, big
           {optional && <Text style={styles.optional}> (optional)</Text>}
         </Text>
       )}
-      <View style={[styles.box, multiline && styles.multi, focused && !big && styles.focused, big && styles.big]}>
+      <View style={[styles.box, multiline && styles.multi, focused && !big && !sheet && styles.focused, big && styles.big, sheet && styles.sheet, sheet && focused && styles.sheetFocused]}>
         <TextInput
           placeholderTextColor={theme.colors.textMuted}
           // The visible label isn't tied to the input, so screen readers need it here
@@ -44,7 +46,7 @@ export default function TextField({ label, required, optional, hint, secure, big
           {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
-          style={[styles.input, multiline && styles.multiInput, big && styles.bigInput, style]}
+          style={[styles.input, multiline && styles.multiInput, big && styles.bigInput, sheet && styles.sheetInput, style]}
         />
         {secure && (
           <PressableScale
@@ -87,6 +89,9 @@ const useStyles = makeStyles((t) => ({
   big: { borderRadius: 14, borderWidth: 1.5, borderColor: t.colors.text },
   // 53 and the two edges make 56
   bigInput: { minHeight: 53, fontSize: 17, paddingHorizontal: Space.lg, ...(Platform.OS === 'web' ? { caretColor: t.colors.secondary } : {}) },
+  sheet: { minHeight: 50, borderRadius: 13, borderColor: t.colors.outline },
+  sheetFocused: { borderWidth: 1.5, borderColor: t.colors.text },
+  sheetInput: { fontSize: 16 },
   // A colour change alone is easy to miss, so the web also gets a ring like the buttons' focus ring
   focused: {
     borderColor: t.colors.text,

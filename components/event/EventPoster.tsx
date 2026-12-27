@@ -22,12 +22,12 @@ type Props = {
   event: Pick<Event, 'title' | 'cover_image' | 'poster_line' | 'kind' | 'date' | 'end_date'>;
   host: Pick<Profile, 'full_name'> | null;
   isHost: boolean;
-  meta?: string; // the invite's own lines (place and full name), instead of "when · by"
+  meta?: string; // lines given by the caller (It's live), instead of "when · by"
   maxTitle?: number;
 };
 
 /**
- * The top of the event page (#394) and the invite: the photo in a rounded frame if there is one,
+ * The top of the event page (#394) and It's live: the photo in a rounded frame if there is one,
  * then the words on the plain page. No colour card and no backdrop, so both kinds look the same.
  */
 export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_TITLE }: Props) {
@@ -37,7 +37,7 @@ export default function EventPoster({ event, host, isHost, meta, maxTitle = MAX_
   const [loaded, setLoaded] = useState<{ uri: string; ratio: number } | null>(null); // the photo's width ÷ height
   // A tall photo (a flyer) is shown whole so its words aren't cut off (#408); the rest fill a 4:3 frame
   const ratio = loaded && loaded.uri === event.cover_image ? loaded.ratio : 1;
-  // On a phone, never more than half the screen, so the invite's answer buttons stay in view
+  // On a phone, never more than half the screen, so what's under it stays in view
   const maxHeight = isWide ? TALL_PHOTO_MAX_HEIGHT : Math.min(TALL_PHOTO_MAX_HEIGHT, screenHeight / 2);
   const tallWidth = ratio < 1 ? Math.min(width, maxHeight * ratio) : 0;
   const accent = event.poster_line || (isHost ? "you're hosting" : null);

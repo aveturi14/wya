@@ -21,7 +21,7 @@ One line per doc: what it is and when to read it. GitHub issues are the live cop
 | [redesign/](redesign/README.md) | Changing or designing any screen: decisions, rules, owner's taste, motion, definition of done (mockups in `redesign/index.html`) |
 | [redesign/EVENT-PAGE.md](redesign/EVENT-PAGE.md) | Changing the event page: the agreed layout it was built to (#394) |
 | [redesign/HOME-PAGE.md](redesign/HOME-PAGE.md) | Changing Home or All events: the agreed design they were built to (#402, #392); findings in [redesign/REVIEW-2026-12-24.md](redesign/REVIEW-2026-12-24.md) |
-| [redesign/SIGN-IN-AND-INVITES.md](redesign/SIGN-IN-AND-INVITES.md) | **Building sign-in, the invite link or the money link** (epic #436): the approved design, with every size, word and edge case. Sign-in is built; the invite and money link aren't |
+| [redesign/SIGN-IN-AND-INVITES.md](redesign/SIGN-IN-AND-INVITES.md) | **Building sign-in, the invite link or the money link** (epic #436): the approved design, with every size, word and edge case. Sign-in and the invite are built; the money link isn't |
 | [agents/README.md](agents/README.md) | **Picking up the work:** where things stand, what's next, owner decisions, and how to run several agents in parallel |
 | [simplify/PLAN.md](simplify/PLAN.md) | History of what the redesign cut and why, and the hallway tasks for Phase 7 |
 | [TESTING.md](TESTING.md) | Adding or running a test: which level, exact commands, flaky-test policy |

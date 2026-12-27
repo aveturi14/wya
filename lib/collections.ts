@@ -115,6 +115,12 @@ export type MyCollection = {
   requests: number;
 };
 
+// "7pm", or "7:30pm" when it isn't on the hour
+const clockTime = (d: Date) => format(d, 'h:mma').replace(':00', '').toLowerCase();
+
+/** "Wed 30 Dec, 7pm": how link pages write a date. */
+export const formatDayTime = (d: Date) => `${format(d, 'EEE d MMM')}, ${clockTime(d)}`;
+
 /** The booking page behind a link: works signed out, never a PayID or anyone's name but the organiser's. */
 export type CollectionPreview =
   | { link_status: 'off'; title: string; organiser_name: string | null }
@@ -143,8 +149,7 @@ export const firstName = (name: string | null | undefined, fallback = 'Someone')
 // "by Thu 6pm", or "by 6pm today"
 export function formatDeadline(iso: string) {
   const d = new Date(iso);
-  const time = format(d, 'h:mm a').replace(':00', '').toLowerCase();
-  return isSameDay(d, new Date()) ? `${time} today` : `${format(d, 'EEE d MMM')}, ${time}`;
+  return isSameDay(d, new Date()) ? `${clockTime(d)} today` : formatDayTime(d);
 }
 
 /** For an event, or on its own (no eventId: a standalone collection). Returns the collection id. */

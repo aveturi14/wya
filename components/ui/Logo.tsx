@@ -6,7 +6,7 @@ import { Text } from 'react-native';
 export default function Logo({ size = 28 }: { size?: number }) {
   const { theme } = useTheme();
   return (
-    <Text style={{ fontFamily: Fonts.display, fontSize: size, lineHeight: size * 1.05, letterSpacing: -size * 0.05, color: theme.isDark ? theme.colors.primary : theme.colors.text }}>
+    <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: Fonts.display, fontSize: size, lineHeight: size * 1.05, letterSpacing: -size * 0.05, color: theme.isDark ? theme.colors.primary : theme.colors.text }}>
       wya<Text style={{ color: theme.colors.secondary }}>.</Text>
     </Text>
   );

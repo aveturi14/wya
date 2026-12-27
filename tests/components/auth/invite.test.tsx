@@ -32,7 +32,7 @@ const preview = {
 };
 // rpc answers by function name
 const answer = (p: object | null, accept: object = { data: 'e1', error: null }, previewError: object | null = null) => {
-  mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v2' ? { data: p ? [p] : [], error: previewError } : accept);
+  mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v3' ? { data: p ? [p] : [], error: previewError } : accept);
 };
 
 beforeEach(() => {
@@ -45,11 +45,11 @@ describe('signed out', () => {
     answer(preview);
     render(<InviteScreen />);
     expect(await screen.findByText("I'm in")).toBeTruthy();
-    expect(screen.getByText('Hannah invited you')).toBeTruthy();
-    expect(screen.getByText(/by Hannah Host/)).toBeTruthy();
-    expect(screen.getByText('3 going')).toBeTruthy();
+    expect(screen.getByText('Hannah Host')).toBeTruthy();
+    expect(screen.getByText('invited you')).toBeTruthy();
+    expect(screen.getByText('3 going, 1 maybe')).toBeTruthy();
     expect(screen.getByText("The address shows once you're in.")).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v2', { p_code: 'seedinvite' });
+    expect(mockRpc).toHaveBeenCalledWith('get_invite_preview_v3', { p_code: 'seedinvite' });
     expect(mockRpc).not.toHaveBeenCalledWith('accept_invite', expect.anything());
   });
 
@@ -60,25 +60,33 @@ describe('signed out', () => {
     });
     render(<InviteScreen />);
     expect(await screen.findByText('Bring a dessert.', { normalizer: (value) => value })).toBeTruthy();
-    expect(screen.getByText('From Hannah')).toBeTruthy();
     expect(screen.queryByText(/Private/)).toBeNull();
   });
 
-  test('an older database still opens the invite when the versioned function is absent', async () => {
-    mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v2'
+  test('a database without v3 is asked for v2, and shows its note', async () => {
+    mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview_v3'
       ? { data: null, error: { code: 'PGRST202' } }
-      : { data: [{ ...preview, description: 'Private description' }], error: null });
+      : { data: [{ ...preview, invite_note: 'Bring a dessert.' }], error: null });
+    render(<InviteScreen />);
+    expect(await screen.findByText('Bring a dessert.')).toBeTruthy();
+    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['get_invite_preview_v3', 'get_invite_preview_v2']);
+    expect(screen.queryByText('Deposit')).toBeNull();
+  });
+
+  test('an older database still opens the invite when v3 and v2 are absent', async () => {
+    mockRpc.mockImplementation(async (fn: string) => fn === 'get_invite_preview'
+      ? { data: [{ ...preview, description: 'Private description' }], error: null }
+      : { data: null, error: { code: 'PGRST202' } });
     render(<InviteScreen />);
     expect(await screen.findByText("I'm in")).toBeTruthy();
-    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['get_invite_preview_v2', 'get_invite_preview']);
-    expect(screen.queryByText('From Hannah')).toBeNull();
+    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['get_invite_preview_v3', 'get_invite_preview_v2', 'get_invite_preview']);
     expect(screen.queryByText('Private description')).toBeNull();
   });
 
   test('INV-H4: an approval link says the host approves, and saving the answer asks to join', async () => {
     answer({ ...preview, requires_approval: true });
     render(<InviteScreen />);
-    expect(await screen.findByText("Hannah approves new guests. The address shows once you're in.")).toBeTruthy();
+    expect(await screen.findByText(/Hannah approves each guest\./)).toBeTruthy();
     fireEvent.press(screen.getByText("I'm in"));
     expect(screen.getByText(/so this asks to join/)).toBeTruthy();
   });
@@ -117,6 +125,9 @@ describe('signed out', () => {
     render(<InviteScreen />);
     expect(await screen.findByText(title)).toBeTruthy();
     expect(screen.getByText(body)).toBeTruthy();
+    // The sender and the small card, not the old grey poster
+    expect(screen.getByText('Hannah Host')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Seed Dinner Party' })).toBeTruthy();
     expect(screen.queryByText("I'm in")).toBeNull();
     fireEvent.press(screen.getByText("I'm already on it: sign in"));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/invite/seedinvite' } });
@@ -164,7 +175,8 @@ describe('signed in', () => {
     mockMyRsvp = { status: 'requested' };
     render(<InviteScreen />);
     expect(await screen.findByText('Hannah will let you know')).toBeTruthy();
-    expect(screen.getByText("You asked to join Seed Dinner Party. You'll get a note in Activity when Hannah answers.")).toBeTruthy();
+    expect(screen.getByText("You asked to join. You'll see the answer in Activity.")).toBeTruthy();
+    expect(screen.getByText('has your request')).toBeTruthy();
     expect(mockRouter.replace).not.toHaveBeenCalledWith('/event/e1');
     fireEvent.press(screen.getByText('Go home'));
     expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/home');

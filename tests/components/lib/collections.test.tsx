@@ -34,8 +34,8 @@ test('COL-H13 firstName takes the first word and falls back for a missing or bla
 test('deadline reads "6pm today" on the same day and a weekday date otherwise', () => {
   jest.useFakeTimers().setSystemTime(new Date(2026, 5, 3, 9, 0));
   try {
-    expect(formatDeadline(new Date(2026, 5, 3, 18, 0).toISOString())).toBe('6 pm today');
-    expect(formatDeadline(new Date(2026, 5, 4, 18, 30).toISOString())).toBe('Thu 4 Jun, 6:30 pm');
+    expect(formatDeadline(new Date(2026, 5, 3, 18, 0).toISOString())).toBe('6pm today');
+    expect(formatDeadline(new Date(2026, 5, 4, 18, 30).toISOString())).toBe('Thu 4 Jun, 6:30pm');
   } finally { jest.useRealTimers(); }
 });
 
