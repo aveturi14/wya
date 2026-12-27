@@ -1073,16 +1073,21 @@ html.has-glass * {
   .next[hidden] {
     display: none;
   }
-  /* The photos are square: each shows whole from the very top and fades out
-     behind the words. */
-  .reel,
+  /* The photos are square and the screen is tall, so filling it loses the
+     sides: aim each crop at its people. In the order of the reel. */
+  .reel img:nth-child(1) { object-position: 40%; }
+  .reel img:nth-child(2) { object-position: 55%; }
+  .reel img:nth-child(3) { object-position: 60%; }
+  .reel img:nth-child(4) { object-position: 70%; }
+  .reel img:nth-child(5) { object-position: 60%; }
+  .reel img:nth-child(6) { object-position: 55%; }
+  .reel::after {
+    background: linear-gradient(transparent 45%, #0b0b0dcc 65%, #0b0b0d 92%);
+  }
   .close > img {
     bottom: auto;
     height: 100vw;
     max-height: 70svh;
-  }
-  .reel::after {
-    background: linear-gradient(transparent 62%, #0b0b0d);
   }
   .close {
     padding-block: 0;
@@ -1097,7 +1102,8 @@ html.has-glass * {
     margin-block: auto 0;
   }
   .hero .caption {
-    position: static;
+    position: relative;
+    inset: auto;
     margin-top: 2svh;
     order: 1; /* the photo's reply goes last, not between the lines */
     font-size: 24px;
