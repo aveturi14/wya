@@ -98,7 +98,6 @@ flowchart TD
   lock -->|"future time"| locked[["CRT-H4, SYS-H6: event becomes fixed, everyone told It's on"]]:::sys
   locked --> after["Marking after locking is refused: CRT-E15"]:::err
   locked --> tail(["Same as JRN-1 from the RSVP card: EVT-H2, chat, photos, bill, dues"])
-  open -->|"earliest time near, nothing locked"| here["EVT-E22: I'm here works before a time is picked"]
   open -->|"earliest time has passed, still open"| stale["HOME-E8, ACC-E32: Home and account delete treat it as stale"]:::err
 ```
 

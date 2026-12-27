@@ -69,10 +69,10 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 
 | # | Do | Expect | ✓ |
 |---|---|---|---|
-| 6.1 | B opens the Create tab without a profile phone number. | Event form opens. B can create an event or open Collect money without adding a phone (#237). | |
+| 6.1 | B opens the Create tab without a profile phone number. | Event form opens. B can create an event, and ask for money on it, without adding a phone (#237). | |
 | 6.2 | B pays a bill and becomes the person owed: B opens You → PayID. | B can add a PayID without any other setup. A sees it only on a bill where A owes B. | |
 | 6.3 | A second device or tab signs in with the **host's** email using a code. | Signs into the host's existing account, not a new one. | |
-| 6.4 | B declines the event (RSVP → can't make it). | B no longer sees the address or photos. B still sees who is going. | |
+| 6.4 | B declines the event (Change → Can't go). | B no longer sees the address or photos. B still sees who is going. | |
 
 ## 7. Deleting the guest (run last)
 

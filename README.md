@@ -48,7 +48,7 @@ The first audience is people organising informal gatherings for existing friends
 
 **Pre-launch:** the repository still contains the earlier pledge/test-wallet implementation and, on web and Android, OpenAI receipt scanning (iPhone reads receipts on the phone). The agreed beta described here is not all implemented or deployed. Staging uses `wya-dev`; production (`wya-production`, `wya.expo.app`) has been live since `v1.0.0`, and release checks remain required.
 
-The active delivery specification is [Phase 8](docs/PHASE8.md). The work is tracked in the [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105); GitHub is the live copy.
+The coordination features' contracts are in [Phase 8](docs/PHASE8.md). The work is tracked in the [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105); GitHub is the live copy.
 
 The in-app wallet was built for a hackathon demo. It is not part of the beta and may return later as a separate, licensed-partner project.
 
@@ -59,13 +59,13 @@ The in-app wallet was built for a hackathon demo. It is not part of the beta and
 | Area | Current implementation | Agreed beta target |
 |---|---|---|
 | Events | Create/edit, fixed dates or date voting, private invitations, RSVP, approval and capacity controls | Keep, and verify the whole journey on iPhone |
-| Coordination | Event details, polls/chat, plans and shared photos | Keep working features; prioritise potluck/action-list improvements from feedback |
-| Guest access | Public previews; guests sign in with an emailed code (no password) on the invite and collection pages; the same account is reused. Two-device run still open (#99) | Verified on real phones, with recovery and expired or forwarded links |
+| Coordination | Event details, polls/chat and shared photos | Keep working features; prioritise potluck/action-list improvements from feedback |
+| Guest access | Public previews; an emailed code (no password) signs people in, on the sign-in screen and the invite and collection pages; the same account is reused. Two-device run still open (#99) | Verified on real phones, with recovery and expired or forwarded links |
 | Upfront contributions | PayID transfer claims with organiser confirmation | Keep; only recipient-confirmed funds count towards a booking commitment |
-| Bill splitting | Equal/itemised splits; paid by PayID, confirmed by the recipient | External PayID instructions, payment reports and recipient confirmation, including standalone bills |
+| Bill splitting | Equal/itemised splits; paid by PayID, confirmed by the recipient | External PayID instructions, payment reports and recipient confirmation; a bill always belongs to an event |
 | Receipt extraction | iPhone: read on the phone. Web and Android: OpenAI-backed. Manual entry everywhere | OCR, editable draft, mandatory payer review and manual fallback |
 | Reminders | Activity feed and scheduled in-app nudges. An email queue holds the rules, caps and opt-out; **nothing is sent yet** (#100) | Email delivery for deadlines, event changes and unpaid shares, with retry/preferences |
-| Wallet and pledges | Simulated balance/card flows and no-show obligations | Disable production wallet settlement and arbitrary no-show fines |
+| Wallet and pledges | Removed from the app; the database refuses to move money unless test mode is on, and pledges are switched off | Stays off in production |
 
 ### The first-beta experience
 
@@ -259,15 +259,16 @@ Every pull request runs the checks in `.github/workflows/ci.yml` in GitHub Actio
 
 ```text
 app/                    Screens, using Expo Router file-based routes
-  (auth)/               Welcome, sign in, register, forgot password
+  (auth)/               Sign in (also welcome and sign-up), forgot password
   (tabs)/               Events, Chats, Create, Money, You (and Photos)
   event/[id].tsx        The event page: RSVP, details, guests, then chat, money and photos
-  invite/[code].tsx     Public invite preview, then sign up and join
+  invite/[code].tsx     Public invite: answer first, then an email code
   pay/[id].tsx          Pay a debt
   receipt/[id].tsx      Itemised bill: scan, tick, confirm
   collect/, c/          A collection, and its shareable link
-  dues.tsx, activity.tsx  Who owes what, and notifications
-components/             UI kit (ui/), plus album, chat, collect, dues, event, nav, pledges, receipts
+  events.tsx, activity.tsx  All events, and notifications
+  money/                One person you owe or who owes you
+components/             UI kit (ui/), plus album, auth, chat, collect, create, dues, event, home, invite, money, nav, receipts
 modules/receipt-ocr/    Receipt reading on iPhone
 hooks/                  useAuth, useTheme, useLayout, useAlbum, useObligations, ...
 lib/                    Supabase client, types, payments, slash commands, upload helpers
@@ -369,7 +370,7 @@ flowchart TD
 | Free beta | A few real organisers use wya for actual gatherings; measure response completion, manual chasing, confirmed repayments and repeat use |
 | Evidence-led expansion | Improve coordination; explore newcomer-friendly small gatherings and repeat social circles; later organisations and larger groups |
 
-The [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105) holds the implementation work as sub-issues #96–#104, plus the test epic [#190](https://github.com/aveturi14/wya/issues/190). Existing dependencies include [production #54](https://github.com/aveturi14/wya/issues/54), [deletion/export #55](https://github.com/aveturi14/wya/issues/55), [monitoring #56](https://github.com/aveturi14/wya/issues/56), [safe create/edit #44](https://github.com/aveturi14/wya/issues/44), [financial history #41](https://github.com/aveturi14/wya/issues/41) and [test isolation #29](https://github.com/aveturi14/wya/issues/29). [Wallet #38](https://github.com/aveturi14/wya/issues/38) and [settlement #40](https://github.com/aveturi14/wya/issues/40) were rewritten for this direction, keeping their original audit fixes as acceptance criteria.
+The [free beta epic (#105)](https://github.com/aveturi14/wya/issues/105) holds the order of work and what's left, and [#190](https://github.com/aveturi14/wya/issues/190) the tests.
 
 ### Release gate
 

@@ -59,7 +59,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 ## What CI runs
 
-On every PR: Typecheck, Lint, Test (unit), Component tests (with a coverage floor and the numbers in the job summary), Web end-to-end (not required yet), Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires all of them except Database tests, which is waiting for an admin to add it (#165). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
+On every PR: Typecheck, Lint, Test (unit), Component tests (with a coverage floor and the numbers in the job summary), Web end-to-end, Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires only Typecheck, Lint, Test, Build, Website and PR checks. Adding the others is an admin action (#165, #192). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
 
 ## Flaky tests and runner problems
 
