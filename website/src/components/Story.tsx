@@ -18,6 +18,7 @@ export default function Story() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const small = matchMedia("(max-width: 900px)");
     const header = $(".top");
+    const main = $("main");
     const slides = $$(".slide");
     const reel = $$<HTMLImageElement>(".reel img");
     const panels = $$(".panel");
@@ -26,6 +27,16 @@ export default function Story() {
 
     // The header takes its colours from whatever is under it.
     function update() {
+      // on a phone the header belongs to the first screen; name what's next
+      if (small.matches) {
+        const at = Math.round(main.scrollTop / main.clientHeight);
+        header.classList.toggle("away", at > 0);
+        const next = $(".next");
+        const label = next.dataset.names!.split("|")[at];
+        next.hidden = !label;
+        next.textContent = `${label} ↓`;
+        return;
+      }
       const here = slides.findLast((s) => s.getBoundingClientRect().top <= 40);
       header.dataset.tone = here?.dataset.tone ?? "photo";
       header.classList.toggle("ink", here?.dataset.tone === "ink");
@@ -34,15 +45,18 @@ export default function Story() {
     const seen = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
-          if (entry.intersectionRatio >= (small.matches ? 0.2 : 0.4))
+          if (entry.intersectionRatio >= 0.4)
             entry.target.classList.add("in");
-          // on a phone each section arrives once, so nothing is ever waiting
-          else if (!entry.isIntersecting && !small.matches)
+          else if (!entry.isIntersecting)
             entry.target.classList.remove("in");
         }),
-      { threshold: [0, 0.2, 0.4] },
+      { threshold: [0, 0.4] },
     );
-    const watch = () => $$("[data-reveal]").forEach((el) => seen.observe(el));
+    // phones get the page as it is: nothing waits to arrive while you scroll
+    const watch = () =>
+      $$("[data-reveal]").forEach((el) =>
+        small.matches ? el.classList.add("in") : seen.observe(el),
+      );
 
     // The opening. A click or key skips it.
     let running: Animation[] = [];
@@ -95,6 +109,8 @@ export default function Story() {
         delay: 2900,
         easing: ease,
       }).onfinish = open;
+      // half the wait on a phone
+      if (small.matches) running.forEach((a) => (a.playbackRate = 1.8));
     }
 
     // Photos dissolve slowly. No flashes or hard cuts.
@@ -174,6 +190,15 @@ export default function Story() {
     function click(e: MouseEvent) {
       if (root.dataset.intro !== undefined) return open();
       const target = e.target as Element;
+      if (target.closest(".next")) {
+        const at = Math.round(main.scrollTop / main.clientHeight);
+        slides[at + 1]?.scrollIntoView({
+          behavior: reduced.matches ? "auto" : "smooth",
+        });
+      }
+      // #top is the scrolling frame itself on a phone, so go to its first screen
+      if (small.matches && target.closest('a[href="#top"]'))
+        slides[0].scrollIntoView();
       const logo = target.closest("#theme");
       if (logo) {
         const r = logo.getBoundingClientRect();
@@ -299,6 +324,7 @@ export default function Story() {
       at: 1,
       seen: false,
       held: 0,
+      down: false,
     }));
     const onScreen = new IntersectionObserver((entries) =>
       entries.forEach(
@@ -315,12 +341,18 @@ export default function Story() {
       last = now;
       for (const row of rows) {
         const { el } = row;
-        if (!row.seen || now < row.held) continue;
+        if (!row.seen) continue;
         // half the row is one exact repeat, so jumping by it cannot be seen
         const half = el.scrollWidth / 2;
         const real = el.scrollLeft;
-        if (Math.abs(real - row.at) > 2) row.at = real;
+        // it moved without us: a swipe or its momentum, so wait for it to end
+        if (Math.abs(real - row.at) > 2) {
+          row.at = real;
+          row.held = now + 250;
+        }
+        if (row.down) continue;
         if (
+          now >= row.held &&
           !reduced.matches &&
           !root.classList.contains("still") &&
           !(fine && el.matches(":hover"))
@@ -332,10 +364,10 @@ export default function Story() {
       drifting = requestAnimationFrame(drift);
     }
     drifting = requestAnimationFrame(drift);
-    // keep off a swiped row until its momentum has run out
+    // a finger on a row holds it; letting go sets it off again
     function touch(e: Event) {
       const row = rows.find((r) => r.el.contains(e.target as Node));
-      if (row) row.held = performance.now() + 2500;
+      if (row) row.down = e.type === "touchstart";
     }
     function drag(e: PointerEvent) {
       const row = (e.target as Element).closest?.(".marquee");
@@ -345,6 +377,7 @@ export default function Story() {
 
     update();
     addEventListener("scroll", update, { passive: true });
+    main.addEventListener("scroll", update, { passive: true });
     addEventListener("resize", update);
     document.addEventListener("click", click);
     document.addEventListener("keydown", key);
@@ -352,11 +385,13 @@ export default function Story() {
     document.addEventListener("pointermove", move);
     document.addEventListener("pointermove", drag);
     document.addEventListener("touchstart", touch, { passive: true });
-    document.addEventListener("touchmove", touch, { passive: true });
+    document.addEventListener("touchend", touch);
+    document.addEventListener("touchcancel", touch);
     document.addEventListener("pointerdown", press);
     document.addEventListener("pointerup", press);
     return () => {
       removeEventListener("scroll", update);
+      main.removeEventListener("scroll", update);
       removeEventListener("resize", update);
       document.removeEventListener("click", click);
       document.removeEventListener("keydown", key);
@@ -364,7 +399,8 @@ export default function Story() {
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointermove", drag);
       document.removeEventListener("touchstart", touch);
-      document.removeEventListener("touchmove", touch);
+      document.removeEventListener("touchend", touch);
+      document.removeEventListener("touchcancel", touch);
       onScreen.disconnect();
       cancelAnimationFrame(drifting);
       document.removeEventListener("pointerdown", press);

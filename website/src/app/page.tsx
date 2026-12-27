@@ -190,6 +190,16 @@ const Switch = ({ className = "" }) => (
   </div>
 );
 
+// What each "next" button on a phone leads to, in page order.
+const NEXT = [
+  "The problem",
+  "How it works",
+  "The photos",
+  "Your money",
+  "Questions",
+  "Join us",
+];
+
 const d = (n: number) => ({ "--d": n }) as React.CSSProperties;
 
 const waitlist = (className: string, label = "Join the waitlist") => (
@@ -445,6 +455,11 @@ export default function Home() {
         <Switch />
         {waitlist("join magnet", "Join")}
       </div>
+
+      {/* phones: a way to the next section */}
+      <button className="next" type="button" data-names={NEXT.join("|")}>
+        {NEXT[0]} ↓
+      </button>
 
       <div className="glass" aria-hidden="true">
         <div className="blob" />

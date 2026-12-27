@@ -29,18 +29,18 @@ test("the opening can be skipped with a key", async ({ page }) => {
 });
 
 for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]) {
-  test(`every section and every step fits the screen at ${width}`, async ({ page }) => {
+  test(`laptop sections and every story step fit the screen at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(url);
     await expect(page.locator("html")).toHaveClass(/motion/);
     const tall = await page.locator(".slide").evaluateAll(
-      (slides, height) => slides.filter((s) => s.offsetHeight > height + (innerWidth > 900 ? 1 : 65)).map((s) => s.className),
+      (slides, height) => slides.filter((s) => innerWidth > 900 && s.offsetHeight > height + 1).map((s) => s.className),
       height,
     );
     expect(tall).toEqual([]);
     for (const id of ["karaoke", "park"]) {
       await page.locator(`[data-go="${id}"]:visible`).click();
-      await expect.poll(() => page.locator("#story").evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
+      await expect.poll(() => page.locator("#story").evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)))).toBe(0);
       for (let n = 0; n < 4; n++) {
         await page.locator(`#${id} .steps button`).nth(n).click({ force: true });
         expect(await shown(page, id)).toBe(n);
@@ -138,6 +138,9 @@ test("a phone has no floating bar: the switch is with the stories", async ({ pag
   await page.goto(url);
   await expect(page.locator(".dock")).toBeHidden();
   await expect(page.locator(".top .join")).toBeVisible();
+  await page.locator(".next").click();
+  await expect(page.locator(".next")).toContainText("How it works");
+  await page.locator(".next").click();
   await page.locator('.story [data-go="karaoke"]').click();
   await expect(page.locator("#karaoke")).toBeVisible();
   await expect(page.locator("#park")).toBeHidden();
@@ -148,4 +151,51 @@ test("a phone has no floating bar: the switch is with the stories", async ({ pag
     return b.bottom < a.bottom && b.top > a.top && b.right < a.right;
   });
   expect(inside).toBe(true);
+});
+
+for (const [width, height] of [[375, 600], [390, 664], [430, 780]]) {
+  test(`a phone snaps through one whole screen at a time at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(url);
+    const main = page.locator("main");
+    await expect(main).toHaveCSS("scroll-snap-type", "y mandatory");
+    for (let i = 0; i < 7; i++) {
+      // each section lands exactly on the screen, and nothing in it is cut off
+      await expect.poll(async () => Math.abs((await main.evaluate((m) => m.scrollTop)) - i * height)).toBeLessThan(2);
+      const cut = () =>
+        page.locator(".slide").nth(i).evaluate((s) => {
+          const box = s.getBoundingClientRect();
+          return [...s.querySelectorAll("h1, h2, .words p, .thread > *, summary, .steps li.on p, .frame, .btn, .seg.inline, .money li, footer")]
+            .filter((el) => el.checkVisibility())
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.height > 0 && (r.top < box.top - 1 || r.bottom > box.bottom + 1);
+            })
+            .map((el) => el.tagName + "." + el.className);
+        });
+      await expect.poll(cut).toEqual([]);
+      if (i < 6) await page.locator(".next").click();
+    }
+    await expect(page.locator(".next")).toBeHidden();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await page.locator('footer a[href="#top"]').click();
+    await expect.poll(() => main.evaluate((m) => m.scrollTop)).toBe(0);
+  });
+}
+
+test("a photo row holds under a finger and carries on when it lifts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 750 });
+  await page.goto(url);
+  const row = page.locator(".marquee").first();
+  await row.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  const at = () => row.evaluate((e) => e.scrollLeft);
+  const finger = (type) => row.evaluate((e, type) => e.firstElementChild.dispatchEvent(new Event(type, { bubbles: true })), type);
+  const start = await at();
+  await expect.poll(at).toBeGreaterThan(start + 5);
+  await finger("touchstart");
+  const held = await at();
+  await page.waitForTimeout(500);
+  expect(await at()).toBeLessThan(held + 3);
+  await finger("touchend");
+  await expect.poll(at, { timeout: 1000 }).toBeGreaterThan(held + 10);
 });

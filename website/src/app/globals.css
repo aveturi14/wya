@@ -212,7 +212,8 @@ html:not(.motion) #still {
   color: #0b0b0d;
 }
 .seg.inline,
-.top .join {
+.top .join,
+.next {
   display: none;
 }
 .seg {
@@ -1013,16 +1014,93 @@ html.has-glass * {
     opacity: 0;
     pointer-events: none;
   }
-  /* The browser bar comes and goes. Sections are as tall as the screen ever
-     gets, so the next one never peeks; content stays in the smallest view. */
+  /* The sections scroll inside a frame, not the page. The page never moves,
+     so the browser's bar never resizes anything and every section is exactly
+     one screen: snapping cannot drift. */
+  html:has(.slide),
+  html:has(.slide) body {
+    overflow: hidden;
+    scroll-snap-type: none;
+  }
+  main {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
   .slide {
-    /* Safari also draws 64px under its shrunken address bar, which no
-       viewport unit counts */
-    --under: 64px;
-    min-height: calc(100dvh + var(--under));
-    min-height: calc(max(100lvh, 100dvh) + var(--under));
-    padding-bottom: calc(var(--dock) + var(--under) + 100lvh - 100svh);
-    scroll-snap-stop: normal;
+    flex: none;
+    height: 100%;
+    min-height: 0;
+    padding-block: 28px 72px;
+    justify-content: safe center;
+  }
+  .hero {
+    padding-block: var(--bar) 76px;
+    justify-content: flex-end;
+  }
+  .faq {
+    overflow-y: auto;
+  }
+  /* The header belongs to the first screen, */
+  .top {
+    position: absolute;
+    transition: opacity 0.25s;
+  }
+  .top.away {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* The way on. */
+  .next {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    translate: -50% 0;
+    z-index: 7;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid #ffffff40;
+    border-radius: 99px;
+    background: #0b0b0d;
+    color: #fafafa;
+    font: 700 14px/1 Geist;
+    white-space: nowrap;
+  }
+  .next[hidden] {
+    display: none;
+  }
+  /* The photos are square: each shows whole from the very top and fades out
+     behind the words. */
+  .reel,
+  .close > img {
+    bottom: auto;
+    height: 100vw;
+    max-height: 70svh;
+  }
+  .reel::after {
+    background: linear-gradient(transparent 62%, #0b0b0d);
+  }
+  .close {
+    padding-block: 0;
+    justify-content: flex-end;
+  }
+  .close > img {
+    opacity: 0.8;
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+  .close > div {
+    padding-block: 0 16px;
+    margin-block: auto 0;
+  }
+  .hero .caption {
+    position: static;
+    margin-top: 2svh;
+    order: 1; /* the photo's reply goes last, not between the lines */
+    font-size: 24px;
   }
   /* cheaper on a phone: no developing filters or endless zooms */
   .motion :is(.marquee img, .close > img),
@@ -1043,12 +1121,6 @@ html.has-glass * {
   }
   .sub {
     font-size: 16px;
-  }
-  .hero .caption {
-    left: 0;
-    right: 0;
-    bottom: calc(var(--under) + 100lvh - 100svh + 20px);
-    font-size: 24px;
   }
   .chat > .wrap,
   .faq > .wrap,
@@ -1144,7 +1216,7 @@ html.has-glass * {
     animation-name: fill-short;
   }
   .story .frame {
-    --w: min(270px, 62vw, (100svh - var(--bar) - var(--dock) - 215px) / 2.09);
+    --w: min(270px, 62vw, (100svh - 320px) / 2.09);
   }
   .money ul {
     gap: 22px;
