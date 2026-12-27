@@ -13,42 +13,32 @@ type Step = {
   alt: string;
   title: string;
   body: string;
-  photo: string;
-  reply: string;
 };
 
 const PARK: Step[] = [
   {
     screen: "vote",
     alt: "Friends voting on Saturday or Sunday, with Sunday ahead",
-    title: "Let them pick the day.",
-    body: "Send one link. Friends vote on the times, and you lock one in.",
-    photo: "beach",
-    reply: "by the water",
+    title: "Saturday or Sunday?",
+    body: "Suggest a few times and let everyone vote.",
   },
   {
     screen: "count",
     alt: "Five in, one maybe and one who can’t go",
-    title: "See who’s in.",
-    body: "Friends answer in their browser with an emailed code. No app, no password.",
-    photo: "walk",
-    reply: "on our way",
+    title: "Five of us so far.",
+    body: "See who’s coming, who’s still deciding and who can’t make it.",
   },
   {
     screen: "talk",
     alt: "The event chat with a poll about what to eat",
-    title: "Keep it in one place.",
-    body: "Chat and polls sit with the plan. The address stays hidden from people who aren’t coming.",
-    photo: "car",
-    reply: "chips are sorted",
+    title: "Who’s bringing ice?",
+    body: "Run a poll or ask in the event chat.",
   },
   {
     screen: "album",
     alt: "A shared album of twelve photos from four people",
-    title: "Keep the day.",
-    body: "Everyone adds their photos to one album.",
-    photo: "picnic",
-    reply: "one more photo",
+    title: "Anyone get a group shot?",
+    body: "Everyone can add their photos to the same album.",
   },
 ];
 
@@ -56,71 +46,43 @@ const KARAOKE: Step[] = [
   {
     screen: "usual",
     alt: "The host’s karaoke night, with someone asking to join",
-    title: "Get the usual people.",
-    body: "Invite from past events. Cap the spots and choose who gets in.",
-    photo: "dinner",
-    reply: "save me a seat",
+    title: "Same crew as last time?",
+    body: "Invite friends from a previous night out.",
   },
   {
     screen: "collect",
     alt: "A collection for the karaoke room, $75 of $100 confirmed",
-    title: "Get the money before you book.",
-    body: "Ask for everyone’s share up front, and see who has paid.",
-    photo: "walk",
-    reply: "table’s booked",
+    title: "The room’s $100.",
+    body: "Ask everyone for their share before you book. See how much has come in.",
   },
   {
     screen: "split",
     alt: "A bill where each person ticks what they had",
-    title: "Split the bill after.",
-    body: "Your iPhone reads the receipt. You check every line, then everyone ticks what they had.",
-    photo: "cake",
-    reply: "worth it",
+    title: "Who ordered the chips?",
+    body: "Scan the receipt on your iPhone, check it over and let everyone pick what they had.",
   },
   {
     screen: "money",
     alt: "The Money screen showing who owes what",
-    title: "Square up.",
-    body: "One screen for who owes what. Friends pay by PayID, and you confirm it arrived.",
-    photo: "car",
-    reply: "see you next time",
+    title: "Who owes what?",
+    body: "Friends pay you by PayID. Check your bank account, then mark the payment as received in wya.",
   },
 ];
 
 const FAQ = [
-  [
-    "Do my friends need the app?",
-    "They can RSVP in a browser. An emailed code gets them in without a password. “Can’t go” needs no account.",
-  ],
-  [
-    "What if we haven’t picked a date?",
-    "Offer a few options for guests to vote on, then choose a time.",
-  ],
-  [
-    "Can everyone see my address?",
-    "Only people who are coming can see the address. Anyone who declines also loses access to the photos.",
-  ],
-  [
-    "Can I scan the receipt in a browser?",
-    "The receipt reader is on iPhone. The payer checks every line before splitting the bill.",
-  ],
-  [
-    "Does wya take my money?",
-    "No. You pay through your bank using PayID. The person getting paid checks their bank and confirms it.",
-  ],
-  [
-    "How much is the beta?",
-    "The iPhone beta is free. Join the waitlist for access.",
-  ],
+  ["Do my friends need to download wya?", "No. They can open your invite link, RSVP and take part from their browser."],
+  ["What if we haven’t picked a date?", "Suggest a few options and see what works for everyone before settling on a date."],
+  ["Who can see my address?", "Only guests who’ve confirmed they’re coming. If someone declines, they lose access to the address and event photos."],
+  ["Is wya free?", "Yes, the iPhone beta is free. Join the waitlist and we’ll let you know when you can get started."],
 ];
 
 const CHAT: [string, string][] = [
-  ["", "something this weekend?"],
+  ["", "dinner on friday?"],
   ["Sam", "keen!!"],
-  ["Priya", "maybe?"],
-  ["Gus", "which day though"],
-  ["Mia", "not booking it, I’m still owed from last time"],
-  ["", "so… who’s actually coming?"],
+  ["Priya", "what time?"],
+  ["Gus", "might bring someone"],
+  ["Mia", "wait are we still doing saturday?"],
+  ["", "guys i need to book the table 😭"],
 ];
 
 // Both colour versions; CSS shows the one that matches the theme.
@@ -192,10 +154,9 @@ const Switch = ({ className = "" }) => (
 
 // What each "next" button on a phone leads to, in page order.
 const NEXT = [
-  "The problem",
+  "The group chat",
   "How it works",
   "The photos",
-  "Your money",
   "Questions",
   "Join us",
 ];
@@ -258,12 +219,11 @@ export default function Home() {
       <main id="top" tabIndex={-1}>
         <section className="slide hero" data-tone="photo" data-reveal>
           <div className="reel" aria-hidden="true">
-            {REEL.map(([photo, reply], i) => (
+            {REEL.map(([photo], i) => (
               <img
                 key={photo}
                 className={i ? undefined : "on"}
                 src={`/photos/${photo}.jpg`}
-                data-reply={reply}
                 alt=""
               />
             ))}
@@ -282,11 +242,8 @@ export default function Home() {
               </span>
             </em>
           </h1>
-          <p className="caption" aria-hidden="true">
-            <span>{REEL[0][1]}</span>.
-          </p>
           <p className="sub">
-            Send one link, see who’s coming and sort the money.
+            Invite your friends, find a day that works and see who’s coming. They don’t even need the app.
           </p>
         </section>
 
@@ -294,15 +251,13 @@ export default function Home() {
           <div className="wrap">
             <div className="words">
               <h2>
-                <Words text="“Keen!”" />
+                <Words text="How many" />
                 <em>
-                  <Words text="isn’t an RSVP." from={1} />
+                  <Words text="am I booking for?" from={2} />
                 </em>
               </h2>
               <p>
-                The group chat is where plans go quiet, and where nobody wants
-                to front the money. wya gives yours a list, an answer from each
-                person and a way to get paid back.
+                Send a wya link to the group chat. Everyone can pick a day and let you know if they’re coming.
               </p>
             </div>
             <div className="thread">
@@ -312,7 +267,6 @@ export default function Home() {
                   {text}
                 </p>
               ))}
-              <small style={d(8)}>Three days later. Nothing.</small>
             </div>
           </div>
         </section>
@@ -320,6 +274,7 @@ export default function Home() {
         {/* One story or the other: the dock at the bottom picks. */}
         <section className="slide story" id="story" data-tone="paper" data-reveal>
           <Switch className="inline" />
+          <button type="button" className="playback">Pause demo</button>
           {PLANS.map((plan, n) => (
             <div
               className="panel wrap"
@@ -345,6 +300,8 @@ export default function Home() {
                   {plan.steps.map((step, i) => (
                     <div
                       className="shot"
+                      data-screen={step.screen}
+                      aria-hidden={i !== 0}
                       key={step.screen}
                       data-on={i ? undefined : ""}
                     >
@@ -352,6 +309,7 @@ export default function Home() {
                     </div>
                   ))}
                 </Frame>
+                <button className="advance" type="button" aria-label="Show next demo step" />
               </div>
             </div>
           ))}
@@ -359,9 +317,8 @@ export default function Home() {
 
         <section className="slide roll" data-tone="paper" data-reveal>
           <h2 className="wrap">
-            <Words text="Then there’s" />
             <em>
-              <Words text="the photos." from={2} />
+              <Words text="send me that one." />
             </em>
           </h2>
           {[REEL, [...REEL].reverse()].map((row, r) => (
@@ -383,33 +340,10 @@ export default function Home() {
           ))}
         </section>
 
-        <section className="slide money ink" id="money" data-tone="ink" data-reveal>
-          <div className="wrap">
-            <h2>
-              <Words text="Your money" />
-              <em>
-                <Words text="stays yours." from={2} />
-              </em>
-            </h2>
-            <ul>
-              <li style={d(0)}>
-                <b>Bank to bank.</b>Friends pay you by PayID.
-              </li>
-              <li style={d(1)}>
-                <b>Never held.</b>wya doesn’t hold or move money.
-              </li>
-              <li style={d(2)}>
-                <b>Your word counts.</b>Only the person being paid can say it
-                arrived.
-              </li>
-            </ul>
-          </div>
-        </section>
-
         <section className="slide faq" id="questions" data-tone="paper" data-reveal>
           <div className="wrap">
             <h2>
-              <Words text="Fair questions." />
+              <Words text="Questions" />
             </h2>
             <div>
               {FAQ.map(([question, answer], i) => (
@@ -438,7 +372,7 @@ export default function Home() {
               </em>
             </h2>
             {waitlist("btn magnet")}
-            <small>Free beta · iPhone, and any browser for guests</small>
+            <small>Free beta for iPhone. Guests can join from their browser.</small>
           </div>
           <footer className="wrap">
             <Wordmark width={64} />

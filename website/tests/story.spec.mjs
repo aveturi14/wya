@@ -159,13 +159,13 @@ for (const [width, height] of [[375, 600], [390, 664], [430, 780]]) {
     await page.goto(url);
     const main = page.locator("main");
     await expect(main).toHaveCSS("scroll-snap-type", "y mandatory");
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 6; i++) {
       // each section lands exactly on the screen, and nothing in it is cut off
       await expect.poll(async () => Math.abs((await main.evaluate((m) => m.scrollTop)) - i * height)).toBeLessThan(2);
       const cut = () =>
         page.locator(".slide").nth(i).evaluate((s) => {
           const box = s.getBoundingClientRect();
-          return [...s.querySelectorAll("h1, h2, .words p, .thread > *, summary, .steps li.on p, .frame, .btn, .seg.inline, .money li, footer")]
+          return [...s.querySelectorAll("h1, h2, .words p, .thread > *, summary, .steps li.on p, .frame, .btn, .seg.inline, footer")]
             .filter((el) => el.checkVisibility())
             .filter((el) => {
               const r = el.getBoundingClientRect();
@@ -174,7 +174,7 @@ for (const [width, height] of [[375, 600], [390, 664], [430, 780]]) {
             .map((el) => el.tagName + "." + el.className);
         });
       await expect.poll(cut).toEqual([]);
-      if (i < 6) await page.locator(".next").click();
+      if (i < 5) await page.locator(".next").click();
     }
     await expect(page.locator(".next")).toBeHidden();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -198,4 +198,34 @@ test("a photo row holds under a finger and carries on when it lifts", async ({ p
   expect(await at()).toBeLessThan(held + 3);
   await finger("touchend");
   await expect.poll(at, { timeout: 1000 }).toBeGreaterThan(held + 10);
+});
+
+test("the tour waits for the story, follows both plans and yields to a tap", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url);
+  const demo = page.locator("#story");
+  const clock = () => page.locator(".panel:not([data-off]) .steps .on")
+    .evaluate(el => getComputedStyle(el, "::after").animationPlayState);
+  await expect.poll(clock).toBe("paused");
+  await demo.evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+  await expect.poll(clock).toBe("running");
+  await page.locator(".playback").click();
+  await expect.poll(clock).toBe("paused");
+  await page.locator("#park .advance").click();
+  expect(await shown(page, "park")).toBe(1);
+  await page.locator("#park .advance").click();
+  await expect(page.locator('[data-screen="talk"] img.light')).toHaveCSS("clip-path", "none");
+  await page.locator(".playback").click();
+  await demo.evaluate(el => el.style.setProperty("--beat", "800ms"));
+  await expect(page.locator("#karaoke")).toBeVisible();
+  await expect(page.locator("#story")).toBeInViewport({ ratio: 0.9 });
+});
+
+test("the phone remains keyboard operable without motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(url);
+  await expect(page.locator(".playback")).toBeHidden();
+  await page.locator("#park .advance").press("Enter");
+  expect(await shown(page, "park")).toBe(1);
+  await expect(page.locator("#park .shot[data-on]")).toHaveAttribute("aria-hidden", "false");
 });

@@ -7,3 +7,5 @@ The home page opens (once per visit) on a roll of film and the logo, then dissol
 Before release, review the page with the owner and finish #103. Privacy and support currently surface FAQ answers only. No monitored contact or full policy is approved yet. See #447 and #142.
 
 Check the exported site in both themes, then on Safari and a physical iPhone. With the repository dev dependencies installed and the website running on localhost:3100, run `npx playwright test tests/story.spec.mjs` from website/ for the browser checks.
+
+The demo starts when most of the story is visible. Each step lasts six seconds. After the park, the tour continues to karaoke without scrolling the page. Tap the phone to advance, choose a heading to jump, or use Pause demo and Play demo. Reduced motion keeps the screenshots still and leaves navigation available. Tap coordinates in globals.css refer to the app image inside the frame. Check both themes when replacing any capture.

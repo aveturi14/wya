@@ -10,7 +10,10 @@ const home = readFileSync("out/index.html", "utf8")
 test("the static page offers the beta without the retired payment pitch", () => {
   assert.match(home, /Plans that/);
   assert.match(home, /PayID/);
-  assert.match(home, /wya doesn’t hold or move money/);
+  assert.match(home, /Friends pay you by PayID/);
+  assert.match(home, /Check your bank account/);
+  assert.doesNotMatch(home, /Your word counts|Can I scan the receipt in a browser/);
+  assert.equal(home.match(/<summary>/g)?.length, 4);
   assert.doesNotMatch(home, /deposit|no.show fine|wallet/i);
   assert.equal(home.match(/href="https:\/\/forms.gle\//g)?.length, 3);
 });

@@ -120,10 +120,28 @@ export default function Story() {
       reel[shot].classList.remove("on");
       shot = (shot + 1) % reel.length;
       reel[shot].classList.add("on");
-      $(".caption span").textContent = reel[shot].dataset.reply!;
     }, 5000);
 
+    // The phone layout reveals all sections immediately. Time the tour separately
+    // so the visitor always sees the vote first, even after a long look at the hero.
+    const story = $("#story");
+    const playback = $(".playback");
+    const tour = new IntersectionObserver(([entry]) => {
+      story.toggleAttribute("data-viewing", entry.intersectionRatio >= 0.6);
+    }, { threshold: 0.6 });
+    tour.observe(story);
+    function visibility() {
+      story.toggleAttribute("data-away", document.hidden);
+    }
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    function hold(on: boolean, manual = false) {
+      story.toggleAttribute("data-manual", manual);
+      story.toggleAttribute("data-held", on);
+      playback.textContent = on ? "Play demo" : "Pause demo";
+    }
     function pause(on: boolean) {
+      hold(on);
       root.classList.toggle("still", on);
       still.textContent = on ? "Play" : "Pause";
     }
@@ -136,24 +154,35 @@ export default function Story() {
       });
       panel
         .querySelectorAll(".shot")
-        .forEach((s, n) => s.toggleAttribute("data-on", n === i));
+        .forEach((s, n) => {
+          s.toggleAttribute("data-on", n === i);
+          s.setAttribute("aria-hidden", String(n !== i));
+        });
     }
-    function show(id: string) {
+    function show(id: string, scroll = true) {
       panels.forEach((p) => p.toggleAttribute("data-off", p.id !== id));
       $$("[data-go]").forEach((b) =>
         b.setAttribute("aria-pressed", String(b.dataset.go === id)),
       );
       $$(".seg").forEach((s) => s.classList.toggle("two", id === panels[1].id));
       step(document.getElementById(id)!, 0);
-      $("#story").scrollIntoView();
+      if (scroll) story.scrollIntoView();
     }
-    // The bar under a step fills, then the next one takes over.
+    function advance(panel: HTMLElement) {
+      const items = [...panel.querySelectorAll(".steps li")];
+      const next = items.findIndex((li) => li.classList.contains("on")) + 1;
+      if (next < items.length) step(panel, next);
+      else {
+        const following = panels[(panels.indexOf(panel) + 1) % panels.length];
+        const focused = panel.contains(document.activeElement);
+        show(following.id, false);
+        if (focused) following.querySelector<HTMLElement>(".advance")!.focus({ preventScroll: true });
+      }
+    }
     function filled(e: AnimationEvent) {
-      if (!e.animationName.startsWith("fill")) return;
-      const li = (e.target as Element).closest("li")!;
-      const panel = li.closest<HTMLElement>(".panel")!;
-      const items = [...li.parentElement!.children];
-      step(panel, (items.indexOf(li) + 1) % items.length);
+      if (!e.animationName.startsWith("fill") || story.hasAttribute("data-held")) return;
+      const panel = (e.target as Element).closest<HTMLElement>(".panel:not([data-off])");
+      if (panel && (e.target as Element).matches(".steps li.on")) advance(panel);
     }
 
     // The new palette grows as a circle out of the logo.
@@ -205,12 +234,23 @@ export default function Story() {
         theme(r.left + r.width / 2, r.top + r.height / 2);
       }
       if (target.closest("#still")) pause(!root.classList.contains("still"));
+      if (target.closest(".playback")) {
+        if (root.classList.contains("still")) pause(false);
+        else hold(!story.hasAttribute("data-held"));
+      }
+      if (target.closest(".advance")) {
+        hold(true, true);
+        advance(target.closest<HTMLElement>(".panel")!);
+      }
       const go = target.closest<HTMLElement>("[data-go]")?.dataset.go;
-      if (go) show(go);
+      if (go) {
+        if (story.hasAttribute("data-held")) hold(true, true);
+        show(go);
+      }
       const picked = target.closest(".steps button")?.parentElement;
       if (picked) {
         // Choosing a step stops it moving on by itself.
-        pause(true);
+        hold(true, true);
         step(
           picked.closest<HTMLElement>(".panel")!,
           [...picked.parentElement!.children].indexOf(picked),
@@ -407,6 +447,8 @@ export default function Story() {
       document.removeEventListener("pointerup", press);
       cancelAnimationFrame(frame);
       clearInterval(slideshow);
+      tour.disconnect();
+      document.removeEventListener("visibilitychange", visibility);
       seen.disconnect();
       root.classList.remove("motion", "has-glass");
     };
