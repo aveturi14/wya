@@ -6,26 +6,40 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Where things stand
 
-- **The redesign is built and merged**, the first screens (#426: Welcome, sign in, sign up; #429) included.
+- **The redesign is built and merged, except one rework**: sign-in, the invite link and the money link. The owner approved the drawings on 27 December 2026 (epic [#436](https://github.com/aveturi14/wya/issues/436)). **No code for it exists yet.** What #429 built for sign-in (moving posters) is still what runs.
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
 - **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
 - **Nothing is half done:** no open code pull requests when this was written.
-- **The sign-in screens** weren't tried with a real emailed code, on a real iPhone, with VoiceOver, very large text or Reduce Motion (the moving posters).
+- **The sign-in screens** weren't tried with a real emailed code, on a real iPhone, with VoiceOver, very large text or Reduce Motion. #433 replaces them, so check the new ones instead.
 - **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
 ## What to do next
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+**1. Build the approved sign-in and invite design**, epic #436. Read [`../redesign/SIGN-IN-AND-INVITES.md`](../redesign/SIGN-IN-AND-INVITES.md) first, with [the drawing](../redesign/pages/16-sign-in-and-invites.html) open beside it.
 
-**2. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
+| Issue | Job | Waits for |
+|---|---|---|
+| #432 | Database: deposit on the invite preview, photo on the money link preview | nothing |
+| #433 | Sign-in | nothing |
+| #434 | Invite, and what follows an answer | #432 and #433 merged |
+| #435 | Money link | #432 and #434 merged |
 
-**3. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
+   - **Match the drawing exactly.** The design is settled: don't restyle it, suggest options or redraw it.
+   - #432 and #433 share no files, so two agents can do them at once. Then #434, then #435, each against `main`.
+   - Where nothing was drawn, use the spec's "Not drawn" table. Its three "Owner questions" have defaults: build those and list them in the PR.
+   - Ask the owner before applying #432's migration to `wya-dev`.
 
-**4. Release:** the first `v*` tag after the above (it changes production: ask), then the App Store submission.
+**2. The owner's checks** (after the rework is on staging, or they'd test screens that are about to go; only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+
+**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
+
+**4. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
+
+**5. Release:** the first `v*` tag after the above (it changes production: ask), then the App Store submission.
 
 ## Waiting on the owner
 
@@ -38,7 +52,7 @@ Ask before building any of these.
 - The points under "Owner decision" in [#382](https://github.com/aveturi14/wya/pull/382): the + button, the Money screen's "Ask for money" button, the extra sheet fields, who is told about a deposit.
 - The wider list is #148.
 
-**Don't reopen:** the event page; the plain invite and "It's live" (don't bring the colour posters or blurred backdrops back); the plain Home card with no haze; tall photos shown whole. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
+**Don't reopen:** the approved sign-in and invite design (#436): no posters behind sign-in, no very large logo; the event page; the plain invite and "It's live" (don't bring the colour posters or blurred backdrops back); the plain Home card with no haze; tall photos shown whole. `feat/392-design-draft` is a rejected draft: **never merge it or build from it**. A git stash on the owner's machine ("home colour card with photo, parked") is superseded: don't apply it.
 
 ## How the owner likes to work
 
