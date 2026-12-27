@@ -6,7 +6,7 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Where things stand
 
-- **The redesign is built and merged, except the first screens** (Welcome, sign in, sign up: #426, below).
+- **The redesign is built and merged**, the first screens (#426: Welcome, sign in, sign up) included.
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
@@ -18,29 +18,18 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. The first screens: [#426](https://github.com/aveturi14/wya/issues/426).** The owner asked for this and left it to the next session. **The design isn't agreed: show pictures and get a yes before building.**
+**1. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
 
-| | |
-|---|---|
-| Screens | `app/(auth)/welcome.tsx`, `login.tsx`, `forgot.tsx`, `app/reset-password.tsx`, `components/auth/AskName.tsx` |
-| Shared | `components/AuthShell.tsx`, `components/auth/useEmailCode.ts` (the invite's save-answer sheet uses it too) |
-| Today | Welcome: colour posters on a haze; "Get started" and "I already have an account" both open Login, headed "Welcome *back*". Look at it on staging, signed out |
-| Keep | Email code first, password optional; `returnTo`; last email pre-filled; `friendlyError` |
-| Also update | `docs/flows/auth.md`, `tests/components/auth/`, the e2e sign-in steps |
+**2. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
 
-**2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+**3. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
 
-**3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back. Do #426 first: the testers meet those screens before any other.
-
-**4. Launch checks:** #400 (report and block, needs the owner's decision first), #99, #101, #102, #103, #150.
-
-**5. Release:** the first `v*` tag after the above (it changes production: ask), then the App Store submission.
+**4. Release:** the first `v*` tag after the above (it changes production: ask), then the App Store submission.
 
 ## Waiting on the owner
 
 Ask before building any of these.
 
-- **The design of the first screens** (#426).
 - **Report and block** in chat and photos (#400). Needed before App Store submission.
 - **Collection items in Home's Needs you** (#361).
 - **Date blocks elsewhere** (Chats, Manage, Ask for money, a person in Money): same rule as Home, or keep colour tiles.

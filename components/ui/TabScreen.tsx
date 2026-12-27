@@ -62,6 +62,8 @@ export default function TabScreen({
     <ScrollView
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={32}
+      // Swiping down into the keyboard pulls it away, as in Messages
+      keyboardDismissMode="interactive"
       {...scrollProps}
       onScroll={(e) => {
         const past = e.nativeEvent.contentOffset.y > 1;

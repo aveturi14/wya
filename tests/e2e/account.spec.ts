@@ -22,8 +22,7 @@ test('signs out from You, then signs back in with a code; the web forgets the em
   await field(page, 'Email').fill(person.email);
   await button(page, 'Email me a code').click();
   await expect(page.getByText(`We sent a code to ${person.email}.`, { exact: false }).filter({ visible: true })).toBeVisible();
-  await field(page, 'Code').fill('12345678');
-  await button(page, 'Continue').click();
+  await field(page, '8-digit code').fill('12345678'); // all eight digits send it
   await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
   expect(sentTo).toBe(person.email);
 
@@ -36,14 +35,12 @@ test('signs out from You, then signs back in with a code; the web forgets the em
   await button(page, 'Sign out').last().click();
   await expect(page).toHaveURL(/\/welcome/, { timeout: 20_000 });
 
-  // S1: back on Sign in. Browsers get shared, so signing out on the web forgot the email (phones keep it)
-  await button(page, 'I already have an account').click();
+  // S1: back on the first screen. Browsers get shared, so signing out on the web forgot the email (phones keep it)
   await expect(field(page, 'Email')).toHaveValue('');
   await field(page, 'Email').fill(person.email);
   sentTo = '';
   await button(page, 'Email me a code').click();
-  await field(page, 'Code').fill('12345678');
-  await button(page, 'Continue').click();
+  await field(page, '8-digit code').fill('12345678'); // all eight digits send it
   await expect(page).toHaveURL(/\/home/, { timeout: 45_000 });
   expect(sentTo).toBe(person.email);
 });

@@ -82,8 +82,8 @@ def shot(name):
 
 
 def sign_in(email):
-    tap("I already have an account")
-    wait("Welcome back")
+    tap("Use a password instead")
+    wait("Your password", kind="TextField")
     time.sleep(2)  # let the screen finish sliding in, or the first tap misses the field
     for _ in range(3):
         tap_frame(wait("you@example.com", kind="TextField") if find("you@example.com") else wait(email))
@@ -108,7 +108,7 @@ def sign_out():
     tap_frame(scroll_to("Sign out", kind="Button"))
     time.sleep(1)
     tap_frame([f for t, l, f in screen() if t == "Button" and l == "Sign out"][-1])  # the dialog's button
-    wait("I already have an account")
+    wait("Use a password instead")
 
 
 def step(name):
@@ -152,7 +152,7 @@ try:
         tap_frame(scroll_to(button, below=find(reference)["y"], kind="Button"))
 
     open_page("account")
-    if not find("I already have an account"):
+    if not find("Use a password instead"):
         sign_out()  # left signed in by an earlier run
 
     sign_in(H.JOINER)

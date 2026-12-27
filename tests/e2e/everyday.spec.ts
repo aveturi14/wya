@@ -59,7 +59,7 @@ test('a guest signed out on a used-up link signs in and gets to the event (INV-H
   await page.goto(`/invite/${code}`);
   await expect(visible(page, 'This invite is used up')).toBeVisible();
   await button(page, "I'm already on it: sign in").click();
-  await button(page, 'Set a password? Use it instead').click();
+  await button(page, 'Use a password instead').click();
   await field(page, 'Password').fill(gus.password);
   await field(page, 'Email').fill(gus.email);
   await button(page, 'Sign in').click();

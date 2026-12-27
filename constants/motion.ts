@@ -22,4 +22,7 @@ export const Motion = {
   // Poster effects (9.3): the glow breathes slowly; stickers wobble now and then
   glowBreathe: 7000,
   stickerWobble: 3200,
+  // Sign-in's poster columns: one set of posters scrolls past; the third column is slower (#426)
+  wallLoop: 24000,
+  wallLoopSlow: 30000,
 };

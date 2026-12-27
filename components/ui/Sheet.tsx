@@ -71,7 +71,7 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   if (!mounted) return null;
 
   const body = scroll
-    ? <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+    ? <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>{children}</ScrollView>
     : <View style={[styles.content, { flex: height ? 1 : undefined }, contentStyle]}>{children}</View>;
 
   return (

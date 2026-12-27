@@ -40,6 +40,7 @@ export default function CollectLinkScreen() {
   const autoAsked = useRef(false);
   // Signing in with an emailed code happens on this page, so "I'm in" goes through afterwards like ?go=1 does
   const [emailOpen, setEmailOpen] = useState(false);
+  const askedByEmail = useRef(false);
   usePageTitle(preview?.link_status === 'open' ? `${preview.title} · ${formatMoney(preview.per_person_cents)} each` : 'Collect money');
 
   const load = useCallback(async () => {
@@ -77,11 +78,11 @@ export default function CollectLinkScreen() {
 
   // Back from signing in with ?go=1: the tap they made before signing in goes through
   useEffect(() => {
-    if ((go !== '1' && !emailOpen) || autoAsked.current || !session || preview?.link_status !== 'open') return;
+    if ((go !== '1' && !askedByEmail.current) || autoAsked.current || !session || preview?.link_status !== 'open') return;
     if (preview.status !== 'open' || !['none', 'withdrawn', 'guest'].includes(preview.me ?? '')) return;
     autoAsked.current = true;
     ask();
-  }, [go, emailOpen, session, preview, ask]);
+  }, [go, session, preview, ask]);
 
   const goHome = () => router.replace(session ? '/(tabs)/home' : '/(auth)/welcome');
 
@@ -130,10 +131,9 @@ export default function CollectLinkScreen() {
   if (!session) {
     action = open ? (
       <>
-        {/* No password: once the code is in, the session lets the "I'm in" go through (see emailOpen above) */}
-        {emailOpen ? <EmailCodeSignIn cta={`Email me a code, I'm in (${amount})`} /> : (
-          <Button title={`I'm in, ${amount}`} size="lg" icon="hand-right-outline" onPress={() => setEmailOpen(true)} />
-        )}
+        {/* No password: once the code is in, the session lets the "I'm in" go through (see askedByEmail above) */}
+        <Button title={`I'm in, ${amount}`} size="lg" icon="hand-right-outline" onPress={() => { askedByEmail.current = true; setEmailOpen(true); }} />
+        <EmailCodeSignIn visible={emailOpen} onClose={() => setEmailOpen(false)} cta={`Email me a code, I'm in (${amount})`} />
         <Button title="I already have an account" variant="ghost"
           onPress={() => router.push({ pathname: '/(auth)/login', params: { returnTo } })} />
         <Text style={[theme.type.caption, { textAlign: 'center' }]}>We'll email you a code to sign in. No password needed.</Text>
@@ -173,7 +173,7 @@ export default function CollectLinkScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: topInset + Space.lg }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.page, { paddingTop: topInset + Space.lg }]} keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
           <Logo size={20} />
         </View>

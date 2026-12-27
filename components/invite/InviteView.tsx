@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTopInset } from '@/components/ui/TabScreen';
 
 /** What get_invite_preview returns (the deposit fields are legacy and never shown): enough to draw the poster, never the address or who's going. */
@@ -45,6 +46,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
   const styles = useStyles();
   const { isWide, width } = useLayout();
   const inset = useTopInset();
+  const bottomInset = useSafeAreaInsets().bottom;
   const hostFirst = preview.host_name?.split(' ')[0] ?? 'the host';
   const photo = !!preview.cover_image;
   const when = preview.kind === 'open' ? 'Time TBD' : format(new Date(preview.date), 'EEE d MMM · h:mm a');
@@ -85,17 +87,20 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
 
   if (!isWide) {
     return (
-      <ScrollView contentContainerStyle={{ paddingBottom: Space.xxl }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(Space.xxl, bottomInset + Space.sm) }} showsVerticalScrollIndicator={false}>
         <View style={[styles.body, { paddingTop: inset + Space.md }]}>
           <PopSticker label={`${hostFirst} invited you`} />
           {poster}
           {after ?? (
             <>
               {counts}
-              {answers}
-              {notes}
               {noteCard}
-              {onSignIn && <Button title="I already have an account" variant="ghost" onPress={onSignIn} />}
+              {/* The answers sit at the foot, by your thumb; a long page just scrolls to them */}
+              <View style={styles.foot}>
+                {answers}
+                {notes}
+                {onSignIn && <Button title="I already have an account" variant="ghost" onPress={onSignIn} />}
+              </View>
             </>
           )}
         </View>
@@ -144,7 +149,8 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after }:
 }
 
 const useStyles = makeStyles((t) => ({
-  body: { paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.md },
+  body: { flexGrow: 1, paddingHorizontal: Space.lg, paddingTop: Space.md, gap: Space.md },
+  foot: { marginTop: 'auto', gap: Space.md },
   lock: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH },
   logo: { fontFamily: Fonts.display, fontSize: 24, letterSpacing: -1, color: t.colors.text },
