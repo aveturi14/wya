@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wya. Plans that actually happen. (design)</title>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';</script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="logo" href="#top" aria-label="wya home">wya<span>.</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="#problem">Why</a><a href="#how">How it works</a><a href="#money">Money</a><a href="#after">The night</a><a href="#faq">FAQ</a></nav>
+    <div class="nav-actions">
+      <button class="round" id="mode" type="button" aria-label="Switch light or dark"><i></i></button>
+      <a class="btn sm" href="#get">Join the waitlist</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- 1 · The hook: a plan coming alive -->
+<section class="hero">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <span class="sticker tilt-l">free beta · iPhone + any browser</span>
+      <h1 class="hero-title"><span>Plans that</span><span class="scribble"><em>actually</em><svg viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M4 22C60 6 120 28 180 14S270 8 296 18"/></svg></span><span>happen.</span></h1>
+      <p class="hero-sub">Send one link. See who's <b>really</b> coming. Sort the money without chasing a single person.</p>
+      <div class="ctas"><a class="btn magnetic" href="#get">Join the waitlist</a><a class="btn ghost magnetic" href="#problem">See how it goes</a></div>
+    </div>
+
+    <div class="stage">
+      <div class="flyer f1" data-theme-card="violet" data-depth="50"><b>Gus<br>turns<br>25</b></div>
+      <div class="flyer f2" data-theme-card="lime" data-depth="30"><b>Trivia<br>night</b></div>
+      <div class="flyer f3" data-theme-card="ocean" data-depth="70"><b>Beach<br>day</b></div>
+      <div class="phone-float"><div class="phone" id="phone">
+        <div class="island"></div>
+        <div class="screen">
+          <div class="who"><span class="av" style="--c:#E040A0">H</span><div><b>Hana</b><small>invited you</small></div><span class="logo mini">wya<span>.</span></span></div>
+          <div class="card">
+            <div class="photo" data-photo="table"></div>
+            <div class="poster">Rooftop<br>dinner</div>
+            <div class="line"><span>When</span><b>Sat 9 Jan, 7pm</b></div>
+            <div class="line"><span>Where</span><b>Hana's place</b></div>
+            <div class="line"><span>Who's coming</span><b><i id="going">4</i> going</b></div>
+          </div>
+          <div class="bubble" id="note">bring a jacket!</div>
+          <div class="answers"><button class="yes" id="imin" type="button" aria-pressed="false">I'm in</button><button type="button">Maybe</button><button type="button">Can't go</button></div>
+        </div>
+      </div></div>
+      <div class="ping p1" data-depth="40"><span class="av" style="--c:#C9A227">G</span><div><b>Gus is in</b><small>just now</small></div></div>
+      <div class="ping p2" data-depth="80"><span class="av" style="--c:#5B6B7B">M</span><div><b>Mia says they paid</b><small>$20.00 · yours to confirm</small></div></div>
+      <span class="sticker pink s1" data-depth="60">it's on!</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Tape -->
+<div class="marquees" aria-hidden="true">
+  <div class="marquee m1"><div class="track" data-words="wya?|who's coming?|what time again?|where is it?|did you pay?"></div></div>
+  <div class="marquee m2"><div class="track" data-words="I'm in|save me a seat|ten minutes away|Gus has the esky|see you there"></div></div>
+</div>
+
+<!-- 3 · The problem -->
+<section class="problem" id="problem">
+  <div class="pin">
+    <div class="wrap two">
+      <div>
+        <p class="eyebrow">Chapter one · the group chat</p>
+        <div class="lines">
+          <h2 class="pl pl1">You invited <em>30.</em></h2>
+          <p class="pl pl2">You cooked for <em>30.</em></p>
+          <p class="pl pl3"><em>10</em> showed up.</p>
+          <p class="pl pl4">Ask <em>wya</em> first.</p>
+        </div>
+        <p class="sub">A thumbs up isn't a yes. A "maybe" isn't a number. You only find out on the night.</p>
+      </div>
+      <div class="viz" aria-hidden="true">
+        <div class="counter card"><span data-label>Coming, you think</span><b data-counter>30</b><i><u></u></i></div>
+        <div class="plates"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · How it works, sideways -->
+<section class="how" id="how">
+  <div class="wrap head"><p class="eyebrow">Chapter two · the plan</p><h2 class="title" data-split>From "we should" to see you Saturday.</h2></div>
+  <div class="how-pin"><ol class="how-track">
+
+    <li class="step" data-theme-card="sunset">
+      <div class="step-copy"><span class="num">01</span><h3>Make it look like a night out</h3><p>Name it, pick a time and a place. Give it a photo or one of seven colours.</p></div>
+      <div class="mock panel"><div class="mini-poster" id="makePoster" data-theme-card="violet"><b id="typed">Rooftop dinner</b></div><div class="swatches" id="swatches"></div><span class="fake-btn">Create event</span></div>
+    </li>
+
+    <li class="step" data-theme-card="violet">
+      <div class="step-copy"><span class="num">02</span><h3>Drop one link in the chat</h3><p>WhatsApp, text, wherever your friends already are. No one has to install anything to see it.</p></div>
+      <div class="mock panel"><p class="big-serif">It's <em>live!</em></p><div class="share wa">WhatsApp</div><div class="share tx">Text</div><div class="share cp"><span>wya.expo.app/invite/…</span><b>Copy link</b></div></div>
+    </li>
+
+    <li class="step" data-theme-card="lime">
+      <div class="step-copy"><span class="num">03</span><h3>They answer in one tap</h3><p>I'm in, Maybe or Can't go. No app, no password. Saying no doesn't even need an account.</p></div>
+      <div class="mock panel"><div class="tally"><div><b class="count" data-to="9">9</b><span>in</span></div><div><b class="count" data-to="2">2</b><span>maybe</span></div><div><b class="count" data-to="1">1</b><span>can't</span></div></div><div class="faces"><span class="av" style="--c:#C9A227">G</span><span class="av" style="--c:#5B6B7B">M</span><span class="av" style="--c:#E040A0">J</span><span class="av" style="--c:#2E6BFF">R</span><span class="av" style="--c:#FF7A3D">S</span><span class="av" style="--c:#1FB57A">P</span><span class="av more">+3</span></div></div>
+    </li>
+
+    <li class="step" data-theme-card="ocean">
+      <div class="step-copy"><span class="num">04</span><h3>Can't agree on a time?</h3><p>Offer a few. Everyone votes. The winner goes on the event, so nobody asks again.</p></div>
+      <div class="mock panel"><p class="mock-h">Find a time</p><div class="vote win"><i style="--w:.86"></i><span>Sat 9, 7pm</span><b>8</b></div><div class="vote"><i style="--w:.45"></i><span>Fri 8, 8pm</span><b>4</b></div><div class="vote"><i style="--w:.14"></i><span>Sun 10, noon</span><b>1</b></div></div>
+    </li>
+  </ol></div>
+</section>
+
+<!-- 5 · Money -->
+<section class="money" id="money">
+  <div class="wrap">
+    <div class="head"><p class="eyebrow">Chapter three · the awkward bit</p><h2 class="title" data-split>Money, minus the chasing.</h2><p class="lead">Friends pay you by PayID, straight from their bank. wya never touches it. Try it.</p></div>
+
+    <div class="sim card">
+      <div class="toggle" role="tablist"><button role="tab" aria-selected="true" data-mode="before">Before you book</button><button role="tab" aria-selected="false" data-mode="after">After the bill</button></div>
+
+      <div class="sim-stage">
+        <div class="pane" data-pane="before">
+          <p class="mock-h">Deposit for the table</p><small>$20.00 each · by Thursday</small>
+          <ul class="payers">
+            <li><span class="av" style="--c:#C9A227">G</span>Gus<em>not yet</em></li>
+            <li><span class="av" style="--c:#5B6B7B">M</span>Mia<em>not yet</em></li>
+            <li><span class="av" style="--c:#E040A0">J</span>Jo<em>not yet</em></li>
+            <li><span class="av" style="--c:#2E6BFF">R</span>Riley<em>not yet</em></li>
+          </ul>
+          <button class="btn wide" id="collect" type="button">Ask 4 people for $20.00</button>
+        </div>
+
+        <div class="pane" data-pane="after" hidden>
+          <div class="receipt"><p class="r-head">LUCIO'S<small>Sat 9 Jan · table 6</small></p>
+            <button type="button" data-cents="2400" aria-pressed="true"><span>Margherita</span><b>24.00</b></button>
+            <button type="button" data-cents="2800" aria-pressed="false"><span>Cacio e pepe</span><b>28.00</b></button>
+            <button type="button" data-cents="950" aria-pressed="true"><span>House red ½</span><b>9.50</b></button>
+            <button type="button" data-cents="700" aria-pressed="false"><span>Tiramisu</span><b>7.00</b></button>
+            <p class="r-total"><span>Your share</span><b id="share">$33.50</b></p>
+          </div>
+          <button class="btn wide" id="paid" type="button">I've paid Hana</button>
+        </div>
+
+        <div class="payee">
+          <span class="av xl" style="--c:#E040A0">H</span><b id="payee-name">Hana, hosting</b>
+          <div class="pot" id="pot">$0.00</div><small id="pot-note">received</small>
+          <button class="btn soft wide" id="confirm" type="button" disabled>Yes, it's in</button>
+        </div>
+      </div>
+      <p class="sim-result" id="result" aria-live="polite">Collect before you commit, so you're never $80 out of pocket.</p>
+    </div>
+
+    <div class="rules">
+      <article class="card" data-reveal><h3>Your bank, not ours</h3><p>Money moves by PayID between you and your friends. wya never holds it, and there are no fees from us.</p></article>
+      <article class="card" data-reveal><h3>Paid means confirmed</h3><p>Someone saying they've paid isn't enough. Only the person receiving it can tick it off.</p></article>
+      <article class="card" data-reveal><h3>Point at the receipt</h3><p>Your iPhone reads it, you check every line, and friends tick what was theirs.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · The night and after -->
+<section class="after" id="after">
+  <div class="wrap">
+    <p class="eyebrow">Chapter four · the night</p><h2 class="title" data-split>Everything stays with the plan.</h2>
+    <div class="bento">
+      <article class="tile card t-chat"><h3>A chat for who's coming</h3><p>Not the group with 40 people and a meme problem.</p>
+        <div class="chat" aria-hidden="true"><div class="bubble">who's bringing ice?</div><div class="bubble me">on it</div><div class="bubble">legend. polls up for music</div><div class="bubble me">house. obviously</div></div></article>
+      <article class="tile card t-photos"><h3>One album. Every angle.</h3><p>Everyone adds theirs, so no one begs for "that one" on Monday.</p><div class="album" aria-hidden="true"></div></article>
+      <article class="tile card t-private"><h3>The address is earned</h3><p>Only people who are coming can see it. Tap to say you are.</p>
+        <button class="address" id="address" type="button" aria-pressed="false"><span>14 Wattle Street, Newtown</span><b>I'm in</b></button></article>
+      <article class="tile card t-circles"><h3>Your people, saved</h3><p>Invite the usual crew in one go next time.</p><div class="circles"><span>Netball girls</span><span>Flat 4</span><span>Thursday trivia</span></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Looks -->
+<section class="fan-section" aria-label="Event colours">
+  <div class="fan" aria-hidden="true">
+    <div class="fan-card" data-theme-card="violet"><b>Gus<br>turns 25</b></div>
+    <div class="fan-card" data-theme-card="lime"><b>Game<br>night</b></div>
+    <div class="fan-card" data-theme-card="peach"><b>Long<br>lunch</b></div>
+    <div class="fan-card" data-theme-card="tomato"><b>Kara&shy;oke</b></div>
+    <div class="fan-card" data-theme-card="ocean"><b>Beach<br>day</b></div>
+    <div class="fan-card" data-theme-card="midnight"><b>Late<br>one</b></div>
+    <div class="fan-card" data-theme-card="sunset"><b>Roof&shy;top</b></div>
+  </div>
+  <p class="fan-caption" data-split>Every plan gets a look worth <em>showing up</em> for.</p>
+</section>
+
+<!-- 8 · FAQ -->
+<section class="faq" id="faq">
+  <div class="wrap faq-inner">
+    <div><p class="eyebrow">Fine print, but friendly</p><h2 class="title" data-split>Fair questions.</h2></div>
+    <div class="faq-list">
+      <details open><summary>Do my friends need the app?</summary><p>No. The link opens in any browser, and they can answer from there.</p></details>
+      <details><summary>Does wya hold my money?</summary><p>Never. Friends pay you by PayID from their own bank. wya keeps track of who says they've paid and what you've confirmed.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing while it's in beta.</p></details>
+      <details><summary>Who can see the address and photos?</summary><p>People who are coming or might be. Someone who can't go doesn't see them, and nobody sees your phone number.</p></details>
+      <details><summary>Which phones does it work on?</summary><p>The app is coming to iPhone. Guests can use any phone's browser. There's no Android app in the beta.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · The ask -->
+<section class="cta" id="get">
+  <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+  <div class="wrap cta-inner">
+    <h2 aria-label="Are you coming?"><span class="w">Are</span> <span class="w">you</span> <span class="w accent"><em>coming?</em></span></h2>
+    <p>We're testing wya with a small group. Join the waitlist and you'll be first in when we open the doors.</p>
+    <a class="btn ink magnetic" href="https://forms.gle/bUMfsBAf9rENZVwA8" target="_blank" rel="noopener noreferrer">Join the waitlist</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-row"><span>Plans that actually happen.</span><nav><a href="#how">How it works</a><a href="#money">Money</a><a href="#faq">FAQ</a><a href="#top">Privacy</a><a href="#top">Support</a></nav></div>
+    <div class="giant" aria-hidden="true">wya<span>.</span></div>
+  </div>
+</footer>
+
+<canvas class="confetti" aria-hidden="true"></canvas>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
