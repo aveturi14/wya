@@ -23,8 +23,8 @@ test("all linked information pages and phone images ship with the export", () =>
     assert.ok(existsSync("out/" + route + ".html"));
   }
   const images = [...home.matchAll(/<img[^>]*src="(\/screens\/[^"]+)"/g)];
-  // Eight screens, each in light and dark.
-  assert.equal(new Set(images.map(([, src]) => src)).size, 16);
+  // Eight screens and four of their other states, each in light and dark.
+  assert.equal(new Set(images.map(([, src]) => src)).size, 24);
   for (const [, src] of images) assert.ok(existsSync("out" + src));
   assert.match(home, /og:image/);
 });

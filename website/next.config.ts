@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   output: 'export',
   images: { unoptimized: true },
   poweredByHeader: false,
+  // the dev badge sits on top of "Pause demo" on a phone
+  devIndicators: false,
+  // lets a phone on the same Wi-Fi run `npm run dev` pages (dev server only)
+  allowedDevOrigins: ['10.*.*.*', '172.*.*.*', '192.168.*.*'],
   reactStrictMode: true,
   // The app's own lockfile sits one level up; keep this project self-contained
   turbopack: { root: path.resolve(__dirname) },

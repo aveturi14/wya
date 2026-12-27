@@ -1,7 +1,7 @@
 // Run from the repo with the site running on port 3100.
 import { test, expect } from "@playwright/test";
 
-const url = "http://localhost:3100";
+const url = process.env.SITE_URL ?? "http://localhost:3100";
 // The opening plays once per visit; tests skip it unless they are about it.
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes("opening"))
@@ -28,7 +28,7 @@ test("the opening can be skipped with a key", async ({ page }) => {
   await expect(page.locator(".intro")).toBeHidden({ timeout: 1000 });
 });
 
-for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]) {
+for (const [width, height] of [[375, 667], [390, 844], [393, 852], [768, 1024], [900, 1000], [1280, 800], [1440, 900], [1920, 1080]]) {
   test(`laptop sections and every story step fit the screen at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(url);
@@ -153,7 +153,7 @@ test("a phone has no floating bar: the switch is with the stories", async ({ pag
   expect(inside).toBe(true);
 });
 
-for (const [width, height] of [[375, 600], [390, 664], [430, 780]]) {
+for (const [width, height] of [[320, 568], [375, 600], [375, 667], [375, 812], [390, 664], [393, 852], [402, 874], [430, 780], [430, 932], [440, 956], [768, 1024], [900, 1000]]) {
   test(`a phone snaps through one whole screen at a time at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(url);
@@ -228,4 +228,99 @@ test("the phone remains keyboard operable without motion", async ({ page }) => {
   await page.locator("#park .advance").press("Enter");
   expect(await shown(page, "park")).toBe(1);
   await expect(page.locator("#park .shot[data-on]")).toHaveAttribute("aria-hidden", "false");
+});
+
+test("the phone stays still and the cursor stays small over its advance button", async ({ page }) => {
+  await page.goto(url);
+  await page.locator("#story").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+  await page.locator("#park .advance").hover();
+  await expect(page.locator(".blob")).toHaveCSS("width", "34px");
+  await expect(page.locator(".blob")).toHaveCSS("height", "34px");
+  await page.locator("#park h2").hover();
+  await expect(page.locator("#park .phone")).toHaveCSS("transform", "none");
+});
+
+test("tour actions change the content without scaling the app capture", async ({ page }) => {
+  await page.goto(url);
+  // step, what changes, the moment to look, and its opacity then
+  for (const [plan, index, result, time, opacity] of [
+    ["park", 2, ".composer .draft", 3600, "1"],
+    ["park", 3, ".viewer img", 5100, "1"],
+    ["karaoke", 1, "img.before:visible", 5100, "0"],
+    ["karaoke", 2, "img.done:visible", 5100, "1"],
+    ["karaoke", 3, "img.after:visible", 5100, "1"],
+  ]) {
+    await page.locator(`[data-go="${plan}"]:visible`).click();
+    await page.locator(`#${plan} .steps button`).nth(index).click();
+    const shot = page.locator(`#${plan} .shot[data-on]`);
+    await shot.evaluate((el, time) => {
+      for (const a of el.getAnimations({ subtree: true }))
+        if (a instanceof CSSAnimation) {
+          a.pause();
+          a.currentTime = time;
+        }
+    }, time);
+    await expect(shot.locator(result)).toHaveCSS("opacity", opacity);
+    await expect(shot.locator(":scope > img:visible")).toHaveCSS("transform", "none");
+  }
+});
+
+for (const [width, height] of [[320, 568], [393, 852], [1440, 900]]) {
+  test(`the chat's message bar clears the home indicator at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(url);
+    await page.locator("#story").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await page.locator("#park .steps button").nth(2).click({ force: true });
+    const gap = () =>
+      page.locator("#park .frame").evaluate((frame) => {
+        const at = (s) => frame.querySelector(s).getBoundingClientRect();
+        return (at(".homebar").top - at(".shot[data-on] .composer").bottom) / frame.getBoundingClientRect().width;
+      });
+    // once the screen has slid into place
+    await expect.poll(gap).toBeGreaterThan(0.04);
+    await expect(page.locator("#park .shot[data-on] .composer")).toBeVisible();
+  });
+}
+
+test("every screen and state loads, in both themes", async ({ page }) => {
+  await page.goto(url);
+  const broken = await page.locator(".app img").evaluateAll((images) =>
+    Promise.all(
+      images.map((image) => {
+        image.loading = "eager";
+        return image.decode().then(() => null, () => image.getAttribute("src"));
+      }),
+    ).then((results) => results.filter(Boolean)),
+  );
+  expect(broken).toEqual([]);
+});
+
+test.describe("on a touch phone", () => {
+  test.use({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  test("a tap advances, there is no glass cursor, and the theme can change mid-step", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(url);
+    await page.locator("#story").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await page.locator("#park .advance").tap();
+    expect(await shown(page, "park")).toBe(1);
+    await expect(page.locator(".glass")).toBeHidden();
+    await page.locator("#park .advance").tap();
+    const before = await page.locator("html").getAttribute("data-theme");
+    // the logo belongs to the first screen on a phone, so press it from here
+    await page.locator("#theme").evaluate((el) => el.click());
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", before);
+    expect(await shown(page, "park")).toBe(2);
+    await expect(page.locator("#park .shot[data-on] .composer")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("on the narrowest phone", () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+  test("nothing is wider than the screen", async ({ page }, info) => {
+    test.skip(info.project.name === "firefox", "no mobile emulation there");
+    await page.goto(url);
+    expect(await page.evaluate(() => [innerWidth, document.documentElement.scrollWidth])).toEqual([320, 320]);
+  });
 });

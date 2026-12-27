@@ -239,7 +239,7 @@ export default function Story() {
         else hold(!story.hasAttribute("data-held"));
       }
       if (target.closest(".advance")) {
-        hold(true, true);
+        if (story.hasAttribute("data-held")) hold(true, true);
         advance(target.closest<HTMLElement>(".panel")!);
       }
       const go = target.closest<HTMLElement>("[data-go]")?.dataset.go;
@@ -249,8 +249,8 @@ export default function Story() {
       }
       const picked = target.closest(".steps button")?.parentElement;
       if (picked) {
-        // Choosing a step stops it moving on by itself.
-        hold(true, true);
+        // Jump straight into the action unless the visitor paused the tour.
+        if (story.hasAttribute("data-held")) hold(true, true);
         step(
           picked.closest<HTMLElement>(".panel")!,
           [...picked.parentElement!.children].indexOf(picked),
@@ -269,9 +269,12 @@ export default function Story() {
     let my = -200;
     let down = false;
     let frame = 0;
+    let cleanupGlass: (() => void) | undefined;
     function move(e: PointerEvent) {
+      if (e.pointerType === "touch") return;
       mx = e.clientX;
       my = e.clientY;
+      if (fine) $(".glass").hidden = false;
     }
     const press = (e: PointerEvent) => (down = e.type === "pointerdown");
     if (fine) {
@@ -284,9 +287,18 @@ export default function Story() {
       let w = 46;
       let h = 46;
       let pulled: HTMLElement | null = null;
+      const glass = $(".glass");
+      const hide = () => { glass.hidden = true; };
+      hide();
+      document.addEventListener("pointerleave", hide);
+      window.addEventListener("blur", hide);
+      cleanupGlass = () => {
+        document.removeEventListener("pointerleave", hide);
+        window.removeEventListener("blur", hide);
+      };
       const draw = () => {
         const under = document.elementFromPoint(mx, my);
-        const phone = under?.closest<HTMLElement>(".frame");
+        const phone = under?.closest<HTMLElement>(".phone");
         const hit =
           phone ??
           under?.closest<HTMLElement>("img[data-view], button, a, summary") ??
@@ -300,7 +312,7 @@ export default function Story() {
         const q = hit?.getBoundingClientRect();
         if (phone) {
           mode = "lens";
-          tw = th = 110;
+          tw = th = 34;
         } else if (q && hit!.matches("img")) {
           mode = "view";
           tx = q.x + q.width / 2;
@@ -308,7 +320,7 @@ export default function Story() {
           tw = q.width + 18;
           th = q.height + 18;
           radius = "18px";
-        } else if (q && q.width < 460) {
+        } else if (q && q.width < 240 && q.height < 80) {
           mode = "wrap";
           tx = q.x + q.width / 2 + (mx - q.x - q.width / 2) * 0.15;
           ty = q.y + q.height / 2 + (my - q.y - q.height / 2) * 0.15;
@@ -321,12 +333,10 @@ export default function Story() {
         pulled = magnet;
         if (magnet && q)
           magnet.style.translate = `${(mx - q.x - q.width / 2) * 0.2}px ${(my - q.y - q.height / 2) * 0.3}px`;
-        for (const p of $$(".phone")) {
-          const r = p.getBoundingClientRect();
-          if (!r.width) continue;
-          const px = (mx - r.x - r.width / 2) / innerWidth;
-          const py = (my - r.y - r.height / 2) / innerHeight;
-          p.style.transform = `perspective(1000px) rotateY(${px * 30}deg) rotateX(${-py * 16}deg)`;
+        if (phone) {
+          w = h = tw;
+          x = tx;
+          y = ty;
         }
         const vx = tx - x;
         const vy = ty - y;
@@ -445,6 +455,7 @@ export default function Story() {
       cancelAnimationFrame(drifting);
       document.removeEventListener("pointerdown", press);
       document.removeEventListener("pointerup", press);
+      cleanupGlass?.();
       cancelAnimationFrame(frame);
       clearInterval(slideshow);
       tour.disconnect();

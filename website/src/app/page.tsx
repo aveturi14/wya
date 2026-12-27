@@ -86,22 +86,86 @@ const CHAT: [string, string][] = [
 ];
 
 // Both colour versions; CSS shows the one that matches the theme.
+function Capture({ name, alt = "", className = "" }: { name: string; alt?: string; className?: string }) {
+  return ["light", "dark"].map((theme) => (
+    <img
+      key={theme}
+      className={`${theme} ${className}`}
+      src={`/screens/${name}-${theme}.jpg`}
+      alt={alt}
+      width={804}
+      height={1624}
+      loading="lazy"
+    />
+  ));
+}
+
 function Shot({ screen, alt }: { screen: string; alt: string }) {
   return (
     <>
-      {["light", "dark"].map((theme) => (
-        <img
-          key={theme}
-          className={theme}
-          src={`/screens/${screen}-${theme}.jpg`}
-          alt={alt}
-          width={780}
-          height={1624}
-          loading="lazy"
-        />
-      ))}
+      <Capture name={screen} alt={alt} />
+      {screen === "talk" && <Composer />}
+      <DemoAction screen={screen} />
     </>
   );
+}
+
+// The chat's message bar, drawn here so it sits clear of the home indicator.
+function Composer() {
+  return (
+    <div className="composer" aria-hidden="true">
+      <div className="field">
+        <span className="hint">Message</span>
+        <span className="draft">where exactly do we meet?</span>
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+      </div>
+      <i className="send">
+        <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+      </i>
+    </div>
+  );
+}
+
+// Only what changes. The other states are made by scripts/prepare-screens.py.
+function DemoAction({ screen }: { screen: string }) {
+  switch (screen) {
+    case "talk":
+      return <div className="action replies" aria-hidden="true">
+        <span /><span /><span /><span />
+      </div>;
+    case "album":
+      return <div className="action viewer" aria-hidden="true">
+        <div>×　 6 of 12</div>
+        <img src="/photos/dinner.jpg" alt="" />
+      </div>;
+    case "collect":
+      return <div className="action" aria-hidden="true">
+        <Capture name="collect-before" className="before" />
+        <div className="meter" />
+        <Confirmation name="Sam" />
+      </div>;
+    case "split":
+      return <div className="action" aria-hidden="true">
+        <Capture name="split-before" className="before" />
+        <Capture name="split-done" className="done" />
+      </div>;
+    case "money":
+      return <div className="action" aria-hidden="true">
+        <Capture name="money-after" className="after" />
+        <Confirmation name="Gus" />
+      </div>;
+    default: return null;
+  }
+}
+
+function Confirmation({ name }: { name: string }) {
+  return <div className="confirmation">
+    <div>
+      <b>{name} says they paid $25.00</b>
+      Check your bank account before confirming.
+      <strong>Mark as received</strong>
+    </div>
+  </div>;
 }
 
 // iPhone 18 Pro: 402 × 874 pt screen with a Dynamic Island.
