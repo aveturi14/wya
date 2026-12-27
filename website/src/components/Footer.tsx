@@ -1,3 +1,4 @@
+import Wordmark from '@/components/Wordmark';
 import { site } from '@/lib/site';
 
 export default function Footer() {
@@ -5,7 +6,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="wrap footer-inner">
         <a className="logo logo-lg" href="#top" aria-label="Back to top">
-          wya<span>.</span>
+          <Wordmark />
         </a>
         <p>Plans that actually happen.</p>
         <nav aria-label="Footer">

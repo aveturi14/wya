@@ -106,3 +106,9 @@ describe('on a laptop (D1, P5)', () => {
     expect(screen.getByText('Bring a dessert.')).toBeTruthy();
   });
 });
+
+test('on a laptop the header is the one wya logo, still read as a heading', () => {
+  mockWide = true;
+  render(<InviteView preview={preview()} onAnswer={jest.fn()} />);
+  expect(screen.getByRole('header', { name: 'wya' })).toHaveTextContent('wya.');
+});

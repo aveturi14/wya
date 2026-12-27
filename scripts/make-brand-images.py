@@ -1,11 +1,11 @@
-"""Generates the web link-preview image and app icons in the Soft pop style.
+"""Generates every wya logo image from one drawing: "wya." as components/ui/Logo.tsx shows it
+(Geist Bold, tight letters, pink dot), in the colours of constants/theme.ts.
 
     python3 -I scripts/make-brand-images.py
 
-Writes public/og.png (1200x630, used by link previews), public/apple-touch-icon.png
-(180x180) and the native app images in assets/: icon.png (iOS, 1024, opaque),
-the Android adaptive icon layers and the light/dark splash images.
-Needs Pillow and node_modules installed.
+Writes the app images in assets/ (iOS icon, the Android adaptive icon layers, light and dark
+splash, browser tab icon), public/ (link preview, home-screen icon) and the same three in
+website/public/. Needs Pillow and node_modules installed.
 
     python3 -I scripts/make-brand-images.py --grain
 
@@ -19,102 +19,75 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = ROOT / "node_modules/@expo-google-fonts"
-DISPLAY = str(FONTS / "bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf")
-BODY = str(FONTS / "dm-sans/500Medium/DMSans_500Medium.ttf")
+FONTS = ROOT / "node_modules/@expo-google-fonts/geist"
+BOLD = str(FONTS / "700Bold/Geist_700Bold.ttf")
+MEDIUM = str(FONTS / "500Medium/Geist_500Medium.ttf")
 
-CREAM, INK = "#FFF6EC", "#1C1530"
-LIME, PINK, VIOLET, TANGERINE, SUNSHINE = "#D4FF3F", "#FF3CAC", "#8B5CFF", "#FF6A3D", "#FFE15C"
-SCALE = 2  # draw at 2x, then downsample for smooth edges
+# constants/theme.ts: page and text in light and dark, the quiet text, and the sticker pink
+PAGE, INK, QUIET = "#FAFAFA", "#0B0B0D", "#55555D"
+DARK_PAGE, WHITE, PINK = "#0B0B0D", "#F5F5F7", "#FF2E7A"
+TRACKING = -0.05  # letter spacing in ems, as in Logo.tsx
+SCALE = 4  # draw large, then downsample for smooth edges
 
 
-def tile(size, fill, letter, letter_color, angle):
-    """A rounded event-cover tile with an ink outline and hard shadow, rotated."""
-    w, h = size
-    pad = 40 * SCALE
-    img = Image.new("RGBA", (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
+def wordmark(width, color, dot=PINK):
+    """ "wya." on transparency, cropped to its ink and exactly `width` px wide."""
+    size = 1000
+    font = ImageFont.truetype(BOLD, size)
+    img = Image.new("RGBA", (size * 3, size * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    r, o, s = 36 * SCALE, 5 * SCALE, 10 * SCALE
-    d.rounded_rectangle((pad + s, pad + s, pad + w + s, pad + h + s), r, fill=INK)  # hard shadow
-    d.rounded_rectangle((pad, pad, pad + w, pad + h), r, fill=fill, outline=INK, width=o)
-    font = ImageFont.truetype(DISPLAY, int(h * 0.62))
-    d.text((pad + w / 2, pad + h / 2), letter, font=font, fill=letter_color, anchor="mm")
-    return img.rotate(angle, resample=Image.BICUBIC, expand=True)
+    x = size * 0.2
+    for letter in "wya.":
+        d.text((x, size * 1.3), letter, font=font, fill=dot if letter == "." else color, anchor="ls")
+        x += font.getlength(letter) + size * TRACKING
+    img = img.crop(img.getbbox())
+    return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
 
 
-def sticker(text, fill, angle, size=30):
-    font = ImageFont.truetype(DISPLAY, size * SCALE)
-    box = font.getbbox(text)
-    w, h = box[2] - box[0] + 44 * SCALE, box[3] - box[1] + 26 * SCALE
-    pad = 10 * SCALE
-    img = Image.new("RGBA", (w + pad * 2, h + pad * 2), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((pad, pad, pad + w, pad + h), h // 2, fill=fill, outline=INK, width=4 * SCALE)
-    d.text((pad + w / 2, pad + h / 2), text, font=font, fill=INK, anchor="mm")
-    return img.rotate(angle, resample=Image.BICUBIC, expand=True)
-
-
-def og_image():
-    W, H = 1200 * SCALE, 630 * SCALE
-    img = Image.new("RGB", (W, H), CREAM)
-    d = ImageDraw.Draw(img)
-
-    # Left: wordmark, headline, subline
-    big = ImageFont.truetype(DISPLAY, 150 * SCALE)
-    d.text((80 * SCALE, 70 * SCALE), "wya", font=big, fill=INK)
-    dot_x = 80 * SCALE + d.textlength("wya", font=big)
-    d.text((dot_x, 70 * SCALE), ".", font=big, fill=TANGERINE)
-    head = ImageFont.truetype(DISPLAY, 78 * SCALE)
-    d.text((80 * SCALE, 290 * SCALE), "You're\ninvited.", font=head, fill=INK, spacing=-6 * SCALE)
-    sub = ImageFont.truetype(BODY, 30 * SCALE)
-    d.text((80 * SCALE, 500 * SCALE), "RSVP, see who's going, join the chat.", font=sub, fill="#5E5673")
-
-    # Right: a collage of tilted event tiles and stickers
-    for t, (x, y) in [
-        (tile((250 * SCALE, 290 * SCALE), PINK, "R", INK, 8), (640, 40)),
-        (tile((250 * SCALE, 290 * SCALE), LIME, "B", INK, -6), (840, 120)),
-        (tile((230 * SCALE, 260 * SCALE), VIOLET, "G", "#FFFFFF", 5), (700, 300)),
-    ]:
-        img.paste(t, (x * SCALE, y * SCALE), t)
-    for s, (x, y) in [(sticker("8 going", SUNSHINE, 9), (930, 430)), (sticker("Sat 9 PM", TANGERINE, -7), (620, 470))]:
-        img.paste(s, (x * SCALE, y * SCALE), s)
-
-    img.resize((1200, 630), Image.LANCZOS).save(ROOT / "public/og.png", optimize=True)
-
-
-def wordmark(size, background, text, dot, font_ratio):
-    """The "wya." wordmark centered on a square. background=None gives a transparent image."""
-    S = size * SCALE
-    img = Image.new("RGBA", (S, S), background or (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    font = ImageFont.truetype(DISPLAY, int(S * font_ratio))
-    w = d.textlength("wya", font=font)
-    x = (S - w - d.textlength(".", font=font)) / 2
-    d.text((x, S / 2), "wya", font=font, fill=text, anchor="lm")
-    d.text((x + w, S / 2), ".", font=font, fill=dot, anchor="lm")
+def square(size, color, share, background=None, dot=PINK, radius=0):
+    """The wordmark centred on a square, `share` of its width. No background means transparent."""
+    big = size * SCALE
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    if background:
+        ImageDraw.Draw(img).rounded_rectangle((0, 0, big - 1, big - 1), int(big * radius), fill=background)
+    mark = wordmark(int(big * share), color, dot)
+    img.alpha_composite(mark, ((big - mark.width) // 2, (big - mark.height) // 2))
     return img.resize((size, size), Image.LANCZOS)
 
 
-DARK_BG = "#0B0B0F"  # After dark background
+def link_preview():
+    """1200x630, everything centred: some apps crop the preview to its middle square."""
+    w, h = 1200 * 2, 630 * 2
+    img = Image.new("RGBA", (w, h), PAGE)
+    mark = wordmark(540 * 2, INK)
+    img.alpha_composite(mark, ((w - mark.width) // 2, 130 * 2))
+    d = ImageDraw.Draw(img)
+    d.text((w / 2, 430 * 2), "You're invited.", font=ImageFont.truetype(BOLD, 64 * 2), fill=INK, anchor="mm")
+    line = "RSVP, see who's going, join the chat."
+    d.text((w / 2, 510 * 2), line, font=ImageFont.truetype(MEDIUM, 30 * 2), fill=QUIET, anchor="mm")
+    return img.resize((1200, 630), Image.LANCZOS).convert("RGB")
 
 
-def touch_icon():
-    # Web touch icon: dark-mode style to match the app icon
-    wordmark(180, DARK_BG, LIME, PINK, 0.345).convert("RGB").save(ROOT / "public/apple-touch-icon.png", optimize=True)
+def brand_images():
+    assets, public, site = ROOT / "assets", ROOT / "public", ROOT / "website/public"
+    public.mkdir(exist_ok=True)
 
+    def save(img, *paths):
+        for path in paths:
+            img.save(path, optimize=True)
 
-def app_images():
-    a = ROOT / "assets"
-    # iOS rejects icons with transparency. Dark-mode style: black bg, lime wordmark, hot-pink dot.
-    wordmark(1024, DARK_BG, LIME, PINK, 0.345).convert("RGB").save(a / "icon.png", optimize=True)
-    # Android adaptive icon: launchers crop to a circle or squircle inside the middle ~66%, so keep the mark small
-    Image.new("RGB", (1024, 1024), DARK_BG).save(a / "android-icon-background.png", optimize=True)
-    wordmark(1024, None, LIME, PINK, 0.22).save(a / "android-icon-foreground.png", optimize=True)
-    wordmark(1024, None, "#FFFFFF", "#FFFFFF", 0.22).save(a / "android-icon-monochrome.png", optimize=True)
-    # Splash: light splash uses tangerine dot (matches in-app Logo.tsx in light mode).
-    # Dark splash uses hot pink dot (matches in-app Logo.tsx in dark mode).
-    wordmark(1024, None, INK, TANGERINE, 0.3).save(a / "splash-icon.png", optimize=True)
-    wordmark(1024, None, LIME, PINK, 0.3).save(a / "splash-icon-dark.png", optimize=True)
+    # iOS rejects icons with transparency, so the icon is flattened to RGB
+    save(square(1024, WHITE, 0.74, DARK_PAGE).convert("RGB"), assets / "icon.png")
+    save(square(180, WHITE, 0.74, DARK_PAGE).convert("RGB"), public / "apple-touch-icon.png", site / "apple-touch-icon.png")
+    # Browser tab: Expo shrinks this to 16, 32 and 48, so the word fills as much of it as it can
+    save(square(192, WHITE, 0.90, DARK_PAGE, radius=0.22), assets / "favicon.png", site / "favicon.png")
+    # Android adaptive icon: launchers crop to the middle ~66%, so the mark stays small
+    save(Image.new("RGB", (1024, 1024), DARK_PAGE), assets / "android-icon-background.png")
+    save(square(1024, WHITE, 0.50), assets / "android-icon-foreground.png")
+    save(square(1024, "#FFFFFF", 0.50, dot="#FFFFFF"), assets / "android-icon-monochrome.png")
+    save(square(1024, INK, 0.66), assets / "splash-icon.png")
+    save(square(1024, WHITE, 0.66), assets / "splash-icon-dark.png")
+    save(link_preview(), public / "og.png", site / "og.png")
 
 
 def grain():
@@ -137,8 +110,5 @@ if __name__ == "__main__":
         grain()
         print("wrote assets/grain.png")
         sys.exit(0)
-    (ROOT / "public").mkdir(exist_ok=True)
-    og_image()
-    touch_icon()
-    app_images()
-    print("wrote public/og.png, public/apple-touch-icon.png and the app images in assets/")
+    brand_images()
+    print("wrote the logo images in assets/, public/ and website/public/")
