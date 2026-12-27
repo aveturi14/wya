@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { gsap, MOTION_OK } from "@/lib/gsap";
 
 function celebrate(button: HTMLElement) {
@@ -41,6 +41,8 @@ function celebrate(button: HTMLElement) {
 }
 
 export function Phone() {
+  const { items, sum } = useContext(Bill);
+  const example = sum || receipt[0].price;
   const [chosen, choose] = useState(false);
   const [automatic, setAutomatic] = useState(false);
   const going = chosen || automatic;
@@ -85,41 +87,67 @@ export function Phone() {
           {going ? "✓ Going" : ""}
         </button>
         <div className="stage" aria-hidden="true">
-          <div className="guests">
-            {Array.from({ length: 30 }, (_, i) => (
-              <span key={i} />
-            ))}
+          <div className="crowd">
+            <div className="caption">Dinner tonight</div>
+            <b className="counter">30</b>
+            <div className="tally">invited</div>
+            <div className="guests">
+              {Array.from({ length: 30 }, (_, i) => (
+                <span key={i}>
+                  {["H", "J", "M", "T", "A", "F", "B", "N", "K", "S"][i % 10]}
+                </span>
+              ))}
+            </div>
+            <div className="message">I cooked for 30…</div>
           </div>
           <div className="vote">
-            <b>Friday?</b>
-            <br />
-            •••
-            <br />
-            <b>Saturday?</b>
-            <br />
-            •••••••
+            <div className="caption">Pick a night</div>
+            <b>Dinner party</b>
+            <div className="option">
+              Friday <strong>3</strong>
+              <div />
+            </div>
+            <div className="option">
+              Saturday <strong>7</strong>
+              <div />
+            </div>
+            <div className="message">Saturday it is!</div>
           </div>
           <div className="ticket">
-            {
-              "DINNER\n──────────────\nPasta      $18\nFries       $8\nSoda        $5\n──────────────\nTotal      $31"
-            }
+            <strong>DINNER</strong>
+            {receipt.map((item, i) => (
+              <div key={item.name} className={items[i] ? "selected" : ""}>
+                {item.name}
+                <span>${item.price}</span>
+              </div>
+            ))}
+            <div>
+              Your share<span>${sum}</span>
+            </div>
           </div>
           <div className="confirm">
-            <b>
-              Bank to
-              <br />
-              bank.
-            </b>
-            <div className="stamp">Recipient checks</div>
+            <div className="caption">
+              {sum ? "Dinner · PayID" : "Example · Pasta"}
+            </div>
+            <b>${example}.00</b>
+            <div className="message">${example} sent</div>
+            <div className="message">Checking my bank…</div>
+            <div className="stamp">Received ✓</div>
           </div>
           <div className="night">
-            <b>I’m in.</b>
+            <div className="caption">Dinner party</div>
+            <div className="message">Where’s yours again?</div>
+            <div className="message">I’m in!</div>
             <p>Hannah’s place</p>
             <strong>12 Sample St</strong>
           </div>
           <div className="album">
+            <div className="caption">Dinner party · Album</div>
             <b>Last night.</b>
-            <p>One shared album.</p>
+            <div className="shutter" />
+            <div className="message">Hannah added 3 photos</div>
+            <div className="message">Sam added 2 photos</div>
+            <div className="message">All 5 in one place ✓</div>
           </div>
         </div>
       </div>
@@ -129,8 +157,24 @@ export function Phone() {
       <div className="bubble reply" aria-hidden="true">
         i’ve got cake
       </div>
-      <div className="fly" aria-hidden="true">
-        Dinner invite ↗
+      <div className="notes" aria-hidden="true">
+        <div className="make">
+          <span>Dinner party</span>
+          <span>Wed 30 Dec · 7pm</span>
+          <span>Hannah’s place ✓</span>
+        </div>
+        <div className="send">
+          <span className="fly">Dinner invite ↗</span>
+          <span>Got it! See you there.</span>
+        </div>
+        <div className="answer">
+          <span>Sam’s in!</span>
+          <span>5 going · 1 maybe</span>
+        </div>
+        <div className="collect">
+          <span>$25 a seat</span>
+          <span>PayID request shared ✓</span>
+        </div>
       </div>
     </div>
   );
@@ -141,13 +185,27 @@ const receipt = [
   { name: "Fries", price: 8 },
   { name: "Soda", price: 5 },
 ];
-export function BillDemo() {
+const Bill = createContext<{
+  items: boolean[];
+  setItems: (items: boolean[]) => void;
+  sum: number;
+}>({ items: [], setItems: () => {}, sum: 0 });
+
+export function BillProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState([true, false, false]);
-  const [step, setStep] = useState(0);
+
   const sum = receipt.reduce(
     (total, item, i) => total + (items[i] ? item.price : 0),
     0,
   );
+  return (
+    <Bill.Provider value={{ items, setItems, sum }}>{children}</Bill.Provider>
+  );
+}
+
+export function BillDemo() {
+  const { items, setItems, sum } = useContext(Bill);
+  const [step, setStep] = useState(0);
   const labels = [
     "Mark $" + sum + " as sent",
     "Switch to the recipient",

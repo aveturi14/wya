@@ -1,10 +1,10 @@
 import { site } from "@/lib/site";
-import { BillDemo, Phone } from "@/components/Demos";
+import { BillDemo, BillProvider, Phone } from "@/components/Demos";
 import Motion from "@/components/Motion";
 
 export default function Home() {
   return (
-    <>
+    <BillProvider>
       <a className="skip" href="#top">
         Skip to content
       </a>
@@ -57,6 +57,7 @@ export default function Home() {
               ↓ &nbsp; Scroll to RSVP
             </div>
           </section>
+          <div className="result-stop" aria-hidden="true" />
         </div>
 
         <div className="tape" aria-hidden="true">
@@ -255,14 +256,16 @@ export default function Home() {
           <div className="word">
             wya<span>.</span>
           </div>
-          <a href="/privacy">Privacy</a>
-          <a href="/support">Support</a>
-          <a href="#top">Back to top ↑</a>
+          <nav aria-label="Footer">
+            <a href="/privacy">Privacy</a>
+            <a href="/support">Support</a>
+            <a href="#top">Back to top ↑</a>
+          </nav>
         </footer>
       </main>
       <div id="dot" aria-hidden="true"></div>
       <div id="cursor" aria-hidden="true"></div>
       <Motion />
-    </>
+    </BillProvider>
   );
 }

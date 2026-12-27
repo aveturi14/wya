@@ -127,8 +127,9 @@ section {
 .copy,
 .result {
   position: absolute;
-  top: 51%;
-  transform: translateY(-50%);
+  inset-block: 0;
+  margin-block: auto;
+  height: fit-content;
   left: var(--pad);
   width: 48vw;
 }
@@ -153,7 +154,7 @@ h1,
 h2 {
   font-size: min(9.4vw, 15svh);
   line-height: 0.89;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.065em;
   margin: 0.24em 0;
 }
 h1 > span,
@@ -213,6 +214,10 @@ img {
 output {
   position: absolute;
   top: 43.3%;
+  height: 5.2%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   right: 10%;
   font: 700 4.3cqw/1.35 Geist;
   background: var(--paper);
@@ -298,8 +303,9 @@ output {
   .waitlist {
     top: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
-    right: 50%;
-    translate: 50%;
+    inset-inline: 0;
+    width: max-content;
+    margin-inline: auto;
     white-space: nowrap;
   }
   section {
@@ -310,8 +316,9 @@ output {
     text-align: center;
     left: 4vw;
     width: 92vw;
-    top: max(65px, 9svh);
-    transform: none;
+    top: max(72px, 11svh);
+    margin-block: 0;
+    bottom: auto;
   }
   small {
     font-size: 11px;
@@ -399,7 +406,7 @@ output {
     position: fixed;
   }
   .motion .opening {
-    height: 195svh;
+    height: 200dvh;
   }
 }
 .screen img {
@@ -433,7 +440,7 @@ output {
   display: inline-block;
 }
 article {
-  min-height: 105svh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   padding: 90px var(--pad);
@@ -499,7 +506,7 @@ label span {
   font: 16px GMono;
 }
 #paid,
-footer a:first-of-type {
+footer > a {
   display: inline-block;
   padding: 14px 24px;
   background: var(--ink);
@@ -535,7 +542,14 @@ footer {
   text-align: center;
   color: #0b0b0d;
   background: var(--pink);
-  padding: 12svh 0 110px;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 12px
+    max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: clamp(4px, 1.5dvh, 18px);
 }
 footer em {
   color: inherit;
@@ -547,14 +561,14 @@ footer a {
   translate: none;
   text-decoration: none;
 }
-footer a:first-of-type {
+footer > a {
   background: #0b0b0d;
   color: #fafafa;
 }
 .word {
-  font: bold 38vw/1.28 Geist;
-  letter-spacing: -0.09em;
-  padding-right: 0.09em;
+  font: bold min(43vw, 44dvh)/1.12 Geist;
+  letter-spacing: -0.05em;
+  padding-right: 0.05em;
 }
 .word span {
   color: #0b0b0d;
@@ -607,17 +621,6 @@ footer a:first-of-type {
   border-radius: 5px;
   padding: 0.5em;
   rotate: -8deg;
-}
-.fly {
-  position: absolute;
-  left: 10%;
-  top: 44%;
-  background: var(--pink);
-  color: #0b0b0d;
-  border-radius: 2em;
-  padding: 0.65em 1em;
-  font-weight: 700;
-  white-space: nowrap;
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   article,
@@ -673,9 +676,6 @@ footer a:first-of-type {
   display: none;
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  article {
-    padding-bottom: 73svh;
-  }
   .device[data-view] {
     bottom: 90px;
   }
@@ -704,12 +704,11 @@ body:has(footer.in-view) .waitlist {
 .device[data-view="collect"] .invite,
 .stage,
 .stage > div,
-.fly {
+.notes > div {
   display: none;
 }
 .device[data-view="send"] .share,
-.device[data-view="collect"] .pay,
-.device[data-view="send"] .fly {
+.device[data-view="collect"] .pay {
   display: block;
 }
 .device:is(
@@ -721,7 +720,7 @@ body:has(footer.in-view) .waitlist {
     [data-view="album"]
   )
   .stage,
-[data-view="crowd"] .guests {
+[data-view="crowd"] .crowd {
   display: grid;
 }
 [data-view="vote"] .vote,
@@ -801,4 +800,241 @@ html {
   .device {
     transform: translateX(-50%);
   }
+}
+
+/* The browser controls momentum and keyboard scrolling. Oversize sections
+   (the expanded FAQ, zoomed text) can still scroll within their bounds. */
+html.motion {
+  scroll-snap-type: y mandatory;
+  scroll-padding-block: 0;
+}
+.motion :is(.result-stop, article, aside, footer) {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.motion .opening {
+  position: relative;
+  min-height: 100dvh;
+}
+.motion .hook {
+  height: 100dvh;
+  min-height: 0;
+}
+.motion .opening:before,
+.motion .result-stop {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  pointer-events: none;
+}
+.motion .result-stop {
+  top: 100dvh;
+}
+.motion article {
+  scroll-margin: 0;
+}
+.motion article h2 em {
+  display: inline-block;
+}
+.motion .device[data-view] {
+  pointer-events: none;
+}
+.motion .device[data-view] .screen:before {
+  z-index: 1;
+}
+footer h2 {
+  word-spacing: 0.08em;
+  margin: 0;
+  font-size: min(9vw, 12dvh);
+  line-height: 1.04;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+footer nav a {
+  font-size: clamp(13px, 1.2vw, 18px);
+  padding: 12px clamp(8px, 1.6vw, 24px);
+}
+footer .word {
+  white-space: nowrap;
+}
+footer a:hover {
+  text-decoration: underline;
+}
+.stage {
+  background: var(--bg);
+  color: var(--ink);
+  padding: 7cqw;
+}
+.stage > div {
+  width: 82cqw;
+  text-align: left;
+}
+.stage p {
+  color: var(--ink);
+}
+.stage .caption {
+  font: 500 4.5cqw GMono;
+  color: var(--dim);
+  margin-bottom: 6cqw;
+}
+.stage .crowd {
+  text-align: center;
+}
+.stage .counter {
+  font-size: 25cqw;
+  letter-spacing: -0.08em;
+}
+.tally {
+  margin-bottom: 8cqw;
+}
+.guests {
+  justify-content: center;
+  gap: 4cqw;
+}
+.guests span {
+  display: grid;
+  place-items: center;
+  font-size: 4.2cqw;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--ink);
+}
+.guests span:first-child {
+  color: #0b0b0d;
+}
+.guests span:nth-child(n + 11) {
+  background: var(--dim);
+}
+.message,
+.notes span {
+  padding: 0.7em 1em;
+  width: fit-content;
+  border-radius: 1.3em 1.3em 1.3em 0.24em;
+  background: var(--ink);
+  color: var(--bg);
+  margin-top: 0.6em;
+  letter-spacing: -0.025em;
+}
+.message:nth-child(odd),
+.notes span:last-child {
+  margin-left: auto;
+  background: var(--pink);
+  color: #0b0b0d;
+  border-radius: 1.3em 1.3em 0.24em 1.3em;
+}
+.notes {
+  position: absolute;
+  inset: 54% -13% auto;
+  pointer-events: none;
+  font-weight: 600;
+}
+.notes span {
+  display: block;
+  box-shadow: 0 6px 22px #0002;
+  rotate: -5deg;
+}
+.notes span:last-child {
+  rotate: 5deg;
+}
+[data-view="make"] .notes .make,
+[data-view="send"] .notes .send,
+[data-view="answer"] .notes .answer,
+[data-view="collect"] .notes .collect {
+  display: block;
+}
+[data-view="collect"] .notes {
+  top: 65%;
+}
+.option {
+  margin: 10cqw 0;
+  font-size: 6cqw;
+}
+.option strong {
+  float: right;
+  font: 500 6cqw GMono;
+}
+.option div {
+  height: 5cqw;
+  margin-top: 3cqw;
+  border-radius: 3cqw;
+  background: var(--pink);
+  transform-origin: left;
+}
+
+.vote .option:nth-child(3) div {
+  width: 43%;
+  background: var(--dim);
+}
+.ticket {
+  rotate: -4deg;
+  box-shadow: 0 3cqw 10cqw #0002;
+}
+.ticket strong {
+  font: 700 9cqw Geist;
+}
+.ticket div {
+  display: flex;
+  justify-content: space-between;
+}
+.ticket div:first-of-type,
+.ticket div:last-of-type {
+  border-top: 1px dashed;
+  margin-top: 4cqw;
+  padding-top: 4cqw;
+}
+.stamp {
+  text-align: center;
+  color: var(--ink);
+  background: #34c77b;
+  border-color: #34c77b;
+}
+.shutter {
+  margin: 10cqw auto;
+  width: 24cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pink);
+  outline: 1cqw solid var(--ink);
+  outline-offset: 2cqw;
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .motion article:not([data-scene="split"]) {
+    padding: 6dvh 5vw 62dvh;
+  }
+  .motion article[data-scene="split"] {
+    padding: 9dvh 7vw 14dvh;
+    align-items: center;
+  }
+  .motion .device[data-view] {
+    width: min(45vw, 20dvh);
+    bottom: max(80px, 11dvh);
+  }
+  .notes {
+    inset-inline: -24%;
+  }
+  footer h2 {
+    font-size: min(17vw, 12dvh);
+    max-width: 6em;
+  }
+}
+.word span {
+  margin-left: 0.03em;
+}
+.stage .crowd .message {
+  font-size: 5cqw;
+}
+.ticket .selected {
+  font-weight: bold;
+  background: #34c77b44;
+}
+.ticket .selected span::before {
+  content: "✓ ";
+  color: #11613a;
 }
