@@ -39,6 +39,7 @@
 | M21 | Bar out of the way | Phone tab pages | Scrolling down slides the bottom bar off (`fast`); scrolling up, reaching the top or changing tab slides it back (`base`). Never hidden under VoiceOver. Reduce Motion: it just appears and disappears | Asked for by the owner (#393) |
 | M22 | Full page over the event | Phone: Chat, Money, Photos | Slides up from the bottom and covers the page (`slow`, ease-out); slides back down (`base`, ease-in). Reduce Motion: it just appears and disappears. Replaces M8's tabs on phones ([event page](EVENT-PAGE.md)) | Built (#394) |
 | M23 | Floating back arrow out of the way | Phone event page | The same rule and timing as the bar (M21): out on scroll down, back on scroll up. Never hidden under VoiceOver | Built (#394) |
+| M24 | The changing answer | Sign in: the first screen on a phone, beside the card on a laptop | Four answers under "wya.", each 3.5 s start to start (`answerEvery`): fade in over `answerFade` (420 ms), hold, fade out as the next begins. Opacity only. The first is there when the page opens. Reduce Motion: the first stays and never changes. Hidden from screen readers | Built (#433) |
 
 ## Glass
 

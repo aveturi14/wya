@@ -1,6 +1,6 @@
 # Sign-in and invite links: build spec
 
-**Agreed with the owner on 27 December 2026. Not built yet.** The work is epic [#436](https://github.com/aveturi14/wya/issues/436), split into [#432](https://github.com/aveturi14/wya/issues/432) (database), [#433](https://github.com/aveturi14/wya/issues/433) (sign-in), [#434](https://github.com/aveturi14/wya/issues/434) (invite) and [#435](https://github.com/aveturi14/wya/issues/435) (money link).
+**Agreed with the owner on 27 December 2026. Sign-in (Part 1) is built (#433); the rest isn't yet.** The work is epic [#436](https://github.com/aveturi14/wya/issues/436), split into [#432](https://github.com/aveturi14/wya/issues/432) (database), [#433](https://github.com/aveturi14/wya/issues/433) (sign-in), [#434](https://github.com/aveturi14/wya/issues/434) (invite) and [#435](https://github.com/aveturi14/wya/issues/435) (money link).
 
 **The drawing:** open [`pages/16-sign-in-and-invites.html`](pages/16-sign-in-and-invites.html) in a browser. Every screen below has an ID (L1, V3…) that matches its caption there. Names, prices and pictures are made up.
 

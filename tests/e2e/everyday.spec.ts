@@ -1,7 +1,7 @@
 // Everyday paths that had no test (coverage tables in docs/flows/): coming back to an invite,
 // leaving a half-written event, taking back a poll vote, paying from a split card, changing a PayID.
 import { expect, test, type Page } from '@playwright/test';
-import { api, button, field, newEvent, newPerson, rpc, signInAs, type Person } from './helpers';
+import { api, button, field, newEvent, newPerson, rpc, signIn, signInAs, type Person } from './helpers';
 
 const ADDRESS = '7 Test Lane, Sydney'; // newEvent's
 const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
@@ -59,10 +59,7 @@ test('a guest signed out on a used-up link signs in and gets to the event (INV-H
   await page.goto(`/invite/${code}`);
   await expect(visible(page, 'This invite is used up')).toBeVisible();
   await button(page, "I'm already on it: sign in").click();
-  await button(page, 'Use a password instead').click();
-  await field(page, 'Password').fill(gus.password);
-  await field(page, 'Email').fill(gus.email);
-  await button(page, 'Sign in').click();
+  await signIn(page, gus.email, gus.password);
   await expect(page).toHaveURL(new RegExp(`/event/${eventId}`), { timeout: 30_000 });
   await expect(visible(page, ADDRESS)).toBeVisible();
 });

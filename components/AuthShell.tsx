@@ -1,36 +1,42 @@
-import PosterWall from '@/components/auth/PosterWall';
-import Card from '@/components/ui/Card';
+import Answers from '@/components/auth/Answers';
 import IconButton from '@/components/ui/IconButton';
+import PressableScale from '@/components/ui/PressableScale';
 import { MAX_CONTENT_WIDTH, MAX_WIDE_CONTENT_WIDTH } from '@/components/ui/Screen';
 import TabScreen, { useTopInset } from '@/components/ui/TabScreen';
-import { Fonts, Radius, Space } from '@/constants/theme';
+import { Fonts, Space } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
 import { TOP_BAR_SPACE } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { gradient } from '@/lib/gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ReactNode, useRef } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ComponentProps, ReactNode, useEffect, useRef } from 'react';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+// The drawing's sizes (docs/redesign/SIGN-IN-AND-INVITES.md)
+const SIDE = 20;
+const FOOT = 38; // under the first screen's button, or the safe area if that's larger
+const ABOVE_KEYBOARD = 14;
+
 /**
- * Shared frame for sign-in and password resets: a heading whose last word is set in the serif
- * ("Check your *email*"), a line under it and the form. On a phone the moving posters stay
- * behind every step and only the foot of the screen changes: the first screen (`hero`) fades
- * out of them, later steps sit on a panel. A laptop has no posters: one card, beside `hero`
- * when there is one.
+ * Shared frame for sign-in, the name step and password resets: one question per page (#433).
+ * On a phone what you read is at the top and the button is at the bottom, right above the
+ * keyboard; `welcome` is the foot of the first screen, under "wya." and its changing answer.
+ * A laptop keeps those words on the left and puts the question in a card.
  */
-export default function AuthShell({ heading, accent, subheading, error, notice, hero, back = true, children, footer }: {
+export default function AuthShell({ heading, subheading, error, notice, back = true, onBack, children, links, action, welcome, step, fade }: {
   heading?: string;
-  accent?: string; // the serif word after the heading
   subheading?: string;
   error?: string;
   notice?: string;
-  hero?: ReactNode; // the wordmark and headline of the first screen
   back?: boolean;
-  children: ReactNode;
-  footer?: ReactNode; // under the form
+  onBack?: () => void; // left out: the page before, or Welcome
+  children?: ReactNode; // the box
+  links?: ReactNode; // AuthLinks under the box
+  action?: ReactNode; // the main button
+  welcome?: ReactNode;
+  step?: string; // with `fade`: sign-in's steps crossfade (M20)
+  fade?: ComponentProps<typeof Animated.View>['style'];
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -38,66 +44,67 @@ export default function AuthShell({ heading, accent, subheading, error, notice, 
   const { isWide } = useLayout();
   const insets = useSafeAreaInsets();
   const topInset = useTopInset();
-  const scroll = useRef<ScrollView>(null);
 
-  const form = (
-    <View style={styles.block}>
-      {!!heading && (
-        <View style={{ gap: Space.sm }}>
-          <Text style={theme.type.title} accessibilityRole="header">
-            {heading}{accent ? <Text style={styles.serif}> {accent}</Text> : null}
-          </Text>
-          {!!subheading && <Text style={theme.type.bodySecondary}>{subheading}</Text>}
-        </View>
-      )}
-      {!!error && (
-        <View style={styles.banner} accessibilityLiveRegion="polite">
-          <Ionicons name="alert-circle-outline" size={17} color={theme.colors.dangerText} />
-          <Text style={[theme.type.value, { color: theme.colors.dangerText, flex: 1 }]}>{error}</Text>
-        </View>
-      )}
-      {!!notice && (
-        <View style={styles.banner} accessibilityLiveRegion="polite">
-          <Ionicons name="mail-outline" size={17} color={theme.colors.successText} />
-          <Text style={[theme.type.value, { flex: 1 }]}>{notice}</Text>
-        </View>
-      )}
-      <View style={styles.form}>{children}</View>
-      {footer}
-    </View>
-  );
+  // Each step starts at the top, however far down a short screen or large text had it
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [step]);
+
+  // iOS has no live regions, so it has to be told
+  useEffect(() => {
+    if (error && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(error);
+  }, [error]);
 
   const backButton = back && (
-    <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'))} />
+    <IconButton icon="chevron-back" label="Back" onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome')))} />
+  );
+  const title = !!heading && (
+    <View style={{ gap: isWide ? 14 : Space.sm }}>
+      {/* Uncapped, the largest text breaks "What's" in the middle of the word */}
+      <Text style={[theme.type.display, isWide && styles.cardHeading]} maxFontSizeMultiplier={2} accessibilityRole="header">{heading}</Text>
+      {!!subheading && <Text style={[theme.type.bodySecondary, isWide ? styles.cardSub : styles.sub]}>{subheading}</Text>}
+    </View>
+  );
+  const messages = (
+    <>
+      {!!error && <Text style={[theme.type.value, styles.error]} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>}
+      {!!notice && <Text style={[theme.type.value, styles.notice]} accessibilityLiveRegion="polite">{notice}</Text>}
+    </>
   );
 
   if (!isWide) {
-    const foot = { paddingBottom: Math.max(insets.bottom, Space.lg) };
-    const solid = theme.colors.background;
+    const foot = Math.max(insets.bottom, FOOT);
     return (
-      <View style={styles.page}>
-        <PosterWall />
-        {/* Later steps dim the posters a little, so the panel reads first */}
-        {!hero && <View style={styles.veil} pointerEvents="none" />}
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          {/* The foot stays in view as the keyboard rises; dragging down puts it away */}
-          <ScrollView ref={scroll} onLayout={() => scroll.current?.scrollToEnd({ animated: false })} contentContainerStyle={[styles.dock, { paddingTop: topInset }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
-            {hero ? (
-              <>
-                <View style={[styles.fade, gradient(`linear-gradient(180deg, ${solid}00 0%, ${solid}D1 66%, ${solid} 100%)`)]} pointerEvents="none" />
-                <View style={[styles.solid, foot]}>
-                  <View style={[styles.narrow, { gap: Space.xl }]}>{hero}{form}</View>
-                </View>
-              </>
-            ) : (
-              <View style={[styles.panel, foot]}>
-                <View style={styles.narrow}>{form}</View>
+      // The offset leaves 14 above the keyboard, and the foot's own gap when it's down
+      <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={ABOVE_KEYBOARD - foot}>
+        {/* Scrolls on a small phone or with large text; the button stays last */}
+        <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, paddingTop: topInset, paddingBottom: foot }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
+          <View style={styles.column}>
+            <Animated.View style={[styles.grow, fade]}>
+              <View key={step} style={styles.grow}>
+                {welcome ? (
+                  <>
+                    <View style={[styles.above, !!backButton && styles.aboveBack]} />
+                    <Answers />
+                    <View style={styles.below} />
+                    {welcome}
+                    {!!backButton && <View style={styles.backOver}>{backButton}</View>}
+                  </>
+                ) : (
+                  <>
+                    {/* Kept when there's no back button, so every question starts at the same height */}
+                    <View style={styles.backRow}>{backButton}</View>
+                    <View style={styles.question}>{title}</View>
+                    <View style={styles.box}>{children}{messages}</View>
+                    {!!links && <View style={styles.links}>{links}</View>}
+                    <View style={styles.below} />
+                    {action}
+                  </>
+                )}
               </View>
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
-        {!!backButton && <View style={[styles.back, { top: topInset + Space.sm }]}>{backButton}</View>}
-      </View>
+            </Animated.View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     );
   }
 
@@ -105,36 +112,64 @@ export default function AuthShell({ heading, accent, subheading, error, notice, 
     // TabScreen (without the tab bar) gives the safe-area spacing and keyboard lift
     <TabScreen withTabBar={false} keyboardAvoiding maxWidth={MAX_WIDE_CONTENT_WIDTH}
       contentContainerStyle={styles.contentWide} keyboardShouldPersistTaps="handled">
-      {!!backButton && <View style={{ alignSelf: 'flex-start' }}>{backButton}</View>}
       <View style={styles.wide}>
-        {!!hero && <View style={styles.beside}>{hero}</View>}
-        <View style={styles.column}><Card style={{ padding: Space.xl }}>{form}</Card></View>
+        <View style={{ flex: 1 }}><Answers wide /></View>
+        <View style={styles.card}>
+          <Animated.View style={fade}>
+            <View key={step} style={{ gap: 14 }}>
+              {!!backButton && <View style={{ alignSelf: 'flex-start' }}>{backButton}</View>}
+              {title}
+              {children}
+              {messages}
+              {action}
+              {!!links && <View style={styles.cardLinks}>{links}</View>}
+            </View>
+          </Animated.View>
+        </View>
       </View>
     </TabScreen>
   );
 }
 
+/** A grey line that is tapped: 20 high in the layout, 44 to the finger. */
+export function AuthLink({ title, onPress }: { title: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { isWide } = useLayout();
+  return (
+    <PressableScale onPress={onPress} haptic={false} style={styles.link}>
+      <Text style={[styles.linkText, isWide && styles.cardLinkText]}>{title}</Text>
+    </PressableScale>
+  );
+}
+
 const useStyles = makeStyles((t) => ({
   page: { flex: 1, backgroundColor: t.colors.background },
-  fill: { flex: 1 },
-  dock: { flexGrow: 1, justifyContent: 'flex-end' },
-  narrow: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  veil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.colors.background, opacity: 0.18 },
-  fade: { height: 170 },
-  // Up 1pt, over the fade's edge: at a fractional height the posters showed through the join
-  solid: { backgroundColor: t.colors.background, paddingHorizontal: Space.lg, marginTop: -1 },
-  panel: {
-    backgroundColor: t.colors.sheet, borderTopLeftRadius: 30, borderTopRightRadius: 30,
-    paddingHorizontal: Space.lg, paddingTop: Space.xl, boxShadow: '0px -10px 34px -12px rgba(0, 0, 0, 0.45)',
-  },
-  back: { position: 'absolute', left: Space.lg },
+  column: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: SIDE },
+  grow: { flexGrow: 1 },
+  // "wya." starts 190 down; a shorter phone takes it out of this gap, never out of the words
+  above: { height: 24, maxHeight: 190, flexGrow: 1000 },
+  aboveBack: { height: 60 }, // never under the Back arrow that lies over this gap
+  below: { minHeight: Space.lg, flexGrow: 1 },
+  backRow: { height: 44, marginTop: Space.sm, alignItems: 'flex-start' },
+  backOver: { position: 'absolute', top: Space.sm, left: 0 },
+  question: { marginTop: 26 },
+  sub: { fontSize: 16, lineHeight: 23 },
+  box: { marginTop: Space.xl, gap: Space.sm },
+  links: { marginTop: 18, gap: 18, alignItems: 'flex-start' },
+  error: { fontSize: 14, color: t.colors.dangerText },
+  notice: { fontSize: 14, color: t.colors.textSecondary },
   // As much room below as the top padding takes, so the middle is the middle
-  contentWide: { flexGrow: 1, paddingHorizontal: Space.xxl, paddingTop: Space.md, paddingBottom: TOP_BAR_SPACE, gap: Space.lg },
-  wide: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Space.xxl * 2 },
-  beside: { flex: 1, maxWidth: 460 },
-  column: { width: 400 },
-  block: { gap: Space.lg },
-  serif: { fontFamily: Fonts.serif, fontSize: 31 },
-  banner: { flexDirection: 'row', gap: Space.sm, alignItems: 'flex-start', borderRadius: Radius.md, padding: Space.md, backgroundColor: t.colors.surfaceAlt },
-  form: { gap: Space.md },
+  contentWide: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: Space.xxl, paddingBottom: TOP_BAR_SPACE },
+  wide: { width: '100%', maxWidth: 920, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 40 },
+  card: {
+    width: 380, padding: 22, borderRadius: 22, backgroundColor: t.colors.surface,
+    boxShadow: t.isDark ? 'none' : '0px 14px 40px -18px rgba(0, 0, 0, 0.3)',
+  },
+  cardHeading: { fontSize: 23, lineHeight: 27, letterSpacing: -0.8 },
+  cardSub: { fontSize: 14, lineHeight: 19 },
+  cardLinks: { gap: 18, alignItems: 'center', paddingTop: Space.xs },
+  // Padding taken back by the margin, at any text size
+  link: { paddingVertical: 12, marginVertical: -12 },
+  linkText: { ...t.type.value, color: t.colors.textSecondary },
+  cardLinkText: { fontFamily: Fonts.bodySemiBold, fontSize: 14 },
 }));

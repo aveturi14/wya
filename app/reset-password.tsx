@@ -55,18 +55,15 @@ export default function ResetPasswordScreen() {
   const noLink = checked && !session;
   return (
     <AuthShell
-      heading="Pick a new"
-      accent="password"
+      heading="Pick a new password"
       subheading={noLink ? 'Open the link from your reset email on this device, or ask for a new one.' : "Then you're straight back to your plans."}
       error={error}
+      action={noLink
+        ? <Button title="Send a new link" size="xl" onPress={() => router.replace('/(auth)/forgot')} />
+        : <Button title="Save and sign in" size="xl" onPress={save} loading={loading} disabled={!checked} />}
     >
-      {noLink ? (
-        <Button title="Send a new link" size="lg" onPress={() => router.replace('/(auth)/forgot')} />
-      ) : (
-        <>
-          <TextField label="New password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 8 characters" autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
-          <Button title="Save and sign in" size="lg" onPress={save} loading={loading} disabled={!checked} />
-        </>
+      {!noLink && (
+        <TextField big accessibilityLabel="Pick a new password" value={password} onChangeText={setPassword} placeholder="Make one up" secure hint="At least 8 characters" autoFocus autoComplete="new-password" textContentType="newPassword" onSubmitEditing={save} />
       )}
     </AuthShell>
   );

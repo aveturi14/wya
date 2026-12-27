@@ -32,14 +32,13 @@ export default function ForgotScreen() {
 
   return (
     <AuthShell
-      heading="Forgot your"
-      accent="password?"
+      heading="Forgot your password?"
       subheading="We'll email you a link to pick a new one."
       error={error}
       notice={sent ? `If ${email.trim()} has a wya account, a reset link is on its way. It works once, for an hour.` : undefined}
+      action={<Button title={sent ? 'Send it again' : 'Send reset link'} size="xl" variant={sent ? 'soft' : 'primary'} onPress={send} loading={loading} />}
     >
-      <TextField label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" onSubmitEditing={send} />
-      <Button title={sent ? 'Send it again' : 'Send reset link'} size="lg" variant={sent ? 'soft' : 'primary'} onPress={send} loading={loading} />
+      <TextField big accessibilityLabel="Forgot your password?" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" autoFocus onSubmitEditing={send} />
     </AuthShell>
   );
 }

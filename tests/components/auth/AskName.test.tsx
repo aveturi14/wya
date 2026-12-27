@@ -15,6 +15,7 @@ jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ ...mockAuth, refreshProf
 let mockPath = '/home';
 jest.mock('expo-router', () => ({ usePathname: () => mockPath, useRouter: () => ({}) }));
 
+const dimensions = jest.requireMock('react-native/Libraries/Utilities/useWindowDimensions').default as jest.Mock;
 const session = { user: { id: 'u1' } };
 const profile = (full_name: string | null) => ({ id: 'u1', full_name });
 beforeEach(() => {
@@ -26,13 +27,15 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => {}); });
 
 const show = () => render(<AskName />, { wrapper: ({ children }) => <TestTheme name="light">{children}</TestTheme> });
-const field = () => screen.getByLabelText('Your name');
+// The test window is 750 wide, so this is the phone page (L4)
+const field = () => screen.getByLabelText("What's your name?");
 
 test.each<[string | null, string]>([['', 'empty'], [null, 'null'], ['   ', 'spaces']])('AUTH-E40: asks when the name is %j (%s), and cannot be dismissed', (full_name) => {
   mockAuth.profile = profile(full_name);
   show();
   expect(screen.getByText('Friends see it on guest lists and in chat.')).toBeTruthy();
   expect(screen.queryByLabelText('Close')).toBeNull();
+  expect(screen.queryByLabelText('Back')).toBeNull();
   fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
   expect(field().props.autoFocus).toBe(true);
 });
@@ -47,7 +50,7 @@ test.each([
   mockAuth = auth;
   mockPath = path;
   show();
-  expect(screen.queryByLabelText('Your name')).toBeNull();
+  expect(screen.queryByLabelText("What's your name?")).toBeNull();
 });
 
 test('AUTH-H11: Return saves the trimmed name and reloads the profile', async () => {
@@ -75,6 +78,14 @@ test('AUTH-E42: a failed save says why and keeps what was typed', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent("Can't reach wya right now. Check your connection and try again.");
   expect(field().props.value).toBe('Gus');
   expect(mockRefresh).not.toHaveBeenCalled();
+});
+
+test('on a laptop it stays a dialog, with a labelled box', () => {
+  dimensions.mockReturnValue({ width: 1280, height: 800, scale: 2, fontScale: 1 });
+  show();
+  expect(screen.getByLabelText('Your name')).toBeTruthy();
+  expect(screen.queryByText('wya.')).toBeNull();
+  dimensions.mockReturnValue({ width: 750, height: 1334, scale: 2, fontScale: 1 });
 });
 
 test('the next account on the same device starts with an empty field', () => {

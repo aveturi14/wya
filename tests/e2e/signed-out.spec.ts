@@ -5,7 +5,7 @@ const ADDRESS = '1 Infinite Loop'; // the seed event's address (supabase/seed.sq
 
 test('the site root shows the first screen', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Plans that actually happen/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^wya/ })).toBeVisible();
 });
 
 test('an event link sends you to sign in, then back', async ({ page }) => {
@@ -36,7 +36,7 @@ test('an unknown address says Page not found, and Go home leads to Welcome (AUTH
   await expect(page.getByText('Page not found')).toBeVisible();
   await expect(page).toHaveURL(/\/wallet$/);
   await page.getByRole('button', { name: 'Go home' }).click();
-  await expect(page.getByRole('heading', { name: /Plans that actually happen/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^wya/ })).toBeVisible();
 });
 
 test('the public pages open signed out', async ({ page }) => {
@@ -52,4 +52,18 @@ test('a tab link still sends you to Welcome, and a money link to sign in', async
   await expect(page).toHaveURL(/\/welcome/);
   await page.goto('/dues');
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fdues/);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 393, height: 852 } });
+
+  test('the first screen leads to the email box, and Back returns (#433)', async ({ page }) => {
+    await page.goto('/welcome');
+    await expect(page.getByRole('heading', { name: /^wya/ })).toBeVisible();
+    await expect(page.getByLabel("What's your email?")).toHaveCount(0);
+    await page.getByRole('button', { name: 'Continue with email', exact: true }).click();
+    await expect(page.getByLabel("What's your email?", { exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole('button', { name: 'Continue with email', exact: true })).toBeVisible();
+  });
 });

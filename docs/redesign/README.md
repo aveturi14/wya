@@ -156,7 +156,7 @@ References came from the owner's `ui-catalogue` library (a separate local repo w
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, built) |
-| [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December, **not built**) |
+| [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December; sign-in built, invite and money link not) |
 | [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
