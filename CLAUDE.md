@@ -89,7 +89,7 @@ CocoaPods crashes without a UTF-8 locale (hence `LANG=`). Install Watchman (`bre
    - Use the kit in `components/ui/`: `Button`, `Card`, `Chip`, `Sticker`, `Poster`, `Avatar`, `TextField`, `Switch`, `Segmented`, `Sheet`, `ListRow`, `ListSection`, `Money`, `Screen` (centered column; pass `maxWidth={MAX_WIDE_CONTENT_WIDTH}` for desktop layouts), `TabScreen` (see 4), `IconButton` (round icon + badge), `EmptyState`, `PressableScale` (anything tappable: spring + haptic + web hover), `Confetti`, `Logo`.
    - **Redesign pieces (J0, #314, merged in #337):** `TitleBar` (plain bar inside an event), `StatusLine`, `AnswerButtons`, `ActionTiles`, `AnswerCounts`, `EventThumb`, `AmountTotal`, `DayPicker` (the one calendar, rule 12) and `GlassPill`.
    - **Event colour:** `eventLead(theme)` (`constants/eventThemes.ts`) gives `{ lead, side, ink }`; text sits only on `lead`. Glass colours are `colors.glassFill` / `glassRing`; hover dim is `HOVER_DIM` (`PressableScale`). Contrast maths: `lib/contrast.ts`.
-   - **Plain sign-in (#433) and the invite (#434) are built; the money link is about to be rebuilt** (epic #436, `docs/redesign/SIGN-IN-AND-INVITES.md`). The code map below describes them as they are now. `EventPoster` is shared with the event page and It's live, which don't change.
+   - **Sign-in, the invite and the money link are rebuilt** (epic #436, `docs/redesign/SIGN-IN-AND-INVITES.md`: #433, #434, #435). `EventPoster` is shared with the event page and It's live, which don't change.
    - **Motion and haptics:** every duration and spring comes from `constants/motion.ts` (add a token, never a local number). Haptics only on answer buttons, swatches and tab changes: pass `haptic={false}` to `PressableScale` elsewhere. Reanimated skips animations under Reduce Motion on its own.
    - **Home** (`app/(tabs)/home.tsx`, `docs/redesign/HOME-PAGE.md`, #402): "Hey Alex, *your week*" (or *nothing planned*, which shows the start card), Activity bell, Needs you first (a side column on desktop) with **one row per kind** (a grouped row opens the first), one plain next-up card (`components/home/NextUp`: **no event colour or glow on Home**; the photo framed beside the words if there is one), Coming up (2 rows, 5 on desktop), an **All events** row (a **Past events** row when nothing is planned) and an **Albums** row (`AlbumsRow`; hidden with no albums). Rows (`components/home/EventRow`) show the photo, or the day and weekday. Open events show "Time TBD"; "X says they paid" opens Money.
    - **All events** (`app/events.tsx`, #392): pushed from Home; Upcoming · Hosting · Invites · Past (by month). Phones: a round back button, no bar. `hooks/useMyEvents` loads events for both pages.
@@ -129,12 +129,13 @@ lib/billText.ts            typed bills: /bill command + the editor's paste box s
 components/receipts/       DraftEditor, ClaimView (8.18); lib/receipts.ts (types, upload, scan call), lib/demoReceipt.ts
 components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8, J6: past people, circles, WhatsApp/SMS, one invite_people call)
 components/create/         J6: DayTimeField (the shared calendar), PosterCrossfade (M15), ItsLive (after publishing: the plain event header, share tiles)
-components/LinkParts.tsx   the link pages' shared pieces (#434): SenderLine, EventMini, LinkColumns (laptop), QuietLink
+components/LinkParts.tsx   the link pages' shared pieces (#434): SenderLine, EventPhoto, EventMini, LinkColumns (laptop), QuietLink
+components/EmailCodeSignIn the sign-in pop-up of the invite and the money link
 components/invite/         J2: InviteView (answer first), SaveAnswerSheet (name, email, code), PopSticker; J3: DeclineSheet (G5) and Declined (G6); components/auth/useEmailCode is the shared email-code logic
 components/home/           NextUp, EventRow, AlbumsRow, rise (M9 entrances); hooks/useMyAlbums is the one get_my_albums + signing hook (Home and Photos)
 app/pay/[id].tsx           pay page for a debt: sign-in required; PayID, confirmed by the person being paid
 app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, refunds, books; requests (Let in / Decline) and the share link (1.1b)
-app/c/[code].tsx           a collection's link (1.1b): the booking page, signed out too; I'm in = a request; Report
+app/c/[code].tsx           a collection's link (1.1b; laid out again in #435 with the event photo): the booking page, signed out too; I'm in = a request; Report
 components/collect/        CollectCard (+ CollectProgress; event page and chat), PayIdCard
 components/money/          J10: AskSheet is the one "Ask for money" sheet (before = a collection; after = a receipt or an even split; /split, /bill and Manage open it filled in), AskPeople, useStartReceipt; also the Money tab's lists (J8)
 lib/collections.ts         collection types, RPC wrappers, useCollection (live), useMyCollections (Needs you)

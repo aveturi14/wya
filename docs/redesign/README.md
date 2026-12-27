@@ -1,6 +1,6 @@
 # The wya redesign: decisions and rules
 
-**The redesign is built, except the rework of sign-in, the invite and the money link** (agreed 27 December 2026, epic [#436](https://github.com/aveturi14/wya/issues/436), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md)). This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
+**The redesign is built, including the rework of sign-in, the invite and the money link** (agreed 27 December 2026, epic [#436](https://github.com/aveturi14/wya/issues/436), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md)). This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
 
 The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26) , [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25) and [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) (decisions 29 to 32). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
 
@@ -156,7 +156,7 @@ References came from the owner's `ui-catalogue` library (a separate local repo w
 | [index.html](index.html) | The hub: every page, the rules, the checklists |
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, built) |
-| [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December; sign-in and invite built, money link not) |
+| [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December, built) |
 | [REVIEW-2026-12-24.md](REVIEW-2026-12-24.md) | The design review: findings, their issues, tester tasks |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |

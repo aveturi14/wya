@@ -1,12 +1,13 @@
 import EmailCodeSignIn from '@/components/EmailCodeSignIn';
-import { Avatar } from '@/components/ui/Avatar';
+import { EventPhoto, LinkColumns, LinkNote, QuietLink, SenderLine } from '@/components/LinkParts';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import Logo from '@/components/ui/Logo';
-import Screen from '@/components/ui/Screen';
+import Screen, { MAX_CONTENT_WIDTH, MAX_WIDE_CONTENT_WIDTH } from '@/components/ui/Screen';
 import { useTopInset } from '@/components/ui/TabScreen';
 import { Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { useLargeText } from '@/hooks/useLargeText';
+import { useLayout } from '@/hooks/useLayout';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
@@ -17,15 +18,18 @@ import { formatMoney } from '@/lib/pledges';
 import { freshChannel } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
+import { format, isSameDay } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * https://wya.expo.app/c/<code>: the booking page behind a collection link
  * (stage 1.1b). Opens signed out, from a group chat. "I'm in" asks the organiser
  * to let you in; nothing is owed and no PayID is shown until they do. People
  * already on the event join straight away. Never anyone's name but the organiser's.
+ * With the event's photo it's M1; on a laptop M2, with or without one (#436).
  */
 export default function CollectLinkScreen() {
   const { code, go } = useLocalSearchParams<{ code: string; go?: string }>();
@@ -34,6 +38,9 @@ export default function CollectLinkScreen() {
   const styles = useStyles();
   const router = useRouter();
   const topInset = useTopInset();
+  const bottomInset = useSafeAreaInsets().bottom;
+  const { isWide } = useLayout();
+  const large = useLargeText();
   const [preview, setPreview] = useState<CollectionPreview | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -91,9 +98,9 @@ export default function CollectLinkScreen() {
   }
   if (!preview || preview.link_status === 'off') {
     return (
-      <Screen style={[styles.center, { gap: Space.lg }]}>
-        <Ionicons name="link-outline" size={36} color={theme.colors.textSecondary} />
-        <View style={{ gap: Space.sm, alignItems: 'center' }}>
+      <Screen style={[styles.bare, { paddingBottom: Math.max(34, bottomInset) }]}>
+        <View style={styles.words}>
+          <Ionicons name="link-outline" size={36} color={theme.colors.textSecondary} />
           <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">
             {preview ? 'This link is turned off' : "This link doesn't work"}
           </Text>
@@ -103,7 +110,7 @@ export default function CollectLinkScreen() {
               : 'It may be mistyped, or the organiser made a new one. Ask them to send it again.'}
           </Text>
         </View>
-        <Button title="Go home" variant="soft" size="lg" onPress={goHome} style={{ alignSelf: 'stretch', maxWidth: 420 }} />
+        <Button title="Go home" variant="soft" size="xl" onPress={goHome} style={{ minHeight: 52 }} />
       </Screen>
     );
   }
@@ -113,7 +120,15 @@ export default function CollectLinkScreen() {
   const amount = formatMoney(p.per_person_cents);
   const open = p.status === 'open' && new Date(p.deadline) > new Date();
   const full = p.max_people != null && p.joined >= p.max_people;
-  const returnTo = `/c/${code}?go=1`;
+  // ?go=1 asks to join on the way back, so only a way in under "I'm in" sends it: the top bar's "Sign in" doesn't
+  const signIn = (returnTo: string) => router.push({ pathname: '/(auth)/login', params: { returnTo } });
+  const photo = p.event_image;
+  // M1 and M2 are drawn; a phone with no photo keeps the card and notes it had
+  const drawn = isWide || !!photo;
+  const due = new Date(p.deadline);
+  // The time only matters on the day (#436, "Dates and amounts")
+  const payBy = isSameDay(due, new Date()) ? formatDeadline(p.deadline) : format(due, 'EEE d MMM');
+  const people = `${p.min_people} ${p.min_people === 1 ? 'person' : 'people'}`;
 
   const report = async () => {
     const ok = await confirmAction('Report this collection?', "Tell us if this looks like a scam or isn't from someone you know. We'll take a look.", 'Report', true);
@@ -132,18 +147,17 @@ export default function CollectLinkScreen() {
     action = open ? (
       <>
         {/* No password: once the code is in, the session lets the "I'm in" go through (see askedByEmail above) */}
-        <Button title={`I'm in, ${amount}`} size="lg" icon="hand-right-outline" onPress={() => { askedByEmail.current = true; setEmailOpen(true); }} />
-        <EmailCodeSignIn visible={emailOpen} onClose={() => setEmailOpen(false)} cta={`Email me a code, I'm in (${amount})`} />
-        <Button title="I already have an account" variant="ghost"
-          onPress={() => router.push({ pathname: '/(auth)/login', params: { returnTo } })} />
-        <Text style={[theme.type.caption, { textAlign: 'center' }]}>We'll email you a code to sign in. No password needed.</Text>
+        <Button title={`I'm in, ${amount}`} size="xl" onPress={() => { askedByEmail.current = true; setEmailOpen(true); }} />
+        {/* A laptop has "Sign in" in its top bar instead */}
+        {!isWide && <View style={{ paddingTop: Space.xs }}><QuietLink title="I already have an account" onPress={() => signIn(`/c/${code}?go=1`)} /></View>}
+        {!drawn && <Text style={[theme.type.caption, { textAlign: 'center' }]}>We'll email you a code to sign in. No password needed.</Text>}
       </>
     ) : <Text style={theme.type.bodySecondary}>This collection isn't taking people any more.</Text>;
   } else if (p.me === 'organiser' || p.me === 'member' || p.me === 'approved') {
     action = (
       <>
         <Text style={theme.type.value}>{p.me === 'organiser' ? "You're collecting this one." : "You're in."}</Text>
-        <Button title="Open the collection" size="lg" onPress={() => router.replace(`/collect/${p.id}`)} />
+        <Button title="Open the collection" size="xl" onPress={() => router.replace(`/collect/${p.id}`)} />
       </>
     );
   } else if (p.me === 'requested') {
@@ -168,51 +182,96 @@ export default function CollectLinkScreen() {
   } else if (full) {
     action = <Text style={theme.type.bodySecondary}>It's full.</Text>;
   } else {
-    action = <Button title={`I'm in, ${amount}`} size="lg" icon="hand-right-outline" loading={busy === 'ask'} onPress={ask} />;
+    action = <Button title={`I'm in, ${amount}`} size="xl" loading={busy === 'ask'} onPress={ask} />;
   }
 
+  const reportButton = session && p.me !== 'organiser' && (
+    <Button title="Report this" variant="ghost" size="sm" icon="flag-outline" onPress={report} style={{ alignSelf: 'center' }} />
+  );
+  // Only while there's still a way in: never to the organiser, or someone already let in
+  const stillOutside = session ? p.me === 'requested' || (open && !full && ['none', 'withdrawn', 'guest'].includes(p.me ?? '')) : open;
+  const payLater = stillOutside && `You pay ${org} by PayID once they let you in.`;
+
+  const sender = <SenderLine name={p.organiser_name} url={p.organiser_avatar} seed={p.id} line="is collecting money" />;
+  // Never the poster face: money isn't decorated (rule 8)
+  const title = <Text style={isWide ? theme.type.display : theme.type.title} accessibilityRole="header">{p.title}</Text>;
+  const facts = (
+    <View style={[styles.facts, large && styles.factsLarge]}>
+      <Fact label="Each" value={amount} />
+      <Fact label="Pay by" value={payBy} />
+      <Fact label="In so far" value={`${p.joined}${p.max_people ? ` of ${p.max_people}` : ''}`} />
+    </View>
+  );
+  const booking = !!p.merchant_note && <Text style={theme.type.caption}>Booking: {p.merchant_note}</Text>;
+  // The safety note: on every open collection, never cut or shortened
+  const safetyWords = (
+    <>wya never holds the money. When you pay, check your bank shows <Text style={styles.noteStrong}>{p.organiser_name ?? org}</Text>. If it doesn't, don't send it.</>
+  );
+  const safety = drawn
+    ? <LinkNote>{safetyWords}</LinkNote>
+    : <Note icon="shield-checkmark-outline">{safetyWords}</Note>;
+
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={[styles.page, { paddingTop: topInset + Space.lg }]} keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
-        <View style={styles.top}>
-          <Logo size={20} />
-        </View>
-
-        {/* Who's asking, up front: the first thing to check */}
-        <View style={styles.organiser}>
-          <Avatar name={p.organiser_name} url={p.organiser_avatar} seed={p.id} size={56} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={theme.type.heading} numberOfLines={2}>{p.organiser_name ?? 'Someone'}</Text>
-            <Text style={theme.type.bodySecondary}>is collecting money</Text>
+    <Screen maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : MAX_CONTENT_WIDTH}>
+      {isWide ? (
+        <LinkColumns
+          onSignIn={session ? undefined : () => signIn(`/c/${code}`)}
+          aside={(
+            <>
+              {facts}
+              <View style={styles.actions}>{action}</View>
+              {!!payLater && <Text style={styles.para}>{payLater}</Text>}
+              {safety}
+              {reportButton}
+            </>
+          )}
+        >
+          {sender}
+          {!!photo && <EventPhoto uri={photo} />}
+          {title}
+          <Text style={styles.para}>Needs {people} paid by {payBy}, or it closes and anyone who paid is refunded.</Text>
+          {booking}
+        </LinkColumns>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.page, { paddingTop: topInset + 10, paddingBottom: Math.max(34, bottomInset) }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {sender}
+          {photo ? (
+            <>
+              <EventPhoto uri={photo} />
+              {title}
+              <View style={{ marginTop: 2 }}>{facts}</View>
+              {booking}
+              <Text style={styles.para}>Needs {people} paid by then, or it closes and anyone who paid is refunded. {payLater}</Text>
+              {safety}
+            </>
+          ) : (
+            <>
+              <Card style={{ gap: Space.md }}>
+                {title}
+                {facts}
+                {booking}
+                <Text style={theme.type.caption}>
+                  Needs {people} paid. If that doesn't happen by the deadline, it closes and anyone who paid is refunded.
+                </Text>
+              </Card>
+              <Note icon="person-outline">
+                {org} lets each person in. You only pay once you're in, straight to {org} by PayID from your bank.
+              </Note>
+              {safety}
+            </>
+          )}
+          {/* What you tap is at the foot, by your thumb; a long page just scrolls to it */}
+          <View style={styles.foot}>
+            {action}
+            {reportButton}
           </View>
-        </View>
-
-        <Card style={{ gap: Space.md }}>
-          <Text style={theme.type.title} accessibilityRole="header">{p.title}</Text>
-          <View style={styles.facts}>
-            <Fact label="Each" value={amount} />
-            <Fact label="Pay by" value={formatDeadline(p.deadline)} />
-            <Fact label="In so far" value={`${p.joined}${p.max_people ? ` of ${p.max_people}` : ''}`} />
-          </View>
-          {!!p.merchant_note && <Text style={theme.type.caption}>Booking: {p.merchant_note}</Text>}
-          <Text style={theme.type.caption}>
-            Needs {p.min_people} {p.min_people === 1 ? 'person' : 'people'} paid. If that doesn't happen by the deadline, it closes and anyone who paid is refunded.
-          </Text>
-        </Card>
-
-        <Note icon="person-outline">
-          {org} lets each person in. You only pay once you're in, straight to {org} by PayID from your bank.
-        </Note>
-        <Note icon="shield-checkmark-outline">
-          wya never holds the money. When you pay, check your bank shows <Text style={styles.noteStrong}>{p.organiser_name ?? org}</Text>. If it doesn't, don't send it.
-        </Note>
-
-        <View style={styles.actions}>{action}</View>
-
-        {session && p.me !== 'organiser' && (
-          <Button title="Report this" variant="ghost" size="sm" icon="flag-outline" onPress={report} style={{ alignSelf: 'center' }} />
-        )}
-      </ScrollView>
+        </ScrollView>
+      )}
+      {/* Outside the two layouts, so resizing the window keeps the step */}
+      {!session && <EmailCodeSignIn visible={emailOpen} onClose={() => setEmailOpen(false)} />}
     </Screen>
   );
 }
@@ -220,10 +279,11 @@ export default function CollectLinkScreen() {
 function Fact({ label, value }: { label: string; value: string }) {
   const { theme } = useTheme();
   const styles = useStyles();
+  const large = useLargeText();
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, !large && { flex: 1, minWidth: 80 }]} accessible>
       <Text style={theme.type.caption}>{label}</Text>
-      <Text style={theme.type.value} numberOfLines={2}>{value}</Text>
+      <Text style={[theme.type.value, { lineHeight: 20 }]}>{value}</Text>
     </View>
   );
 }
@@ -241,13 +301,17 @@ function Note({ icon, children }: { icon: keyof typeof Ionicons.glyphMap; childr
 
 const useStyles = makeStyles((t) => ({
   center: { justifyContent: 'center', alignItems: 'center', padding: Space.xl },
-  page: { flexGrow: 1, paddingHorizontal: Space.lg, paddingBottom: Space.xxl, gap: Space.md },
-  top: { flexDirection: 'row', justifyContent: 'flex-end' },
-  organiser: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  bare: { paddingHorizontal: 20 },
+  words: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: Space.sm },
+  page: { flexGrow: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: 20, gap: Space.md },
   facts: { flexDirection: 'row', gap: Space.sm, flexWrap: 'wrap' },
-  fact: { flex: 1, minWidth: 90, gap: 2, padding: Space.sm + 2, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
+  // No wrap once stacked, or each box is only as wide as its words
+  factsLarge: { flexDirection: 'column', flexWrap: 'nowrap' },
+  fact: { paddingVertical: 9, paddingHorizontal: 11, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
+  para: { ...t.type.bodySecondary, fontSize: 14, lineHeight: 19 },
   note: { flexDirection: 'row', gap: Space.sm, padding: Space.md, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
   noteStrong: { color: t.colors.text, fontFamily: t.type.sectionHeading.fontFamily },
   waiting: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.md, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
-  actions: { gap: Space.xs, marginTop: Space.sm },
+  actions: { gap: 10 },
+  foot: { marginTop: 'auto', gap: 10 },
 }));

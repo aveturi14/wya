@@ -156,7 +156,7 @@ flowchart TD
 
 ## 4. Sign in with an emailed code (guests, #96)
 
-On an invite, choosing an answer opens “Save your answer”. On a collection link, “I'm in” opens the same kind of sheet (#426). Both create an account if the address is new. Login (section 2) uses the same steps without the name. Every successful send keeps the email on the device for Login (AUTH-H10).
+On an invite, choosing an answer opens “Save your answer”. On a collection link, “I'm in” opens the same sheet with its own heading (`EmailCodeSignIn`, #435). Both create an account if the address is new. Login (section 2) uses the same steps without the name. Every successful send keeps the email on the device for Login (AUTH-H10).
 
 ```mermaid
 flowchart TD
@@ -178,10 +178,10 @@ flowchart TD
   slot -->|"ok"| otp[["Auth signInWithOtp, shouldCreateUser, full_name"]]:::sys
   otp -->|"429 from Auth: once a minute per address"| AUTHE21["AUTH-E21: Wait a minute before asking for another code"]:::err
   otp -->|"other Auth error"| AUTHE22["AUTH-E22: 502 Couldn't send the code"]:::err
-  otp -->|"sent"| c["Code step: We sent a code to X"]
+  otp -->|"sent"| c["Code step: Sent to X"]
 
   %% src: EmailCodeSignIn.tsx verify
-  c -->|"the eighth digit; a collection link also has Confirm"| len{"8 digits?"}
+  c -->|"the eighth digit; there is no button"| len{"8 digits?"}
   len -->|"no"| AUTHE5b["AUTH-E5: Enter the 8-digit code from the email"]:::err
   len -->|"yes"| vo[["verifyOtp type email"]]:::sys
   vo -->|"ok: new or existing account"| sess(("Session appears; the page that holds the form re-runs"))
@@ -196,9 +196,9 @@ flowchart TD
   %% src: EmailCodeSignIn.tsx send: friendlyError now treats a FunctionsFetchError as a connection problem (#285)
   AUTHE29["AUTH-E29: No connection on Email me a code: Can't reach wya (fixed in #285)"]:::err
   ok1 -->|"offline"| AUTHE29
-  AUTHE28b["AUTH-E28: No connection on Continue: Can't reach wya (fixed in #290)"]:::err
+  AUTHE28b["AUTH-E28: No connection when the code is checked: Can't reach wya (fixed in #290)"]:::err
   vo -->|"offline"| AUTHE28b
-  AUTHE28b -->|"invite: Try again, the digits are kept"| vo
+  AUTHE28b -->|"Try again, the digits are kept"| vo
   %% src: send-code takes the slot before asking Auth
   AUTHE30["AUTH-E30: The slot is used even when Auth then refuses, so a refused resend still counts toward the 5 an hour"]:::err
   AUTHE21 -.-> AUTHE30
@@ -254,7 +254,7 @@ Every route, and where it lands (`app/_layout.tsx`).
 | `/event/<id>`, `/event/manage/<id>`, `/event/edit/<id>` | Login | Back to the path (AUTH-H6); `?tab=chat` is lost (AUTH-E25) |
 | `/pay/<id>`, `/collect/<id>`, `/receipt/<id>`, `/dues`, `/activity` | Login | Back to the path (AUTH-H6) |
 | `/invite/<code>` | Stays: the public preview (see [invite.md](invite.md)) | Its own sign-in buttons pass `returnTo=/invite/<code>` |
-| `/c/<code>` | Stays: the public booking page (see [collections.md](collections.md)) | Its sign-in button passes `returnTo=/c/<code>?go=1` |
+| `/c/<code>` | Stays: the public booking page (see [collections.md](collections.md)) | “I already have an account” passes `returnTo=/c/<code>?go=1`; the laptop's “Sign in” leaves `go=1` off |
 | `/reset-password` | Stays (section 3) | n/a |
 | `/home`, `/chats`, `/create`, `/photos`, `/account`, `/account?payid=1` | Welcome | Home; the target is lost (AUTH-E24) |
 | `/` | Welcome | Home |
@@ -319,7 +319,7 @@ flowchart TD
 | AUTH-E2 | Register with a field empty | Retired by J11 | n/a |
 | AUTH-E3 | Register with a password under 8 | Retired by J11; You's Password sheet has the same rule (account.md ACC-H13) | n/a |
 | AUTH-E4 | Register an address already registered | Retired by J11: the code signs in to it instead (AUTH-H9) | n/a |
-| AUTH-E5 | Code under 8 digits | On a link: message, no request. Sign-in has no button: nothing is sent until the 8th digit | `EmailCodeSignIn.test.tsx` ("AUTH-E5: …"); `login.test.tsx` ("AUTH-H4/H9: …") |
+| AUTH-E5 | Code under 8 digits | No button: nothing is sent until the 8th digit. On a link, the keyboard's Done on a short code says so, with no request | `EmailCodeSignIn.test.tsx` ("AUTH-E5: …"); `login.test.tsx` ("AUTH-H4/H9: …") |
 | AUTH-E6 | Wrong or expired code | "That code is wrong or has expired"; sign-in empties the boxes | `login.test.tsx` ("a wrong code says so and empties the boxes") |
 | AUTH-E7 | Resend refused by Auth | Friendly message | none |
 | AUTH-E8 | Register an existing address with confirmation on | Retired by J11 | n/a |
@@ -347,7 +347,7 @@ flowchart TD
 | AUTH-E25 | Protected link with a `?query` opened signed out | `returnTo` has the path only; query lost | none |
 | AUTH-E26 | Unknown link | Page not found, signed in or out; Go home leads to Home or Welcome | `rootRedirect.test.tsx`, `notFound.test.tsx`; `tests/e2e/signed-out.spec.ts` ("an unknown address says Page not found…") |
 | AUTH-E27 | No connection on Sign in, Send reset link or Save new password | "Can't reach wya" (fixed in #294) | `login.test.tsx`, `forgot.test.tsx`, `resetPassword.test.tsx` ("AUTH-E27: … offline shows the friendly connection message") |
-| AUTH-E28 | No connection when the 8th digit is checked (on a link: on Continue) | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290). Sign-in keeps the digits and offers Try again | `login.test.tsx` ("AUTH-E28: with no connection the digits stay and Try again sends them again"); `EmailCodeSignIn.test.tsx` ("AUTH-E28: Continue offline says the connection failed, not that the code is wrong") |
+| AUTH-E28 | No connection when the 8th digit is checked | "Can't reach wya"; "wrong code" only when the server refuses it (fixed in #290). The digits stay, with Try again | `login.test.tsx` ("AUTH-E28: with no connection the digits stay and Try again sends them again"); `EmailCodeSignIn.test.tsx` ("AUTH-E28: offline says the connection failed, keeps the digits and offers Try again") |
 | AUTH-E29 | No connection on Send code (on a link: Email me a code) | "Can't reach wya" (fixed in #285) | `EmailCodeSignIn.test.tsx` ("AUTH-E29: offline, Email me a code says the connection failed"); `unit_errors.mjs` ("AUTH-E29 helper …") |
 | AUTH-E30 | Resend refused by Auth (once a minute) or Auth fails after the slot is taken | Still counts toward 5 an hour | none |
 | AUTH-E31 | Token refresh refused (signed out elsewhere, deleted, revoked), or signed out in another web tab | Protected page: Login with `returnTo`. Tab: Welcome. Invite, `c`, reset: stays | `code_only_account.py` ("the old session can't be refreshed") covers the refusal only |

@@ -1,4 +1,4 @@
-import { cardShadow, EventMini, EventPhoto, EventTitle, LinkColumns, QuietLink, SenderLine } from '@/components/LinkParts';
+import { cardShadow, EventMini, EventPhoto, EventTitle, LinkColumns, LinkNote, QuietLink, SenderLine } from '@/components/LinkParts';
 import AnswerButtons, { Answer } from '@/components/ui/AnswerButtons';
 import { MAX_CONTENT_WIDTH } from '@/components/ui/Screen';
 import { useTopInset } from '@/components/ui/TabScreen';
@@ -108,9 +108,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after, l
 
   const bubble = !!note && <View testID="host-note" style={styles.bubble}><Text style={styles.bubbleText}>{note}</Text></View>;
   const approval = preview.requires_approval && !member && (
-    <View style={styles.note}>
-      <Text style={styles.noteText}><Text style={styles.noteBold}>{Host} approves each guest.</Text> Say you&apos;re in and they&apos;ll get a note to let you in.</Text>
-    </View>
+    <LinkNote><Text style={styles.noteBold}>{Host} approves each guest.</Text> Say you&apos;re in and they&apos;ll get a note to let you in.</LinkNote>
   );
   const answers = <AnswerButtons link theme={preview.theme} photo={photo} busy={busy} stacked={isWide} onAnswer={onAnswer} />;
   const address = <Text style={styles.address}>The address shows once you&apos;re in.</Text>;
@@ -126,9 +124,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after, l
             <Text style={styles.ask} accessibilityRole="header">Are you coming?</Text>
             {/* Before the buttons, so nobody answers without seeing it. Without a photo it's a row in the card */}
             {photo && deposit && (
-              <View style={styles.note}>
-                <Text style={styles.noteText}><Text style={styles.noteBold}>{deposit.amount} deposit.</Text> Pay {hostFirst} by {deposit.by}, once you&apos;re in.</Text>
-              </View>
+              <LinkNote><Text style={styles.noteBold}>{deposit.amount} deposit.</Text> Pay {hostFirst} by {deposit.by}, once you&apos;re in.</LinkNote>
             )}
             {approval}
             {answers}
@@ -186,8 +182,6 @@ const useStyles = makeStyles((t) => ({
   counts: { fontFamily: Fonts.body, color: t.colors.textSecondary },
   bubble: { alignSelf: 'flex-start', maxWidth: '88%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 20, borderBottomLeftRadius: 5, backgroundColor: t.colors.surfaceAlt },
   bubbleText: { ...t.type.body, fontSize: 16 },
-  note: { borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: t.colors.surfaceAlt },
-  noteText: { ...t.type.bodySecondary, fontSize: 14, lineHeight: 19 },
   noteBold: { fontFamily: Fonts.bodySemiBold, color: t.colors.text },
   deposit: { flexDirection: 'row', alignItems: 'center', gap: Space.md, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14, backgroundColor: t.colors.surface, boxShadow: cardShadow(t.isDark) },
   depositTitle: { ...t.type.value, fontFamily: Fonts.bodySemiBold, lineHeight: 20 },

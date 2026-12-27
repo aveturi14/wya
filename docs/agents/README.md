@@ -6,34 +6,21 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` f
 
 ## Where things stand
 
-- **The redesign is built and merged, except one rework**: sign-in, the invite link and the money link. The owner approved the drawings on 27 December 2026 (epic [#436](https://github.com/aveturi14/wya/issues/436)). **Sign-in (#433) and the invite (#434) are built**; the database (#432) and the money link (#435) are separate jobs: check their issues.
+- **The redesign is built**, including the rework of sign-in, the invite link and the money link (approved 27 December 2026, epic [#436](https://github.com/aveturi14/wya/issues/436)).
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
-- **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
-- **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
-- **Nothing is half done:** no open code pull requests when this was written.
-- **The sign-in screens** weren't tried with a real emailed code, on a real iPhone, with VoiceOver, very large text or Reduce Motion. #433 replaces them, so check the new ones instead.
+- **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Nine migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
+- **`wya-dev`** is missing `20261227000000_link_preview_deposit_photo.sql` until the owner OKs it; it has the earlier ones (`rls_check.py` passed there on 2026-12-22, 313 checks).
+- **The new sign-in, invite and money link** weren't tried with a real emailed code, on a real iPhone or with VoiceOver; very large text was tried only on the sign-in pages (simulator) and imitated on the web elsewhere.
 - **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
 ## What to do next
 
 Run `gh pr list --state open` first, and check what changed since this was written.
 
-**1. Build the approved sign-in and invite design**, epic #436. Read [`../redesign/SIGN-IN-AND-INVITES.md`](../redesign/SIGN-IN-AND-INVITES.md) first, with [the drawing](../redesign/pages/16-sign-in-and-invites.html) open beside it.
+**1. Finish the sign-in and invite rework** (epic #436): apply `20261227000000_link_preview_deposit_photo.sql` to `wya-dev` with the owner's OK, then the owner looks at sign-in, an invite and a money link on staging. The pull requests list what was decided where nothing was drawn, under "Owner decision".
 
-| Issue | Job | Waits for |
-|---|---|---|
-| #432 | Database: deposit on the invite preview, photo on the money link preview | nothing |
-| #433 | Sign-in | nothing |
-| #434 | Invite, and what follows an answer | #432 and #433 merged |
-| #435 | Money link | #432 and #434 merged |
-
-   - **Match the drawing exactly.** The design is settled: don't restyle it, suggest options or redraw it.
-   - #432 and #433 share no files, so two agents can do them at once. Then #434, then #435, each against `main`.
-   - Where nothing was drawn, use the spec's "Not drawn" table. Its three "Owner questions" have defaults: build those and list them in the PR.
-   - Ask the owner before applying #432's migration to `wya-dev`.
-
-**2. The owner's checks** (after the rework is on staging, or they'd test screens that are about to go; only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
+**2. The owner's checks** (only the owner can do these; help and record the results): [`../TRY_IT.md`](../TRY_IT.md) on a real iPhone, then #362 (one checklist for the redesign), #216 (delete a throwaway account on production), #167.
 
 **3. Phase 7:** the owner's two testers, with the tasks in [`../redesign/pages/03-structure.html`](../redesign/pages/03-structure.html) and the hallway tasks in [`../simplify/PLAN.md`](../simplify/PLAN.md). A failed task sends that screen back.
 

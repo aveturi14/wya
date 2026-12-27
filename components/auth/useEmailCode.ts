@@ -8,8 +8,8 @@ export const RESEND_SECONDS = 60;
 export const LAST_EMAIL_KEY = 'wya.lastEmail';
 
 /**
- * The one email-code sign-in (#96), shared by the invite's "Save your answer" sheet and
- * EmailCodeSignIn (the collection link): name and email, send-code (which checks the limits),
+ * The one email-code sign-in (#96), shared by the login screen and EmailCodeSignIn (the sheet on the
+ * invite and the money link): name (not on login) and email, send-code (which checks the limits),
  * then verifyOtp. A session appearing is the signal for the caller; nothing is returned.
  * It's a normal account (new, or the existing one for that email), so every access rule still applies.
  */

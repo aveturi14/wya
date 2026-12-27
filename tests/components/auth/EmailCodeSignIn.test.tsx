@@ -1,9 +1,11 @@
-// Passwordless sign-in with an emailed code (#96; docs/flows/auth.md AUTH-H4, H9, E5, E6, E17 to E19, E21, E28, E29).
+// Passwordless sign-in with an emailed code on the money link (#96, #435; docs/flows/auth.md AUTH-H4, H9, H13,
+// E5, E6, E17 to E19, E21, E28, E29). The sheet is shared with the invite's "Save your answer".
 import EmailCodeSignIn from '@/components/EmailCodeSignIn';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockInvoke = jest.fn();
 const mockVerify = jest.fn();
+jest.mock('@/lib/haptics', () => ({ haptics: { warning: jest.fn(), success: jest.fn(), tap: jest.fn(), select: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     functions: { invoke: (...a: unknown[]) => mockInvoke(...a) },
@@ -17,7 +19,7 @@ afterEach(() => jest.useRealTimers());
 // send-code refused with a JSON body written for people (what FunctionsHttpError carries)
 const refused = (status: number, body: object) => ({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context: { status, json: async () => body } } });
 
-const show = (props: { cta?: string; visible?: boolean } = {}) => render(<EmailCodeSignIn visible onClose={() => {}} {...props} />);
+const show = () => render(<EmailCodeSignIn visible onClose={() => {}} />);
 const codeBox = () => screen.getByLabelText('8-digit code');
 const details = (name = 'Jo Joiner', email = ' Jo@WYA.test ') => {
   fireEvent.changeText(screen.getByPlaceholderText('Alex Rivera'), name);
@@ -28,13 +30,16 @@ const toCodeStep = async () => {
   show();
   details();
   fireEvent.press(screen.getByText('Email me a code'));
-  await screen.findByText('Continue');
+  await screen.findByLabelText('8-digit code');
 };
 
-test('shows name, email and the button text it is given', () => {
-  show({ cta: 'Email me a code to RSVP' });
-  expect(screen.getByPlaceholderText('Alex Rivera')).toBeTruthy();
-  expect(screen.getByText('Email me a code to RSVP')).toBeTruthy();
+test("keeps its own heading, with the invite's fields and button", () => {
+  show();
+  expect(screen.getByRole('header', { name: /You're nearly in/ })).toBeTruthy();
+  expect(screen.getByText("We'll email you a code, no password.")).toBeTruthy();
+  expect(screen.getByLabelText('Your name').props.autoFocus).toBe(true);
+  expect(screen.getByLabelText('Email')).toBeTruthy();
+  expect(screen.getByText('Email me a code')).toBeTruthy();
 });
 
 test.each([['name', '', 'jo@wya.test'], ['email', 'Jo Joiner', 'jo-at-wya']])(
@@ -49,7 +54,8 @@ test.each([['name', '', 'jo@wya.test'], ['email', 'Jo Joiner', 'jo-at-wya']])(
 test('AUTH-H4: asks send-code with the lower-cased address and the name, then shows the code step', async () => {
   await toCodeStep();
   expect(mockInvoke).toHaveBeenCalledWith('send-code', { body: { email: 'jo@wya.test', name: 'Jo Joiner' } });
-  expect(screen.getByText('We sent an 8-digit code to jo@wya.test. It can take a minute.')).toBeTruthy();
+  expect(screen.getByText('Sent to jo@wya.test')).toBeTruthy();
+  expect(screen.getByRole('header', { name: /Check your email/ })).toBeTruthy();
   expect(screen.getByText('Send a new code in 60s')).toBeTruthy();
 });
 
@@ -63,7 +69,7 @@ test.each([
   details();
   fireEvent.press(screen.getByText('Email me a code'));
   expect(await screen.findByText(body.message)).toBeTruthy();
-  expect(screen.queryByText('Continue')).toBeNull();
+  expect(screen.queryByLabelText('8-digit code')).toBeNull();
 });
 
 test('a refusal without a readable body falls back to a friendly message', async () => {
@@ -86,7 +92,9 @@ test('AUTH-E29: offline, Email me a code says the connection failed (bug #265)',
 test('AUTH-E5: a code under 8 digits is refused before any request', async () => {
   await toCodeStep();
   fireEvent.changeText(codeBox(), '123');
-  fireEvent.press(screen.getByText('Continue'));
+  expect(screen.queryByText('Continue')).toBeNull();
+  // The keyboard's own Done is the only way to send a short code now there is no button
+  fireEvent(codeBox(), 'submitEditing');
   expect(screen.getByText('Enter the 8-digit code from the email')).toBeTruthy();
   expect(mockVerify).not.toHaveBeenCalled();
 });
@@ -107,11 +115,16 @@ test('AUTH-E6: a wrong code says so, not the raw error', async () => {
   expect(screen.queryByText(/Token has expired/)).toBeNull();
 });
 
-test('AUTH-E28: Continue offline says the connection failed, not that the code is wrong', async () => {
+test('AUTH-E28: offline says the connection failed, keeps the digits and offers Try again', async () => {
   await toCodeStep();
   mockVerify.mockResolvedValue({ error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } });
   fireEvent.changeText(codeBox(), '12345678');
   expect(await screen.findByText(/Can't reach wya right now/)).toBeTruthy();
+  expect(codeBox().props.value).toBe('12345678');
+  mockVerify.mockResolvedValue({ error: null });
+  fireEvent.press(screen.getByText('Try again'));
+  await waitFor(() => expect(mockVerify).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.queryByLabelText('Checking')).toBeNull());
 });
 
 test('resend waits 60 seconds, then asks send-code again', async () => {
@@ -127,15 +140,15 @@ test('resend waits 60 seconds, then asks send-code again', async () => {
   expect(await screen.findByText('Send a new code in 60s')).toBeTruthy();
 });
 
-test('Use a different email goes back and clears the error', async () => {
+test('Change email goes back and clears the error', async () => {
   await toCodeStep();
-  fireEvent.press(screen.getByText('Continue'));
+  fireEvent(codeBox(), 'submitEditing');
   expect(screen.getByRole('alert')).toBeTruthy();
-  fireEvent.press(screen.getByText('Use a different email'));
+  fireEvent.press(screen.getByText('Change email'));
   // M20 both ways: the code step fades out before the email step is drawn
   expect(screen.queryByText('Email me a code')).toBeNull();
   expect(await screen.findByText('Email me a code')).toBeTruthy();
-  expect(screen.queryByText('Continue')).toBeNull();
+  expect(screen.queryByLabelText('8-digit code')).toBeNull();
   expect(screen.getByPlaceholderText('you@example.com').props.value).toBe('jo@wya.test');
   expect(screen.queryByRole('alert')).toBeNull();
 });
@@ -145,9 +158,9 @@ test('closing the sheet and opening it again keeps the code step', async () => {
   const view = show();
   details();
   fireEvent.press(screen.getByText('Email me a code'));
-  await screen.findByText('Continue');
+  await screen.findByLabelText('8-digit code');
   view.rerender(<EmailCodeSignIn visible={false} onClose={() => {}} />);
   view.rerender(<EmailCodeSignIn visible onClose={() => {}} />);
-  expect(await screen.findByText('Continue')).toBeTruthy();
+  expect(await screen.findByLabelText('8-digit code')).toBeTruthy();
   expect(mockInvoke).toHaveBeenCalledTimes(1);
 });
