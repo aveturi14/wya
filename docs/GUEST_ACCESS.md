@@ -5,10 +5,11 @@
 Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, PayID privacy) already hangs off `auth.uid()`. A separate "participant" record would need all of those rewritten and kept in step.
 
 ## What's built (slice 1)
-- `components/EmailCodeSignIn.tsx`: name + email, then the code (`send-code` / `verifyOtp`, 60 s resend).
+- `components/auth/useEmailCode.ts` and `CodeBoxes.tsx`: the shared email-then-code step (`send-code` / `verifyOtp`, 8 boxes, 60 s resend).
 - `supabase/functions/send-code` + `take_code_slot` (migration `20261209000100`): 5 codes per inbox per hour (a `+tag` or capitals count as the same inbox) and 500 a day for the whole site, checked before Auth sends the email. Tests: `supabase/tests/code_limits.sql`.
-- The collection link page (`app/c/[code].tsx`) uses it too; the "I'm in" tap goes through once the code is entered.
-- The invite page (`app/invite/[code].tsx`) uses it. A session appearing runs `accept_invite`, so a new guest and an existing account holder both land back on the event.
+- Sign in (`app/(auth)/login.tsx`, which is also welcome and sign-up, #426) is code first; a password is optional.
+- The collection link page (`app/c/[code].tsx`) opens `components/EmailCodeSignIn.tsx` in a sheet; the "I'm in" tap goes through once the code is entered.
+- The invite page (`app/invite/[code].tsx`) asks for the answer first, then `components/invite/SaveAnswerSheet.tsx` takes a name, email and code. `accept_invite` then runs, so a new guest and an existing account holder both land on the event.
 
 ## Needs setting up in Supabase (both projects)
 - Authentication → Email templates: **Magic link** and **Confirm signup** must show `{{ .Token }}` (the code), not only the link. Leave the link out: a forwarded link shouldn't sign anyone in.

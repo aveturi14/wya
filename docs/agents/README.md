@@ -1,17 +1,18 @@
 # Handover: start here
 
-> **Written 2026-12-24, night.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
+> **Updated 2026-12-27.** Where the work stands, what to do next, what the owner has and hasn't approved, and the rules for running several agents. Earlier briefs are in git history.
 
 Read `AGENTS.md`, `CLAUDE.md`, `docs/redesign/README.md` and `docs/TESTING.md` first. The live order of work is [epic #105](https://github.com/aveturi14/wya/issues/105), "Start here": if this file disagrees with it, the epic wins.
 
 ## Where things stand
 
-- **The redesign is built and merged**, the first screens (#426: Welcome, sign in, sign up) included.
+- **The redesign is built and merged**, the first screens (#426: Welcome, sign in, sign up; #429) included.
 - The event page, the invite and "It's live" are plain (no colour header or blurred photo); Home has a plain card. The review fixes are in: #414, #416, #420, #423 (wording), #424 (solid bars), #425 (tall photos whole).
 - **Staging** (`wya--staging.expo.app`) follows `main`. Check the latest Deploy and CI runs before building on it.
 - **Production** (`wya.expo.app`) is on `v1.0.4`, from before the redesign. Eight migrations on `main` wait for the next `v*` tag. `delete-account` and `send-code` answer there (checked 24 December).
 - **`wya-dev`** has every migration on `main` (`rls_check.py` passed there on 2026-12-22, 313 checks).
-- **Nothing is half done:** no open pull requests when this was written, apart from the one that carries this file.
+- **Nothing is half done:** no open code pull requests when this was written.
+- **The sign-in screens** weren't tried with a real emailed code, on a real iPhone, with VoiceOver, very large text or Reduce Motion (the moving posters).
 - **Never checked on purpose on a real iPhone.** Nowhere: VoiceOver, Reduce Motion on a device, Android.
 
 ## What to do next
@@ -57,7 +58,6 @@ Ask before building any of these.
 - On a phone "Hey Noor, nothing planned" wraps onto two lines (the drawing shows one).
 - Past events on All events has no paging.
 - On the web, the browser's back button inside an event's Chat, Money or Photos leaves the event: they aren't addresses of their own.
-- `README.md`'s screenshots are from before the redesign, and so are `TWO_DEVICE_TEST.md`'s screen names.
 - Motion not built: the photo growing from its thumbnail (M16) and pull to close on chat images.
 - The time on a poll card wraps onto two lines on iPhone.
 - A few web tests have failed once under heavy load and passed on a rerun: the stranger's collection link, "Can't go needs no account", the chat list.
@@ -114,7 +114,7 @@ For screenshots alone, you don't need a database: build the web app and have Pla
    - Revert-proof each new test: break it once, see it fail, put it back.
    - Render any flow file you changed (`docs/flows/README.md` has the command).
 5. **Redesign jobs**:
-   - Follow `docs/redesign/README.md`, including "Definition of done", `docs/redesign/MOTION.md` and the job's row in `docs/simplify/PLAN.md` (what it deletes, its freeze list).
+   - Follow `docs/redesign/README.md`, including "Definition of done", `docs/redesign/MOTION.md`.
    - Put screenshots in `docs/redesign/previews/<job>-phone.jpg` and `<job>-desktop.jpg`, light and dark side by side, and link them in the PR by their raw GitHub URL.
    - Look at them yourself against the mockup before saying they match.
    - Where a mockup is silent, don't invent: list it under "Owner decision" in the PR.

@@ -41,6 +41,8 @@ the database, not the app.
 
 ## What is built
 
+**The redesign changed some of this (#334, 22 December 2026).** "I'm here", Who came? and the host's record (8.4, 8.5) are gone from the app, and so are `/remind`, `/here` and `/plan` (8.2, 8.9). The tables and functions stay, and the contracts below still describe them. Screens follow [redesign/](redesign/README.md).
+
 8.0 to 8.9 and 8.18 are built and applied to `wya-dev`; `supabase/tests/phase8/run.py` checks them. 8.10 to 8.17 are not built. Open work is tracked on GitHub, not here. Manual checks are in `supabase/tests/phase8/manual_checklist.md`.
 
 Not in the app, although the contracts below mention them: itemised custom shares from `/split`, bank-app shortcuts, adding candidate times after creating an open event, phone contacts, the assistant switches and activity screen, suggestion cards, and setting a fixed time from the plan card.
