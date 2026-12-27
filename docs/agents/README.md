@@ -41,10 +41,20 @@ What changed since October, so old habits don't trip you:
 
    ```text
    Read AGENTS.md and docs/agents/README.md, then run `gh issue view 105`.
-   Take the first unticked job in "Agent queue" that has no open pull request.
+   Take the first unticked job in "Agent queue" that nobody is assigned to and that has no open pull request.
+   Assign it to me before you start.
    Tell me in a few plain sentences what you'll change and how you'll prove it, then wait for my OK.
    Do only that job, in one small pull request. Don't merge, apply migrations or deploy.
    ```
+
+## Two people at once
+
+- **Claim the issue first** by assigning it to yourself. The rule is in [`AGENTS.md`](../../AGENTS.md#what-to-work-on).
+- **Take different areas**, such as one person on the database and the other on screens.
+- **Open a draft pull request early**, so the other person sees which files you're changing.
+- **Start from the latest `main`**, and merge it into your branch after the other person's work lands.
+- **Staging's database is shared.** Agree who applies a migration, one at a time and after it's merged. Use `npm run web` day to day, because `npm run dev` applies new migrations.
+- **If CI fails on `main` after a merge**, fix that before merging anything else.
 
 ## How the owner likes to work
 

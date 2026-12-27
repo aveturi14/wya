@@ -8,7 +8,10 @@ A **free iOS app** for people organising gatherings with friends: invites, RSVPs
 
 1. Read [`docs/agents/README.md`](docs/agents/README.md) (where things stand).
 2. Run `gh issue view 105`. **Epic [#105](https://github.com/aveturi14/wya/issues/105) is the only ordered list of work.** If any document disagrees with it, the epic wins.
-3. Take the **first unticked job in "Agent queue"** that nobody has started (`gh pr list`). Do that one job, and nothing beside it.
+3. Take the **first unticked job in "Agent queue"** that nobody is assigned to and that has no open pull request (`gh pr list`). **Claim it before you start:** `gh issue edit <number> --add-assignee @me`. Do that one job, and nothing beside it.
+   - Assigned to someone else? Take the next one. Never remove another person's name.
+   - Already assigned to the person you work for? Ask them before starting: another of their sessions may have it.
+   - Stopping without finishing? Take the name off (`--remove-assignee @me`) and say on the issue where you got to.
 4. Open a pull request, report, and stop. The next job starts after the merge.
 
 If the job is blocked by a decision, say so and take the next one. The milestones: [Free beta](https://github.com/aveturi14/wya/milestone/3) is needed for launch, [After launch](https://github.com/aveturi14/wya/milestone/4) isn't. Leave the second alone until the app is out.
