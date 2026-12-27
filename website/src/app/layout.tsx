@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 
 // Runs before first paint so the page never flashes the wrong palette.
 // A fixed string we wrote; no user input goes into it.
-const themeScript = `(function(){try{var s=localStorage.getItem('wya-theme');var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}document.documentElement.classList.add('js');})();`;
+const themeScript = `(function(){try{var s=localStorage.getItem('wya-theme');var d=s?s==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}document.documentElement.classList.add('js');try{if(location.pathname==='/'&&!sessionStorage.getItem('wya-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sessionStorage.setItem('wya-intro','1');document.documentElement.dataset.intro='';}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

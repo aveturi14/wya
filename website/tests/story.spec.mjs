@@ -1,59 +1,133 @@
 // Run from the repo with the site running on port 3100.
 import { test, expect } from "@playwright/test";
 
-for (const width of [390, 1280, 1440]) {
-  test(
-    "the story settles at each step and closes in one viewport at " + width,
-    async ({ page }) => {
-      const height = width === 390 ? 844 : 800;
-      await page.setViewportSize({ width, height });
-      await page.goto("http://localhost:3100");
-      await expect(page.locator("html")).toHaveClass(/motion/);
-      const next = async (selector) => {
-        await page.keyboard.press("PageDown");
-        await expect
-          .poll(async () =>
-            Math.abs((await page.locator(selector).boundingBox()).y),
-          )
-          .toBeLessThan(1);
-      };
-      await next(".result-stop");
-      const device = (await page.locator(".device").boundingBox());
-      const text = (await page.locator(".result").boundingBox());
-      expect(
-        width === 390
-          ? text.y + text.height <= device.y
-          : device.x + device.width <= text.x,
-      ).toBe(true);
-      await expect(page.locator("#dot")).toBeHidden();
-      await next("[data-scene=crowd]");
-      await expect(page.locator(".counter")).toHaveText("10");
-      await expect(page.locator(".tally")).toHaveText("showed up");
-      for (const name of [
-        "make",
-        "send",
-        "answer",
-        "vote",
-        "collect",
-        "split",
-      ]) {
-        await next("[data-scene=" + name + "]");
-      }
-      await page.getByLabel(/Fries/).check();
-      await expect(page.locator(".ticket")).toContainText("$26");
-      await expect(page.locator(".confirm b")).toHaveText("$26.00");
-      await page.keyboard.press("End");
-      await expect
-        .poll(async () =>
-          Math.abs((await page.locator("footer").boundingBox()).y),
-        )
-        .toBeLessThan(1);
-      expect(
-        (await page.locator("footer").boundingBox()).height,
-      ).toBeLessThanOrEqual(height + 1);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBe(width);
-    },
+const url = "http://localhost:3100";
+// The opening plays once per visit; tests skip it unless they are about it.
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.includes("opening"))
+    await page.addInitScript(() => sessionStorage.setItem("wya-intro", "1"));
+});
+const shown = (page, id) =>
+  page.evaluate(
+    (id) => [...document.querySelectorAll(`#${id} .shot`)].findIndex((s) => s.hasAttribute("data-on")),
+    id,
   );
+
+test("the opening plays once, then gets out of the way", async ({ page }) => {
+  await page.goto(url);
+  await expect(page.locator(".intro")).toBeVisible();
+  await expect(page.locator(".intro")).toBeHidden({ timeout: 8000 });
+  await page.reload();
+  await expect(page.locator(".intro")).toBeHidden();
+});
+
+test("the opening can be skipped with a key", async ({ page }) => {
+  await page.goto(url);
+  await expect(page.locator(".intro")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".intro")).toBeHidden({ timeout: 1000 });
+});
+
+for (const [width, height] of [[375, 667], [390, 844], [1280, 800], [1440, 900]]) {
+  test(`every section and every step fits the screen at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(url);
+    await expect(page.locator("html")).toHaveClass(/motion/);
+    const tall = await page.locator(".slide").evaluateAll(
+      (slides, height) => slides.filter((s) => s.offsetHeight > height + 1).map((s) => s.className),
+      height,
+    );
+    expect(tall).toEqual([]);
+    for (const id of ["karaoke", "park"]) {
+      await page.locator(`[data-go="${id}"]`).click();
+      await expect.poll(() => page.locator("#story").evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(0);
+      for (let n = 0; n < 4; n++) {
+        await page.locator(`#${id} .steps button`).nth(n).click({ force: true });
+        expect(await shown(page, id)).toBe(n);
+        // Nothing hides behind the header or the dock.
+        const fits = () =>
+          page.evaluate((id) => {
+            const top = document.querySelector(".top").getBoundingClientRect().bottom;
+            const dock = document.querySelector(".dock").getBoundingClientRect().top;
+            return [...document.querySelectorAll(`#${id} h2, #${id} .frame, #${id} .steps li.on p`)].every((el) => {
+              const r = el.getBoundingClientRect();
+              return r.top >= top - 1 && r.bottom <= dock + 1;
+            });
+          }, id);
+        await expect.poll(fits).toBe(true);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
 }
+
+test("the dock shows one story or the other, never both", async ({ page }) => {
+  await page.goto(url);
+  await expect(page.locator("#karaoke")).toBeHidden();
+  await page.locator('[data-go="karaoke"]').click();
+  await expect(page.locator("#karaoke")).toBeVisible();
+  await expect(page.locator("#park")).toBeHidden();
+});
+
+test("photos can be paused", async ({ page }) => {
+  await page.goto(url);
+  await page.locator("#still").click();
+  await expect(page.locator("html")).toHaveClass(/still/);
+  const row = page.locator(".marquee").first();
+  const before = await row.evaluate((e) => e.scrollLeft);
+  await page.waitForTimeout(400);
+  expect(await row.evaluate((e) => e.scrollLeft)).toBe(before);
+});
+
+test("reduced motion keeps everything still and the normal pointer", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => sessionStorage.removeItem("wya-intro"));
+  await page.goto(url);
+  await expect(page.locator(".intro")).toBeHidden();
+  await expect(page.locator("html")).not.toHaveClass(/motion|has-glass/);
+  await expect(page.locator("#still")).toBeHidden();
+  await expect(page.locator("#park .steps p").first()).toBeVisible();
+});
+
+test("the keyboard reaches the skip link, theme toggle and questions", async ({ page }) => {
+  await page.goto(url);
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip")).toBeFocused();
+  await page.locator("#theme").focus();
+  const before = await page.locator("html").getAttribute("data-theme");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", before);
+  await page.locator("summary").first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("details").first()).toHaveAttribute("open", "");
+});
+
+test("the photo rows fill a wide screen all the way round", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 700 });
+  await page.goto(url);
+  const half = await page.locator(".marquee > div").evaluateAll((rows) => Math.min(...rows.map((r) => r.scrollWidth / 2)));
+  expect(half).toBeGreaterThan(1920);
+});
+
+test("photo rows drift, and can be swiped or dragged both ways without ending", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(url);
+  const row = page.locator(".marquee").first();
+  await row.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  const at = () => row.evaluate((e) => e.scrollLeft);
+  const start = await at();
+  await expect.poll(at).toBeGreaterThan(start + 5);
+  const box = await row.boundingBox();
+  await page.mouse.move(640, box.y + box.height / 2);
+  const held = await at();
+  await page.mouse.wheel(300, 0);
+  await expect.poll(at).toBeGreaterThan(held + 250);
+  const swiped = await at();
+  await page.mouse.down();
+  await page.mouse.move(840, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(at).toBeLessThan(swiped - 150);
+  // past the start it carries on from the far side
+  await row.evaluate((e) => (e.scrollLeft = 0));
+  await expect.poll(at).toBeGreaterThan(500);
+});
