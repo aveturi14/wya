@@ -68,7 +68,7 @@
     "lint": "eslint .",
     "test": "node --test 'supabase/tests/*.mjs'",
     "test:components": "jest --coverage",
-    "test:unit:lcov": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/unit.lcov 'supabase/tests/*.mjs'",
+    "test:unit:lcov": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=92 --test-coverage-branches=87 --test-coverage-functions=97 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/unit.lcov 'supabase/tests/*.mjs'",
     "coverage:changed": "node scripts/diff-coverage.mjs origin/main 85 coverage/lcov.info coverage/unit.lcov",
     "test:e2e": "bash scripts/test-e2e.sh"
   },

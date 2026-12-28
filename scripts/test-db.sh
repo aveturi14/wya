@@ -4,12 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-bash supabase/tests/db_seed_guard.sh  # the seed guard needs no database, so check it first
+# These two need no database, so check them first
+bash supabase/tests/db_seed_guard.sh
+bash supabase/tests/start_stack_retry.sh
 
 [ -f .env ] || cp .env.example .env  # db-migrate.sh and the tests expect the file to exist
 
 supabase stop --no-backup  # wipes the local test database, so every run starts empty
-supabase start -x studio,imgproxy,mailpit,logflare,vector,postgres-meta,supavisor
+bash scripts/start-stack.sh -x studio,imgproxy,mailpit,logflare,vector,postgres-meta,supavisor
 trap 'supabase stop --no-backup' EXIT
 
 status_env="$(supabase status -o env)"

@@ -62,7 +62,7 @@ supabase/migrations/       schema source of truth (apply in order)
 supabase/seed.sql          dev-only seed data + test accounts (password is in the file's header comment)
 supabase/tests/rls_check.py access-control test suite
 supabase/tests/stress_pledges.py  30-guest concurrent pledge + album test (seed: supabase/seed_stress.sql, stress01–30@wya.test)
-scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon)
+scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon), start-stack.sh (starts the database for test-db.sh and CI; retries runner problems only)
 public/                    og.png, apple-touch-icon.png (copied into the web build)
 docs/PHASE8.md             delivery spec, contracts and decisions
 docs/flows/                every user path as Mermaid diagrams, with error IDs (INV-E8…) and test coverage tables; skills to install: its README
@@ -87,7 +87,7 @@ supabase gen types typescript --local --schema public > src/lib/database.types.t
 npm run lint                      # no errors (older warnings remain)
 npm test                          # parsers, receipt rows, money helpers
 npm run test:components           # component tests (Jest, jest-expo) with coverage and a floor in jest.config.js
-npm run test:unit:lcov && npm run coverage:changed  # changed-code coverage; CI reports it (target 85%, enforced once #190's suites exist)
+npm run test:unit:lcov && npm run coverage:changed  # unit coverage with a floor, then changed-code coverage; CI reports it (target 85%, enforced once #190's suites exist)
 python3 -I supabase/tests/delete_account.py   # account deletion
 python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
 python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)
