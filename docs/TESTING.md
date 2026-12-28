@@ -38,6 +38,7 @@ The database is the security boundary, so an app test never replaces an `rls_che
 | Payment waiver race on the local stack | `python3 -I supabase/tests/waive_payment_concurrency.py` | `SUPABASE_DB_URL` for the local stack; `psql` |
 | One Phase 8 item against `wya-dev` | `set -a; . ./.env; set +a; python3 -I supabase/tests/phase8/run.py --only 8.3` | `.env` with the test password |
 | Access rules against `wya-dev` | `python3 -I supabase/tests/rls_check.py` | Same |
+| What a failed database start-up retries | `bash supabase/tests/start_stack_retry.sh` | Nothing; included in `test-db.sh` |
 | Test PR-body rules | `bash .github/scripts/pr-checks.test.sh` | Nothing |
 
 Run the database scripts one at a time: they share accounts. Scripts marked "local stack only" refuse to run anywhere else.
@@ -45,7 +46,7 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 ## Add a test
 
 - **What to test next:** the coverage table at the end of each file in `docs/flows/` lists every path with its error ID and the test that covers it, or "none". Those "none" rows are the test plan for #190. Name the ID in the test (for example `# INV-E8`) and put the test's name in the row.
-- **Unit:** add a case to `supabase/tests/app_logic.mjs`, or a new `supabase/tests/<name>.mjs` file (`npm test` runs every `.mjs` there). Import the code under test directly.
+- **Unit:** add a case to `supabase/tests/app_logic.mjs`, or a new `supabase/tests/<name>.mjs` file (`npm test` runs every `.mjs` there). Import the code under test directly. Coverage has a floor in `package.json` (`test:unit:lcov`): raise it in the PR that adds tests, never lower it without a note. It counts only the `src/` files a unit test loads, so removing a file's only test doesn't always trip it.
 - **Component:** add `tests/components/<Name>.test.tsx` (never inside `src/app/`). Mock only at the seams: `@/lib/supabase`, `@/lib/alert`, and the data hook the component uses; name mock variables `mock…` (Jest requires it inside `jest.mock`). Native modules (Reanimated with `useReducedMotion` false, Worklets, AsyncStorage, safe area, gesture handler) are mocked once in `tests/components/setup.ts`; a test that needs another answer mocks or spies on it locally. Shared helpers live in `tests/components/support/`: `fixtures.ts` (synthetic people, events, money), `query.ts` (a chainable Supabase query stand-in), `sheet.tsx` (a plain Sheet) and `screens.tsx` (page chrome). Test each component in one file. SDK 57 pins Testing Library v13 (v14 and `expo-router/testing-library` changes come with SDK 58). Coverage has a floor in `jest.config.js`: raise it in the PR that adds tests, never lower it without a note.
 - **Changed-code coverage (report only for now, target 85%):** CI reports, without failing, how many of the app lines a PR adds or changes (`src/app/`, `src/components/`, `src/hooks/`, `src/lib/`) run in a component or unit test, and the job summary lists the untested lines. Once the suites in #190 are written it becomes a hard rule: a PR fails below 85% (remove `continue-on-error` from that step in `ci.yml`). Check before pushing: `npm run test:components && npm run test:unit:lcov && npm run coverage:changed`. Comments, types and blank lines don't count. If a line truly can't be tested here (native-only code, for example), say so in the PR's Not verified section; the reviewer decides.
 - **Web end-to-end:** add `tests/e2e/<journey>.spec.ts`; name the flow IDs it covers (`docs/flows/`). It runs against the web build on a fresh local stack with the seed accounts. Wait on what's visible, never on fixed sleeps; check what the network returns, not only the screen, for anything private. The web build is served by `scripts/serve-web.mjs` (deep links fall back to `index.html`, like EAS Hosting). Tests run one at a time (`workers: 1`): they share seed accounts, and parallel browsers starved the local stack. Gotchas: below.
@@ -57,12 +58,12 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 
 ## What CI runs
 
-On every PR: Typecheck, Lint, Test (unit), Component tests (with a coverage floor and the numbers in the job summary), Web end-to-end, Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires only Typecheck, Lint, Test, Build, Website and PR checks. Adding the others is an admin action (#192). The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
+On every PR: Typecheck, Lint, Test (unit), Component tests (with coverage floors for the component and unit tests, and the component numbers in the job summary), Web end-to-end, Database tests, Build, Website (when `website/` changes), CodeQL, PR checks. The `main` ruleset requires all of them except CodeQL. The per-PR run stays under about 10 minutes; a slower suite moves to a nightly run and the issue says so.
 
 ## Flaky tests and runner problems
 
 - A red check is a real problem until shown otherwise. Do not rerun until green.
-- If the failure is the runner (for example port 54322 already in use, or a container registry "Rate exceeded"), say so on the PR, then rerun the failed job once. Runner fixes are tracked in #192.
+- If the failure is the runner and not the code, say so on the PR, then rerun the failed job once. The Database tests job already starts its database up to three times when a port can't be bound or the image registry says "Rate exceeded" (`scripts/start-stack.sh`). It never retries a failed test. Web end-to-end starts its own database without that retry.
 - If a test passes and fails on the same code, it is flaky. Within one working day: open an issue naming the test, an owner and a date to fix it, then skip or quarantine it with the issue number in the skip message. A quarantined test with no owner and date gets deleted.
 
 ## Gotchas

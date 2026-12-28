@@ -68,7 +68,7 @@ What changed since October, so old habits don't trip you:
 
 ## Good to know
 
-- If the "Database tests" job fails because it can't bind a port, that's the CI machine. Rerun the failed job once.
+- If "Database tests" or "Web end-to-end" fails because it can't bind a port, that's the CI machine. "Database tests" already retries that by itself; if it still fails, rerun the failed job once.
 - A pull request title is 72 characters at most, and the description needs "Closes #…" and something under Evidence.
 - Don't stack pull requests: open the second after the first has merged.
 - Don't push more commits to a pull request you've said is ready.
