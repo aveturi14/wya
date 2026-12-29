@@ -14,6 +14,7 @@ import { confirmAction, showAlert } from '@/lib/alert';
 import { collectAction, CollectionPreview, firstName, formatDeadline } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
+import { moneyTerms } from '@/lib/moneyTerms';
 import { formatMoney } from '@/lib/pledges';
 import { freshChannel } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
@@ -205,11 +206,16 @@ export default function CollectLinkScreen() {
   const booking = !!p.merchant_note && <Text style={theme.type.caption}>Booking: {p.merchant_note}</Text>;
   // The safety note: on every open collection, never cut or shortened
   const safetyWords = (
-    <>wya never holds the money. When you pay, check your bank shows <Text style={styles.noteStrong}>{p.organiser_name ?? org}</Text>. If it doesn't, don't send it.</>
+    <>When you pay, check your bank shows <Text style={styles.noteStrong}>{p.organiser_name ?? org}</Text>. If it doesn't, don't send it.</>
   );
-  const safety = drawn
-    ? <LinkNote>{safetyWords}</LinkNote>
-    : <Note icon="shield-checkmark-outline">{safetyWords}</Note>;
+  const safety = (
+    <>
+      {drawn
+        ? <LinkNote>{safetyWords}</LinkNote>
+        : <Note icon="shield-checkmark-outline">{safetyWords}</Note>}
+      {p.me !== 'organiser' && <Text style={theme.type.caption}>{moneyTerms(org)}</Text>}
+    </>
+  );
 
   return (
     <Screen maxWidth={isWide ? MAX_WIDE_CONTENT_WIDTH : MAX_CONTENT_WIDTH}>
@@ -229,7 +235,7 @@ export default function CollectLinkScreen() {
           {sender}
           {!!photo && <EventPhoto uri={photo} />}
           {title}
-          <Text style={styles.para}>Needs {people} paid by {payBy}, or it closes and anyone who paid is refunded.</Text>
+          <Text style={styles.para}>Needs {people} paid by {payBy}, or it closes and anyone who paid sorts it out with {org}.</Text>
           {booking}
         </LinkColumns>
       ) : (
@@ -244,7 +250,7 @@ export default function CollectLinkScreen() {
               {title}
               <View style={{ marginTop: 2 }}>{facts}</View>
               {booking}
-              <Text style={styles.para}>Needs {people} paid by then, or it closes and anyone who paid is refunded. {payLater}</Text>
+              <Text style={styles.para}>Needs {people} paid by then, or it closes and anyone who paid sorts it out with {org}. {payLater}</Text>
               {safety}
             </>
           ) : (
@@ -254,7 +260,7 @@ export default function CollectLinkScreen() {
                 {facts}
                 {booking}
                 <Text style={theme.type.caption}>
-                  Needs {people} paid. If that doesn't happen by the deadline, it closes and anyone who paid is refunded.
+                  Needs {people} paid. If that doesn't happen by the deadline, it closes and anyone who paid sorts it out with {org}.
                 </Text>
               </Card>
               <Note icon="person-outline">

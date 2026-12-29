@@ -103,7 +103,7 @@ export default function PayIdCard({ obligation, onChange }: { obligation: Obliga
       <View style={[styles.group, styles.actions]}>
         <Button title={`I've paid ${who}`} size="lg" loading={busy} onPress={claim} />
         <Text style={[theme.type.caption, styles.centre]}>
-          {who} confirms once it arrives, and it counts then. wya never holds the money.
+          {who} confirms once it arrives, and it counts then.
         </Text>
       </View>
     </View>

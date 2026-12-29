@@ -150,9 +150,9 @@ export function describe(n: Notification, theme: Theme) {
     case 'collect_booked':
       return { text: `${who} booked ${n.data.collection_title ?? title}. You're all set`, icon: 'checkmark-circle' as const, ...good };
     case 'collect_expired':
-      return { text: `${n.data.collection_title ?? title} didn't fill up in time.${n.data.refunds_due ? ` ${organiser} will refund anyone who paid` : ''}`, icon: 'time' as const, ...heads };
+      return { text: `${n.data.collection_title ?? title} didn't fill up in time.${n.data.refunds_due ? ` Anyone who paid sorts it out with ${n.data.organiser_name?.split(' ')[0] ?? 'the organiser'}` : ''}`, icon: 'time' as const, ...heads };
     case 'collect_cancelled':
-      return { text: `${who} cancelled ${n.data.collection_title ?? title}. Anyone who paid gets refunded`, icon: 'close-circle' as const, ...bad };
+      return { text: `${who} cancelled ${n.data.collection_title ?? title}. Anyone who paid sorts it out with them`, icon: 'close-circle' as const, ...bad };
     case 'collect_refund_requested':
       return { text: `${who} left ${n.data.collection_title ?? title} and asked for their ${amount} back`, icon: 'return-down-back' as const, ...heads };
     case 'collect_refunded':

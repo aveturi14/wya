@@ -402,7 +402,7 @@ export default function AskSheet({ eventId, visible, onClose, prefill, onDone }:
                 <Ionicons name="information-circle-outline" size={16} color={theme.colors.textSecondary} style={{ marginTop: 1 }} />
                 <Text style={[theme.type.caption, { flex: 1 }]}>
                   Funded once {min} {min === 1 ? 'person has' : 'people have'} paid you and you&apos;ve confirmed it: {formatMoney(cents * min)}.
-                  If that hasn&apos;t happened by the deadline, it closes and you refund anyone who paid. The amount can&apos;t change once someone joins.
+                  If that hasn&apos;t happened by the deadline, it closes, and you sort it out with anyone who paid. The amount can&apos;t change once someone joins.
                 </Text>
               </View>
             )}

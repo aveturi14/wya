@@ -12,7 +12,8 @@ import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { billMoney } from '@/lib/receipts';
+import { moneyTerms } from '@/lib/moneyTerms';
+import { billMoney, firstName } from '@/lib/receipts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -67,6 +68,7 @@ export default function PayScreen() {
         <View style={styles.balance} />
       </View>
       {body}
+      {payable && <Text style={theme.type.caption}>{moneyTerms(firstName(debt.other_name, "the person you're paying"))}</Text>}
       {debt?.collection_id
         ? <Button title="See the collection" variant="ghost" onPress={() => router.push(`/collect/${debt.collection_id}`)} style={{ alignSelf: 'flex-start' }} />
         : debt && <Button title="Open the event" variant="ghost" onPress={() => router.push(`/event/${debt.event_id}`)} style={{ alignSelf: 'flex-start' }} />}

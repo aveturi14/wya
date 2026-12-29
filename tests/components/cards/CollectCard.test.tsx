@@ -52,7 +52,7 @@ describe('CollectCard: a guest', () => {
     ['disputed', "Hannah hasn't received your $60", 'Pay Hannah $60'],
     ['says_paid', "You've paid. Hannah hasn't confirmed it yet", null],
     ['confirmed', 'Hannah got your $60', null],
-    ['refund_requested', 'Hannah will refund your $60', null],
+    ['refund_requested', '$60 refund due from Hannah', null],
     ['refunded', 'Hannah refunded your $60', null],
   ] as const)('share %s: "%s", button %s', (state, line, button) => {
     show({ my_state: state, my_obligation_id: 'o-mine' });

@@ -27,6 +27,16 @@ const order = (...words: string[]) => {
 
 beforeEach(() => { mockWide = false; });
 
+const TERMS = "Costs are set by the host. wya doesn't hold or move money, and can't issue refunds or settle disputes. For payments, cancellations and refunds, contact your host directly.";
+
+test.each([['phone', false, null], ['phone, photo', false, PHOTO], ['laptop', true, null], ['laptop, photo', true, PHOTO]])('%s: a deposit brings the money terms, once; no deposit, no terms', (_, wide, cover_image) => {
+  mockWide = wide;
+  const view = render(<InviteView preview={preview({ cover_image, ...deposit })} onAnswer={jest.fn()} />);
+  expect(screen.getAllByText(TERMS)).toHaveLength(1);
+  view.rerender(<InviteView preview={preview({ cover_image })} onAnswer={jest.fn()} />);
+  expect(screen.queryByText(TERMS)).toBeNull();
+});
+
 describe('on a phone', () => {
   test("V1: who invited you, one card of rows, then the three answers, the address line and sign-in", () => {
     const onAnswer = jest.fn();

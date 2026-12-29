@@ -145,10 +145,10 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
       case 'booked': return c.is_organiser ? 'Booked. Nice work.' : `${org} booked it. You're all set.`;
       case 'expired': return c.is_organiser
         ? `This one didn't fill up.${c.counts.refunds_due > 0 ? ' Refund anyone who paid.' : ''}`
-        : `This one didn't fill up.${c.counts.refunds_due > 0 ? ` ${org} will refund anyone who paid.` : ''}`;
+        : `This one didn't fill up.${c.counts.refunds_due > 0 ? ` Anyone who paid sorts it out with ${org}.` : ''}`;
       case 'cancelled': return c.is_organiser
         ? `Cancelled.${c.counts.refunds_due > 0 ? ' Refund anyone who paid.' : ''}`
-        : `${org} cancelled it.${c.counts.refunds_due > 0 ? ' Anyone who paid gets refunded.' : ''}`;
+        : `${org} cancelled it.${c.counts.refunds_due > 0 ? ` Anyone who paid sorts it out with ${org}.` : ''}`;
     }
   })();
 
@@ -194,7 +194,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
               disputed: `${org} hasn't received your ${amount}. Check the transfer went through.`,
               says_paid: `You've paid. ${org} hasn't confirmed it yet.`,
               confirmed: `${org} got your ${amount}. ✓`,
-              refund_requested: `${org} will refund your ${amount}.`,
+              refund_requested: `${amount} refund due from ${org}.`,
               refunded: `${org} refunded your ${amount}.`,
             }[c.my_state]}
           </Text>

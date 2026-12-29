@@ -155,10 +155,10 @@ flowchart TD
   in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button; the share stays owed, with no reminders"]:::err
   says -->|"Ask for a refund, open, funded or booked"| lv2[["leave_collection"]]:::sys
   conf -->|"Ask for a refund"| lv2
-  lv2 -->|"ok"| rr["refund_requested: X will refund your amount; organiser told; funding rechecked"]
+  lv2 -->|"ok"| rr["refund_requested: amount refund due from X; organiser told; funding rechecked"]
   rr -.->|"was funded, now short"| COLH15["COL-H15: Back to open; organiser told collect_unfunded; not after Go ahead anyway"]
   rr -->|"organiser: Refunded"| rf(("refunded"))
-  st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows X will refund your amount"]
+  st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows amount refund due from X"]
 
   COLE18["COL-E18: When and whether a booked share can be refunded is undecided, #98"]:::undecided
   lv2 -.->|"after booking"| COLE18

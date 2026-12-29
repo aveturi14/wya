@@ -41,8 +41,9 @@ test('SYS-H10 / SYS-H12 receipt and money descriptions show exact amounts and fa
 test('COL-H13 collection messages distinguish funding, refunds, expiry and waiting confirmations', () => {
   assert.match(describe(note('collect_funded', { short: true }), theme).text, /fewer people/);
   assert.match(describe(note('collect_funded'), theme).text, /Time to book/);
-  assert.doesNotMatch(describe(note('collect_expired'), theme).text, /refund/);
-  assert.match(describe(note('collect_expired', { refunds_due: 1 }), theme).text, /refund/);
+  assert.doesNotMatch(describe(note('collect_expired'), theme).text, /sorts it out/);
+  assert.match(describe(note('collect_expired', { refunds_due: 1 }), theme).text, /sorts it out with the organiser$/);
+  assert.match(describe(note('collect_cancelled'), theme).text, /Anyone who paid sorts it out with them$/);
   assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 1 }), theme).text, /1 payment is waiting/);
   assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 2 }), theme).text, /2 payments are waiting/);
 });

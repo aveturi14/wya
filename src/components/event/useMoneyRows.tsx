@@ -74,7 +74,7 @@ export function useMoneyRows({ collection, version }: {
       disputed: `${org} hasn't received your ${amount}`,
       says_paid: `You've paid. ${org} hasn't confirmed it yet`,
       confirmed: `${org} got your ${amount}`,
-      refund_requested: `${org} will refund your ${amount}`,
+      refund_requested: `${amount} refund due from ${org}`,
       refunded: `${org} refunded your ${amount}`,
     }[current.my_state] : current.status === 'expired' ? "Didn't fill up" : null;
     const line = state ?? `${amount} each${current.status === 'open' ? ` · by ${formatDeadline(current.deadline)}` : ''}`;
