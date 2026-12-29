@@ -20,6 +20,9 @@ begin
     assert v_hint = 'rate_limited', 'wrong refusal: ' || coalesce(v_hint, 'none');
   end;
   perform public.take_code_slot('someone.else@example.com');  -- other inboxes are unaffected
+  -- an hour later the inbox can ask again (now() is fixed here, so move its window back instead)
+  update private.rate_limits set window_start = window_start - interval '1 hour' where key = 'code:' || md5('limit.test@example.com');
+  perform public.take_code_slot('limit.test@example.com');
 
   -- not an email address
   begin
@@ -42,6 +45,10 @@ begin
     get stacked diagnostics v_hint = pg_exception_hint;
     assert v_hint = 'rate_limited', 'wrong refusal: ' || coalesce(v_hint, 'none');
   end;
+
+  -- and the next day, codes flow again
+  update private.rate_limits set window_start = window_start - interval '1 day' where key = 'code:all';
+  perform public.take_code_slot('one.more@example.com');
 
   -- the browser can't call it
   assert not has_function_privilege('anon', 'public.take_code_slot(text)', 'execute'), 'anon can call take_code_slot';

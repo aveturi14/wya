@@ -96,6 +96,15 @@ check("export has their email, RSVP and debt", status == 200 and mine["email"] =
 more = ["collections_organised", "collection_requests", "poll_votes", "slot_votes", "circles", "host_mutes", "bills_paid_for", "receipts_scanned"]
 check("export also covers collections, votes, circles, mutes, bills and receipts", all(k in mine for k in more), [k for k in more if k not in mine])
 
+rpc("set_payid", {"p_value": f"{uid[:8]}@wya.test"}, token)
+status, mine_open = rpc("create_standalone_collection", {"p_title": "temp", "p_per_person_cents": 1000,
+                                                         "p_min_people": 2, "p_deadline": deadline}, token)
+assert status == 200, (status, mine_open)
+status, body = delete_me(token)
+check("refused while organising an open collection", status == 400 and "has_open_collections" in str(body), (status, body))
+status, body = rpc("cancel_collection", {"p_id": mine_open}, token)
+assert status in (200, 204), (status, body)
+
 status, body = call("/rest/v1/events", {"title": "temp", "date": "2099-01-01T00:00:00Z", "venue_name": "x", "address": "x", "host_id": uid}, token)
 assert status == 201, (status, body)
 status, body = delete_me(token)
