@@ -183,7 +183,7 @@ flowchart TD
   open -->|"Go ahead with nothing confirmed"| goE["COL-E23: refused"]:::err
   open -->|"organiser extends"| ext["COL-H19, COL-E24: later deadline only"]
   ext --> open
-  open -->|"organiser cancels"| canc[["Cancelled: unpaid shares removed, paid ones get a refund request"]]:::sys
+  open -->|"organiser cancels"| canc[["Cancelled: unpaid shares closed, paid ones get a refund request"]]:::sys
   dl --> refunds["COL-H6: unpaid removed, paid flagged, organiser refunds"]
   canc --> refunds
   refunds --> marked["COL-H8: organiser marks each refunded"]

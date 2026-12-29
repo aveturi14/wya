@@ -137,7 +137,7 @@ stateDiagram-v2
   expired --> [*]
 ```
 
-Cancelling or expiring runs `close_collection_shares`: unpaid and disputed shares are deleted, paid ones get a refund request.
+Cancelling or expiring runs `close_collection_shares`: unpaid shares are deleted, paid ones get a refund request. A share with payment history (a disputed one) is kept as waived, detached from the collection.
 
 ### 2.4 Collection share and request
 
@@ -153,7 +153,8 @@ stateDiagram-v2
   state "Disputed" as disputed
   state "Refund asked" as refundask
   state "Refunded" as refunded
-  state "Share deleted (with its history)" as gone
+  state "Share deleted (never reported)" as gone
+  state "Kept as history (waived)" as kept
 
   [*] --> req : signed-in stranger, request_to_join from the link
   [*] --> owed : event guest, join_collection or request_to_join (straight in)
@@ -167,7 +168,7 @@ stateDiagram-v2
   says --> confirmed : organiser, confirm_received
   says --> disputed : organiser, dispute_payment
   owed --> gone : member, leave_collection, or system, close_collection_shares
-  disputed --> gone : member, leave_collection, or system, close_collection_shares (see ROLE-D6)
+  disputed --> kept : member, leave_collection, or system, close_collection_shares
   says --> refundask : member, leave_collection, or cancel or expiry
   confirmed --> refundask : member, leave_collection, or cancel or expiry
   refundask --> refunded : organiser, mark_refunded
@@ -317,7 +318,7 @@ Columns: **Out** signed out with the link, **Str** signed-in stranger (no reques
 | Let in or decline requests | no | no | yes | no | no | no | no | no | `approve_request`, `decline_request` (`collection_for_organiser`) |
 | Report I've paid | no | no | no | no | no | own share | no | no | `claim_paid` |
 | Confirm, "Not received", mark refunded | no | no | yes | no | no | no | no | no | `confirm_received`, `dispute_payment`, `mark_refunded` |
-| Leave | no | no | no | no | no | yes (unpaid share deleted, paid share asks for a refund) | no | no | `leave_collection` |
+| Leave | no | no | no | no | no | yes (unpaid share closed, paid share asks for a refund) | no | no | `leave_collection` |
 | Book, go ahead anyway, extend, cancel, change the link | no | no | yes | no | no | no | no | no | `mark_booked`, `go_ahead_anyway`, `extend_deadline`, `cancel_collection`, `set_collection_link` |
 | See the link code | no | no | yes | no | no | no | no | no | `get_collection` (`link_code` organiser only) |
 | Report the link | no | yes | yes | yes | yes | yes | yes | yes | `report_collection` |
@@ -347,7 +348,7 @@ Read from the code, not run. Each is a possible bug or an outdated document; rep
 | ROLE-D3 | Screen vs database | Fixed (#457): `create_split` with custom shares accepted Maybe, Unanswered and Declined guests as the payer. It now takes only the host and Going guests, like the app. Itemised bills stay open to every guest. | `20261229000000_split_poster_going.sql` (`create_split`) |
 | ROLE-D4 | ACCESS_MATRIX vs code | ACCESS_MATRIX says people see a receipt's photo and lines "Going, once the bill is shared". The code shows them to everyone on the bills: Maybe, Unanswered and Declined too (8.18 "bills for everyone"). The matrix looks out of date. | `docs/ACCESS_MATRIX.md` Money table, `20261019000000_bills_everyone_album_anytime.sql` |
 | ROLE-D5 | ACCESS_MATRIX vs storage policy | The receipt photo storage policy doesn't check the bill's status. Anyone on the event's bills can read (and list) a draft bill's photo before the payer sends it. Only the lines wait for sending. | `20261017001000_receipts.sql` storage policy "Receipts: uploader and people going can read" |
-| ROLE-D6 | ACCESS_MATRIX vs code | "Debt records outlive membership" and "the history of a payment stays". But `leave_collection` deletes a member's unpaid or disputed share, and so does `close_collection_shares` on cancel or expiry. `obligation_events` cascades, so a disputed share's report and dispute history is lost. | `20261021000000_collections.sql` (`leave_collection`, `close_collection_shares`), `20261209000300_payment_history.sql` (`on delete cascade`) |
+| ROLE-D6 | ACCESS_MATRIX vs code (fixed, #470) | Leaving, cancelling and expiry deleted a disputed share and its history. A share with history is now kept as waived, detached from the collection (`former_collection_id`). Deleting the event still removes it. | `20261229000200_keep_payment_history.sql` |
 | ROLE-D7 | ACCESS_MATRIX vs code | ACCESS_MATRIX has a "Withdrawn: took back a request, or left" column for events, but nothing lets anyone withdraw an event request or leave an event: rsvp deletes are revoked and `rsvp_join_guard` blocks requesters changing their status. Only collection requests can be withdrawn. | `docs/ACCESS_MATRIX.md`, `20261010000200_access_control.sql:258` |
 | ROLE-D8 | ACCESS_MATRIX gap | The matrix has no column for unanswered guests (its "Pending" means asked to join). In the code they see the event, the address (except on pledge events), who's going and the photos. They can share the link if the host allows, mark times and use the bills, but can't chat or upload. | `docs/ACCESS_MATRIX.md`, helpers above |
 | ROLE-D9 | ACCESS_MATRIX gap | "Photos: Member yes" doesn't separate viewing from adding. Adding needs Going (not Maybe), not marked absent, and is only allowed until 30 days after the event. Unanswered guests can view. | `20261019000000_bills_everyone_album_anytime.sql` (`can_add_photos`), `20261207000300_declined_and_phone.sql` (`can_view_photos`) |
@@ -392,7 +393,7 @@ None. Every rule here is enforced in the database, so the web and the iPhone app
 | ROLE-22 | Requester on the event moved to Going by a collection approval (ROLE-D2) | Decide | none |
 | ROLE-23 | Event host who isn't the organiser sees the collection (ROLE-D16) | Possible bug | none |
 | ROLE-24 | Declined or withdrawn requester keeps seeing the collection (ROLE-D17) | Decide | none |
-| ROLE-25 | Leaving or closing deletes a disputed share and its history (ROLE-D6) | Possible bug | none; `test_s1_1` covers leaving after paying only ("Gary leaves after paying: a refund request") |
+| ROLE-25 | Leaving or closing keeps a disputed share's history (ROLE-D6) | Kept, nothing owed | `test_s1_1_collections.py` ("…it's kept, not owed, with its history", "cancelling keeps a disputed share and its history", "…but a disputed one is kept, not owed, with its history") |
 | ROLE-26 | Event delete with money | Refused, everything kept | `event_delete_money.py` ("an event with an outstanding debt can't be deleted", "a reported payment keeps the event too", "a confirmed payment keeps the event", "a guest cannot delete the event", "a signed-out caller cannot delete the event") |
 | ROLE-27 | Code-only account has the same rights as any account | Same as password account | `code_only_account.py` ("a code is enough to sign in", "a code account can set a PayID", "a code account without a phone can host", "their export has the email, the event and the payment", "deletes the account") |
 | ROLE-28 | Requester sees they are waiting on the event page (ROLE-D1) | "Waiting to be let in" | `EventPage.test.tsx` |

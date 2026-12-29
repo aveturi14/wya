@@ -151,7 +151,7 @@ flowchart TD
 
   in1 -->|"Leave, then confirm, collection open"| lv[["leave_collection"]]:::sys
   disp -->|"Leave, collection open"| lv
-  lv -->|"not paid yet"| gone(("Share deleted; owes nothing; funding rechecked; RSVP stays going"))
+  lv -->|"not paid yet"| gone(("Out; owes nothing; share deleted, or kept as history if ever reported; funding rechecked; RSVP stays going"))
   in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button; the share stays owed, with no reminders"]:::err
   says -->|"Ask for a refund, open, funded or booked"| lv2[["leave_collection"]]:::sys
   conf -->|"Ask for a refund"| lv2
@@ -199,7 +199,7 @@ flowchart TD
   ga -->|"none confirmed"| COLE23["COL-E23: none_confirmed"]:::err
   G -->|"open: Extend deadline, pick a later time"| ex[["extend_deadline: new reminder windows"]]:::sys
   ex -->|"earlier, or over 60 days"| COLE24["COL-E24: deadline"]:::err
-  G -->|"open or funded: Cancel, then confirm"| cx[["cancel_collection: unpaid shares removed, paid ones flagged for refund, everyone told"]]:::sys
+  G -->|"open or funded: Cancel, then confirm"| cx[["cancel_collection: unpaid shares closed, paid ones flagged for refund, everyone told"]]:::sys
   cx -->|"booked or expired"| COLE25["COL-E25: not_cancellable"]:::err
 
   G -->|"Link: Share, New link, Turn off, Turn back on"| sl[["set_collection_link; a new link kills the old one; people in stay in"]]:::sys
@@ -219,7 +219,7 @@ flowchart TD
   J -->|"check"| r2{"Someone says they paid over 12 h ago and the organiser hasn't confirmed, open, funded or booked?"}
   r2 -->|"yes"| nudge[["collect_reminder to the organiser, once per waiting share"]]:::sys
   J -->|"check"| r3{"Open and the deadline has passed?"}
-  r3 -->|"yes"| exp[["Status expired; unpaid shares removed; paid shares flagged for refund; everyone told, with how many refunds are due"]]:::sys
+  r3 -->|"yes"| exp[["Status expired; unpaid shares closed; paid shares flagged for refund; everyone told, with how many refunds are due"]]:::sys
   exp -->|"then"| refunds(("Organiser sends refunds by hand, then taps Refunded"))
   r3 -->|"funded or booked"| keep(("Unchanged"))
   X(["Organiser extends the deadline"]) -->|"extend_deadline"| COLH19["COL-H19: The 24 h and 2 h reminders can go out again"]
@@ -324,7 +324,7 @@ flowchart TD
 | COL-H3 | Standalone collection with a link | Hidden event, link works signed out | `phase8/test_s1_1b_collection_links.py` ("Hannah starts a standalone collection", "the link works signed out"); `CollectLink.test.tsx` (the page, phone and laptop); `tests/e2e/collect.spec.ts` |
 | COL-H4 | Stranger asks, organiser lets in | Owes only after approval; becomes a Going guest | `test_s1_1b` ("Gary taps I'm in: a request", "Hannah approves Gary", "…now he owes $60", "…as going") |
 | COL-H5 | Event guest opens the link | Joins straight away | `test_s1_1b` ("event guests join straight away through the link") |
-| COL-H6 | Deadline passes | Expired; unpaid removed; paid flagged; refunds | `test_s1_1` ("process_collection_deadlines runs", "…the collection expired", "Hannah refunds Gary after expiry") |
+| COL-H6 | Deadline passes | Expired; unpaid closed; paid flagged; refunds | `test_s1_1` ("process_collection_deadlines runs", "…the collection expired", "Hannah refunds Gary after expiry") |
 | COL-E1 | Stranger starts one | 42501 | `test_s1_1` ("a stranger can't start a collection") |
 | COL-E2 | No PayID | `needs_payid` | `test_s1_1` ("a going guest without a PayID is told to add one"); `test_s1_1b` ("a standalone collection needs a PayID too") |
 | COL-E3 | Amount, min, max or deadline out of range | Refused with the rule | `test_s1_1` ("a deadline in the past is refused", "under $1 each is refused", "a maximum below the minimum is refused"); `test_s1_1b` ("over $200 a person is refused") |
@@ -350,7 +350,7 @@ flowchart TD
 | COL-E23 | Go ahead with nothing confirmed | `none_confirmed` | `test_s1_1` ("'Go ahead anyway' needs a confirmed payment") |
 | COL-E24 | Extend to an earlier or too-late deadline | `deadline` | `test_s1_1` ("the deadline can't move earlier") |
 | COL-E25 | Cancel a booked collection | `not_cancellable` | `test_s1_1` ("a booked collection can't be cancelled") |
-| COL-H7 | Leave before paying | Share deleted | `test_s1_1` ("Gary leaves before paying: his debt is removed") |
+| COL-H7 | Leave before paying | Share deleted; one with payment history is kept, nothing owed (also on cancel and expiry) | `test_s1_1` ("Gary leaves before paying: his debt is removed", "…it's kept, not owed, with its history", "cancelling keeps a disputed share and its history", "…but a disputed one is kept, not owed, with its history") |
 | COL-H8 | Leave after paying | Refund requested; organiser refunds | `test_s1_1` ("Gary leaves after paying: a refund request", "Hannah marks Gary refunded") |
 | COL-H9 | Organiser disputes a payment report | Unconfirmed report can be disputed; confirmed payment refuses and funding stays unchanged (#233) | `test_s1_1` ("'Not received' works on an unconfirmed collect payment", "a refused dispute keeps the collection funded and its counts unchanged") |
 | COL-H10 | Removed guest let into the collection | Not added back to the event | `test_s1_1b` ("a removed guest let into the collection is not added back to the event") |
