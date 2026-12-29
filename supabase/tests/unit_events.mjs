@@ -16,6 +16,7 @@ test('EVT-H1 public event projection never includes address or a wildcard', () =
   const columns = EVENT_COLUMNS.split(',').map((c) => c.trim());
   assert.ok(columns.includes('id')); assert.ok(columns.includes('host_id'));
   assert.ok(!columns.includes('address')); assert.ok(!columns.includes('*'));
+  assert.ok(!columns.includes('latitude')); assert.ok(!columns.includes('longitude')); // ROLE-D10
   assert.equal(new Set(columns).size, columns.length);
 });
 

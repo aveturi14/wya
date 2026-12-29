@@ -25,8 +25,6 @@ export interface Event {
   venue_name: string | null;
   // Null when hidden from this viewer (pledge event, not committed): see lib/events.ts
   address: string | null;
-  latitude: number | null;
-  longitude: number | null;
   dress_code: string | null;
   notes: string | null;
   cover_image: string | null;

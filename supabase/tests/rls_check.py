@@ -941,6 +941,16 @@ def addresses(event_id, token):
     return [r["address"] for r in rows] if status == 200 else ("error", status, rows)
 
 
+# ROLE-D10 (#475): exact coordinates say where it is, so they're closed like the address
+app_columns = re.search(r"EVENT_COLUMNS =\s*'([^']+)'", ROOT.joinpath("src/lib/events.ts").read_text()).group(1).replace(" ", "")
+
+
+def check_coordinates(who, event_id, token):
+    for column in ("latitude", "longitude"):
+        status, body = get("events", token, f"id=eq.{event_id}&select={column}")
+        check(f"{who} can't select events.{column}", denied(status) and body.get("code") == "42501", (status, body))
+
+
 ea_, code_a = make_event("Address gating test", start_in_hours=72, cutoff_hours=24)
 temp_events.append(ea_)
 if ea_:
@@ -954,13 +964,23 @@ if ea_:
     status, body = get("events", host, f"id=eq.{ea_}&select=address")
     check("even the host can't select the address column directly", denied(status), (status, body))
     check("the host gets the address from get_event_addresses", addresses(ea_, host) == ["Test St"], addresses(ea_, host))
+    check_coordinates("the host", ea_, host)
+    check_coordinates("a signed-out visitor", ea_, None)
+    status, rows = get("events", host, f"id=eq.{ea_}&select={app_columns}")
+    check("the host reads every column the app asks for", status == 200 and len(rows) == 1, (status, rows))
     check("an invited guest gets no address on a pledge event", addresses(ea_, guest) == [], addresses(ea_, guest))
     status, _ = rsvp(ea_, GUEST_ID, guest, "maybe")
     check("a Maybe guest gets the address", status == 200 and addresses(ea_, guest) == ["Test St"], (status, addresses(ea_, guest)))
     status, _ = rsvp(ea_, GUEST_ID, guest, "yes")
     check("a Going guest gets the address", status == 200 and addresses(ea_, guest) == ["Test St"], (status, addresses(ea_, guest)))
+    check_coordinates("a Going guest", ea_, guest)
+    status, rows = get("events", guest, f"id=eq.{ea_}&select={app_columns}")
+    check("a Going guest reads every column the app asks for", status == 200 and len(rows) == 1, (status, rows))
     status, _ = rsvp(ea_, GUEST_ID, guest, "no")
     check("a Can't go guest loses the address again", status == 200 and addresses(ea_, guest) == [], (status, addresses(ea_, guest)))
+    check_coordinates("a declined guest", ea_, guest)
+    status, rows = get("events", guest, f"id=eq.{ea_}&select={app_columns}")
+    check("a declined guest reads every column the app asks for", status == 200 and len(rows) == 1, (status, rows))
     check("a stranger gets no address", addresses(ea_, stranger) == [], addresses(ea_, stranger))
     status, body = rpc("get_event_addresses", {"p_event_ids": [ea_]})
     check("logged-out visitors can't call get_event_addresses", denied(status), (status, body))

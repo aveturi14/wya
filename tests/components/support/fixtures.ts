@@ -97,7 +97,7 @@ export const host: Profile = { id: 'u-host', full_name: 'Hannah Host', avatar_ur
 
 export const makeEvent = (over: Partial<Event> = {}): Event => ({
   id: 'e1', host_id: 'u-host', title: 'Sunday dinner', description: null, date: inHours(72), end_date: null,
-  venue_name: 'The Corner Pub', address: '1 Test St', latitude: null, longitude: null, dress_code: null, notes: null,
+  venue_name: 'The Corner Pub', address: '1 Test St', dress_code: null, notes: null,
   cover_image: null, venue_images: [], contact_numbers: [], allow_guest_invites: true, theme: 'sunset',
   deposit_mode: 'none', deposit_cents: 0, cutoff_hours: 24, max_guests: null, kind: 'fixed', poster_line: null,
   stickers: [], created_at: '2026-01-01T00:00:00Z', ...over,
