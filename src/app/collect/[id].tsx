@@ -359,8 +359,8 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
       {linkTools}
       {tools}
 
-      <View style={{ gap: Space.sm }}>
-        {/* Everyone listed, including shares on their way back */}
+      {/* Everyone listed, including shares on their way back. Someone who only asked to join gets totals and no names */}
+      {(c.people.length > 0 || c.counts.joined === 0) && <View style={{ gap: Space.sm }}>
         <Text style={theme.type.label}>{c.status === 'open' || c.status === 'funded' ? "Who's in" : 'People'} · {c.people.length}</Text>
         {c.people.length === 0 ? (
           <Text style={theme.type.bodySecondary}>Nobody yet. {c.is_organiser ? 'Share the link in your group chat.' : ''}</Text>
@@ -381,7 +381,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
             ))}
           </ListGroup>
         )}
-      </View>
+      </View>}
 
       {c.can_open_event && <Button title="Open the event" variant="ghost" onPress={() => router.push(`/event/${c.event_id}`)} style={{ alignSelf: 'flex-start' }} />}
     </View>
