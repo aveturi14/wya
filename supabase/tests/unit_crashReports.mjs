@@ -31,6 +31,7 @@ test('scrubEvent: only the crash is left, with a usable stack', () => {
     extra: { payid: 'sam@example.com' },
     breadcrumbs: [{ message: 'GET /rest/v1/events' }],
     transaction: '/event/123',
+    debug_meta: { images: [{ type: 'sourcemap', code_file: 'https://wya.expo.app/invite/3f9a1c7b2e', debug_id: 'd1' }, { type: 'other' }] },
     contexts: { device: { name: 'Sams iPhone', model: 'iPhone17,1' }, culture: { timezone: 'x' } },
     exception: { values: [{
       type: 'Error', value: 'no event 123e4567-e89b-12d3-a456-426614174000',
@@ -47,6 +48,7 @@ test('scrubEvent: only the crash is left, with a usable stack', () => {
   assert.equal(error.value, 'no event [id]');
   assert.deepEqual(error.stacktrace.frames.map((f) => f.filename), ['https://wya.expo.app/_expo/static/js/web/entry-abc.js', '[page]', 'app:///main.jsbundle']);
   assert.equal(out.contexts.device.model, 'iPhone17,1');
+  assert.deepEqual(out.debug_meta.images, [{ type: 'sourcemap', code_file: '[page]', debug_id: 'd1' }, { type: 'other' }]);
 });
 
 test('options: no extras, and staging unless it is the production database', () => {
