@@ -45,6 +45,21 @@ test('M3: an open debt shows who, how much and what for, the PayID and reference
   expect(mockTitle).toHaveBeenCalledWith('Pay Hannah $30.00');
 });
 
+test('the money terms name whoever is being paid, once, and only while there is something to pay', async () => {
+  const terms = (who: string) => `Costs are set by ${who}. wya doesn't hold or move money, and can't issue refunds or settle disputes. For payments, cancellations and refunds, contact ${who} directly.`;
+  const first = show([debt()]);
+  await screen.findByText('hannah@wya.test');
+  expect(screen.getAllByText(terms('Hannah'))).toHaveLength(1);
+  expect(screen.queryByText(/never holds the money/)).toBeNull();
+  first.unmount();
+  const unnamed = show([debt({ other_name: null })]);
+  expect(screen.getByText(terms("the person you're paying"))).toBeTruthy();
+  await screen.findByText('hannah@wya.test');
+  unnamed.unmount();
+  show([debt({ status: 'paid', paid_via: 'payid', confirmed_at: null })]);
+  expect(screen.queryByText(/Costs are set by/)).toBeNull();
+});
+
 test('the page links back to the event, or to the collection for a collect share', async () => {
   const first = show([debt()]);
   fireEvent.press(screen.getByText('Open the event'));

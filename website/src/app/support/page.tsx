@@ -22,6 +22,11 @@ export default function Page() {
       <details open>
         <summary>Does wya take my money?</summary>No. You pay through your bank
         using PayID. The person getting paid checks their bank and confirms it.
+        <p>
+          Costs are set by the host. wya doesn’t hold or move money, and can’t
+          issue refunds or settle disputes. For payments, cancellations and
+          refunds, contact your host directly.
+        </p>
       </details>
       <details open>
         <summary>How much is the beta?</summary>The iPhone beta is free. Join

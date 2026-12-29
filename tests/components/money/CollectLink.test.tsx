@@ -22,7 +22,8 @@ jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ session: mockSession, lo
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 
 const PHOTO = 'https://example.test/paint.jpg';
-const SAFETY = "wya never holds the money. When you pay, check your bank shows Hannah Host. If it doesn't, don't send it.";
+const TERMS = "Costs are set by Hannah. wya doesn't hold or move money, and can't issue refunds or settle disputes. For payments, cancellations and refunds, contact Hannah directly.";
+const SAFETY = "When you pay, check your bank shows Hannah Host. If it doesn't, don't send it.";
 const PAY_LATER = /You pay Hannah by PayID once they let you in\./;
 const preview = (over: object = {}) => ({
   link_status: 'open', id: 'c1', title: 'Paint and sip', merchant_note: null, per_person_cents: 2500, min_people: 4, max_people: 8,
@@ -49,7 +50,7 @@ test('M1: the organiser, the photo, the title, three boxes, the words, the safet
   expect(screen.getByTestId('event-photo').props.source).toEqual([{ uri: PHOTO }]);
   expect(screen.getByRole('header', { name: 'Paint and sip' })).toBeTruthy();
   for (const words of ['Each', '$25', 'Pay by', 'Wed 30 Dec', 'In so far', '3 of 8', SAFETY, "I'm in, $25"]) expect(screen.getByText(words)).toBeTruthy();
-  expect(screen.getByText(/^Needs 4 people paid by then, or it closes and anyone who paid is refunded\. You pay Hannah by PayID once they let you in\.$/)).toBeTruthy();
+  expect(screen.getByText(/^Needs 4 people paid by then, or it closes and anyone who paid sorts it out with Hannah\. You pay Hannah by PayID once they let you in\.$/)).toBeTruthy();
   expect(screen.queryByText(/No password needed/)).toBeNull();
   fireEvent.press(screen.getByText('I already have an account'));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/c/abc?go=1' } });
@@ -58,7 +59,7 @@ test('M1: the organiser, the photo, the title, three boxes, the words, the safet
 test.each([['null', null], ['missing (migration not applied)', undefined]])('no photo, event_image %s: the card and notes, and no picture', async (_, event_image) => {
   await show({ event_image });
   expect(screen.queryByTestId('event-photo')).toBeNull();
-  expect(screen.getByText("Needs 4 people paid. If that doesn't happen by the deadline, it closes and anyone who paid is refunded.")).toBeTruthy();
+  expect(screen.getByText("Needs 4 people paid. If that doesn't happen by the deadline, it closes and anyone who paid sorts it out with Hannah.")).toBeTruthy();
   expect(screen.getByText(/Hannah lets each person in/)).toBeTruthy();
   expect(screen.getByText(SAFETY)).toBeTruthy();
   expect(screen.getByText('I already have an account')).toBeTruthy();
@@ -68,7 +69,7 @@ test.each([['with', PHOTO], ['without', null]])('M2 %s a photo: Sign in at the t
   mockWide = true;
   await show({ event_image });
   expect(!!screen.queryByTestId('event-photo')).toBe(!!event_image);
-  expect(screen.getByText('Needs 4 people paid by Wed 30 Dec, or it closes and anyone who paid is refunded.')).toBeTruthy();
+  expect(screen.getByText('Needs 4 people paid by Wed 30 Dec, or it closes and anyone who paid sorts it out with Hannah.')).toBeTruthy();
   expect(screen.getByText(PAY_LATER)).toBeTruthy();
   expect(screen.getByText(SAFETY)).toBeTruthy();
   expect(screen.queryByText('I already have an account')).toBeNull();
@@ -122,6 +123,8 @@ describe.each(LAYOUTS)('%s', (_, wide, event_image) => {
     await show({ event_image, ...over });
     expect(screen.getByText(words)).toBeTruthy();
     expect(screen.getByText(SAFETY)).toBeTruthy();
+    // Once, and not to the person collecting
+    expect(screen.queryAllByText(TERMS)).toHaveLength((over as { me?: string }).me === 'organiser' ? 0 : 1);
     // The drawn pages say "once they let you in" only to someone who still has to be let in
     if (wide || event_image) expect(!!screen.queryByText(PAY_LATER)).toBe(wayIn);
     expect(!!screen.queryByText('Report this')).toBe(signedIn && (over as { me?: string }).me !== 'organiser');
@@ -150,6 +153,6 @@ test.each([
   render(<CollectLinkScreen />);
   expect(await screen.findByRole('header', { name: heading })).toBeTruthy();
   expect(screen.getByText('Go home')).toBeTruthy();
-  expect(screen.queryByText(/never holds the money/)).toBeNull();
+  expect(screen.queryByText(/hold or move money/)).toBeNull();
   expect(screen.queryByText(/I'm in/)).toBeNull();
 });

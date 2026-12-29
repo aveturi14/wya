@@ -124,7 +124,7 @@ export default function CollectCard({ collectionId, version = 0, detail }: {
     disputed: `${firstName(c.organiser_name)} hasn't received your ${amount}`,
     says_paid: `You've paid. ${firstName(c.organiser_name)} hasn't confirmed it yet`,
     confirmed: `${firstName(c.organiser_name)} got your ${amount}`,
-    refund_requested: `${firstName(c.organiser_name)} will refund your ${amount}`,
+    refund_requested: `${amount} refund due from ${firstName(c.organiser_name)}`,
     refunded: `${firstName(c.organiser_name)} refunded your ${amount}`,
   }[c.my_state] : null;
 

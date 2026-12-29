@@ -235,15 +235,15 @@ The name and note pop-up before it (`DeclineSheet`) doesn't change.
 2. The event's photo, as V4.
 3. Collection title: 27 bold, line height 30, letter spacing -0.045em. **Not** the poster face: money is never decorated (rule 8).
 4. Three boxes, 14 below, gap 8, corner 12, padding 9 by 11, `surfaceAlt`: Each / Pay by / In so far (label 13 grey, value 15 medium).
-5. "Needs 4 people paid by then, or it closes and anyone who paid is refunded. You pay Hannah by PayID once they let you in." 14/19 grey, left aligned.
-6. The safety note, same look as V5's: "wya never holds the money. When you pay, check your bank shows **Hannah Host**. If it doesn't, don't send it." **Never cut or shorten this one.**
+5. "Needs 4 people paid by then, or it closes and anyone who paid sorts it out with Hannah. You pay Hannah by PayID once they let you in." 14/19 grey, left aligned.
+6. The safety note, same look as V5's: "When you pay, check your bank shows **Hannah Host**. If it doesn't, don't send it." **Never cut or shorten this one.** Under it, as a caption, the money terms (`moneyTerms`, #477), not shown to the organiser.
 7. At the bottom: **"I'm in, $25"** (`primary`, no icon) and "I already have an account".
 
 Without a photo, keep today's page (the owner likes it) with the shared top line and the buttons at the bottom. Keep the "Booking:" line when there is one, "Report this" for signed-in people, and every signed-in state (organiser, member, waiting, declined, closed, full).
 
 ### M2. Laptop
 
-Same frame as V8/V9. Left: top line, photo 340 high, title (34 bold, line height 37), "Needs 4 people paid by Wed 30 Dec, or it closes and anyone who paid is refunded." Right card: the three boxes, "I'm in, $25", "You pay Hannah by PayID once they let you in.", the safety note.
+Same frame as V8/V9. Left: top line, photo 340 high, title (34 bold, line height 37), "Needs 4 people paid by Wed 30 Dec, or it closes and anyone who paid sorts it out with Hannah." Right card: the three boxes, "I'm in, $25", "You pay Hannah by PayID once they let you in.", the safety note.
 
 "I'm in" while signed out opens `EmailCodeSignIn`. Give it W1's fields and W2's code step so the two match; keep its heading "You're nearly *in*" and its rule that closing it keeps your step.
 

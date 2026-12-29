@@ -7,6 +7,7 @@ import { useLargeText } from '@/hooks/useLargeText';
 import { useLayout } from '@/hooks/useLayout';
 import { makeStyles } from '@/hooks/useTheme';
 import { formatDayTime } from '@/lib/collections';
+import { moneyTerms } from '@/lib/moneyTerms';
 import { formatMoney } from '@/lib/pledges';
 import { format, isSameDay } from 'date-fns';
 import { ReactNode } from 'react';
@@ -112,6 +113,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after, l
   );
   const answers = <AnswerButtons link theme={preview.theme} photo={photo} busy={busy} stacked={isWide} onAnswer={onAnswer} />;
   const address = <Text style={styles.address}>The address shows once you&apos;re in.</Text>;
+  const terms = deposit && <Text style={styles.terms}>{moneyTerms()}</Text>;
   const sender = <SenderLine name={preview.host_name} line={line} seed={preview.event_id} />;
   const mini = <EventMini title={preview.title} imageUrl={preview.cover_image} when={whenLine(preview)} />;
 
@@ -129,6 +131,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after, l
             {approval}
             {answers}
             {address}
+            {terms}
           </>
         )}
       >
@@ -162,6 +165,7 @@ export default function InviteView({ preview, busy, onAnswer, onSignIn, after, l
           <View style={styles.foot}>
             {answers}
             {address}
+            {terms}
             {onSignIn && <View style={{ paddingTop: Space.xs }}><QuietLink title="I already have an account" onPress={onSignIn} /></View>}
           </View>
         </>
@@ -189,5 +193,6 @@ const useStyles = makeStyles((t) => ({
   amount: { fontFamily: Fonts.display, fontSize: 20, lineHeight: 24, letterSpacing: -0.6, color: t.colors.text },
   foot: { marginTop: 'auto', gap: 10 },
   address: { ...t.type.bodySecondary, fontSize: 14, lineHeight: 19, textAlign: 'center' },
+  terms: { ...t.type.caption, textAlign: 'center' },
   ask: { ...t.type.heading, fontSize: 23, lineHeight: 27, letterSpacing: -0.8 },
 }));
