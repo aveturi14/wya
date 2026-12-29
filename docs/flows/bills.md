@@ -282,7 +282,7 @@ flowchart TD
 | BILL-E13 | Function fails in the OpenAI step | 502 `scan_failed` | `test_8_18` (currently failing on wya-dev, #139) |
 | BILL-E14 | Too many lines, bad total, or no items | Refused | none for the limits |
 | BILL-E15 | Items don't match the printed subtotal | `receipt_unbalanced` | `test_8_18` ("a bill whose items don't match the printed subtotal can't be sent") |
-| BILL-E16 | Send or lock without a PayID | `payid_required`, offer to add one | `test_8_03_splits.py` ("…but can draft a bill", "…and can't send it") |
+| BILL-E16 | Send or lock without a PayID | `payid_required`, offer to add one | `test_8_03_splits.py` ("…but can draft a bill", "…and can't send it"); `billPayid.test.tsx` (the prompt on send and lock) |
 | BILL-E17 | Demo receipt button | Only in dev or for `@wya.test` | none |
 | BILL-E18 | Web scanning after OpenAI is removed | Undecided (#139) | none |
 | BILL-E19 | Stranger or someone else's draft | "Bill not found" | `test_8_18` ("a draft is the payer's alone", "strangers can't see the bill") |

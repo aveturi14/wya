@@ -86,7 +86,7 @@ describe('SplitCard', () => {
   });
 
   test.each([
-    ['reported and waiting', 'paid', 'Marked paid'],
+    ['reported and waiting', 'paid', 'Awaiting confirmation'],
     ['waived', 'waived', 'Let off'],
   ])('the debtor with a %s share sees no Pay button', async (_, status, chip) => {
     rows([payerRow(), splitRow({ status })]);

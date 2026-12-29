@@ -130,7 +130,7 @@ flowchart TD
   K(["Split card"]) --> me{"Who am I on it?"}
   me -->|"I owe, status owed or disputed, not cancelled"| pay["Pay name amount"]
   pay --> paypage(("CHAT-H11: Pay page: dues.md"))
-  me -->|"I owe, marked paid or let off"| owesView["My row shows Marked paid or Let off; no button"]
+  me -->|"I owe, marked paid or let off"| owesView["My row shows Awaiting confirmation (until confirmed, then Marked paid) or Let off; no button"]
   me -->|"payer"| payer["People and their status"]
   payer -->|"Didn't get it: on a row marked paid and not yet confirmed"| dp[["dispute_payment"]]:::sys
   dp -->|"not paid yet, confirmed already, or not the payer"| CHATE18["CHAT-E18: Could not update"]:::err
