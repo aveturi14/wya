@@ -38,7 +38,7 @@ flowchart TD
   H(["Events tab gets focus"]) --> spin["First time only: spinner"]
   spin --> q[["In parallel: events I host, not hidden collection events; my rsvps rows with their event; get_my_open_receipts. Also get_my_obligations, get_my_collections and get_my_albums"]]:::sys
   %% src: events select policy = host or is_event_guest, which leaves out requested
-  q -->|"an rsvps row whose event RLS hides: asking to join"| HOMEE10["HOME-E10: That event isn't on Home at all; the Asked to join label never shows"]:::err
+  q -->|"an rsvps row whose event RLS hides: asking to join"| HOMEE10["HOME-E10: Asked to join: one row, Waiting to be let in, with no event details; opens that event's waiting page"]:::err
   q -->|"a query fails, e.g. offline"| HOMEE4["HOME-E4: Home says it couldn't load, with Try again (fixed in #288)"]:::err
   q -->|"rows"| addr[["get_event_addresses: only addresses I may see"]]:::sys
   addr --> any{"Anything coming up?"}
@@ -258,7 +258,7 @@ flowchart TD
 | Maybe | In Coming up and Upcoming as Maybe; never next up |
 | Invited, not answered | In Coming up, Upcoming and Invites with an Answer button; Are you coming? in Needs you |
 | Declined (`no`) | Under Upcoming as Can't go (HOME-E9); open collections on the event still show "Name is collecting" (`get_my_collections` uses `is_event_guest`, which includes declined) |
-| Asking to join (`requested`) | Not on Home (HOME-E10) |
+| Asking to join (`requested`) | An "Asked to join" row with no event details (HOME-E10); not in All events |
 | Collection organiser / member / requester | Organiser tasks in Needs you; the collections themselves are in Money |
 | Debtor | Pay rows in Needs you |
 | Paid by someone | "Name says they paid" rows in Needs you, Check opens Money |
@@ -293,7 +293,7 @@ flowchart TD
 | HOME-E7 | Open event in the list | Time TBD, never next up | `Home.test.tsx` ("an open event is never next up and shows Time TBD (HOME-E7)") |
 | HOME-E8 | Open event whose earliest candidate time has passed | Stays under Upcoming, Time TBD, until the host locks a time (fixed in #308) | `AllEvents.test.tsx` ("… stays under Upcoming, still Time TBD (HOME-E8)") |
 | HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `AllEvents.test.tsx` ("Upcoming has every coming event, the declined one too (HOME-E9)") |
-| HOME-E10 | Asking to join | Event not on Home | `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
+| HOME-E10 | Asking to join | An "Asked to join" row ("Waiting to be let in"), no name or date; several share one row | `Home.test.tsx` ("asked to join (HOME-E10)"); `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
 | HOME-E11 | A tab of All events with nothing in it | Its own line | `AllEvents.test.tsx` ("%s with nothing in it has its own line (HOME-E11)") |
 | HOME-E12 | (retired) More than 3 Needs you rows | #402: one row per kind, so none are hidden; now HOME-H3 | — |
 | HOME-E13 | Activity empty or its read fails | Nothing yet | none |
