@@ -17,6 +17,17 @@ Ask the owner first: a tag changes the live site and applies every new migration
 
 `git tag v1.0.0 && git push origin v1.0.0`. The iOS build to TestFlight is manual (Actions → Deploy → Run workflow → tick iOS) until the Apple Developer account and an App Store Connect API key exist; then add a `submit` profile with the app's `ascAppId` to `eas.json`.
 
+## Crash reports and uptime (Sentry)
+
+Until this is done, the app sends nothing.
+
+1. Create a Sentry account and one React Native project.
+2. In Sentry, Project settings → Security & Privacy → turn on **Prevent Storing of IP Addresses**.
+3. In EAS, add `EXPO_PUBLIC_SENTRY_DSN` (the project's DSN, visibility plain text) to the `preview` and `production` environments. The web picks it up at the next deploy, iOS at the next build.
+4. Optional, for readable iOS stack traces: add `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` and `SENTRY_PROJECT` to the same environments. With all three the build uploads source maps; without them it skips that. Web stack traces stay minified: nothing uploads the web's source maps yet.
+5. In Sentry, add an uptime monitor for `https://wya.expo.app` and an alert to the team.
+6. Force one error: open the staging site, then run `setTimeout(() => { throw new Error('wya test error') })` in the browser console. It should appear in Sentry, environment `staging`. On a phone, check once that an error in a test build arrives too. Native iPhone crashes aren't sent to Sentry, because they can carry text from the app's memory: look in App Store Connect → TestFlight → Crashes, or Xcode → Organizer.
+
 ## Roll back
 
 - **Web:** every deploy is kept. Point the live address back at an earlier one with `npx eas-cli deploy:alias --prod --id=<deployment id>` (ids are on the project's Hosting page at expo.dev). This follows the Expo docs and hasn't been tried here yet.
