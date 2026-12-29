@@ -41,4 +41,5 @@ python3 -I supabase/tests/code_only_account.py || failed=1
 python3 -I supabase/tests/email_queue.py || failed=1
 python3 -I supabase/tests/event_delete_money.py || failed=1
 python3 -I supabase/tests/delete_account.py || failed=1
+bash supabase/tests/demo_accounts.sh || failed=1  # last: it leaves demo data behind
 exit "$failed"

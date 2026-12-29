@@ -1280,6 +1280,87 @@ finally:
         if status >= 400:
             check("the preview checks clean up their events", False, (event_id, status, body))
 
+# #150: App Review's demo accounts and real ones never meet. is_demo can't be set over the API.
+print("Demo accounts (#150)")
+for who, uid, token in (("yourself", STRANGER_ID, stranger), ("someone else", HOST_ID, stranger)):
+    status, body = request("PATCH", f"/rest/v1/profiles?id=eq.{uid}", token, {"is_demo": True})
+    check(f"can't set is_demo on {who}", status == 403 and "permission denied" in str(body), (status, body))
+status, body = request("POST", "/rest/v1/profiles", stranger, {"id": STRANGER_ID, "is_demo": True})
+check("can't insert a profile with is_demo", status == 403 and "permission denied" in str(body), (status, body))
+status, body = get("profiles", stranger, f"id=eq.{STRANGER_ID}&select=is_demo")
+check("can't read is_demo", status == 403, (status, body))
+
+# Flagging an account takes the service key or SQL, so the rest is local only
+if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost") and urllib.parse.urlparse(URL).hostname in ("127.0.0.1", "localhost"):
+    def psql(statement):
+        return subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", statement], text=True).strip()
+
+    def apart(result):
+        status, body = result
+        return status >= 400 and isinstance(body, dict) and body.get("hint") == "not_for_account"
+
+    def party(owner, title):
+        eid = str(uuid.uuid4())
+        status, body = rpc("create_event", {"p_event": {"id": eid, "title": title, "date": iso(72), "address": "Test St"}}, owner)
+        check(f"can create {title}", status == 200, (status, body))
+        return eid, rpc("get_invite_code", {"p_event_id": eid}, owner)[1]
+
+    def money_link(owner, title):
+        rpc("set_payid", {"p_value": HOST_PAYID}, owner)
+        status, cid = rpc("create_standalone_collection", {"p_title": title, "p_per_person_cents": 2000, "p_min_people": 1, "p_deadline": iso(48)}, owner)
+        check(f"can create {title}", status == 200, (status, cid))
+        _, seen = rpc("get_collection", {"p_id": cid}, owner)
+        return cid, seen["link_code"]
+
+    demo_ids = f"'{STRANGER_ID}', '{JOINER_ID}'"
+    psql(f"update public.profiles set is_demo = true where id in ({demo_ids})")
+    demo_events, real_events = [], []
+    try:
+        real_event, real_code = party(host, "RLS temp event: real")
+        real_events.append(real_event)
+        demo_event, demo_code = party(stranger, "RLS temp event: demo")
+        demo_events.append(demo_event)
+        result = rpc("accept_invite", {"p_code": real_code}, stranger)
+        check("a demo account can't join a real event by link", apart(result), result)
+        result = rpc("accept_invite", {"p_code": demo_code}, guest)
+        check("a real account can't join a demo event by link", apart(result), result)
+        status, body = rpc("accept_invite", {"p_code": demo_code}, joiner)
+        check("a demo account can join a demo event", status == 200, (status, body))
+        for label, token, other, eid in (("demo", stranger, HOST_ID, demo_event), ("real", host, STRANGER_ID, real_event)):
+            status, body = rpc("invite_people", {"p_event_id": eid, "p_user_ids": [other]}, token)
+            check(f"a {label} host can't invite the other side", status == 200 and body["invited"] == [], (status, body))
+        for label, token, eid in (("real", guest, demo_event), ("demo", stranger, real_event)):
+            status, rows = get("events", token, f"id=eq.{eid}&select=id")
+            check(f"a {label} account can't see the other side's event", status == 200 and rows == [], (status, rows))
+        for label, token, uid in (("real", guest, STRANGER_ID), ("demo", stranger, GUEST_ID)):
+            status, rows = get("profiles", token, f"id=eq.{uid}&select=id")
+            check(f"a {label} account can't see the other side's profile", status == 200 and rows == [], (status, rows))
+
+        for label, owner, other in (("demo", stranger, guest), ("real", host, joiner)):
+            cid, ccode = money_link(owner, f"RLS temp event: {label} money")
+            (demo_events if label == "demo" else real_events).append(rpc("get_collection", {"p_id": cid}, owner)[1]["event_id"])
+            result = rpc("request_to_join", {"p_code": ccode}, other)
+            check(f"nobody from the other side can ask to join a {label} collection", apart(result), result)
+            status, seen = rpc("get_collection", {"p_id": cid}, other)
+            check(f"...or see it", status >= 400 or seen is None, (status, seen))
+
+        # The triggers hold even for a write that skips the functions
+        for table, columns, values in (("rsvps", "event_id, user_id, status", f"'{real_event}', '{STRANGER_ID}', 'invited'"),
+                                       ("obligations", "event_id, host_id, guest_id, amount_cents, reason", f"'{demo_event}', '{STRANGER_ID}', '{GUEST_ID}', 500, 'x'")):
+            tried = subprocess.run(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-c", f"insert into public.{table} ({columns}) values ({values})"], capture_output=True, text=True)
+            check(f"no direct {table} row can join the two sides", "open to your account" in tried.stderr, tried.stderr)
+
+        psql(f"insert into public.notifications (user_id, type, event_id, data) values ('{JOINER_ID}', 'rsvp_reminder', '{demo_event}', '{{}}'), ('{GUEST_ID}', 'rsvp_reminder', '{real_event}', '{{}}')")
+        queued = lambda eid: psql(f"select count(*) from private.email_outbox o join public.notifications n on n.id = o.notification_id where n.event_id = '{eid}'")
+        check("nothing is queued to email a demo account", queued(demo_event) == "0", queued(demo_event))
+        check("...while a real account's is queued", queued(real_event) == "1", queued(real_event))
+    finally:
+        rpc("remove_payid", {}, stranger)  # Sam starts and ends without one
+        for owner, ids in ((stranger, demo_events), (host, real_events)):
+            for eid in ids:
+                rpc("delete_event", {"p_event_id": eid}, owner)
+        psql(f"update public.profiles set is_demo = false where id in ({demo_ids})")
+
 print("Test clean-up (the Activity items these tests caused)")
 TEST_TITLE = re.compile(r"^(RLS temp event|No PayID party|Pledge test: |Album test: |Chat image test|Address gating test)")
 

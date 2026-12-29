@@ -453,14 +453,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string | null,"email_reminders": boolean,"full_name": string | null,"id": string,"phone": string | null
+                    "avatar_url": string | null,"created_at": string | null,"email_reminders": boolean,"full_name": string | null,"id": string,"is_demo": boolean,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string | null,"email_reminders"?: boolean,"full_name"?: string | null,"id": string,"phone"?: string | null
+                    "avatar_url"?: string | null,"created_at"?: string | null,"email_reminders"?: boolean,"full_name"?: string | null,"id": string,"is_demo"?: boolean,"phone"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string | null,"email_reminders"?: boolean,"full_name"?: string | null,"id"?: string,"phone"?: string | null
+                    "avatar_url"?: string | null,"created_at"?: string | null,"email_reminders"?: boolean,"full_name"?: string | null,"id"?: string,"is_demo"?: boolean,"phone"?: string | null
                   }
                   Relationships: [
                     

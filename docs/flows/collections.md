@@ -124,6 +124,7 @@ flowchart TD
   ask -->|"already has a share"| open1
   ask -->|"event guest, not standalone: joins straight away, same rules as section 2"| open1
   ask -->|"not open or past the deadline"| COLE10
+  ask -->|"demo account and real organiser, or the other way round"| COLE37["COL-E38: This isn't open to your account"]:::err
   ask -->|"declined before"| COLE15["COL-E15: declined, The organiser said no to this one"]:::err
   ask -->|"30 requests an hour"| COLE16["COL-E16: rate_limited"]:::err
   ask -->|"ok: request saved, organiser told collect_requested"| wait
@@ -379,3 +380,4 @@ flowchart TD
 | COL-E37 | The link's preview fails to load | "Couldn't load this link" with Try again, not "This link doesn't work" | `CollectLink.test.tsx` ("COL-E37 …") |
 | COL-H20 | Link of a collection on an event with a photo | The photo shows above the title, signed out too; a standalone collection, or no photo, keeps the plain card on a phone | `CollectLink.test.tsx` ("M1: …", "no photo, event_image …", "M2 …"); `rls_check.py` for what the preview returns |
 | COL-H21 | Any open link, whoever is looking | The safety note is there in full | `CollectLink.test.tsx` ("…: its words, and the whole safety note") |
+| COL-E38 | A demo account (#150) and a real person's collection, or the other way round | "This isn't open to your account"; no request or share is made | `rls_check.py` ("Demo accounts") |
