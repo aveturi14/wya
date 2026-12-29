@@ -87,7 +87,7 @@ flowchart TD
   cb -->|"error"| CHATE11["CHAT-E11: Couldn't start the bill"]:::err
   cb -->|"ok"| receipt(("Opens /receipt/id as a draft: bills.md"))
 
-  CHATE36["CHAT-E36: create_split with custom shares, through the API, by anyone on the bill"]:::err
+  CHATE36["CHAT-E36: custom shares by someone not Going, refused (fixed in #457)"]:::err
   cs -.->|"API only"| CHATE36
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -298,7 +298,7 @@ flowchart TD
 | CHAT-E31 | Image path not in your own folder, outside URL, or empty message | Refused | `rls_check.py` ("nobody can upload into someone else's chat folder", "a message can't point at someone else's image", "a message can't point at an outside URL", "an empty message is refused") |
 | CHAT-E32 | Chat member not in a split | Headline and "You're not in this one" | none (`test_8_03` "strangers can't see the split" checks a stranger only) |
 | CHAT-E35 | Close a poll after losing chat access | Still allowed through the API (possible bug) | none |
-| CHAT-E36 | `create_split` with custom shares by someone on the bill who isn't Going | Card posted and debts made through the API (possible bug) | none |
+| CHAT-E36 | `create_split` with custom shares, through the API, by someone who isn't Going | Refused: only the host and Going guests post a split (fixed in #457) | `test_8_03_splits.py` ("a guest whose answer is … can't post a split with custom shares") |
 | CHAT-E37 | Remind with nobody unanswered | "0 people got a nudge"; the slot is used | none |
 | CHAT-E38 | Older bill card that can't load | Headline only | none |
 | CHAT-E39 | The desktop pane's event can't load | "Couldn't load this chat" with Try again | `ChatPane.test.tsx` |

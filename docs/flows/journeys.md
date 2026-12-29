@@ -411,7 +411,7 @@ Rows are where a thing starts. Columns are what you can do to it later. Cells: *
 Notes on the cells:
 
 - **Standalone collection has no event**, so chat, poll, split, bill, photos and edit time don't exist there (collections.md; roles.md section 2.2). Its only "invite" is the link.
-- **Split from chat** needs Going and the payer having a PayID (CHAT-E7, CHAT-E27). Custom shares by someone who isn't Going is a possible bug (CHAT-E36, ROLE-D3).
+- **Split from chat** needs Going and the payer having a PayID (CHAT-E7, CHAT-E27). Custom shares by someone who isn't Going are refused too (CHAT-E36).
 - **Approval** applies to event links (INV-H4) and to collection links for people who aren't on the event (COL-H4); event guests skip it (COL-H5).
 - **Delete** is blocked by owed, reported or confirmed debts of any kind, bill, split or collection share (EVT-E14, ROLE-26).
 

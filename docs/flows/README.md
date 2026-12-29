@@ -9,13 +9,13 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | File | What it covers | Paths (happy / edge) | With no test |
 |---|---|---|---|
 | [journeys.md](journeys.md) | **Start here.** Who uses wya and what they need, and end-to-end walkthroughs that stitch the area paths together (host, guest from a link, collections, bills, leaving), plus which combinations the app allows | 11 people, 9 journeys | 4 journeys have no test at all; none runs end to end |
-| [roles.md](roles.md) | Every role, the lifecycles (RSVP, event, collection, share, bill, debt) as state diagrams, and who can do what, with where each rule is enforced | 29 rule groups | 8 |
+| [roles.md](roles.md) | Every role, the lifecycles (RSVP, event, collection, share, bill, debt) as state diagrams, and who can do what, with where each rule is enforced | 29 rule groups | 7 |
 | [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 13 / 42 | 24 |
 | [home.md](home.md) | Home (next up, Coming up, Needs you), All events, Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 12 / 19 | 8 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 13 / 33 | 15 |
 | [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
-| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 10 |
+| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 9 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 26 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 21 / 36 | 20 |
@@ -78,14 +78,13 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 Read from the code, not run. Reproduce each one before fixing it, then fix it in its own PR with a test. "Decide" rows wait for the owner's answer: don't change code before it.
 
-**Fixed since the first pass:** CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), and INV-E28, someone waiting to be let in (#399).
+**Fixed since the first pass:** ROLE-D3 and CHAT-E36 (#457), CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), and INV-E28, someone waiting to be let in (#399).
 
 **Found in the full pass (2026-12-10).** The Money and Access rows are tracked in [#457](https://github.com/aveturi14/wya/issues/457), the broken screens in [#458](https://github.com/aveturi14/wya/issues/458) and open events in [#308](https://github.com/aveturi14/wya/issues/308); the rest have no issue. Each ID links to its row, which has the file and line.
 
 | Kind | IDs | What the code does |
 |---|---|---|
 | Money | [ROLE-D6](roles.md#4-disagreements) | Leaving, cancelling or expiring a collection deletes unpaid and disputed shares, and their payment history goes with them |
-| Money | [ROLE-D3](roles.md#4-disagreements) | Through the API, a Maybe, unanswered or declined guest can post a split and create debts |
 | Money | [COL-E33](collections.md#coverage) | Through the API, the organiser can dispute a share flagged for refund on a closed collection, making it owed again |
 | Money | [BILL-E36](bills.md#coverage), [BILL-E37](bills.md#coverage), [BILL-E41](bills.md#coverage) | A removed claimer blocks a lock for good; editing a line resets its quantity and surcharge link; a cancelled bill says nobody owes when paid shares remain |
 | Access | [ROLE-D16](roles.md#4-disagreements), [COL-E28](collections.md#coverage) | Only collections made before 20261223000000: the host can't see or join one a guest started; "Collect money" then fails |
