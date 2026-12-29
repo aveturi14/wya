@@ -13,7 +13,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Invite preview | `<role>: sees the invite preview` | RLS "invite preview shows the event title" |
 | Live deposit on the preview | `<role>: sees the live deposit's amount and date` | RLS "signed out, the invite shows a live deposit's amount and date" |
 | Event photo on a money link | `<role>: sees the event photo on the money link` | RLS "signed out, an open money link shows the event's photo" |
-| Can't go without an account | `<role>: can say Can't go through the link` (signed out and withdrawn). That a signed-in removed person is refused: none | RLS "signed out: can say Can't go with a name and note" |
+| Can't go without an account | `<role>: can say Can't go through the link` (signed out and withdrawn), "removed: signed in, can't say Can't go through the link" | RLS "signed out: can say Can't go with a name and note" |
 | Event details | `<role>: sees the event`, `<role>: no event details` | 8.01 "a requested person can't read the event" |
 | Address | `<role>: gets the address`, `<role>: no address` | RLS "declined: no address" |
 | Who's going | `<role>: sees who's going`, `<role>: no guest list` | RLS "guest sees only Going/Maybe" |

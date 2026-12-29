@@ -4,6 +4,10 @@ Plan: docs/archive/split-app/STAGE_1_1_LINKS.md (section 8). Run on its own:
     python3 -I supabase/tests/phase8/run.py --only S1.1b
 """
 
+import os
+import subprocess
+import urllib.parse
+
 ID = "S1.1b"
 TITLE = "Collection links and standalone collections"
 MIGRATION = "collection_links"
@@ -216,6 +220,47 @@ def run(h):
     h.check("…and no event access", rows == [], rows)
     _, reqs = h.get("collection_requests", stranger, f"collection_id=eq.{fcid}&select=status")
     h.check("…and the request is still waiting", reqs == [{"status": "requested"}], reqs)
+
+    # Waiting for the host (ROLE-D2): only the host's approval may turn 'requested' into Going. New
+    # collections are host-only, so an older guest-run one is made with psql (local stack only)
+    db = os.environ.get("SUPABASE_DB_URL", "")
+    if urllib.parse.urlparse(db).hostname in ("127.0.0.1", "localhost"):
+        def collect(title):
+            # An event that needs approval, where Sam and Jo are waiting (one collection per event)
+            event, gcode = h.make_event(f"collect gate {title}", 72)
+            h.join(gcode, h.GUEST)
+            h.rsvp(event, h.GUEST, "yes")
+            h.rpc("set_invite_limits", {"p_event_id": event, "p_expires_at": None, "p_max_uses": None,
+                                        "p_requires_approval": True}, host)
+            h.join(gcode, h.STRANGER, h.JOINER)
+            _, new = h.rpc("create_collection", {"p_event_id": event, "p_title": title, "p_per_person_cents": 2000,
+                                                 "p_min_people": 1, "p_deadline": h.iso(24)}, host)
+            return event, new, coll(new).get("link_code")
+
+        def answer(event, token, who):
+            _, rows = h.get("rsvps", token, f"event_id=eq.{event}&user_id=eq.{who}&select=status")
+            return rows[0]["status"] if rows else None
+
+        gated, theirs, tcode = collect("Cab")
+        subprocess.check_output(["psql", db, "-XAtq", "-v", "ON_ERROR_STOP=1", "-c",
+                                 f"update public.collections set organiser_id = '{gary}' where id = '{theirs}'"])
+        h.rpc("request_to_join", {"p_code": tcode}, stranger)
+        status, body = h.rpc("approve_request", {"p_collection_id": theirs, "p_user_id": sam}, guest)
+        h.check("an organiser who isn't the host can't let in someone the host hasn't",
+                status == 400 and isinstance(body, dict) and body.get("hint") == "join_pending", (status, body))
+        _, reqs = h.get("collection_requests", stranger, f"collection_id=eq.{theirs}&select=status")
+        h.check("…their RSVP and request are still waiting, with no debt",
+                answer(gated, stranger, sam) == "requested" and reqs == [{"status": "requested"}] and debt(theirs, h.STRANGER) is None,
+                (answer(gated, stranger, sam), reqs))
+        h.rpc("approve_join", {"p_event_id": gated, "p_user_id": sam}, host)
+        status, body = h.rpc("approve_request", {"p_collection_id": theirs, "p_user_id": sam}, guest)
+        h.check("…once the host has, the organiser can", status == 200 and answer(gated, stranger, sam) == "yes", (status, body))
+
+        dinner, own, ocode = collect("Dinner")
+        h.rpc("request_to_join", {"p_code": ocode}, joiner)
+        status, body = h.rpc("approve_request", {"p_collection_id": own, "p_user_id": jo}, host)
+        h.check("the host's own approval still lets a waiting person in",
+                status == 200 and answer(dinner, joiner, jo) == "yes", (status, body))
 
     # Who sees members and payment states (#474, ROLE-D17) -------------------------------------------
     d17, dcode = h.make_event("collect d17", 72)

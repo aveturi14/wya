@@ -129,6 +129,9 @@ for who in ["signed out", "pending", "member", "declined", "withdrawn", "removed
 for who in ["signed out", "withdrawn"]:
     status, body = rpc("decline_invite", {"p_code": code}, T[who])
     check(f"{who}: can say Can't go through the link", status in (200, 204), (status, body))
+status, body = rpc("decline_invite", {"p_code": code}, T["removed"])
+check("removed: signed in, can't say Can't go through the link",
+      status == 400 and body.get("code") == "P0001" and body.get("hint") == "already_member", (status, body))
 print("Event details, address, who's going, notes, phones")
 for who in ["host", "member", "declined"]:
     check(f"{who}: sees the event", len(ok(get("events", T[who], f"id=eq.{ev}&select=id,title"))) == 1)
