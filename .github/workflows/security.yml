@@ -1,0 +1,54 @@
+name: Security
+
+# Secrets scan and dependency audit (#200). A PR's own commits are scanned; the whole history
+# every night, and on a PR that changes the allowlist.
+on:
+  pull_request:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: Secrets and dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # The release binary, not the action: that one needs a licence for organisations
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      # A fake key, made here, must be caught: a scan that can't fail proves nothing
+      - name: The scan catches a planted key
+        run: |
+          mkdir "$RUNNER_TEMP/planted"
+          echo "key = sb_secret_$(openssl rand -hex 16)" > "$RUNNER_TEMP/planted/config.txt"
+          code=0
+          "$RUNNER_TEMP/gitleaks" dir --redact --no-banner -c .gitleaks.toml "$RUNNER_TEMP/planted" || code=$?
+          [ "$code" = 1 ] || { echo "Expected a finding, got exit $code"; exit 1; }
+      - name: Scan for secrets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          range=--all
+          if [ -n "$BASE" ] && git diff --quiet "$BASE...$HEAD" -- .gitleaks.toml; then range="$BASE..$HEAD"; fi
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --log-opts="$range" .
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: node scripts/audit-gate.mjs . website

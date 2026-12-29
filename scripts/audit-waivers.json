@@ -1,0 +1,22 @@
+[
+  {
+    "id": "GHSA-qr28-fpjm-wq7f",
+    "expires": "2027-01-28",
+    "reason": "decode-uri-component, in the app through expo-router's query-string 7. The only npm fix is Expo SDK 58. Try an override to 0.5.1."
+  },
+  {
+    "id": "GHSA-wp8c-jm64-5g84",
+    "expires": "2027-01-28",
+    "reason": "parse5, only under jest-expo's test DOM, never shipped. The only npm fix is jest-expo 58."
+  },
+  {
+    "id": "GHSA-9qhm-wq3j-j774",
+    "expires": "2027-01-28",
+    "reason": "node-forge, only in Expo's command-line tool, never shipped. Fixed by a lockfile update (#200 follow-up)."
+  },
+  {
+    "id": "GHSA-q5xr-2c22-5qfr",
+    "expires": "2027-01-28",
+    "reason": "node-forge, only in Expo's command-line tool, never shipped. Fixed by a lockfile update (#200 follow-up)."
+  }
+]
