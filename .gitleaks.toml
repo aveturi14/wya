@@ -1,0 +1,17 @@
+# Secrets scan (#200). Keep the allowlist small: only values that are public by design.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[allowlists]]
+description = "Keys that ship in the app by design, and the old project's signed-out key in early history"
+regexes = [
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+  '''pk_test_[A-Za-z0-9]+''',
+  '''eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hY2tmZmFic3V6YW1leXJwdWtzIiwicm9sZSI6ImFub24i''',
+]

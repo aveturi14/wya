@@ -143,6 +143,23 @@ status, body = rpc("get_access_gaps", {})
 check("can't ask what's exposed", denied(status), (status, body))
 status, gaps = rpc("get_access_gaps", {}, login("stranger@wya.test"))
 check("every table has row-level security and nothing else is open signed out", status == 200 and gaps == [], (status, gaps))
+# #200: the same for how security definer functions are written. Needs psql, so local stack only
+if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+    loose = subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", """
+        select n.nspname || '.' || p.proname || f.problem
+        from pg_catalog.pg_proc p
+        join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+        cross join lateral (values
+          (': search_path is not empty', not coalesce('search_path=""' = any(p.proconfig), false)),
+          (': signed-out visitors can run it', has_schema_privilege('anon', n.oid, 'usage')
+             and has_function_privilege('anon', p.oid, 'execute')
+             and p.proname not in ('get_invite_preview', 'get_invite_preview_v2', 'get_invite_preview_v3',
+                                   'get_collection_preview', 'decline_invite'))
+        ) f(problem, bad)
+        where p.prosecdef and n.nspname in ('public', 'private') and f.bad
+        order by 1"""], text=True).split("\n")
+    loose = [line for line in loose if line]
+    check("every security definer function has an empty search_path and is closed to signed-out visitors", loose == [], loose)
 
 # ---------------------------------------------------------------------------
 print("Stranger (logged in, never invited)")
