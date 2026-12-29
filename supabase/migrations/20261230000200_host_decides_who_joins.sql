@@ -1,6 +1,7 @@
 -- #498: the host decides who joins. Re-runnable.
 -- 1. A removed guest, signed in, can't send "Can't go" through the invite link.
--- 2. Only the host's approval of a collection request turns a 'requested' RSVP into Going (ROLE-D2).
+-- 2. Someone the host hasn't let in, waiting or (when the event needs approval) never asked, becomes
+--    Going through a collection only when the host approves them (ROLE-D2).
 
 create or replace function public.decline_invite(p_code text, p_name text default null, p_note text default null)
 returns void
@@ -66,7 +67,9 @@ begin
   end if;
   -- Joining a collection never gets round the host's approval (#498)
   if not private.is_event_host(p.event_id)
-     and exists (select 1 from public.rsvps r where r.event_id = p.event_id and r.user_id = p_user and r.status = 'requested') then
+     and not exists (select 1 from public.rsvps r where r.event_id = p.event_id and r.user_id = p_user and r.status <> 'requested')
+     and (exists (select 1 from public.rsvps r where r.event_id = p.event_id and r.user_id = p_user)
+          or exists (select 1 from public.event_invites i where i.event_id = p.event_id and i.requires_approval)) then
     raise exception 'The host needs to let them in first' using errcode = 'P0001', hint = 'join_pending';
   end if;
   -- Locked as rsvp_capacity locks it, so two approvals can't both take the last spot

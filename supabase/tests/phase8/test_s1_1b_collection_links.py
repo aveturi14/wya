@@ -225,14 +225,14 @@ def run(h):
     # collections are host-only, so an older guest-run one is made with psql (local stack only)
     db = os.environ.get("SUPABASE_DB_URL", "")
     if urllib.parse.urlparse(db).hostname in ("127.0.0.1", "localhost"):
-        def collect(title):
-            # An event that needs approval, where Sam and Jo are waiting (one collection per event)
+        def collect(title, waiting):
+            # An event that needs approval, with one person waiting (one collection per event)
             event, gcode = h.make_event(f"collect gate {title}", 72)
             h.join(gcode, h.GUEST)
             h.rsvp(event, h.GUEST, "yes")
             h.rpc("set_invite_limits", {"p_event_id": event, "p_expires_at": None, "p_max_uses": None,
                                         "p_requires_approval": True}, host)
-            h.join(gcode, h.STRANGER, h.JOINER)
+            h.join(gcode, waiting)
             _, new = h.rpc("create_collection", {"p_event_id": event, "p_title": title, "p_per_person_cents": 2000,
                                                  "p_min_people": 1, "p_deadline": h.iso(24)}, host)
             return event, new, coll(new).get("link_code")
@@ -241,7 +241,7 @@ def run(h):
             _, rows = h.get("rsvps", token, f"event_id=eq.{event}&user_id=eq.{who}&select=status")
             return rows[0]["status"] if rows else None
 
-        gated, theirs, tcode = collect("Cab")
+        gated, theirs, tcode = collect("Cab", h.STRANGER)
         subprocess.check_output(["psql", db, "-XAtq", "-v", "ON_ERROR_STOP=1", "-c",
                                  f"update public.collections set organiser_id = '{gary}' where id = '{theirs}'"])
         h.rpc("request_to_join", {"p_code": tcode}, stranger)
@@ -252,11 +252,15 @@ def run(h):
         h.check("…their RSVP and request are still waiting, with no debt",
                 answer(gated, stranger, sam) == "requested" and reqs == [{"status": "requested"}] and debt(theirs, h.STRANGER) is None,
                 (answer(gated, stranger, sam), reqs))
+        h.rpc("request_to_join", {"p_code": tcode}, joiner)
+        status, body = h.rpc("approve_request", {"p_collection_id": theirs, "p_user_id": jo}, guest)
+        h.check("…nor someone who never asked the host",
+                status == 400 and isinstance(body, dict) and body.get("hint") == "join_pending" and answer(gated, joiner, jo) is None, (status, body))
         h.rpc("approve_join", {"p_event_id": gated, "p_user_id": sam}, host)
         status, body = h.rpc("approve_request", {"p_collection_id": theirs, "p_user_id": sam}, guest)
         h.check("…once the host has, the organiser can", status == 200 and answer(gated, stranger, sam) == "yes", (status, body))
 
-        dinner, own, ocode = collect("Dinner")
+        dinner, own, ocode = collect("Dinner", h.JOINER)
         h.rpc("request_to_join", {"p_code": ocode}, joiner)
         status, body = h.rpc("approve_request", {"p_collection_id": own, "p_user_id": jo}, host)
         h.check("the host's own approval still lets a waiting person in",
