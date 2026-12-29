@@ -296,13 +296,12 @@ flowchart TD
   who -->|"no"| e2["BILL-E2, BILL-E29: refused"]:::err
   who -->|"yes"| how{"How to get the lines"}
   how -->|"iPhone: scan"| ios["BILL-H4: Apple Vision reads the photo on the phone"]
-  how -->|"web: scan"| web["BILL-E18: depends on the OpenAI step, undecided, issue 139"]:::undecided
+  how -->|"web, Android"| web["BILL-E18: no scan, type or paste"]
   how -->|"type the lines"| typed["BILL-H5: /bill or the paste box"]
-  web -->|"not set up or fails"| webE["BILL-E9, BILL-E13: Type the lines in"]:::err
-  ios -->|"no prices found, not a receipt"| scanE["BILL-E6, BILL-E12: edit by hand"]:::err
+  ios -->|"no prices found"| scanE["BILL-E6: edit by hand"]:::err
   ios --> draft["BILL-H1: payer checks every line; draft is private to the payer"]
   typed --> draft
-  web --> draft
+  web --> typed
   draft -->|"lines don't match the subtotal"| e15["BILL-E15: send stays off"]:::err
   draft -->|"no PayID saved"| e16["BILL-E16: add a PayID first"]:::err
   draft -->|"Send"| sent[["BILL-H1, SYS-H12: everyone else on the bill told"]]:::sys
@@ -325,7 +324,7 @@ flowchart TD
 ```
 
 1. Anyone on the bill (host or any guest who isn't asking to join and isn't marked absent) starts one (BILL-E2, BILL-E29).
-2. **iPhone** reads the photo on the phone (BILL-H4). **Web** calls `scan-receipt`, whose future is undecided (BILL-E18) and which may say "Scanning isn't set up yet" (BILL-E9); typing the lines always works (BILL-H5).
+2. **iPhone** reads the photo on the phone (BILL-H4). On the **web** there is no scan: the payer types or pastes the bill (BILL-E18, BILL-H5).
 3. The payer checks every line; Send stays off until the lines add up (BILL-E15) and the payer has a PayID (BILL-E16).
 4. Everyone else claims units, then confirms their share (BILL-H1, BILL-H2). Maybe, unanswered and declined guests can claim too, but aren't offered starting one (BILL-H12).
 5. The payer locks once nothing blocks (BILL-E26) and one debt per person is made. Reopening works only while nobody has paid (BILL-H8, BILL-E27).
@@ -431,7 +430,7 @@ Everything else in sections 2 and 3 cites an existing ID.
 ## Platform differences
 
 - **Web vs iPhone for the friend with a link (JRN-5, JRN-6):** the web is where they first arrive, signed out; the iPhone app is where an existing user lives. The code-only sign-in, the preview and the pay page are the same on both.
-- **Receipts (JRN-7):** iPhone scans with Apple Vision; the web still calls `scan-receipt`, whose future is undecided (BILL-E18) and may not be set up (BILL-E9). Typing always works (BILL-H5).
+- **Receipts (JRN-7):** iPhone scans with Apple Vision; on the web the bill is typed or pasted (BILL-E18, BILL-H5).
 - **Photos, save and share:** the iPhone saves to the library, the web downloads (PHO-H5, PHO-H6); WhatsApp and Text hand-offs open the system apps (INV-H9).
 - **Desktop (1024 px and wider):** the same journeys under the floating top bar (EVT-H11, HOME-H6).
 - **Roles:** every permission in these journeys is enforced in the database, so the web and iPhone answers match (roles.md, Platform differences).

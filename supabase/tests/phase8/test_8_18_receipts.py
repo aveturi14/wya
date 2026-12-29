@@ -1,16 +1,14 @@
-"""8.18 Itemised receipt splits: scan, claim what you had, confirm, lock into split debts."""
+"""8.18 Itemised receipt splits: type or scan, claim what you had, confirm, lock into split debts."""
 
-import pathlib
-import json
 import urllib.error
 import urllib.request
 
 ID = "8.18"
-TITLE = "Receipt splits (scan, claim, confirm, lock)"
+TITLE = "Receipt splits (claim, confirm, lock)"
 MIGRATION = "receipts"  # also …_bills_tab.sql, …_dues.sql and …_claim_units.sql
-FUNCTION = "scan-receipt"
+FUNCTION = None
 DECISIONS = ["RCPT-1", "RCPT-2", "RCPT-3"]
-MANUAL = "manual_checklist.md §8.18 (scan a real receipt, two-phone claim, camera on iOS)"
+MANUAL = "manual_checklist.md §8.18 (scan a real receipt on iPhone, two-phone claim, camera on iOS)"
 
 # The brief's worked example: $96 of food, a 10% Sunday surcharge, $105.60
 NONNAS = [
@@ -76,10 +74,22 @@ def run(h):
         return
     status, body = h.rpc("get_receipt", {"p_receipt_id": rid}, host)
     h.check("a draft is the payer's alone", body is None, (status, body))
+    # OCR-1: scanned or typed, a bill isn't shared until the payer has checked it and sent it
+    status, typed = h.rpc("create_bill", {"p_event_id": event, "p_items": NONNAS, "p_total_cents": 10560,
+                                          "p_description": "Typed, not sent"}, guest)
+    if h.check("a typed bill is made", status == 200 and isinstance(typed, str), (status, typed)):
+        _, seen = h.get("receipts", joiner, f"id=eq.{typed}&select=id")
+        _, lines = h.get("receipt_items", joiner, f"receipt_id=eq.{typed}&select=id")
+        h.check("OCR-1: an unsent bill and its lines are hidden from guests", seen == [] and lines == [], (seen, lines))
+        status, body = h.rpc("set_receipt_claims", {"p_receipt_id": typed, "p_item_ids": []}, joiner)
+        h.check("OCR-1: nobody can claim on an unsent bill", h.refused(status, body), (status, body))
+        status, body = h.rpc("send_receipt", {"p_receipt_id": typed}, joiner)
+        h.check("OCR-1: only the payer can share it", h.refused(status, body), (status, body))
+        h.rpc("cancel_receipt", {"p_receipt_id": typed}, guest)
     status, body = h.rpc("save_receipt_draft", draft(rid, NONNAS, 10560, 9600), host)
     h.check("only the payer edits the draft", h.refused(status, body), (status, body))
 
-    # The scan must add up -------------------------------------------------------------
+    # The lines must add up -------------------------------------------------------------
     off = [dict(l) for l in NONNAS]
     off[1]["amount_cents"] = 2900
     h.rpc("save_receipt_draft", draft(rid, off, 10560, 9600), guest)
@@ -239,18 +249,3 @@ def run(h):
     _, debts = h.get("obligations", guest, f"split_id=eq.{split5}&select=guest_id,amount_cents")
     owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
     h.check("only Jo owes Gary, $30; Hannah owes nothing", owed == {jo: 3000}, debts)
-
-    # Scanning (needs OPENAI_API_KEY and the function deployed) --------------------------
-    # A real picture: the provider rejects fake bytes, which looks like a broken scanner (#93)
-    photo = pathlib.Path(__file__).with_name("not_a_receipt.jpg").read_bytes()
-    upload(h, f"{event}/{gary}/scan.jpg", guest, photo)
-    h.on_cleanup(lambda: h.request("DELETE", f"/storage/v1/object/receipts/{event}/{gary}/scan.jpg", guest))
-    status, rid3 = h.rpc("create_receipt", {"p_event_id": event, "p_image_path": f"{event}/{gary}/scan.jpg"}, guest)
-    status, body = h.fn_raw("scan-receipt", {"receipt_id": rid3}, joiner)
-    if status == 404 and not (isinstance(body, dict) and body.get("error")):
-        h.record("blocked", "scan-receipt", "not deployed (npx supabase functions deploy scan-receipt)")
-        return
-    h.check("only the payer can scan", status in (401, 403, 503), (status, body))
-    status, body = h.fn("scan-receipt", {"receipt_id": rid3}, guest)  # raises Blocked without a key
-    # The picture isn't a receipt, so a clean "couldn't read it" is the right answer too
-    h.check("the scan answers with lines or a clear error", status in (200, 422), (status, json.dumps(body)[:300]))

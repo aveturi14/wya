@@ -16,7 +16,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
 | [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 10 |
-| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 26 |
+| [bills.md](bills.md) | Starting a bill, reading the receipt (on iPhone; typed or pasted elsewhere), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 40 | 21 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 21 / 36 | 20 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |
@@ -109,6 +109,5 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 
 Paths drawn yellow and dashed wait on these issues:
 
-- [#139](https://github.com/aveturi14/wya/issues/139): how the web reads receipts once the OpenAI scan goes, including its 502 today (BILL)
 - [#98](https://github.com/aveturi14/wya/issues/98): refund deadlines and cancellation terms for collections (COL-E18)
 - [#100](https://github.com/aveturi14/wya/issues/100), [#154](https://github.com/aveturi14/wya/issues/154): sending the queued emails; nothing sends yet (ACC-E18, ACC-E19)

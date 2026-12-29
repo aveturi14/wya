@@ -10,7 +10,7 @@ Scope and working rules are in `AGENTS.md`, imported above. This file is the rul
 - **Supabase**: Postgres with row-level security, Auth (email code, or password), Storage, Realtime. There is no other server.
 - **App code is in `src/`** (`app` routes, `components`, `hooks`, `lib`, `constants`); `@/` means `src/`, except `@/modules/` and `@/tests/`. The rest of the top level is `supabase/` (the backend), `tests/`, `modules/` (receipt reading on iPhone), `website/` (a separate marketing site), `scripts/`, `docs/` and config.
 - **Web is a first-class target** (`web.output: "single"`): most guests first meet wya through an invite link in a browser.
-- **iPhone reads receipts on the phone** (`modules/receipt-ocr`, parsed by `src/lib/receiptRows.ts`). Web still calls the `scan-receipt` function (#139).
+- **iPhone reads receipts on the phone** (`modules/receipt-ocr`, parsed by `src/lib/receiptRows.ts`). On the web a bill is typed or pasted (#139).
 
 ## Environments
 
@@ -21,7 +21,7 @@ Scope and working rules are in `AGENTS.md`, imported above. This file is the rul
 | App deploys on | a merge to `main` | a `v*` tag |
 | Migrations | **by hand** after the merge, with the owner's OK (Supabase MCP `apply_migration`), until `STAGING_DB_URL` is set (#167) | by the tag |
 
-- `delete-account` and `send-code` deploy with the app; `scan-receipt` is on `wya-dev` only. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
+- `delete-account` and `send-code` deploy with the app. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
 - The pledge switch and wallet test mode are on in `wya-dev` only, so old tests keep running. Both must stay off in production.
 - No reminder emails are sent yet (#100). Sign-in codes go out through the shared wya Gmail (#154).
 - `.env` is git-ignored: copy `.env.example`.
@@ -30,7 +30,7 @@ Scope and working rules are in `AGENTS.md`, imported above. This file is the rul
 
 ```bash
 npm run web             # the web app, nothing else
-npm run dev             # packages, NEW MIGRATIONS APPLIED TO wya-dev, scan function, then the web app
+npm run dev             # packages, NEW MIGRATIONS APPLIED TO wya-dev, then the web app
 npm run typecheck       # keep at zero errors
 npm run lint            # no errors (older warnings remain)
 npm test                # unit tests (Node 22.18+)

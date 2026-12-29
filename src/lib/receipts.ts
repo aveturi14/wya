@@ -7,7 +7,7 @@ import { ImagePickerAsset } from 'expo-image-picker';
 /**
  * Itemised receipt splits (Phase 8.18). The database does all the maths and
  * checking (supabase/migrations/…_receipts.sql); this file holds the types for
- * get_receipt, the photo upload and the scan call.
+ * get_receipt and the photo upload.
  */
 
 export type ReceiptStatus = 'draft' | 'claiming' | 'locked' | 'cancelled';
@@ -104,56 +104,8 @@ export async function receiptPhotoUrl(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-export type ScanResult =
-  | { ok: true; addsUp: boolean }
-  // not_configured: no AI key yet (docs/PHASE8.md §3); the payer types the lines or uses the demo receipt
-  | { ok: false; code: 'not_configured' | 'not_a_receipt' | 'no_items' | 'rate_limited' | 'failed'; message: string };
-
-// Development: `npm run dev` can run scan-receipt on this Mac (Docker) and set this to its address,
-// so scanning works without deploying to Supabase. Never set in a production build.
-const LOCAL_SCAN_URL = process.env.EXPO_PUBLIC_SCAN_RECEIPT_URL;
-
-async function scanLocally(receiptId: string): Promise<ScanResult> {
-  const { data: { session } } = await supabase.auth.getSession();
-  let res: Response;
-  try {
-    res = await fetch(LOCAL_SCAN_URL!, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${session?.access_token ?? ''}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ receipt_id: receiptId }),
-    });
-  } catch {
-    return { ok: false, code: 'failed', message: "The receipt reader on this computer isn't running. Start it with npm run dev." };
-  }
-  const body = await res.json().catch(() => null);
-  if (res.ok) return { ok: true, addsUp: !!body?.adds_up };
-  const code = body?.error;
-  if (code === 'not_configured' || code === 'not_a_receipt' || code === 'no_items' || code === 'rate_limited') {
-    return { ok: false, code, message: body?.message ?? '' };
-  }
-  return { ok: false, code: 'failed', message: body?.message ?? "Couldn't read it this time." };
-}
-
-export async function scanReceipt(receiptId: string): Promise<ScanResult> {
-  if (LOCAL_SCAN_URL) return scanLocally(receiptId);
-  const { data, error } = await supabase.functions.invoke('scan-receipt', { body: { receipt_id: receiptId } });
-  if (!error) return { ok: true, addsUp: !!data?.adds_up };
-  // FunctionsHttpError carries the response; anything else (offline, not deployed) is a plain failure
-  const response = (error as { context?: Response }).context;
-  // On web an undeployed function fails its CORS preflight, so there's no response to read at all:
-  // say we couldn't reach the reader instead of blaming the photo
-  if (!(response instanceof Response)) {
-    return { ok: false, code: 'failed', message: "Couldn't reach the receipt reader. Check your connection, or type the lines in." };
-  }
-  // Not deployed yet answers 404 with no error code of ours: same as not set up
-  if (response.status === 404) return { ok: false, code: 'not_configured', message: '' };
-  const body = await response?.json?.().catch(() => null);
-  const code = body?.error;
-  if (code === 'not_configured' || code === 'not_a_receipt' || code === 'no_items' || code === 'rate_limited') {
-    return { ok: false, code, message: body?.message ?? '' };
-  }
-  return { ok: false, code: 'failed', message: body?.message ?? "Couldn't read it this time." };
-}
+/** Where there is no on-device reader (web, Android), the payer types the bill (#139). */
+export const SCAN_ELSEWHERE = 'Receipt scanning is available in the iPhone app. On the web, type or paste your bill instead.';
 
 /** Saves the draft editor's lines (replacing the ones on the bill). */
 export async function saveDraft(receiptId: string, lines: DraftLine[], totalCents: number, printedSubtotalCents: number | null,

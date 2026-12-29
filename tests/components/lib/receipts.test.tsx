@@ -1,13 +1,11 @@
-import { billMoney, firstName, getReceipt, parseCents, receiptPhotoUrl, saveDraft, scanReceipt, uploadReceiptPhoto } from '@/lib/receipts';
+import { billMoney, firstName, getReceipt, parseCents, receiptPhotoUrl, saveDraft, uploadReceiptPhoto } from '@/lib/receipts';
 
 const mockRpc = jest.fn();
-const mockInvoke = jest.fn();
 const mockSignedUrl = jest.fn();
 const mockUploadFile = jest.fn();
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
-    functions: { invoke: (...a: unknown[]) => mockInvoke(...a) },
     storage: { from: () => ({ createSignedUrl: (...a: unknown[]) => mockSignedUrl(...a) }) },
   },
 }));
@@ -15,7 +13,7 @@ jest.mock('@/lib/album', () => ({ shrink: async () => ({ uri: 'file:///small.jpg
 jest.mock('@/lib/upload', () => ({ uploadFile: (...a: unknown[]) => mockUploadFile(...a) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' }));
 
-beforeEach(() => [mockRpc, mockInvoke, mockSignedUrl, mockUploadFile].forEach((m) => m.mockReset()));
+beforeEach(() => [mockRpc, mockSignedUrl, mockUploadFile].forEach((m) => m.mockReset()));
 
 test('BILL-H5 parseCents reads typed amounts', () => {
   expect(parseCents('12.5')).toBe(1250);
@@ -62,39 +60,4 @@ test('BILL-E25 saveDraft sends only the line columns the database takes, and thr
   });
   mockRpc.mockResolvedValue({ error: { message: 'Total is wrong' } });
   await expect(saveDraft('r1', [], 0, null, '', 'manual')).rejects.toEqual({ message: 'Total is wrong' });
-});
-
-test('BILL-H4 a scan that works says whether the lines add up', async () => {
-  mockInvoke.mockResolvedValue({ data: { adds_up: true }, error: null });
-  expect(await scanReceipt('r1')).toEqual({ ok: true, addsUp: true });
-  mockInvoke.mockResolvedValue({ data: {}, error: null });
-  expect(await scanReceipt('r1')).toEqual({ ok: true, addsUp: false });
-});
-
-const httpError = (status: number, body: unknown) => ({ context: new Response(JSON.stringify(body), { status }) });
-
-test.each([
-  ['BILL-E12', 'not_a_receipt'], ['BILL-E6', 'no_items'], ['BILL-E10', 'rate_limited'], ['BILL-E9', 'not_configured'],
-])('%s the function answering "%s" is passed on with its message', async (_id, code) => {
-  mockInvoke.mockResolvedValue({ data: null, error: httpError(422, { error: code, message: 'msg' }) });
-  expect(await scanReceipt('r1')).toEqual({ ok: false, code, message: 'msg' });
-});
-
-test('BILL-E9 a function that is not deployed (404) counts as not set up', async () => {
-  mockInvoke.mockResolvedValue({ data: null, error: httpError(404, {}) });
-  expect(await scanReceipt('r1')).toEqual({ ok: false, code: 'not_configured', message: '' });
-});
-
-test('BILL-E8 no response at all (offline, blocked) says the reader could not be reached', async () => {
-  mockInvoke.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
-  const r = await scanReceipt('r1');
-  expect(r).toMatchObject({ ok: false, code: 'failed' });
-  expect(r.ok === false && r.message).toMatch(/reach the receipt reader/);
-});
-
-test('BILL-E13 an unknown error code becomes a plain failure with the message, or a default', async () => {
-  mockInvoke.mockResolvedValueOnce({ data: null, error: httpError(500, { error: 'weird', message: 'upstream down' }) });
-  expect(await scanReceipt('r1')).toEqual({ ok: false, code: 'failed', message: 'upstream down' });
-  mockInvoke.mockResolvedValueOnce({ data: null, error: { context: new Response('not json', { status: 500 }) } });
-  expect(await scanReceipt('r1')).toEqual({ ok: false, code: 'failed', message: "Couldn't read it this time." });
 });

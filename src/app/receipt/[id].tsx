@@ -20,7 +20,7 @@ import ReceiptOcr from '@/modules/receipt-ocr';
 import { haptics } from '@/lib/haptics';
 import { freshChannel } from '@/lib/realtime';
 import {
-  billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, saveDraft, scanReceipt, ScanResult,
+  billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, SCAN_ELSEWHERE, saveDraft,
 } from '@/lib/receipts';
 import { errorHint, friendlyError } from '@/lib/errors';
 import { offerPayidSetup } from '@/lib/payidPrompt';
@@ -48,7 +48,7 @@ export default function ReceiptScreen() {
   const [loadError, setLoadError] = useState<unknown>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [scanProblem, setScanProblem] = useState<Exclude<ScanResult, { ok: true }> | null>(null);
+  const [scanProblem, setScanProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [lineEdit, setLineEdit] = useState<{ id: string | null; name: string; amount: string; kind: ReceiptLine['kind'] } | null>(null);
@@ -99,43 +99,32 @@ export default function ReceiptScreen() {
     if (receipt?.image_path) receiptPhotoUrl(receipt.image_path).then(setPhoto);
   }, [receipt?.image_path]);
 
-  // A fresh bill with a photo: read it straight away
+  // A fresh bill with a photo: the iPhone reads it straight away, on the phone. Elsewhere it is typed (#139)
   const runScan = useCallback(async () => {
+    if (!ReceiptOcr) return;
     setScanning(true);
     setScanProblem(null);
-    // On iPhone the photo is read on the phone; elsewhere (and without a build that has it) on the server
-    if (ReceiptOcr) {
-      try {
-        const path = (await getReceipt(id))?.image_path;
-        const url = path ? await receiptPhotoUrl(path) : null;
-        if (!url) throw new Error('no photo');
-        const read = parseReceiptRows(await ReceiptOcr.readRows(url));
-        if (read.lines.length === 0) {
-          setScanProblem({ ok: false, code: 'no_items', message: "Couldn't find any prices. Try a flatter, closer photo, or type the lines in." });
-        } else {
-          haptics.success();
-          setSource('model');
-          setDraft((d) => ({
-            description: d?.description ?? '',
-            lines: read.lines.map((l) => ({ ...l, key: Crypto.randomUUID() })),
-            subtotal: read.subtotalCents == null ? '' : (read.subtotalCents / 100).toFixed(2),
-            total: read.totalCents == null ? '' : (read.totalCents / 100).toFixed(2),
-          }));
-        }
-      } catch {
-        setScanProblem({ ok: false, code: 'failed', message: "Couldn't read it this time." });
+    try {
+      const path = (await getReceipt(id))?.image_path;
+      const url = path ? await receiptPhotoUrl(path) : null;
+      if (!url) throw new Error('no photo');
+      const read = parseReceiptRows(await ReceiptOcr.readRows(url));
+      if (read.lines.length === 0) {
+        setScanProblem("Couldn't find any prices. Try a flatter, closer photo, or type the lines in.");
+      } else {
+        haptics.success();
+        setSource('model');
+        setDraft((d) => ({
+          description: d?.description ?? '',
+          lines: read.lines.map((l) => ({ ...l, key: Crypto.randomUUID() })),
+          subtotal: read.subtotalCents == null ? '' : (read.subtotalCents / 100).toFixed(2),
+          total: read.totalCents == null ? '' : (read.totalCents / 100).toFixed(2),
+        }));
       }
-      setScanning(false);
-      return;
+    } catch {
+      setScanProblem("Couldn't read it this time.");
     }
-    const result = await scanReceipt(id);
     setScanning(false);
-    if (!result.ok) { setScanProblem(result); return; }
-    haptics.success();
-    setSource('model');
-    const r = await getReceipt(id);
-    setReceipt(r);
-    if (r) setDraft(draftFrom(r));
   }, [id]);
   useEffect(() => {
     if (receipt?.status === 'draft' && receipt.is_payer && receipt.image_path && !receipt.scan_source && receipt.lines.length === 0 && !scanStarted.current) {
@@ -318,19 +307,16 @@ export default function ReceiptScreen() {
           </Card>
         ) : scanProblem ? (
           <Card style={{ gap: Space.md }}>
-            <Text style={theme.type.cardTitle}>
-              {scanProblem.code === 'not_configured' ? "Scanning isn't set up yet" : scanProblem.code === 'not_a_receipt' ? "That doesn't look like a receipt" : "Couldn't read it"}
-            </Text>
-            <Text style={theme.type.bodySecondary}>
-              {scanProblem.code === 'not_configured' ? 'You can type the lines in instead.' : scanProblem.message || 'Try again, or type the lines in.'}
-            </Text>
-            {scanProblem.code !== 'not_configured' && <Button title="Try again" icon="refresh" variant="soft" onPress={runScan} />}
+            <Text style={theme.type.cardTitle}>Couldn't read it</Text>
+            <Text style={theme.type.bodySecondary}>{scanProblem}</Text>
+            <Button title="Try again" icon="refresh" variant="soft" onPress={runScan} />
             <Button title="Type the lines in" variant="soft" onPress={typeItIn} />
             {canUseDemoReceipt(user?.email) && <Button title="Use the demo receipt" variant="ghost" onPress={fillDemo} />}
           </Card>
         ) : draft ? (
           <>
-            {!receipt.image_path && draft.lines.length === 0 && canUseDemoReceipt(user?.email) && (
+            {!ReceiptOcr && draft.lines.length === 0 && <Text style={theme.type.bodySecondary}>{SCAN_ELSEWHERE}</Text>}
+            {(!receipt.image_path || !ReceiptOcr) && draft.lines.length === 0 && canUseDemoReceipt(user?.email) && (
               <Button title="Use the demo receipt" variant="ghost" size="sm" onPress={fillDemo} style={{ alignSelf: 'flex-start' }} />
             )}
             <DraftEditor draft={draft} onChange={setDraft} />

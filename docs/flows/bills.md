@@ -2,11 +2,11 @@
 
 Splitting a bill item by item (8.18): the payer starts a bill from a photo or by typing, checks the lines, sends it; everyone on the event ticks what they had and confirms their share; the payer locks it, which turns the shares into debts paid by PayID ([dues.md](dues.md)).
 
-Sources: `src/components/receipts/BillsTab.tsx`, `src/components/event/MoneyTab.tsx` (the `bills:<id>` Realtime channel), `src/components/money/AskSheet.tsx`, `src/components/money/useStartReceipt.ts`, `src/components/money/AskPeople.tsx`, `src/app/event/[id].tsx` (`onBills`), `src/app/receipt/[id].tsx` (`load`, `runScan`, `fillDemo`, `typeItIn`, `send`, `toggle`, `setUnits`, `saveClaims`, `confirm`, `payerCall`, `saveLine`, the `receipt:<id>` Realtime channel), `src/components/receipts/DraftEditor.tsx` (`draftCheck`, paste box), `src/components/receipts/ClaimView.tsx` (`ClaimList`, `ClaimedBar`, `ShareCard`, `PeopleStatus`), `src/components/chat/ReceiptCard.tsx` (`ReceiptSummary`), `src/components/chat/SplitPeople.tsx`, `src/lib/receipts.ts` (`getReceipt`, `uploadReceiptPhoto`, `receiptPhotoUrl`, `scanReceipt`, `saveDraft`, `parseCents`), `src/lib/receiptRows.ts`, `modules/receipt-ocr` (Apple Vision), `src/lib/billText.ts`, `src/lib/demoReceipt.ts`, `src/lib/notifications.ts`, `src/app/(tabs)/home.tsx` (Needs you), `supabase/functions/scan-receipt/index.ts`. Database: tables, `can_see_receipt`, the `receipts` storage bucket and policies, `receipt_for_payer`, `save_receipt_draft`, `edit_receipt_item`, `recalc_receipt`, `lock_receipt`, `unlock_receipt`, `cancel_receipt`, `get_my_open_receipts` (`20261017001000_receipts.sql`), `create_receipt`, `create_split_core` (`20261019000100_wallet.sql`), `create_bill` (`20261207000400_atomic_create.sql`), `send_receipt`, `confirm_receipt_share`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `set_receipt_claims`, `receipt_shares`, `receipt_line_status`, `receipt_blockers`, `get_receipt` (`20261019000200_claim_units.sql`), `begin_receipt_scan` (`20261125000000_receipt_scan_daily_cap.sql`), `require_payid` triggers on `receipts` and `split_bills` (`20261208000000_payid_required.sql`), `notify_obligation_change` (`20261019000100_wallet.sql`).
+Sources: `src/components/receipts/BillsTab.tsx`, `src/components/event/MoneyTab.tsx` (the `bills:<id>` Realtime channel), `src/components/money/AskSheet.tsx`, `src/components/money/useStartReceipt.ts`, `src/components/money/AskPeople.tsx`, `src/app/event/[id].tsx` (`onBills`), `src/app/receipt/[id].tsx` (`load`, `runScan`, `fillDemo`, `typeItIn`, `send`, `toggle`, `setUnits`, `saveClaims`, `confirm`, `payerCall`, `saveLine`, the `receipt:<id>` Realtime channel), `src/components/receipts/DraftEditor.tsx` (`draftCheck`, paste box), `src/components/receipts/ClaimView.tsx` (`ClaimList`, `ClaimedBar`, `ShareCard`, `PeopleStatus`), `src/components/chat/ReceiptCard.tsx` (`ReceiptSummary`), `src/components/chat/SplitPeople.tsx`, `src/lib/receipts.ts` (`getReceipt`, `uploadReceiptPhoto`, `receiptPhotoUrl`, `saveDraft`, `parseCents`), `src/lib/receiptRows.ts`, `modules/receipt-ocr` (Apple Vision), `src/lib/billText.ts`, `src/lib/demoReceipt.ts`, `src/lib/notifications.ts`, `src/app/(tabs)/home.tsx` (Needs you). Database: tables, `can_see_receipt`, the `receipts` storage bucket and policies, `receipt_for_payer`, `save_receipt_draft`, `edit_receipt_item`, `recalc_receipt`, `lock_receipt`, `unlock_receipt`, `cancel_receipt`, `get_my_open_receipts` (`20261017001000_receipts.sql`), `create_receipt`, `create_split_core` (`20261019000100_wallet.sql`), `create_bill` (`20261207000400_atomic_create.sql`), `send_receipt`, `confirm_receipt_share`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `set_receipt_claims`, `receipt_shares`, `receipt_line_status`, `receipt_blockers`, `get_receipt` (`20261019000200_claim_units.sql`), `require_payid` triggers on `receipts` and `split_bills` (`20261208000000_payid_required.sql`), `notify_obligation_change` (`20261019000100_wallet.sql`).
 
 "On the bill" means `private.is_going`: the host, or any guest whose RSVP isn't `requested` and who isn't marked absent. That includes Maybe, invited and Can't go.
 
-Legend: [README](README.md#how-to-read-these). The OpenAI scan is drawn only as it exists today (#139); it isn't extended.
+Legend: [README](README.md#how-to-read-these).
 
 ## 1. Starting a bill
 
@@ -17,10 +17,10 @@ flowchart TD
   can -->|"no"| say["Say you're in to add a bill here"]
   can -->|"yes"| how{"Tick what you had, or Split evenly?"}
   how -->|"Split evenly"| ev["Total and who had it; Ask N people: create_split (chat.md)"]
-  how -->|"Tick what you had"| B["Scan, upload, photo or type"]
+  how -->|"Tick what you had"| B["Scan (iPhone), type or paste"]
   B --> plat{"Platform"}
   plat -->|"iPhone"| ip["Scan a receipt (camera), Use a photo you took, Type it in"]
-  plat -->|"web"| wb["Upload receipt (file), Type it in"]
+  plat -->|"web, Android"| wb["Type it in, or Add a receipt photo (kept, not read)"]
   ip -->|"camera: asks for permission first"| cam{"Allowed, and the camera opens?"}
   cam -->|"no"| BILLE47["BILL-E47: Camera is off for wya (allow it in Settings), or Couldn't open the camera"]:::err
   cam -->|"yes, photo taken"| up
@@ -55,19 +55,10 @@ flowchart TD
   vis -->|"throws, or no signed photo URL"| BILLE7["BILL-E7: Couldn't read it this time"]:::err
   vis -->|"lines, kept on the phone until Send"| editor
 
-  where -->|"no: web, Android, Expo Go"| fn[["Edge Function scan-receipt"]]:::sys
-  fn -->|"no response: offline, or not deployed on web"| BILLE8["BILL-E8: Couldn't reach the receipt reader"]:::err
-  fn -->|"404 not deployed, or 503 not_configured"| BILLE9["BILL-E9: Scanning isn't set up yet. Type the lines in"]:::err
-  fn -->|"begin_receipt_scan: 10 per person per hour, 500 a day"| BILLE10["BILL-E10: rate_limited"]:::err
-  fn -->|"not the payer"| BILLE11["BILL-E11: 403 forbidden"]:::err
-  fn -->|"photo won't download: 404; not a draft or no photo: 409"| BILLE34["BILL-E34: 404 shows Scanning isn't set up; 409 shows Couldn't read it"]:::err
-  fn -->|"422 not_a_receipt"| BILLE12["BILL-E12: That doesn't look like a receipt"]:::err
-  fn -->|"422 no_items"| BILLE6
-  fn -->|"502 scan_failed, today on wya-dev, #139"| BILLE13["BILL-E13: Couldn't read it this time"]:::undecided
-  fn -->|"ok: lines saved by the function"| editor
-
-  BILLE6 & BILLE7 & BILLE8 & BILLE10 & BILLE12 & BILLE13 -->|"Try again"| where
-  BILLE6 & BILLE7 & BILLE8 & BILLE9 & BILLE10 & BILLE12 & BILLE13 -->|"Type the lines in"| editor
+  where -->|"no: web, Android, Expo Go"| BILLE18["BILL-E18: not read; scanning is in the iPhone app, type or paste"]
+  BILLE18 --> editor
+  BILLE6 & BILLE7 -->|"Try again"| where
+  BILLE6 & BILLE7 -->|"Type the lines in"| editor
   D2(["Draft with no photo, or lines already there"]) --> editor
 
   %% src: src/components/receipts/DraftEditor.tsx; draftCheck
@@ -88,8 +79,6 @@ flowchart TD
 
   BILLE17["BILL-E17: Use the demo receipt, only in dev builds or for wya.test accounts"]:::undecided
   editor -.-> BILLE17
-  BILLE18["BILL-E18: Web and Android scanning without OpenAI is undecided, #139"]:::undecided
-  fn -.-> BILLE18
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -246,8 +235,8 @@ flowchart TD
 
 ## Platform differences
 
-- **Reading the photo:** iPhone builds with `modules/receipt-ocr` read it on the phone (Apple Vision) and parse with `src/lib/receiptRows.ts`; that path doesn't call `begin_receipt_scan`, so it has no scan limit, and its lines stay on the phone until Send. Web (and Android, Expo Go) call the `scan-receipt` Edge Function, which uses OpenAI, saves the lines itself and is being replaced (#139, undecided). On wya-dev that function currently answers 502 (#93).
-- **Starting:** iPhone offers the camera first plus "Use a photo you took"; the web offers a file upload.
+- **Reading the photo:** only iPhone builds with `modules/receipt-ocr` read it, on the phone (Apple Vision), parsed with `src/lib/receiptRows.ts`; its lines stay on the phone until Send. Web (and Android, Expo Go) don't read photos (#139): the payer types or pastes the bill.
+- **Starting:** iPhone offers the camera first plus "Use a photo you took"; the web offers "Type it in" first and an optional receipt photo for others to see.
 - **Typing a bill** works the same everywhere (`/bill …` or the editor's paste box, both `src/lib/billText.ts`).
 - **Desktop (`isWide`):** Money is a tab in the top bar and sits in the right column; phones open it as a full page over the event. The receipt page is a single column under the top bar on both.
 
@@ -258,8 +247,8 @@ flowchart TD
 | BILL-H1 | Payer starts a bill, sends it, everyone claims and confirms, payer locks | Debts for each share; worked example adds up | `phase8/test_8_18_receipts.py` ("a Going guest starts a bill", "…and sends it", "worked example…", "the payer locks it", "lock creates split debts…") |
 | BILL-H2 | Item with quantity, units split | Each pays for their units | `test_8_18` ("3 wines: Gary pays for 2…") |
 | BILL-H3 | Someone ticks nothing | Share 0, not a blocker | `test_8_18` ("Hannah claimed nothing, so her share is $0…", "the payer locks without Hannah doing anything") |
-| BILL-H4 | iPhone scan of a real receipt | Lines filled from Apple Vision | `supabase/tests/receipt_rows.mjs` (parser only); `ios/split_bill.py` (typed bill on the simulator, not the scan) |
-| BILL-H5 | Typed bill with `/bill` | Draft with the lines | `atomic_create.py` ("creates the bill", "a retry reuses the draft"); `app_logic.mjs` (parser) |
+| BILL-H4 | iPhone scan of a real receipt | Lines filled from Apple Vision, private until Send (OCR-1) | `supabase/tests/receipt_rows.mjs` (parser only); `receiptScan.test.tsx`; `AskSheet.test.tsx` |
+| BILL-H5 | Typed bill with `/bill` | Draft with the lines, private until Send (OCR-1) | `atomic_create.py` ("creates the bill", "a retry reuses the draft"); `app_logic.mjs` (parser); `receiptScan.test.tsx`; `test_8_18` ("OCR-1: …") |
 | BILL-H6 | Payer ticks too; odd cents | Payer's share is what's left, shares add up exactly | `test_8_18` ("shares add up to the total exactly, payer covers the odd cents") |
 | BILL-H7 | Payer edits a line after sending | Surcharge follows; only changed shares confirm again | `test_8_18` ("the payer corrects the lasagne to $30", "the surcharge follows…", "Hannah has to confirm again; Jo doesn't") |
 | BILL-H8 | Reopen while nobody paid, then lock again | Debts gone; relocks without re-confirming | `test_8_18` ("the payer reopens it while nobody has paid", "…the debts are gone", "…and it locks again without anyone re-confirming") |
@@ -272,19 +261,13 @@ flowchart TD
 | BILL-E3 | Photo path outside own folder | Refused | `test_8_18` ("the photo has to be in the payer's own folder") |
 | BILL-E4 | `create_receipt` fails | Photo removed, message | none |
 | BILL-E5 | `/bill` with a bad line | No empty draft | `atomic_create.py` ("a bad line leaves no empty draft") |
-| BILL-E6 | No prices found | `no_items`, retry or type | none for the app; `test_8_18` uses `not_a_receipt.jpg` for the function |
+| BILL-E6 | No prices found (iPhone) | Retry or type | none |
 | BILL-E7 | Apple Vision throws | "Couldn't read it this time" | none |
-| BILL-E8 | Function unreachable | "Couldn't reach the receipt reader" | none |
-| BILL-E9 | Function not deployed or not configured | Type the lines in | none |
-| BILL-E10 | Over 10 scans an hour or 500 a day | `rate_limited` | none |
-| BILL-E11 | Non-payer calls the scan | 403 | `test_8_18` ("only the payer can scan") |
-| BILL-E12 | Not a receipt | 422 `not_a_receipt` | `test_8_18` ("the scan answers with lines or a clear error") |
-| BILL-E13 | Function fails in the OpenAI step | 502 `scan_failed` | `test_8_18` (currently failing on wya-dev, #139) |
 | BILL-E14 | Too many lines, bad total, or no items | Refused | none for the limits |
 | BILL-E15 | Items don't match the printed subtotal | `receipt_unbalanced` | `test_8_18` ("a bill whose items don't match the printed subtotal can't be sent") |
 | BILL-E16 | Send or lock without a PayID | `payid_required`, offer to add one | `test_8_03_splits.py` ("…but can draft a bill", "…and can't send it") |
 | BILL-E17 | Demo receipt button | Only in dev or for `@wya.test` | none |
-| BILL-E18 | Web scanning after OpenAI is removed | Undecided (#139) | none |
+| BILL-E18 | Web, Android or Expo Go: draft with a photo | Not read; type or paste | `receiptScan.test.tsx`, `AskSheet.test.tsx` |
 | BILL-E19 | Stranger or someone else's draft | "Bill not found" | `test_8_18` ("a draft is the payer's alone", "strangers can't see the bill") |
 | BILL-E20 | Tick after lock | `receipt_locked` | `test_8_18` ("ticks are refused once locked") |
 | BILL-E21 | Claim more units than are left | `too_many_units` | `test_8_18` ("can't claim more wines than are left") |
@@ -300,7 +283,6 @@ flowchart TD
 | BILL-E31 | Receipt page fails to load | "Couldn't load this bill", Try again | none |
 | BILL-E32 | Only the payer is on the event | Send disabled, "Nobody else is going yet" | none |
 | BILL-E33 | Payer leaves the draft before sending | Unsaved lines lost; iPhone reads the photo again on return | none |
-| BILL-E34 | Scan answers 404 `no_photo` or 409 | 404 shown as "not set up" with no Try again (possible bug); 409 as "Couldn't read it" | none |
 | BILL-E35 | Payer marked absent after starting | Send and lock refused | none |
 | BILL-E36 | A claimer is marked absent or removed | Their unconfirmed share blocks the lock for good (possible bug) | none |
 | BILL-E37 | Edit a line with quantity over 1, or a percent surcharge | Quantity reset to 1; percentage dropped (possible bug) | none |

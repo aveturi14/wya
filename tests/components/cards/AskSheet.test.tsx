@@ -4,10 +4,12 @@ import AskSheet from '@/components/money/AskSheet';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 
+let mockOcr: object | null = null;
 const mockCreate = jest.fn(); const mockReload = jest.fn(); const mockAlert = jest.fn(); const mockRpc = jest.fn(); const mockPush = jest.fn(); const mockPayidSetup = jest.fn();
 let mockPayid: string | null = '+61412345678';
 let mockEvents: object[] = [];
 let mockMyYes: object[] = [];
+jest.mock('@/modules/receipt-ocr', () => ({ __esModule: true, get default() { return mockOcr; } }));
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) }));
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), createCollection: (...args: unknown[]) => mockCreate(...args) }));
@@ -31,7 +33,7 @@ const guests = [guest('a', 'Ann Able'), guest('b', 'Bo Best'), guest('c', 'Cy Co
 
 beforeEach(() => {
   jest.useFakeTimers(); jest.setSystemTime(new Date('2026-12-11T00:00:00Z')); jest.clearAllMocks();
-  mockPayid = '+61412345678'; mockEvents = [dinner]; mockMyYes = [];
+  mockOcr = null; mockPayid = '+61412345678'; mockEvents = [dinner]; mockMyYes = [];
   mockCreate.mockResolvedValue('collection-1');
   mockRpc.mockImplementation(async (fn: string) => ({ data: fn === 'get_guest_list' ? guests : 'new-id', error: null }));
 });
@@ -140,6 +142,23 @@ test('COL-H1 a refused creation preserves the form and explains recovery', async
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Couldn't start collecting", expect.stringContaining('Check your connection')));
   expect(screen.getByLabelText('For')).toHaveProp('value', '  Synthetic dinner  ');
   expect(onClose).not.toHaveBeenCalled();
+});
+
+test('BILL-E18 without the iPhone reader there is no scan: type or paste, with an optional photo', async () => {
+  await show({ eventId: 'e1', prefill: { kind: 'after' } });
+  expect(await screen.findByText('Receipt scanning is available in the iPhone app. On the web, type or paste your bill instead.')).toBeTruthy();
+  expect(screen.getByText('Type it in')).toBeTruthy();
+  expect(screen.getByText('Add a receipt photo')).toBeTruthy();
+  expect(screen.queryByText('Scan a receipt')).toBeNull();
+  expect(screen.queryByText('Use a photo you took')).toBeNull();
+});
+
+test('BILL-H4 with the iPhone reader the camera and library scans are offered as before', async () => {
+  mockOcr = {};
+  await show({ eventId: 'e1', prefill: { kind: 'after' } });
+  expect(await screen.findByText('Scan a receipt')).toBeTruthy();
+  expect(screen.getByText('Use a photo you took')).toBeTruthy();
+  expect(screen.queryByText(/Receipt scanning is available/)).toBeNull();
 });
 
 // COL-E28 / ROLE-D16 (decision 18): only the host collects before an event

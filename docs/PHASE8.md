@@ -21,7 +21,7 @@ the database, not the app.
 |---|---|---|
 | 8.0–8.9: chat kinds, invite hardening, slash commands and polls, splits, check-in, host record, nudges, open events, home agent v1, plans | **Yes, the coordination core** | Built and applied. They must pass real checks in the iOS app and the mobile browser (#99) |
 | 8.3 bill splits and the pay page | **Yes** | Built. The debtor reports a PayID payment, and the share stays *awaiting confirmation* until the recipient confirms or rejects it (#40, decision `PAY-1`) |
-| 8.18 receipt splits | **Yes** | Built. iPhone reads receipts on the phone; web and Android still call OpenAI (#139). The payer always reviews and corrects the items and total before guests claim, and typing the bill in always works (#97, decision `OCR-1`). |
+| 8.18 receipt splits | **Yes** | Built. iPhone reads receipts on the phone; on the web a bill is typed or pasted, and Android waits (#139). The payer always reviews and corrects the items and total before guests claim, and typing the bill in always works (#97, decision `OCR-1`). |
 | Wallet, test cards, top-ups, cash-outs, new no-show pledge fines | **No, off in production** | Wallet test mode is off by default (#38, migration `20261125000000_wallet_test_mode_off.sql`); no new fines or pledge-based RSVP blocks (#98). The wallet was a hackathon build and may return as its own project |
 | 8.10–8.17 | **No, after the beta** | Not built. No OpenAI key, Apple account or Firebase project is needed to ship the beta (#58) |
 | New work, not in the original plan | **Yes** | Verified guests (#96), email reminders (#100), actual-cost cancellation and refund records (#98), access-boundary review (#102), privacy and support information (#103) |
@@ -124,9 +124,7 @@ Ordered by dependency first, then value. Tier A (8.0–8.9) is built and is the 
 ### 3.1 What each item needs
 
 **The beta needs none of the secrets below.** What the beta itself needs is different: a production email sender (SMTP)
-and sending domain for verified-guest codes and reminders (#54, #96, #100), and a choice for receipt reading on web and
-Android (#139). The table is for 8.10–8.17 (after the beta). The receipt scan on web and Android also uses
-`OPENAI_API_KEY` until #139 is decided.
+and sending domain for verified-guest codes and reminders (#54, #96, #100). The table is for 8.10–8.17 (after the beta).
 
 | Secret or account | Items | Where it lives | How to get it |
 |---|---|---|---|
@@ -430,7 +428,7 @@ The proposal-and-approve machinery, usable from buttons today and driven by the 
   small, fast model (`OPENAI_MODEL_FAST`) for routing and short answers; a stronger one (`OPENAI_MODEL`) for "what did we
   decide?" summaries. Pick the current models from OpenAI's list when building. Log token counts per call for cost
   tracking.
-- **One provider file:** all OpenAI calls go through `supabase/functions/_shared/llm.ts` (one `complete()` with tools),
+- **One provider file:** all OpenAI calls go through `supabase/functions/_shared/llm.ts` (one `complete()` with tools; the old one left with the receipt scan, #139),
   like `src/lib/payments/` for PayID, so changing provider later touches one file.
 
 ### 8.11 "Ask wya" bar on Events (after the beta)
@@ -512,12 +510,11 @@ Developer account, APNs key · **Decisions:** LA-1, WID-1
 - No server-side calendar integration and no OAuth this phase (CAL-1), so no secrets.
 
 ### 8.18 Receipt splits (scan, claim, confirm, lock)
-**Beta change:** iPhone reads the receipt on the phone (`modules/receipt-ocr`, `src/lib/receiptRows.ts`). The `scan-receipt` function below is only used on web and Android until #139 is decided. The payer always reviews (`OCR-1`), and typing the bill in always works. Settlement follows `PAY-1`.
+**Reading a receipt (#139):** only the iPhone app scans, on the phone (`modules/receipt-ocr`, `src/lib/receiptRows.ts`). On the web the bill is typed or pasted (a photo can still be attached for others to see), and Android waits. The payer always reviews (`OCR-1`), and typing the bill in always works. Settlement follows `PAY-1`.
 
-**Slug:** `receipts` · **Function:** `scan-receipt` · **Test:** `test_8_18_receipts.py` · **Secrets:** `OPENAI_API_KEY`
-(optional `OPENAI_MODEL_VISION`) · **Decisions:** RCPT-1 … RCPT-3, SPLIT-2
+**Slug:** `receipts` · **Test:** `test_8_18_receipts.py` · **Decisions:** RCPT-1 … RCPT-3, SPLIT-2
 
-The person who paid snaps the bill, wya reads the lines, everyone going ticks what they had and confirms their share,
+The person who paid snaps the bill on iPhone (or types it), checks the lines, everyone going ticks what they had and confirms their share,
 and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page, "I've paid"). Brief: `wya Split`.
 - **Status:** `draft` (payer only) → `claiming` → `locked`, or `cancelled`. Tables `receipts`, `receipt_items`
   (`kind` item | adjustment; `rate_bp` for "10%" surcharges; `flagged`), `receipt_claims`, `receipt_confirmations`. No
@@ -527,9 +524,8 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
 - **The maths (`private.receipt_shares`):** each item splits evenly between the people who ticked it; adjustments
   (surcharges, tips, discounts) split by each person's share of the items; GST is never added. Exact amounts are
   floored to the cent for everyone but the payer, whose share is the rest, so the shares always equal the total.
-- **The scan must add up:** `send_receipt` refuses (`receipt_unbalanced`) unless items = the printed subtotal (when
-  there is one) and items + adjustments = the total. The scan flags unsure lines and lines whose quantity × price
-  doesn't match.
+- **The lines must add up:** `send_receipt` refuses (`receipt_unbalanced`) unless items = the printed subtotal (when
+  there is one) and items + adjustments = the total. The iPhone scan flags unsure lines.
 - **Confirming:** a confirmation stores the share it agreed to and only counts while the share is unchanged
   (`share_changed` if it moved). Lock needs every item ticked and every claimer confirmed (RCPT-1); the payer hears
   `receipt_ready` once per round.
@@ -539,10 +535,7 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
 - **Editing after sending:** `edit_receipt_item` keeps ticks on other lines, recalculates percentage surcharges and the
   total, and marks the card "Edited". Corrections after someone has paid (extra requests, refunds) are explicit
   records (#40), not silent edits.
-- **`scan-receipt`:** caller's session only; `begin_receipt_scan` checks payer + draft + 10 scans an hour before any
-  model call; (legacy, until #139) one OpenAI Responses call with a strict JSON schema through `_shared/llm.ts`; the receipt text is
-  treated as data. Without the key: 503 `not_configured`, and the app offers "Type the lines in" (and the demo receipt
-  on dev builds / `@wya.test`, RCPT-3).
+- **The demo receipt** is offered on dev builds / `@wya.test` only (RCPT-3).
 - **App:** a **Bills** tab on the event page (Details · Chat · Bills · Photos, for people going) with "Paid the bill?"
   and every bill with its live progress; `/split` on its own opens it. Bills are kept **out of the chat**
   (`…000000_bills_tab.sql`: `send_receipt` posts no card), so the chat stays for talking. `src/app/receipt/[id].tsx` for
@@ -557,9 +550,6 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
   makes a draft and opens it; the bill editor has the same "Type or paste the bill" box. One parser:
   `src/lib/billText.ts` (quantities like `2 x` / `x2`, thousands separators, percentages from the items, discounts
   negative, GST/total/payment lines skipped). `/bill` on its own opens Bills.
-- **Checked with a real receipt (Uncle Ming's, $289.80), legacy OpenAI scan:** `gpt-5-mini` read all 11 items and both surcharges exactly
-  in ~20 s (3.2k tokens in, 1.5k out). Its "Service charge (10%)" was $24.15, not 10% of the subtotal, so a
-  percentage is only kept when it really matches; otherwise the printed amount stands.
 
 ---
 
@@ -595,7 +585,7 @@ supabase/tests/phase8/
   runner stops listing it.
 - Run it **on its own**, not at the same time as `rls_check.py` or `stress_pledges.py` (they share accounts).
 - Items 8.10–8.17 report PENDING (after the beta), and the open decisions are listed.
-- Known failures on wya-dev (2026-12-09): the 8.18 scan while the OpenAI key is expired (#139; 53 pass, 1 fail, 3 open decisions). S1.1b failed because
+- Known failures on wya-dev (2026-12-09): S1.1b failed because
   wya-dev had an auto-join change that is not on `main`; #140 decided on approval (2026-12-09) and
   `20261209000000_collections_back_to_approval.sql` puts wya-dev back.
 

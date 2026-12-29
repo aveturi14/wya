@@ -65,13 +65,13 @@ row says otherwise. Sign in as `host@wya.test` (Hannah) for host rows and `guest
 | # | Check | ✓ |
 |---|---|---|
 | 18.1 | The event's Money page shows for people on the event, before and after it starts. "Ask for money" (with "Scan a receipt" inside) works for the host, and for people going after the event; `/split` on its own opens it | |
-| 18.2 | A real receipt photo becomes lines in a few seconds; unsure lines are highlighted; the banner says whether it adds up | |
+| 18.2 | **iPhone:** a real receipt photo becomes lines in a few seconds; unsure lines are highlighted; the banner says whether it adds up | |
 | 18.3 | "Send to the N others who came" stays off until the lines match the subtotal and total | |
 | 18.4 | **Two devices:** Gary ticks, Hannah sees the avatars and the claimed bar move live; the Money tab updates | |
 | 18.5 | Confirm, then the payer edits a price: only the person whose share changed loses "Confirmed" | |
 | 18.6 | Lock → "You owe Gary $39.60" in Activity → pay page → "I've paid" → waiting until Gary confirms, then settled | |
 | 18.7 | Reopen works while nobody has paid, and is gone once someone has | |
-| 18.8 | **Web:** without `OPENAI_API_KEY`, "Scanning isn't set up yet" with Type the lines in. **iPhone:** scanning works without it | |
+| 18.8 | **Web:** no scan button; "Receipt scanning is available in the iPhone app. On the web, type or paste your bill instead." An attached photo is shown, not read | |
 | 18.9 | **iOS (after `npx expo prebuild --clean`):** "Scan a receipt" asks for camera permission and opens the camera | |
 
 ## Bills, photos and desktop

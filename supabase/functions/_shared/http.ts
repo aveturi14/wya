@@ -17,16 +17,6 @@ export function error(status: number, code: string, message: string): Response {
   return json({ error: code, message }, status);
 }
 
-/**
- * Every function checks its secrets first. A missing one answers 503
- * `not_configured` (naming the secret, never its value), which the app shows as
- * "Not available yet" and the tests report as BLOCKED instead of failing.
- */
-export function missingSecrets(names: string[]): Response | null {
-  const missing = names.filter((name) => !Deno.env.get(name));
-  return missing.length ? json({ error: 'not_configured', missing }, 503) : null;
-}
-
 /** Answers CORS preflight; returns null for real requests. */
 export function preflight(req: Request): Response | null {
   return req.method === 'OPTIONS' ? new Response('ok', { headers: corsHeaders }) : null;
