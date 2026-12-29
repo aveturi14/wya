@@ -31,7 +31,7 @@ flowchart TD
   ga -->|"can't view: declined, requested, stranger"| PHOE1["PHO-E1: Couldn't load the photos, Try again"]:::err
   ga -->|"network error"| PHOE1
   PHOE1 -->|"Try again"| ga
-  ga -->|"loaded before, then access lost: declined or removed"| PHOE17["PHO-E17: Old album stays on screen; cached links work up to an hour"]:::err
+  ga -->|"loaded before, then access lost: declined or removed"| PHOE17["PHO-E17: Album clears on the next refetch; cached links work up to an hour"]:::err
   ga -->|"ok"| sign[["Signed links for thumbnails and full images"]]:::sys
   sign --> grid["Grid: 3 columns on phones, 5 on desktop"]
   grid -->|"someone adds or deletes a photo, live: section 5"| grid
@@ -187,7 +187,7 @@ flowchart TD
 | PHO-E14 | Going guest marked as not there | Can't add | `rls_check.py` ("a no-show can't add photos") |
 | PHO-E15 | Some photos upload, some fail | Added ones show; Try again for the failed ones only, capped by room left | none |
 | PHO-E16 | Leaving mid-upload | Continues while the app is open; closing a web tab can leave a file with no photo row | none |
-| PHO-E17 | Access lost after the album loaded | Old album stays on screen until the page is left; cached links work up to an hour | `rls_check.py` ("a removed guest loses access to the album") for the database; app: none |
+| PHO-E17 | Access lost after the album loaded | The next refetch is refused and the album clears to PHO-E1; a network error keeps it. Signed links already made work up to an hour | `rls_check.py` ("a removed guest loses access to the album") for the database; `useAlbum.test.tsx` for the app |
 | PHO-E18 | Going guest who added photos later declines or is removed | Their photos stay; only the host can delete them in the app | none |
 | PHO-E19 | Viewer open while photos are added or deleted | Stays on the same photo; nearest one if deleted; closes when empty | none |
 | PHO-E20 | Save with a missing or expired link | "Could not save" | none |

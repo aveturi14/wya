@@ -18,6 +18,8 @@ export function useAlbum(eventId: string | undefined, live: boolean) {
   const load = useCallback(async () => {
     if (!eventId) return;
     const { data, error: failed } = await supabase.rpc('get_album', { p_event_id: eventId });
+    // Refused means declined or removed since it loaded, so take the photos down. Other failures keep them.
+    if (failed?.code === '42501') { setAlbum(null); setUrls({}); }
     if (failed || !data) { setError(failed?.message ?? 'The album came back empty'); return; }
     setError(null);
     const next = data as Album;
