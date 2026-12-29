@@ -532,7 +532,7 @@ and locking turns the shares into ordinary 8.3 split debts (PayID, the pay page,
   `receipt_ready` once per round.
 - **Lock** calls `private.create_split_core(..., post_card = false)` (the 8.3 logic, now shared with `create_split`), so
   the bill card shows the split; no second card. **Unlock** only while every debt is still `owed`: the split and its
-  `split_owed` notifications are deleted, ticks stay. **Cancel** waives what's owed (`cancel_split`).
+  `split_owed` notifications are deleted, ticks stay. A claimer who is removed or marked absent has their ticks and confirmation taken off bills being claimed (and on reopening). **Cancel** waives what's owed (`cancel_split`).
 - **Editing after sending:** `edit_receipt_item` keeps ticks on other lines, recalculates percentage surcharges and the
   total, and marks the card "Edited". Corrections after someone has paid (extra requests, refunds) are explicit
   records (#40), not silent edits.

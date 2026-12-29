@@ -16,7 +16,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
 | [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 9 |
-| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone Vision or web `scan-receipt`), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 26 |
+| [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone only; typed or pasted elsewhere), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 25 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 21 / 36 | 20 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |
@@ -78,22 +78,13 @@ Given a Markdown file, it renders every `mermaid` block to an SVG and fails on t
 
 Read from the code, not run. Reproduce each one before fixing it, then fix it in its own PR with a test. "Decide" rows wait for the owner's answer: don't change code before it.
 
-**Fixed since the first pass:** ROLE-D3 and CHAT-E36 (#457), CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), and INV-E28, someone waiting to be let in (#399).
+**Fixed since the first pass:** ROLE-D3 and CHAT-E36 (#457), CHAT-E1 (#222), ACC-E20 (#224), COL-E12 (#225), INV-E8 (#228), CRT-E18 (#230), EVT-E15 (#231), CRT-E13 (#232), PAY-E7 (#233), PAY-E2 (#234), CRT-E19 (#235), INV-E15 (#236), CRT-E5 and ACC-E3 (#237), AUTH-E27 (#294), AUTH-E28 (#290), AUTH-E29 and ACC-E30 (#285), ACC-E29 (#290), ACC-E23 (#294), CHAT-E14, CHAT-E17 and the split and plan card alerts (#294), BILL-E38 (#286), COL-E27 (#287), HOME-E4, CHAT-E23 and CRT-E29 (#288), CRT-E24 on create (#289), the decimal comma in bill and collection amounts (#302, issue #291), ACC-E39, the sign-out after Delete account (#311), INV-E28, someone waiting to be let in (#399), ROLE-D6 (#470), COL-E33 (#471), BILL-E36, BILL-E37 and BILL-E41 (#472), ROLE-D5 and BILL-E42 (#473), ROLE-D17 (#474), ROLE-D10 (#475), PHO-E17 (#476), and HOME-E10, COL-E29, COL-E30 and COL-E31 (#458).
 
-**Found in the full pass (2026-12-10).** The Money and Access rows are tracked in [#457](https://github.com/aveturi14/wya/issues/457), the broken screens in [#458](https://github.com/aveturi14/wya/issues/458) and open events in [#308](https://github.com/aveturi14/wya/issues/308); the rest have no issue. Each ID links to its row, which has the file and line.
+**Found in the full pass (2026-12-10).** What's fixed is in the list above; the rest have no issue. Each ID links to its row, which has the file and line.
 
 | Kind | IDs | What the code does |
 |---|---|---|
-| Money | [ROLE-D6](roles.md#4-disagreements) | Leaving, cancelling or expiring a collection deletes unpaid and disputed shares, and their payment history goes with them |
-| Money | [COL-E33](collections.md#coverage) | Through the API, the organiser can dispute a share flagged for refund on a closed collection, making it owed again |
-| Money | [BILL-E36](bills.md#coverage), [BILL-E37](bills.md#coverage), [BILL-E41](bills.md#coverage) | A removed claimer blocks a lock for good; editing a line resets its quantity and surcharge link; a cancelled bill says nobody owes when paid shares remain |
 | Access | [ROLE-D16](roles.md#4-disagreements), [COL-E28](collections.md#coverage) | Only collections made before 20261223000000: the host can't see or join one a guest started; "Collect money" then fails |
-| Access | [ROLE-D17](roles.md#4-disagreements) | A declined or withdrawn collection requester can still see every member and their payment state |
-| Access | [ROLE-D5](roles.md#4-disagreements), [BILL-E42](bills.md#coverage) | Receipt photos are readable by everyone on the bill before it's sent |
-| Access | [PHO-E17](photos.md#coverage) | Someone who loses access keeps seeing the album already on screen; links last an hour |
-| Access | [ROLE-D10](roles.md#4-disagreements) | A declined guest can read `events.latitude` / `longitude` (unused today) |
-| Broken screen | [HOME-E10](home.md#coverage) | Someone who asked to join doesn't see the event on Home; its "Asked to join" label never shows |
-| Broken screen | [COL-E31](collections.md#coverage), [COL-E29](collections.md#coverage), [COL-E30](collections.md#coverage) | Wrong collection link states: "You're in" with no share, "It's full" after the deadline, "I'm in" on a full collection while signed out |
 | Open events | [HOME-E8](home.md#coverage), [SYS-E9](system.md#coverage), [ACC-E32](account.md#coverage) | Fixed (#308): Home's past list, reminders and the account-deletion check wait until the host locks a time. CRT-E24 (link expiry) is fixed for new events in #289 |
 | Errors look like empty | [HOME-E13](home.md#coverage), [PHO-E10](photos.md#coverage), [PAY-E8](dues.md#coverage), [EVT-E18](event.md#coverage) | Fixed: a failed load shows "Couldn't load…" with Try again on Home, Chats and Find a time (#288), and on Photos, Your dues and the event page (#306) |
 | Raw or wrong errors | [account.md](account.md#coverage) (ACC-E24, PayID), [EVT-E33](event.md#coverage), [PHO-E9](photos.md#coverage) | Fixed: sign-in, forgot, register, reset, invite, profile save, the poll, plan and split cards, the offline code check and unreachable Edge Functions (#285, #290, #294), and PayID save and remove, Who came? and photo save and delete (#307) |
@@ -102,12 +93,10 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 | Decide | [ROLE-D2](roles.md#4-disagreements), [COL-H17](collections.md#coverage) | Joining a collection makes a declined, Maybe or requested person Going, skipping the host's approval |
 | Decide | [SYS-E15](system.md#coverage) | Declined guests are asked to claim bills |
 | Decide | [EVT-E24](event.md#coverage), [EVT-E23](event.md#coverage) | Answers can change after the event; deleting a past event counts as "called off late" |
-| Out of date | [roles.md](roles.md#4-disagreements) D4, D7–D9, D11–D15 | `docs/ACCESS_MATRIX.md` disagrees with the code in nine places; CLAUDE.md's album sizes are 2560 / 720, not 1600 / 400 |
+| By design | [roles.md](roles.md#4-disagreements) D4, D7–D9, D13–D15 | The code stays as it is and `docs/ACCESS_MATRIX.md` now says so (agreed 2026-12-29). Chat pictures (D12) become private after launch ([#504](https://github.com/aveturi14/wya/issues/504)) |
 
 ## Undecided
 
 Paths drawn yellow and dashed wait on these issues:
 
-- [#139](https://github.com/aveturi14/wya/issues/139): how the web reads receipts once the OpenAI scan goes, including its 502 today (BILL)
-- [#98](https://github.com/aveturi14/wya/issues/98): refund deadlines and cancellation terms for collections (COL-E18)
 - [#100](https://github.com/aveturi14/wya/issues/100), [#154](https://github.com/aveturi14/wya/issues/154): sending the queued emails; nothing sends yet (ACC-E18, ACC-E19)

@@ -163,7 +163,7 @@ flowchart TD
   rr -->|"organiser: Refunded"| rf(("refunded"))
   st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows amount refund due from X"]
 
-  COLE18["COL-E18: When and whether a booked share can be refunded is undecided, #98"]:::undecided
+  COLE18["COL-E18: The organiser decides on refunds, outside wya; the app says to ask them, #98"]
   lv2 -.->|"after booking"| COLE18
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -345,7 +345,7 @@ flowchart TD
 | COL-E15 | Ask again after being declined | `declined` | `test_s1_1b` ("…and can't ask again with this link") |
 | COL-E16 | Over 30 requests an hour | `rate_limited` | none |
 | COL-E17 | Report fails | Message | `test_s1_1b` ("…signed-out visitors can't report") |
-| COL-E18 | Refund after booking | Undecided (#98) | none |
+| COL-E18 | Refund after booking | Between the guest and the organiser, outside wya; the app says so where people agree to a cost (#98, #477) | none |
 | COL-E19 | Not received on a refunded share | `already_refunded` | none |
 | COL-E20 | Refund with nothing to refund | `not_refundable` | `test_s1_1` ("nothing to refund while it's open and nobody asked") |
 | COL-E21 | Let in or decline someone no longer asking | `no_request` | none |
