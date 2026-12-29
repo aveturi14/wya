@@ -16,7 +16,7 @@ Report it privately through GitHub:
 
 Private reporting is switched on (checked 2026-12-09).
 
-There is no security email address. Please do not guess one or send reports to personal addresses.
+If you can't use GitHub, email wya.devteam@gmail.com. Please don't send reports to personal addresses.
 
 Do not open a public issue, pull request, discussion or comment for a vulnerability.
 

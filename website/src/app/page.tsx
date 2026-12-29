@@ -69,10 +69,21 @@ const KARAOKE: Step[] = [
   },
 ];
 
-const FAQ = [
+const FAQ: [string, React.ReactNode][] = [
   ["Do my friends need to download wya?", "No. They can open your invite link, RSVP and take part from their browser."],
   ["What if we haven’t picked a date?", "Suggest a few options and see what works for everyone before settling on a date."],
   ["Who can see my address?", "You and the guests you’ve invited. If someone declines, they lose access to the address and event photos."],
+  [
+    "What happens to my details?",
+    <>
+      The app has no ads or analytics. You can download your data or delete your account from the You tab.{" "}
+      <a href="/privacy">Privacy</a> lists what’s kept and who can see it.
+    </>,
+  ],
+  [
+    "Does wya handle the money?",
+    "No. Friends pay you directly by PayID, and wya never holds or moves it. The host sets the costs and sorts out any refunds.",
+  ],
   ["Is wya free?", "Yes, the iPhone beta is free. Join the waitlist and we’ll let you know when you can get started."],
 ];
 
@@ -443,6 +454,7 @@ export default function Home() {
             <nav aria-label="Footer">
               <a href="/privacy">Privacy</a>
               <a href="/support">Support</a>
+              <a href={`mailto:${site.email}`}>Contact</a>
               <a href="#top">Back to top</a>
             </nav>
           </footer>

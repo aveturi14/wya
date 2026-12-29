@@ -13,14 +13,15 @@ test("the static page offers the beta without the retired payment pitch", () => 
   assert.match(home, /Friends pay you by PayID/);
   assert.match(home, /Check your bank account/);
   assert.doesNotMatch(home, /Your word counts|Can I scan the receipt in a browser/);
-  assert.equal(home.match(/<summary>/g)?.length, 4);
+  assert.equal(home.match(/<summary>/g)?.length, 6);
+  assert.match(home, /mailto:wya\.devteam@gmail\.com/);
   assert.doesNotMatch(home, /deposit|no.show fine|wallet/i);
   assert.equal(home.match(/href="https:\/\/forms.gle\//g)?.length, 3);
 });
 test("all linked information pages and phone images ship with the export", () => {
   for (const route of ["privacy", "support"]) {
     assert.ok(home.includes('href="/' + route + '"'));
-    assert.ok(existsSync("out/" + route + ".html"));
+    assert.match(readFileSync("out/" + route + ".html", "utf8"), /mailto:wya\.devteam@gmail\.com/);
   }
   const images = [...home.matchAll(/<img[^>]*src="(\/screens\/[^"]+)"/g)];
   // Eight screens and four of their other states, each in light and dark.
