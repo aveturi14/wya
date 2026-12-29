@@ -332,11 +332,11 @@ flowchart TD
 | AUTH-E15 | New password under 8 | Message | none |
 | AUTH-E16 | `updateUser` refused | Auth's message | none |
 | AUTH-E17 | Code form with name or email missing | Message, no request | none |
-| AUTH-E18 | `send-code` with a bad address | 400 `bad_email` | `code_limits.sql` (database half only) |
-| AUTH-E19 | 6th code for one inbox in an hour, or past 500 a day | 429 `rate_limited` | `code_limits.sql`; manual `TWO_DEVICE_TEST.md` §8 |
-| AUTH-E20 | `take_code_slot` fails another way | 500 | none |
-| AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | none |
-| AUTH-E22 | Auth can't send | 502 | none |
+| AUTH-E18 | `send-code` with a bad address | 400 `bad_email` | `unit_edgeFunctions.mjs` ("AUTH-E18 …"); `code_limits.sql` (database half) |
+| AUTH-E19 | 6th code for one inbox in an hour, or past 500 a day | 429 `rate_limited` | `code_limits.sql` (the limits and their recovery); `unit_edgeFunctions.mjs` ("AUTH-E19 …"); manual `TWO_DEVICE_TEST.md` §8 |
+| AUTH-E20 | `take_code_slot` fails another way | 500 | `unit_edgeFunctions.mjs` ("AUTH-E20 …") |
+| AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
+| AUTH-E22 | Auth can't send | 502 | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
 | AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo") |
 | AUTH-H12 | Sign-in opened from a link or an invite | Back arrow; opened directly, none | `login.test.tsx` ("coming from an invite…", "L1: …") |

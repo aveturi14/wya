@@ -102,6 +102,15 @@ status, body = delete_me(token)
 check("refused while hosting an upcoming event", status == 400 and "has_upcoming_events" in str(body), (status, body))
 call(f"/rest/v1/events?host_id=eq.{uid}", token=token, method="DELETE")
 
+rpc("set_payid", {"p_value": f"{uid[:8]}@wya.test"}, token)
+status, mine_open = rpc("create_standalone_collection", {"p_title": "temp", "p_per_person_cents": 1000,
+                                                         "p_min_people": 2, "p_deadline": deadline}, token)
+assert status == 200, (status, mine_open)
+status, body = delete_me(token)
+check("refused while organising an open collection", status == 400 and "has_open_collections" in str(body), (status, body))
+status, body = rpc("cancel_collection", {"p_id": mine_open}, token)
+assert status in (200, 204), (status, body)
+
 status, body = delete_me(token)
 check("deletes the account", status == 200, (status, body))
 # Auth must still read the deleted user: an 'infinity' ban made this 500 and the app's sign-out hang (#311)

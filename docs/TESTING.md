@@ -15,7 +15,7 @@ Use the lowest level that can catch the bug.
 | Pure logic: parsing, money, dates | Unit test | A bill line that parses wrong → `supabase/tests/app_logic.mjs` |
 | Who may see or do something, or a money rule | Database test | The event-delete block → `supabase/tests/event_delete_money.py`, plus a one-line app check so the screen explains the refusal |
 | A Postgres function or trigger's result | Database test | Payment history order → `supabase/tests/phase8/test_8_03_splits.py` |
-| An Edge Function | Edge Function test (**planned**, #198) | `send-code` limits are covered by `code_limits.sql` for now |
+| An Edge Function | Edge Function test (`supabase/tests/unit_edgeFunctions.mjs`, part of `npm test`) | `send-code` refuses over the limit without asking Auth; the limits themselves are `code_limits.sql` |
 | The app calling a function, table or column the database doesn't have | `npm run typecheck` (generated types, `src/lib/database.types.ts`) and the contract check (`scripts/check-contract.mjs`, grants and hints) | `select('*')` on events or `profiles.phone` → caught by the contract check; a renamed RPC argument → typecheck |
 | A shared component or money screen | Component test (Jest with `jest-expo` and React Native Testing Library) | Only the person owed sees "Got it" → `tests/components/ConfirmPayments.test.tsx` |
 | A whole journey in a browser | Web end-to-end test (Playwright, `tests/e2e/`) | A signed-out invite never sends the address → `tests/e2e/signed-out.spec.ts` |
@@ -55,6 +55,10 @@ Run the database scripts one at a time: they share accounts. Scripts marked "loc
 - Confirm the migration is applied before trusting a "can't do X" check; use `h.refused()` in Phase 8 tests (see `supabase/CLAUDE.md`).
 - **Fixtures are synthetic.** The repo is public: no real names, numbers, receipts or secrets.
 - Show the test can fail: run it against the old behaviour, or break the code on purpose once.
+
+## Edge Functions
+
+`unit_edgeFunctions.mjs` runs the real handlers in Node, no Deno or Docker: it stubs `Deno.env` and `Deno.serve`, points `npm:@supabase/supabase-js` at the installed package and replaces `fetch`, so no call leaves the process and no email is sent. A call without a route fails the test. It doesn't check that Deno can load the functions, or the gateway's `verify_jwt`.
 
 ## What CI runs
 

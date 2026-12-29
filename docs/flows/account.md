@@ -212,7 +212,7 @@ flowchart TD
 | ACC-H1 | Change name or phone | Saved; own phone readable only by me | `rls_check.py` ("can't read anyone's phone number") |
 | ACC-H2 | Change email with codes | New address signs in; events stay | none; manual `TWO_DEVICE_TEST.md` §5 |
 | ACC-H3 | Set a PayID | Normalised and saved | `rls_check.py` ("a mobile PayID is saved in +61 format", "a valid ABN is accepted") |
-| ACC-H4 | Delete with nothing outstanding | Deleted user; history kept for others | `delete_account.py` ("deletes the account", "the profile reads Deleted user", "the friend still has the payment history"); `code_only_account.py` |
+| ACC-H4 | Delete with nothing outstanding | Deleted user; history kept for others | `delete_account.py` ("deletes the account", "the profile reads Deleted user", "the friend still has the payment history"); `code_only_account.py`; `unit_edgeFunctions.mjs` ("ACC-H4 …", only the caller's own files) |
 | ACC-H5 | Download my data | JSON with my rows | `delete_account.py` ("export has their email, RSVP and debt", "export also covers collections…") |
 | ACC-E1 | Avatar upload fails or too big | Message | none (`20261208000200_image_bucket_limits.sql` sets 5 MB; no test) |
 | ACC-E2 | Profile save fails | Message | `account.test.tsx` ("ACC-E2: …") |
@@ -224,13 +224,13 @@ flowchart TD
 | ACC-E8 | Not a PayID, or a bad ABN | Refused | `rls_check.py` ("an ABN with a bad checksum is rejected", "nonsense is rejected") |
 | ACC-E9 | Remove PayID while owed | Refused | `rls_check.py` ("a host can't remove their PayID while owed money") |
 | ACC-E10 | Export fails | Message | none |
-| ACC-E11 | Delete while signed out | 401 | `delete_account.py` ("logged-out visitors can't call it", "…nor the function") |
-| ACC-E12 | Function can't read paths | 500, nothing deleted | none |
-| ACC-E13 | Delete while hosting an upcoming event | Refused | `delete_account.py` ("refused while hosting an upcoming event") |
-| ACC-E14 | Delete with an open collection | Refused | none |
-| ACC-E15 | Delete with refunds due | Refused | none |
-| ACC-E16 | Delete while owing, or payment unconfirmed | Refused | `delete_account.py` ("refused while they owe money", "…still refused while the payment is unconfirmed") |
-| ACC-E17 | File removal fails after delete | Logged, files left | none |
+| ACC-E11 | Delete while signed out | 401 | `delete_account.py` ("logged-out visitors can't call it", "…nor the function"); `unit_edgeFunctions.mjs` ("ACC-E11 …") |
+| ACC-E12 | Function can't read paths | 500, nothing deleted | `unit_edgeFunctions.mjs` ("ACC-E12 …") |
+| ACC-E13 | Delete while hosting an upcoming event | Refused | `delete_account.py` ("refused while hosting an upcoming event"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
+| ACC-E14 | Delete with an open collection | Refused | `delete_account.py` ("refused while organising an open collection"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
+| ACC-E15 | Delete with refunds due | Refused | `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …", passes the refusal on; the database rule is untested) |
+| ACC-E16 | Delete while owing, or payment unconfirmed | Refused | `delete_account.py` ("refused while they owe money", "…still refused while the payment is unconfirmed"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
+| ACC-E17 | File removal fails after delete | Logged, files left | `unit_edgeFunctions.mjs` ("ACC-E17 …") |
 | ACC-E18 | Queued email | Not sent (no sender yet) | `email_queue.py` (queue rules only) |
 | ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
 | ACC-E19 | Turn email reminders off | Fixed by J11: the You tab's switch (ACC-H12) | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out"); `account.test.tsx` ("ACC-H12: …") |
