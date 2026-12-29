@@ -35,6 +35,18 @@ def run(h):
                         "&select=id,kind,reason,status,amount_cents,host_id,confirmed_at,refund_requested_at,refunded_at")
         return rows[0] if isinstance(rows, list) and rows else None
 
+    def share(oid, token):
+        _, rows = h.get("obligations", token, f"id=eq.{oid}&select=status,resolved_at")
+        return rows[0] if isinstance(rows, list) and rows else None
+
+    def history(oid, token):
+        _, rows = h.get("obligation_events", token, f"obligation_id=eq.{oid}&select=event&order=created_at")
+        return [r["event"] for r in rows] if isinstance(rows, list) else rows
+
+    def kept(oid, token):
+        row = share(oid, token)
+        return bool(row and row["status"] == "waived" and row["resolved_at"]) and history(oid, token) == ["reported", "disputed"]
+
     # Is the migration really applied? (A missing function would make every "refused" pass.)
     status, body = h.rpc("get_my_collections", {}, host)
     if not h.check("the collections migration is applied on wya-dev", status == 200 and isinstance(body, list), (status, body)):
@@ -271,7 +283,9 @@ def run(h):
     gd3 = h.rpc("join_collection", {"p_id": c3}, guest)[1]
     h.rpc("claim_paid", {"p_obligation_id": gd3}, guest)
     h.rpc("confirm_received", {"p_obligation_id": gd3}, host)
-    h.rpc("join_collection", {"p_id": c3}, joiner)
+    jd3 = h.rpc("join_collection", {"p_id": c3}, joiner)[1]
+    h.rpc("claim_paid", {"p_obligation_id": jd3}, joiner)
+    h.rpc("dispute_payment", {"p_obligation_id": jd3}, host)
     status, body = h.rpc("mark_refunded", {"p_obligation_id": gd3}, host)
     h.check("nothing to refund while it's open and nobody asked", h.refused(status, body), (status, body))
     status, body = h.rpc("process_collection_deadlines", {}, host)
@@ -286,6 +300,7 @@ def run(h):
     h.check("process_collection_deadlines runs", status == 200 and isinstance(body, dict), (status, body))
     h.check("…the collection expired", coll(c3).get("status") == "expired")
     h.check("…the unpaid share is removed", debt(c3, h.JOINER) is None)
+    h.check("…but a disputed one is kept, not owed, with its history", kept(jd3, joiner), (share(jd3, joiner), history(jd3, joiner)))
     d = debt(c3, h.GUEST) or {}
     h.check("…the paid share is flagged for a refund", d.get("refund_requested_at") and not d.get("refunded_at"), d)
     expired_before = h.notifications(h.GUEST, "collect_expired", event2)
@@ -308,6 +323,36 @@ def run(h):
     h.check("Hannah goes ahead anyway: funded, marked short", status in (200, 204) and c.get("status") == "funded"
             and c.get("go_ahead_short") is True, (status, body, c.get("status")), assumes="C-8")
     h.rpc("cancel_collection", {"p_id": c4}, host)
+
+    # Payment history outlives leaving and cancelling (#470) ------------------------------------------
+    status, c5 = create(host, event2, min_people=1, max_people=1)
+    gd5 = h.rpc("join_collection", {"p_id": c5}, guest)[1]
+    h.rpc("claim_paid", {"p_obligation_id": gd5}, guest)
+    h.rpc("dispute_payment", {"p_obligation_id": gd5}, host)
+    status, body = h.rpc("leave_collection", {"p_id": c5}, guest)
+    h.check("Gary leaves with a disputed share", status == 200 and body == "left", (status, body))
+    h.check("…it's kept, not owed, with its history", kept(gd5, guest), (share(gd5, guest), history(gd5, guest)))
+    h.check("…Hannah sees the history too", history(gd5, host) == ["reported", "disputed"], history(gd5, host))
+    c = coll(c5)
+    h.check("…he's not counted or listed", c["counts"]["joined"] == 0 and c["people"] == [] and c["my_state"] is None,
+            (c["counts"], c["people"]))
+    for rpc, key in (("get_my_dues", "obligation_id"), ("get_my_obligations", "id")):
+        _, rows = h.rpc(rpc, {}, guest)
+        h.check(f"…it's gone from {rpc}", isinstance(rows, list) and all(r.get(key) != gd5 for r in rows), rows)
+    h.check("…and nobody 'let him off'", h.notifications(h.GUEST, "debt_waived", event2) == 0)
+    status, body = h.rpc("claim_paid", {"p_obligation_id": gd5}, guest)
+    h.check("…and it can't be paid", h.refused(status, body), (status, body))
+    status, body = h.rpc("join_collection", {"p_id": c5}, joiner)
+    h.check("…his spot is free", status == 200, (status, body))
+    h.rpc("leave_collection", {"p_id": c5}, joiner)
+    status, again = h.rpc("join_collection", {"p_id": c5}, guest)
+    h.check("Gary can join again, with a new share", status == 200 and again != gd5 and coll(c5).get("my_state", "") is None
+            and coll(c5, guest).get("my_state") == "in", (status, again))
+    h.rpc("claim_paid", {"p_obligation_id": again}, guest)
+    h.rpc("dispute_payment", {"p_obligation_id": again}, host)
+    status, body = h.rpc("cancel_collection", {"p_id": c5}, host)
+    h.check("cancelling keeps a disputed share and its history", status in (200, 204) and kept(again, guest) and kept(gd5, guest),
+            (status, body, share(again, guest), history(again, guest)))
 
     # Lists and stats ------------------------------------------------------------------------------------
     _, mine = h.rpc("get_my_collections", {}, guest)

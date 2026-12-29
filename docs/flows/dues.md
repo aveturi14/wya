@@ -55,7 +55,7 @@ flowchart TD
   ld -->|"not loaded yet"| spin2["Spinner"]
   ld -->|"read fails"| PAYE12["PAY-E12: Couldn't load this payment; Try again"]:::err
   ld -->|"loaded"| mine{"A debt with this id where I'm the one who owes?"}
-  mine -->|"no: not mine, wrong id, I'm the one owed, or a collect share removed after leaving or closing unpaid"| PAYE1["PAY-E1: Nothing to pay here. This link isn't for you, or it's already been dealt with"]:::err
+  mine -->|"no: not mine, wrong id, I'm the one owed, or a collect share closed after leaving or closing unpaid"| PAYE1["PAY-E1: Nothing to pay here. This link isn't for you, or it's already been dealt with"]:::err
   mine -->|"yes"| st{"Status"}
   st -->|"paid, refunded"| s1["Refunded"]
   st -->|"paid, confirmed"| s2["Confirmed"]

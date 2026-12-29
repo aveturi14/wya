@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"obligations": {
                   Row: {
-                    "amount_cents": number,"collection_id": string | null,"confirmed_at": string | null,"created_at": string,"currency": string,"event_id": string,"excuse": string | null,"excuse_declined": boolean,"excuse_prompted_at": string | null,"guest_id": string,"host_id": string,"id": string,"kind": string,"paid_at": string | null,"paid_via": string | null,"reason": string,"reference": string,"refund_requested_at": string | null,"refunded_at": string | null,"resolved_at": string | null,"split_id": string | null,"status": string
+                    "amount_cents": number,"collection_id": string | null,"confirmed_at": string | null,"created_at": string,"currency": string,"event_id": string,"excuse": string | null,"excuse_declined": boolean,"excuse_prompted_at": string | null,"former_collection_id": string | null,"guest_id": string,"host_id": string,"id": string,"kind": string,"paid_at": string | null,"paid_via": string | null,"reason": string,"reference": string,"refund_requested_at": string | null,"refunded_at": string | null,"resolved_at": string | null,"split_id": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id": string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"guest_id": string,"host_id": string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason": string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
+                    "amount_cents": number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id": string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id": string,"host_id": string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason": string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id"?: string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"guest_id"?: string,"host_id"?: string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason"?: string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
+                    "amount_cents"?: number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id"?: string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id"?: string,"host_id"?: string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason"?: string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -356,6 +356,12 @@ isOneToOne: false
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "obligations_former_collection_id_fkey"
+      columns: ["former_collection_id"]
+isOneToOne: false
+      referencedRelation: "collections"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "obligations_split_id_fkey"
