@@ -169,6 +169,21 @@ def run(h):
         status, body = h.rpc("create_split", split_args(e3, "Refund", 2000, shares={gary: 2500, jo: -500}), guest)
         h.check("a negative share is refused even when the total adds up", h.refused(status, body), (status, body))
 
+    # Only the host and Going guests post a split, custom shares included (ROLE-D3) ---------
+    e4, c4 = h.make_event("split not going", 72)
+    if h.check("a fresh event for guests who aren't going", e4, h.last_error):
+        h.join(c4, h.GUEST, h.JOINER)
+        h.rsvp(e4, h.JOINER, "yes")
+        custom = split_args(e4, "Not going", 2000, shares={gary: 1000, jo: 1000})
+        for answer in ("unanswered", "maybe", "no"):
+            if answer != "unanswered":
+                status, body = h.rsvp(e4, h.GUEST, answer)
+                h.check(f"test setup: Gary answers {answer}", status == 200, (status, body))
+            status, body = h.rpc("create_split", custom, guest)
+            h.check(f"a guest whose answer is {answer} can't post a split with custom shares", h.refused(status, body), (status, body))
+        _, debts = h.get("obligations", joiner, f"event_id=eq.{e4}&select=id")
+        h.check("…so Jo owes nothing", debts == [], debts)
+
     # A split debt doesn't block RSVPs to the payer's events -------------------------
     g_event, g_code = h.make_event("split block", 72, host=h.GUEST)
     if h.check("Gary can host an event", g_event, h.last_error):
