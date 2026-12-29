@@ -1,3 +1,5 @@
+import { site } from "@/lib/site";
+
 export const metadata = { title: "Privacy · wya" };
 
 export default function Page() {
@@ -65,7 +67,7 @@ export default function Page() {
       </details>
       <details open>
         <summary>Who else handles my data?</summary>Supabase stores the data and
-        files and handles sign-in. Expo hosts the web app and Vercel hosts this
+        files in Sydney, Australia, and handles sign-in. Expo hosts the web app and Vercel hosts this
         website. Sign-in codes are sent through Gmail. If you tap for directions,
         the address goes to the maps app you use.
       </details>
@@ -87,6 +89,10 @@ export default function Page() {
         events. Past events, RSVPs, votes, bills and payment records stay for the
         other people, shown as “Deleted user”. Event cover and venue photos you
         added also stay.
+      </details>
+      <details open>
+        <summary>Who do I ask about my data?</summary>The wya team, at{" "}
+        <a href={`mailto:${site.email}`}>{site.email}</a>.
       </details>
     </main>
   );
