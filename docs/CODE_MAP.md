@@ -21,10 +21,10 @@ src/components/                EventForm, GuestList (+ Asking to join), AuthShel
 src/lib/errors.ts              friendlyError() / errorHint(): use them in catch blocks, never show a raw error
 src/components/chat/           PollCard, SplitCard (8.3), ReceiptCard (8.18), SplitPeople (shared share rows): cards in the event chat; ChatPane (desktop), LiveIn (new messages fade in). Old plan messages show "Update wya to see this message"
 src/components/auth/           useEmailCode, useStepFade (email ↔ code crossfade), AskName (asks once for a name after the email code, #373), CodeBoxes, Answers (the changing line under "wya.", #433)
-src/app/receipt/[id].tsx       itemised bill (8.18): payer checks the scanned lines; everyone ticks what they had and confirms; payer locks. Listed in the event's Money page (src/components/event/MoneyTab, which shows src/components/receipts/BillsTab), not the chat
+src/app/receipt/[id].tsx       itemised bill (8.18): payer checks the lines (scanned on iPhone, typed elsewhere); everyone ticks what they had and confirms; payer locks. Listed in the event's Money page (src/components/event/MoneyTab, which shows src/components/receipts/BillsTab), not the chat
 src/app/dues.tsx               old link: redirects to the Money tab (sign-in first when signed out)
 src/lib/billText.ts            typed bills: /bill command + the editor's paste box share this parser
-src/components/receipts/       DraftEditor, ClaimView (8.18); src/lib/receipts.ts (types, upload, scan call), src/lib/demoReceipt.ts
+src/components/receipts/       DraftEditor, ClaimView (8.18); src/lib/receipts.ts (types, upload), src/lib/demoReceipt.ts
 src/components/OpenEventSlots "Find a time" on open events (8.7); InvitePeople (8.8, J6: past people, circles, WhatsApp/SMS, one invite_people call)
 src/components/create/         J6: DayTimeField (the shared calendar), PosterCrossfade (M15), ItsLive (after publishing: the plain event header, share tiles)
 src/components/LinkParts.tsx   the link pages' shared pieces (#434): SenderLine, EventPhoto, EventMini, LinkColumns (laptop), QuietLink
@@ -47,7 +47,7 @@ scripts/check-contract.mjs what types can't see: column grants (events.address, 
 tests/components/          Jest component tests (support/ has fixtures, query stand-in, sheet, screens); tests/e2e/ Playwright journeys
 src/lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 src/lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
-supabase/functions         delete-account, scan-receipt and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
+supabase/functions         delete-account and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 src/lib/pledges.ts             the Obligation type, open/awaiting checks and formatMoney
 src/lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)
@@ -78,7 +78,7 @@ website/                   separate Next.js marketing site (waitlist, Vercel ana
 ## Every command
 
 ```bash
-npm run dev                       # everything: packages, new migrations, scan function + key, then the web app (scripts/dev.sh)
+npm run dev                       # everything: packages, new migrations, then the web app (scripts/dev.sh)
 npm run db:status                 # which migrations wya-dev has / is missing (needs SUPABASE_DB_URL in .env)
 npm run db:migrate                # apply the missing ones (scripts/db-migrate.sh; records them in private.wya_migrations)
 npm run web                       # dev server (Expo web)

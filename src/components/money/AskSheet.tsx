@@ -22,13 +22,14 @@ import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { offerPayidSetup } from '@/lib/payidPrompt';
 import { formatMoney } from '@/lib/pledges';
-import { billMoney, parseCents } from '@/lib/receipts';
+import { billMoney, parseCents, SCAN_ELSEWHERE } from '@/lib/receipts';
 import { supabase } from '@/lib/supabase';
+import ReceiptOcr from '@/modules/receipt-ocr';
 import { Ionicons } from '@expo/vector-icons';
 import { addDays, format } from 'date-fns';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 const MAX_DAYS = 60;
 const EVENT_FIELDS = 'id, title, theme, date, cover_image, host_id, kind';
@@ -296,11 +297,20 @@ export default function AskSheet({ eventId, visible, onClose, prefill, onDone }:
   } else {
     footer = (
       <>
-        {Platform.OS === 'web'
-          ? <Button title="Upload receipt" icon="image-outline" loading={starting} onPress={() => receipt('library')} />
-          : <Button title="Scan a receipt" icon="camera-outline" loading={starting} onPress={() => receipt('camera')} />}
-        <Button title="Type it in" icon="create-outline" variant="soft" onPress={() => receipt('manual')} />
-        {Platform.OS !== 'web' && <Button title="Use a photo you took" variant="ghost" size="sm" onPress={() => receipt('library')} />}
+        {ReceiptOcr ? (
+          <>
+            <Button title="Scan a receipt" icon="camera-outline" loading={starting} onPress={() => receipt('camera')} />
+            <Button title="Type it in" icon="create-outline" variant="soft" onPress={() => receipt('manual')} />
+            <Button title="Use a photo you took" variant="ghost" size="sm" onPress={() => receipt('library')} />
+          </>
+        ) : (
+          // Web and Android don't read photos (#139): one can still go on the bill for others to see
+          <>
+            <Text style={theme.type.caption}>{SCAN_ELSEWHERE}</Text>
+            <Button title="Type it in" icon="create-outline" onPress={() => receipt('manual')} />
+            <Button title="Add a receipt photo" icon="image-outline" variant="soft" loading={starting} onPress={() => receipt('library')} />
+          </>
+        )}
       </>
     );
   }

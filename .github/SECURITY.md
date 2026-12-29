@@ -42,14 +42,14 @@ In scope:
 
 - The wya app code in this repository (web, iOS and Android).
 - Supabase row-level security policies, `security definer` functions, Auth settings, Storage rules and scheduled jobs defined in `supabase/migrations/`.
-- The Edge Functions in `supabase/functions/` (`delete-account`, `scan-receipt`).
+- The Edge Functions in `supabase/functions/` (`delete-account`, `send-code`).
 
 Out of scope:
 
 - Findings that need a rooted or jailbroken device, or physical access to someone's device.
 - Denial of service, spam, or load testing.
 - Social engineering of maintainers or users.
-- Vulnerabilities in third-party services themselves (Supabase, GitHub, Expo, OpenAI). Report those to the vendor.
+- Vulnerabilities in third-party services themselves (Supabase, GitHub, Expo). Report those to the vendor.
 - The separate marketing site in `website/`, unless the issue also affects the app.
 - Anything that needs access to accounts or data that are not yours.
 
