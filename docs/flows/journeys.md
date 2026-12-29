@@ -98,14 +98,14 @@ flowchart TD
   lock -->|"future time"| locked[["CRT-H4, SYS-H6: event becomes fixed, everyone told It's on"]]:::sys
   locked --> after["Marking after locking is refused: CRT-E15"]:::err
   locked --> tail(["Same as JRN-1 from the RSVP card: EVT-H2, chat, photos, bill, dues"])
-  open -->|"earliest time has passed, still open"| stale["HOME-E8, ACC-E32: Home and account delete treat it as stale"]:::err
+  open -->|"earliest time has passed, still open"| stale["HOME-E8, ACC-E32: still upcoming on Home and for account delete"]:::err
 ```
 
 1. Hannah picks Find a time and adds at least two future times (CRT-H3). One time or a past time is refused (CRT-E8, CRT-E9).
 2. The event shows Time TBD on Home and the event page (HOME-E7). Invite works the same as JRN-1 step 2.
 3. Guests mark each time (CRT-H4). Declined guests may mark times without gaining address, photos or sharing (CRT-E19). Strangers and requesters can't (CRT-E14, CRT-E28).
 4. Hannah locks the best future time (CRT-H4). Guests are told "It's on" (SYS-H6). After that the event is fixed and the rest is JRN-1 from step 4. Marking or locking again is refused (CRT-E15).
-5. If the earliest time passes with nothing locked, Home shows it differently (HOME-E8) and the host can't delete the account while hosting it as "upcoming" (ACC-E32).
+5. If the earliest time passes with nothing locked, it stays under Upcoming on Home (HOME-E8), sends no reminder (SYS-E9), and the host still can't delete their account (ACC-E32).
 
 ### JRN-3. Collections on events and on their own
 

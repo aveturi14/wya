@@ -53,8 +53,8 @@ flowchart TD
   J(["wya-nudges, every 15 minutes"]) --> due{"An invited rsvps row, never nudged, event starts within 24 hours?"}
   due -->|"yes"| rr[["SYS-H7: rsvp_reminder from the host, once; nudged_at set"]]:::sys
   due -->|"Maybe, Going, declined, or already nudged"| SYSE8["SYS-E8: Nothing"]:::err
-  %% src: process_nudges compares events.date, an open event's earliest candidate
-  due -->|"open event: within 24 hours of its earliest candidate time"| SYSE9["SYS-E9: Reminded even though no time is set"]:::err
+  %% src: process_nudges skips open events
+  due -->|"open event, no time set"| SYSE9["SYS-E9: Nothing until the host locks a time (fixed in #308)"]:::err
 
   %% src: remind_unanswered, from /remind or approve_action send_reminder
   M(["Host uses /remind"]) --> host{"Am I the host?"}
@@ -330,7 +330,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-E6 | Edit of other fields, or an open event's earliest time | Nothing | none |
 | SYS-E7 | Declined or requested when the event changes | Left out | none |
 | SYS-E8 | Maybe, Going or already nudged | No automatic reminder | `test_8_06_nudges.py` ("Going guests aren't reminded") |
-| SYS-E9 | Open event near its earliest candidate | Reminder sent | none |
+| SYS-E9 | Open event near its earliest candidate | No reminder until the host locks a time (fixed in #308) | `test_8_06_nudges.py` ("an open event sends no reminder while its time isn't set") |
 | SYS-E10 | Guest uses /remind | Refused | `test_8_06_nudges.py` ("guests can't /remind") |
 | SYS-E11 | Second /remind within 12 hours | `rate_limited` | `test_8_06_nudges.py` ("a second /remind within 12 h is refused (rate_limited)") |
 | SYS-E12 | Maybe or invited when photos are added | Not told | `rls_check.py` ("guests who aren't going aren't notified") |

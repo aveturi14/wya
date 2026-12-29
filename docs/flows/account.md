@@ -122,7 +122,7 @@ flowchart TD
   plat -.->|"web: link revoked right after the click"| ACCE35["ACC-E35: Some browsers may drop the download"]:::err
   fn -->|"offline"| ACCE30["ACC-E30: Can't reach wya (fixed in #285)"]:::err
   fn -->|"function not deployed: production, #216"| ACCE31["ACC-E31: Couldn't delete your account, with the gateway's not-found words"]:::err
-  dm -.->|"open event whose earliest time has passed"| ACCE32["ACC-E32: Not refused: date holds the earliest candidate time"]:::err
+  dm -.->|"open event whose earliest time has passed"| ACCE32["ACC-E32: Refused, it counts as upcoming (fixed in #308)"]:::err
   wipe -.->|"other signed-in devices"| ACCE33["ACC-E33: Sessions deleted: they're signed out at the next refresh; the current token works until it expires"]:::sys
   files -.->|"not collected"| ACCE34["ACC-E34: Event covers and venue photos stay"]:::sys
 
@@ -249,7 +249,7 @@ flowchart TD
 | ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |
 | ACC-E30 | Delete account offline | "Can't reach wya" (fixed in #285) | `DeleteAccount.test.tsx` ("ACC-E30: offline, the alert says the connection failed") |
 | ACC-E31 | Delete when `delete-account` isn't deployed (fixed on production; the deploy now checks, #217) | Refused with the gateway's words | none |
-| ACC-E32 | Delete while hosting an open event whose earliest candidate time has passed | Allowed; event left with a Deleted user host | none |
+| ACC-E32 | Delete while hosting an open event whose earliest candidate time has passed | Refused: it counts as upcoming until a time is locked (fixed in #308) | `delete_account.py` ("refused while hosting an open event whose earliest time has passed") |
 | ACC-E33 | Other devices after delete | Signed out at next refresh; current token works until it expires | `code_only_account.py` ("the old session can't be refreshed"); `delete_account.py` ("the old sign-in no longer works") |
 | ACC-E34 | Files after delete | Album, chat images, receipts, avatar removed; event covers and venue photos kept | none |
 | ACC-E35 | Download my data on the web | File link revoked right after the click | none |
