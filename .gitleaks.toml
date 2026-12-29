@@ -9,9 +9,10 @@ regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
 keywords = ["sb_secret_"]
 
 [[allowlists]]
-description = "Keys that ship in the app by design, and the old project's signed-out key in early history"
+description = "Keys that ship in the app by design, the old project's signed-out key in early history, and the fake one in security_checks.mjs"
 regexes = [
   '''sb_publishable_[A-Za-z0-9_-]+''',
   '''pk_test_[A-Za-z0-9]+''',
+  '''a1B2c3D4e5F6''',
   '''eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hY2tmZmFic3V6YW1leXJwdWtzIiwicm9sZSI6ImFub24i''',
 ]
