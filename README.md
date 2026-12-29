@@ -96,4 +96,4 @@ Releasing and rolling back: [docs/RELEASING.md](docs/RELEASING.md).
 
 - Every change starts from an issue and lands through a pull request: [CONTRIBUTING](.github/CONTRIBUTING.md).
 - Report security problems privately: [SECURITY](.github/SECURITY.md).
-- No licence has been chosen yet, so all rights are reserved ([#34](https://github.com/aveturi14/wya/issues/34)).
+- The code is under the [MIT licence](LICENSE). The wya name and logo, and the bundled fonts, aren't: see [third-party material](THIRD_PARTY_NOTICES.md).
