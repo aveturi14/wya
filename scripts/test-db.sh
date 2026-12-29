@@ -37,6 +37,7 @@ python3 -I supabase/tests/lock_event_concurrency.py || failed=1
 python3 -I supabase/tests/rls_check.py || failed=1
 python3 -I supabase/tests/phase8/run.py || failed=1
 python3 -I supabase/tests/waive_payment_concurrency.py || failed=1
+python3 -I supabase/tests/access_matrix.py || failed=1
 python3 -I supabase/tests/code_only_account.py || failed=1
 python3 -I supabase/tests/email_queue.py || failed=1
 python3 -I supabase/tests/event_delete_money.py || failed=1
