@@ -39,6 +39,72 @@ def upload(h, path, token, data=b"\xff\xd8\xff\xe0 not really a jpeg"):
         return e.code
 
 
+def remove(h, path, token):
+    """What the app's storage.remove() sends. Returns the deleted rows."""
+    _, rows = h.request("DELETE", "/storage/v1/object/receipts", token, {"prefixes": [path]})
+    return [o.get("name") for o in rows] if isinstance(rows, list) else rows
+
+
+def photo_access(h):
+    """The photo is the payer's alone until the bill is sent (#473)."""
+    host, payer, going, declined = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
+    event, code = h.make_event("receipt photo", 72)
+    if not h.check("host can create a temp event for photo access", event, h.last_error):
+        return
+    h.join(code, h.GUEST, h.JOINER, h.STRANGER)
+    h.rsvp(event, h.GUEST, "yes")
+    h.rsvp(event, h.JOINER, "yes")
+    h.rsvp(event, h.STRANGER, "no")
+    folder = f"{event}/{h.id(h.GUEST)}"
+    others = [("the host", host), ("a going guest", going), ("a declined guest", declined)]
+
+    def sees(token, name):
+        status, _ = h.request("GET", f"/storage/v1/object/authenticated/receipts/{folder}/{name}", token)
+        _, rows = h.request("POST", "/storage/v1/object/list/receipts", token, {"prefix": folder})
+        return status == 200, any(o.get("name") == name for o in rows) if isinstance(rows, list) else rows
+
+    def only_payer(name, when):
+        got = sees(payer, name)
+        h.check(f"{when}: the payer reads and lists the photo", got == (True, True), got)
+        for who, token in others:
+            got = sees(token, name)
+            h.check(f"{when}: {who} can't read or list it", got == (False, False), got)
+
+    def everyone(name, when):
+        for who, token in [("the payer", payer)] + others:
+            got = sees(token, name)
+            h.check(f"{when}: {who} reads and lists the photo", got == (True, True), got)
+
+    def new_bill(name):
+        upload(h, f"{folder}/{name}", payer)
+        h.on_cleanup(lambda: remove(h, f"{folder}/{name}", payer))
+        only_payer(name, f"{name}, no bill yet")
+        _, rid = h.rpc("create_receipt", {"p_event_id": event, "p_image_path": f"{folder}/{name}"}, payer)
+        h.rpc("save_receipt_draft", draft(rid, [{"name": "Chips", "amount_cents": 1000}], 1000, source="manual"), payer)
+        only_payer(name, f"{name}, draft")
+        return rid
+
+    rid = new_bill("shared.jpg")
+    status, body = h.rpc("send_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the bill is sent", status in (200, 204), (status, body))
+    everyone("shared.jpg", "sent")
+    _, r = h.rpc("get_receipt", {"p_receipt_id": rid}, payer)
+    h.rpc("set_receipt_claims", {"p_receipt_id": rid, "p_item_ids": [l["id"] for l in (r or {}).get("lines", [])]}, payer)
+    status, body = h.rpc("lock_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the bill is locked", status == 200, (status, body))
+    everyone("shared.jpg", "locked")
+    h.rpc("cancel_receipt", {"p_receipt_id": rid}, payer)
+    only_payer("shared.jpg", "cancelled after sending")
+
+    rid = new_bill("unsent.jpg")
+    status, body = h.rpc("cancel_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the draft is cancelled", status in (200, 204), (status, body))
+    only_payer("unsent.jpg", "cancelled, never sent")
+
+    got = remove(h, f"{folder}/unsent.jpg", payer)
+    h.check("the payer can delete their photo", got == [f"{folder}/unsent.jpg"] and sees(payer, "unsent.jpg") == (False, False), got)
+
+
 def run(h):
     host, guest, joiner, stranger = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
     hannah, gary, jo = h.id(h.HOST), h.id(h.GUEST), h.id(h.JOINER)
@@ -49,6 +115,7 @@ def run(h):
         status, body = h.rpc("set_payid", {"p_value": "gary.receipt@wya.test"}, guest)
         h.check("test setup: Gary gets a PayID", status in (200, 204), (status, body))
         h.on_cleanup(lambda: h.rpc("remove_payid", {}, guest))
+    photo_access(h)
 
     event, code = h.make_event("receipt", 72)
     if not h.check("host can create a temp event", event, h.last_error):

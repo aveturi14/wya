@@ -177,7 +177,7 @@ flowchart TD
   rec -->|"my draft"| mine["Draft, only you can see it: section 2"]
   rec -->|"someone else's draft"| hidden["Not listed; opening it says Bill not found"]
   rec -->|"sent, locked or cancelled"| seen["Listed and opens: sections 3 and 4"]
-  on -.->|"storage read policy"| BILLE42["BILL-E42: Anyone on the bill can read or list receipt photos, drafts included"]:::err
+  on -.->|"storage read policy"| BILLE42["BILL-E42: Others read or list a receipt photo only once its bill is sent; draft, unused and cancelled ones are the uploader's alone"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000

@@ -279,7 +279,7 @@ Columns: **Payer**, **On** a person on the bill (`is_going`: host or any guest w
 | Start a bill | yes (is on the bill) | yes | no | no | no | no | `create_receipt` (`is_going`) |
 | Upload the receipt photo | own folder | own folder | no | no | no | no | storage "Receipts: add to your own folder" (`is_going`) |
 | See a draft bill's lines | yes | no | no | no | no | no | `can_see_receipt` (draft: payer only) |
-| See a draft bill's photo | yes | yes (ROLE-D5) | no | no | no | no | storage "Receipts: uploader and people going can read" (no status check) |
+| See a draft bill's photo | yes (the uploader) | no | no | no | no | no | storage "Receipts: uploader and people going can read" |
 | Edit, scan, send a draft | yes (send needs a PayID) | no | no | no | no | no | `receipt_for_payer`; `require_payid` trigger |
 | See a sent bill (lines, people, shares) | yes | yes (ROLE-D4) | no | no | no | no | `can_see_receipt`; `get_receipt` |
 | Tick what you had, confirm your share | yes | yes, while claiming | no | no | no | no | `set_receipt_claims`, `confirm_receipt_share` |
@@ -384,7 +384,7 @@ None. Every rule here is enforced in the database, so the web and the iPhone app
 | ROLE-13 | Cards and plan: only people who can chat | Others refused | `test_8_00_foundations.py` ("clients can't post as someone else", "post_bot_message isn't callable by users"); `test_8_02_polls.py` ("someone who can't chat can't vote", "strangers can't close a poll"); `test_8_09_plans.py` ("someone who can't chat can't add to the plan", "you can't remove someone else's item") |
 | ROLE-14 | Photos: add (Going, 30 days, not absent), delete own or host | As the matrix | `rls_check.py` ("a no-show can't add photos", "the album is closed 30 days after the start", "a guest can't delete someone else's photo", "the host can delete anyone's photo") |
 | ROLE-15 | Bills: payer-only edits, people on the bill claim, strangers nothing | As 3.2 | `test_8_18_receipts.py` ("only the payer edits the draft", "strangers can't see the bill", "only the payer can lock", "ticks are refused once locked", "only the payer can cancel a bill", "strangers can't start a bill on the event"); declined or unanswered on a bill: none |
-| ROLE-16 | Draft receipt photo readable by people on the bill (ROLE-D5) | Possible bug | none |
+| ROLE-16 | Draft receipt photo is the uploader's alone (ROLE-D5) | Fixed (#473) | `test_8_18_receipts.py` |
 | ROLE-17 | Splits: who can split and who can be in one | As 3.2 | `test_8_03_splits.py` ("strangers can't see the split", "people who aren't Going can't be added to a split", "strangers can't split a bill on the event", "only the payer can cancel a split") |
 | ROLE-18 | Custom-share split by a non-Going guest (ROLE-D3) | Refused (fixed in #457) | `test_8_03_splits.py` ("a guest whose answer is … can't post a split with custom shares") |
 | ROLE-19 | Debts: report, confirm, dispute, waive, PayID, history | As 3.3 | `rls_check.py` ("only the guest can say they've paid", "nobody else gets the PayID", "the recipient cannot waive a confirmed debt"); `test_8_03` ("only the person owed can dispute it", "Gary can't dispute a confirmed split payment", "a stranger sees none of it", "nobody can write to the history directly", "Hannah can't see Gary's PayID through Jo's debt"); `test_payment_without_payid.py` ("the debtor cannot confirm a no-PayID payment") |
