@@ -106,6 +106,7 @@ def photo_access(h):
 
 
 def run(h):
+    photo_access(h)
     host, guest, joiner, stranger = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
     hannah, gary, jo = h.id(h.HOST), h.id(h.GUEST), h.id(h.JOINER)
 
@@ -305,8 +306,6 @@ def run(h):
     _, debts = h.get("obligations", guest, f"split_id=eq.{split5}&select=guest_id,amount_cents")
     owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
     h.check("only Jo owes Gary, $30; Hannah owes nothing", owed == {jo: 3000}, debts)
-
-    photo_access(h)
 
     # Scanning (needs OPENAI_API_KEY and the function deployed) --------------------------
     # A real picture: the provider rejects fake bytes, which looks like a broken scanner (#93)
