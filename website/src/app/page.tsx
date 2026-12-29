@@ -72,7 +72,7 @@ const KARAOKE: Step[] = [
 const FAQ = [
   ["Do my friends need to download wya?", "No. They can open your invite link, RSVP and take part from their browser."],
   ["What if we haven’t picked a date?", "Suggest a few options and see what works for everyone before settling on a date."],
-  ["Who can see my address?", "Only guests who’ve confirmed they’re coming. If someone declines, they lose access to the address and event photos."],
+  ["Who can see my address?", "You and the guests you’ve invited. If someone declines, they lose access to the address and event photos."],
   ["Is wya free?", "Yes, the iPhone beta is free. Join the waitlist and we’ll let you know when you can get started."],
 ];
 

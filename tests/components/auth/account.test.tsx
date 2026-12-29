@@ -1,4 +1,4 @@
-// The You tab (Y1, J11; docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-H11 to ACC-H14, ACC-E2, ACC-E22, ACC-E23, ACC-E40, ACC-E41, PHO-H2.
+// The You tab (Y1, J11; docs/flows/account.md): ACC-H6, ACC-H7, ACC-H9, ACC-H11 to ACC-H14, ACC-E2, ACC-E22, ACC-E23, ACC-E40, ACC-E41, ACC-H15, PHO-H2.
 // ACC-H9 and ACC-E27 (the dues row) are retired: J1 (#315) moved dues to the Money tab and the row is gone.
 // Came to / Hosted (ACC-E28, retired) are gone too: Y1 has no attendance stats (#334 decision 1).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
@@ -43,6 +43,8 @@ jest.mock('@/components/ChangeEmail', () => ({ __esModule: true, default: () => 
 jest.mock('@/components/DeleteAccount', () => ({ __esModule: true, default: () => null }));
 let mockPayid: string | null = null;
 jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: mockPayid, reload: jest.fn() }) }));
+const mockOpenURL = jest.fn();
+jest.mock('expo-linking', () => ({ openURL: (url: string) => mockOpenURL(url) }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('@/lib/upload', () => ({ uploadImage: jest.fn() }));
 
@@ -214,4 +216,12 @@ test('a saved PayID shows on the first row', () => {
   mockPayid = 'gary@wya.test';
   renderScreen();
   expect(screen.getByText('Edit')).toBeTruthy();
+});
+
+test('ACC-H15: Privacy and Support open the website pages', () => {
+  renderScreen();
+  fireEvent.press(screen.getByText('Privacy'));
+  expect(mockOpenURL).toHaveBeenLastCalledWith('https://wya-gules.vercel.app/privacy');
+  fireEvent.press(screen.getByText('Support'));
+  expect(mockOpenURL).toHaveBeenLastCalledWith('https://wya-gules.vercel.app/support');
 });

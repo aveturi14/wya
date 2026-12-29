@@ -24,9 +24,11 @@ import { supabase } from '@/lib/supabase';
 import { uploadImage } from '@/lib/upload';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
+const WEBSITE = 'https://wya-gules.vercel.app'; // same default as website/src/lib/site.ts
 type Group = { id: string; name: string; members: number };
 const APPEARANCE: { value: ThemePreference; label: string }[] = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'Auto' }];
 
@@ -163,6 +165,11 @@ export default function AccountScreen() {
         />
         {/* Supabase doesn't tell the app whether a password exists, so the wording has to be true either way */}
         <ListRow title="Password" trailing={value('Set or change')} chevron onPress={() => setSheet('password')} />
+      </ListGroup>
+
+      <ListGroup>
+        <ListRow title="Privacy" chevron onPress={() => Linking.openURL(`${WEBSITE}/privacy`)} />
+        <ListRow title="Support" chevron onPress={() => Linking.openURL(`${WEBSITE}/support`)} />
       </ListGroup>
 
       <ListGroup>
