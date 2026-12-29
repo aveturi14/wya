@@ -16,6 +16,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Can't go without an account | `<role>: can say Can't go through the link` (signed out and withdrawn). That a signed-in removed person is refused: none | RLS "signed out: can say Can't go with a name and note" |
 | Event details | `<role>: sees the event`, `<role>: no event details` | 8.01 "a requested person can't read the event" |
 | Address | `<role>: gets the address`, `<role>: no address` | RLS "declined: no address" |
+| Contact numbers | `<role>: gets the contact number`, `<role>: no contact number`, `<role>: can't select contact numbers` | none |
 | Who's going | `<role>: sees who's going`, `<role>: no guest list` | RLS "guest sees only Going/Maybe" |
 | RSVP notes, attendance, reliability | "host: sees every note", `<role>: sees no one's note in the guest list`, `<role>: reads only their own RSVP row`, `<role>: reads no one else's RSVP row`, `<role>: no reliability record of a guest` | RLS "guest never sees anyone's notes" |
 | Phone numbers | `<role>: can't select phone numbers` | RLS "can't read anyone's phone number" |

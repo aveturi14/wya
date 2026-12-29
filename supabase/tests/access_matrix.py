@@ -79,10 +79,18 @@ def hidden_file(name, bucket, path, who):
 
 # The event: open (time TBD) first, so there are candidate times to mark ------------------------------
 ev = ok(h.insert("events", {"host_id": ID["host"], "title": "Matrix event", "date": h.iso(72), "address": "1 Secret St",
-                            "cover_image": "https://example.test/cover.jpg"}, T["host"]))[0]["id"]
+                            "contact_numbers": ["0400 000 000"], "cover_image": "https://example.test/cover.jpg"}, T["host"]))[0]["id"]
 code = ok(rpc("get_invite_code", {"p_event_id": ev}, T["host"]))
 for who in ["member", "debtor", "other", "declined", "removed"]:
     ok(rpc("accept_invite", {"p_code": code}, T[who]))
+
+
+def gets_number(name, who):
+    status, rows = rpc("get_event_contacts", {"p_event_ids": [ev]}, T[who])
+    check(name, status == 200 and [r["contact_numbers"] for r in rows] == [["0400 000 000"]], (status, rows))
+
+
+gets_number("unanswered: gets the contact number", "other")
 
 
 def answer(who, status):
@@ -153,6 +161,12 @@ for who in ["host", "member"]:
     check(f"{who}: gets the address", [r["address"] for r in rows] == ["1 Secret St"], rows)
 for who in ["declined"] + NOT_GUESTS:
     nothing(f"{who}: no address", who, rpc("get_event_addresses", {"p_event_ids": [ev]}, T[who]))
+for who in ["host", "member"]:
+    gets_number(f"{who}: gets the contact number", who)
+for who in ["declined"] + NOT_GUESTS:
+    nothing(f"{who}: no contact number", who, rpc("get_event_contacts", {"p_event_ids": [ev]}, T[who]))
+for who in T:
+    forbidden(f"{who}: can't select contact numbers", get("events", T[who], f"id=eq.{ev}&select=contact_numbers"))
 for who in T:
     forbidden(f"{who}: can't select phone numbers", get("profiles", T[who], "select=phone"))
 check("host: can read the same profiles without phone", ok(get("profiles", T["host"], f"id=eq.{ID['member']}&select=id")))
@@ -167,6 +181,7 @@ ok(answer("other", "maybe"))
 status, body = message("other")
 check("maybe: can write in the chat", status == 201, (status, body))
 check("maybe: can read the chat", ok(get("chat_messages", T["other"], f"event_id=eq.{ev}&select=id")))
+gets_number("maybe: gets the contact number", "other")
 ok(answer("other", "yes"))
 for who in ["declined"] + NOT_GUESTS:
     nothing(f"{who}: reads no chat", who, get("chat_messages", T[who], f"event_id=eq.{ev}&select=id"))

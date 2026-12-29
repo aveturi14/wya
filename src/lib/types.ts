@@ -29,7 +29,7 @@ export interface Event {
   notes: string | null;
   cover_image: string | null;
   venue_images: string[];
-  contact_numbers: string[];
+  contact_numbers: string[] | null;
   allow_guest_invites: boolean;
   // One of constants/eventThemes.ts
   theme: string;
