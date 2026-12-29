@@ -311,7 +311,7 @@ Columns: **Out** signed out with the link, **Str** signed-in stranger (no reques
 | Event photo on the link preview | yes | yes | yes | yes | yes | yes | yes | yes | `get_collection_preview` `event_image` (null if standalone, absent if the link is off; nothing else about the event) |
 | Start one on an event | no | no | n/a | Going, not absent | yes | n/a | no | no | `create_collection` (needs a PayID, one live per event) |
 | Start a standalone one | no | yes | n/a | yes | yes | yes | yes | yes | `create_standalone_collection` (PayID, 10 an hour) |
-| Open the collection page (people, states, counts) | no | no | yes | event collections only | no (ROLE-D16) | yes | yes | yes (ROLE-D17) | `can_see_collection`; policy "Organisers and guests see collections" |
+| Open the collection page (people, states, counts) | no | no | yes | event collections only | no (ROLE-D16) | yes | own request and totals only (ROLE-D17) | own request and totals only (ROLE-D17) | `can_see_collection`, `get_collection`; policy "Organisers and guests see collections" |
 | Join straight away | no | no | no, `is_organiser` | while open, before the deadline, not full | no | already in | no | no | `join_collection`, `request_to_join` (event guest branch), `add_collect_share` |
 | Ask to join | no | yes, while open | no | joins instead | asks (has no RSVP) | no | already waiting | withdrawn: yes; declined: no | `request_to_join` |
 | Withdraw a request | no | no | no | no | no | no | yes | no | `withdraw_request` |
@@ -359,7 +359,7 @@ Read from the code, not run. Each is a possible bug or an outdated document; rep
 | ROLE-D14 | ACCESS_MATRIX vs code | "Nobody can delete an event that has open, reported or paid debts". The trigger exempts wallet test mode plus a `@wya.test` host (on in `wya-dev`), which is why `rls_check.py` "deleting an event deletes its debts" passes there. | `20261209000500_event_delete_keeps_money.sql` |
 | ROLE-D15 | Not in ACCESS_MATRIX | A declined or unanswered guest can join an event's collection, and joining switches their RSVP to Going. | `make_collection_guest`, `join_collection` |
 | ROLE-D16 | Screen vs database | The host of an event can't see a collection that a Going guest started on it: the host has no RSVP row, so `can_see_collection` and the collections policy say no. Guests can no longer start one (20261223000000), so this is only older collections. The event page shows the host no collect card but still offers "Collect money", which then fails with `already_collecting`. | `20261022000000_collection_links.sql` (`can_see_collection`, policy), `src/app/event/[id].tsx:179`, `:638` |
-| ROLE-D17 | Not in ACCESS_MATRIX | Any collection request row grants sight of the collection, so a declined or withdrawn requester keeps seeing its page, with every member's name and payment state. | `20261022000000_collection_links.sql` (`can_see_collection`, `get_collection` `people`) |
+| ROLE-D17 | Fixed (#474) | A request alone (waiting, declined or withdrawn) shows the person's own request and the link preview's totals: no names, no payment states, no event details. Declined and withdrawn can't read the collection row. | `20261229000600_requester_view.sql` (`get_collection`, `has_collection_request`) |
 
 ## Platform differences
 

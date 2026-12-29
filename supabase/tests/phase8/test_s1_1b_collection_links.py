@@ -217,6 +217,54 @@ def run(h):
     _, reqs = h.get("collection_requests", stranger, f"collection_id=eq.{fcid}&select=status")
     h.check("…and the request is still waiting", reqs == [{"status": "requested"}], reqs)
 
+    # Who sees members and payment states (#474, ROLE-D17) -------------------------------------------
+    d17, dcode = h.make_event("collect d17", 72)
+    h.join(dcode, h.GUEST)
+    h.rsvp(d17, h.GUEST, "yes")
+    status, did = h.rpc("create_collection", {"p_event_id": d17, "p_title": "Bowling", "p_per_person_cents": 2000,
+                                              "p_min_people": 2, "p_deadline": h.iso(24)}, host)
+    lcode = coll(did).get("link_code")
+    h.rpc("request_to_join", {"p_code": lcode}, stranger)
+    status, sdebt = h.rpc("approve_request", {"p_collection_id": did, "p_user_id": sam}, host)
+    status, body = h.rpc("claim_paid", {"p_obligation_id": sdebt}, stranger)
+    h.check("Sam is a member who says he's paid", status in (200, 204), (status, body))
+
+    def states(c):
+        return [(x.get("user_id"), x.get("state")) for x in c.get("people", [])]
+
+    for who, token in (("the organiser", host), ("the member", stranger), ("a going guest with no share", guest)):
+        c = coll(did, token)
+        h.check(f"{who} sees members and their state", states(c) == [(sam, "says_paid")] and c.get("counts", {}).get("claimed") == 1
+                and c.get("event_title"), c)
+
+    def outsider(who, mine):
+        c = coll(did, joiner)
+        counts = c.get("counts", {})
+        h.check(f"{who} sees their own request", c.get("my_request") == mine and c.get("title") == "Bowling", c)
+        h.check(f"{who}: no members, payment states or event details",
+                c.get("people") == [] and c.get("requests") == [] and counts.get("joined") == 1
+                and all(counts.get(k) == 0 for k in ("claimed", "claimed_cents", "to_confirm", "refunds_due", "requests"))
+                and c.get("event_title") is None and c.get("event_date") is None and c.get("link_code") is None, c)
+        _, debts = h.get("obligations", joiner, f"collection_id=eq.{did}&select=id")
+        _, reqs = h.get("collection_requests", joiner, f"collection_id=eq.{did}&select=user_id")
+        _, rows = h.get("collections", joiner, f"id=eq.{did}&select=id")
+        h.check(f"{who}: no debts or other requests by table", debts == [] and reqs == [{"user_id": jo}], (debts, reqs))
+        h.check(f"{who}: the collection row is {'readable while waiting' if mine == 'requested' else 'gone'}",
+                rows == ([{"id": did}] if mine == "requested" else []), rows)
+        status, p = preview(lcode, joiner)
+        h.check(f"{who} still gets the link page", status == 200 and p.get("me") == mine, (status, p))
+
+    status, body = h.rpc("get_collection", {"p_id": did}, joiner)
+    h.check("a stranger can't open it", h.refused(status, body) and h.mentions(body, "not_a_guest"), (status, body))
+    h.rpc("request_to_join", {"p_code": lcode}, joiner)
+    outsider("waiting", "requested")
+    h.rpc("withdraw_request", {"p_collection_id": did}, joiner)
+    outsider("withdrawn", "withdrawn")
+    status, r = h.rpc("request_to_join", {"p_code": lcode}, joiner)
+    h.check("…and can use the link again", status == 200 and r.get("state") == "requested", (status, r))
+    h.rpc("decline_request", {"p_collection_id": did, "p_user_id": jo}, host)
+    outsider("declined", "declined")
+
     # Stats ----------------------------------------------------------------------------------------
     status, body = h.rpc("get_collect_stats", {}, host)
     h.check("the stats are still service role only", h.refused(status, body), (status, body))
