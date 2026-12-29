@@ -51,7 +51,8 @@ export default function ReceiptScreen() {
   const [scanProblem, setScanProblem] = useState<Exclude<ScanResult, { ok: true }> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [lineEdit, setLineEdit] = useState<{ id: string | null; name: string; amount: string; kind: ReceiptLine['kind'] } | null>(null);
+  // `line` is the one being changed (none when adding)
+  const [lineEdit, setLineEdit] = useState<{ line: ReceiptLine | null; name: string; amount: string; kind: ReceiptLine['kind'] } | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   // Where the draft's lines came from, saved with the bill
   const [source, setSource] = useState<'model' | 'demo' | 'manual' | null>(null);
@@ -284,8 +285,10 @@ export default function ReceiptScreen() {
     }
     setBusy('line');
     const { error } = await supabase.rpc('edit_receipt_item', {
-      p_receipt_id: id, p_item_id: lineEdit.id ?? undefined, p_name: lineEdit.name, p_quantity: 1, p_amount_cents: cents ?? undefined,
-      p_kind: lineEdit.kind, p_delete: remove,
+      p_receipt_id: id, p_item_id: lineEdit.line?.id, p_name: lineEdit.name, p_quantity: lineEdit.line?.quantity ?? 1,
+      p_amount_cents: cents ?? undefined, p_kind: lineEdit.kind, p_delete: remove,
+      // A percentage surcharge keeps following the items unless someone types a new amount
+      p_rate_bp: cents === lineEdit.line?.amount_cents ? lineEdit.line.rate_bp ?? undefined : undefined,
     });
     setBusy(null);
     if (error) { showAlert("Couldn't change the bill", error.message); return; }
@@ -302,7 +305,11 @@ export default function ReceiptScreen() {
           action={<Button title="Try again" icon="refresh" variant="soft" onPress={load} />} />
       : <EmptyState icon="receipt-outline" title="Bill not found" body="It may have been cancelled, or it isn't shared with you yet." />;
   } else if (receipt.status === 'cancelled') {
-    body = <EmptyState icon="close-circle-outline" title="This bill was cancelled" body="Nobody owes anything for it." />;
+    // Cancelling lets off what's owed; money already paid (or reported) stays between the two people
+    const paid = !!receipt.split?.some((r) => !r.is_payer && r.status === 'paid');
+    body = <EmptyState icon="close-circle-outline" title="This bill was cancelled" body={!paid ? 'Nobody owes anything for it.'
+      : receipt.is_payer ? 'Nothing more is owed. Sort out payments already made with the people who paid you.'
+      : `Nothing more is owed. Payments already made are sorted out with ${firstName(receipt.payer_name)}, who paid the bill.`} />;
   } else if (receipt.status === 'draft') {
     const check = draft ? draftCheck(draft) : null;
     const others = receipt.people.filter((p) => !p.is_payer).length;
@@ -382,13 +389,13 @@ export default function ReceiptScreen() {
                 <TextField label="Amount" value={lineEdit.amount} onChangeText={(amount) => setLineEdit({ ...lineEdit, amount })} keyboardType="numbers-and-punctuation" placeholder="0.00" />
                 <View style={styles.row}>
                   <Button title="Save" size="sm" onPress={() => saveLine()} loading={busy === 'line'} />
-                  {lineEdit.id && <Button title="Remove" size="sm" variant="danger" onPress={() => saveLine(true)} />}
+                  {lineEdit.line && <Button title="Remove" size="sm" variant="danger" onPress={() => saveLine(true)} />}
                   <Button title="Never mind" size="sm" variant="ghost" onPress={() => setLineEdit(null)} />
                 </View>
               </View>
             ) : (
               <View style={styles.row}>
-                <Button title="Add an item" icon="add" size="sm" variant="soft" onPress={() => setLineEdit({ id: null, name: '', amount: '', kind: 'item' })} />
+                <Button title="Add an item" icon="add" size="sm" variant="soft" onPress={() => setLineEdit({ line: null, name: '', amount: '', kind: 'item' })} />
                 <Button title="Done" size="sm" variant="ghost" onPress={() => setEditing(false)} />
               </View>
             )}
@@ -402,7 +409,7 @@ export default function ReceiptScreen() {
           editable={!locked}
           onToggle={toggle}
           onSetUnits={setUnits}
-          onEditLine={editing && !locked ? (l) => setLineEdit({ id: l.id, name: l.name, amount: (l.amount_cents / 100).toFixed(2), kind: l.kind }) : undefined}
+          onEditLine={editing && !locked ? (l) => setLineEdit({ line: l, name: l.name, amount: (l.amount_cents / 100).toFixed(2), kind: l.kind }) : undefined}
         />
 
         {!locked && (

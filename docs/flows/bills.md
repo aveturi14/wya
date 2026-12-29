@@ -124,7 +124,7 @@ flowchart TD
   lk -->|"blockers: unclaimed items or units, someone with a share hasn't confirmed, total 0"| BILLE26["BILL-E26: receipt_not_ready, Not ready to lock"]:::err
   lk -->|"payer removed their PayID meanwhile"| BILLE16b["BILL-E16: payid_required"]:::err
   lk -->|"over 20 splits on the event this hour"| BILLE43["BILL-E43: Couldn't lock it: rate_limited"]:::err
-  lk -->|"a claimer was marked absent or removed"| BILLE36["BILL-E36: Their share can't be confirmed, so it never unblocks"]:::err
+  lk -->|"a claimer was marked absent or removed"| BILLE36["BILL-E36: Their ticks come off; the freed lines need ticking and changed shares confirming"]:::err
   lk -->|"ok"| locked[["Split debts made for each share over 0; split_owed sent; status locked"]]:::sys
   locked --> pay(("Each person sees Pay X: dues.md"))
   pay -.->|"share 0, or not in the split"| BILLE40["BILL-E40: No shares card; the list is read only"]:::err
@@ -152,7 +152,7 @@ flowchart TD
   C(["Claiming bill, payer"]) -->|"Cancel the bill, then confirm"| cx2[["cancel_receipt"]]:::sys
   cx -->|"ok"| cancelled(("BILL-H9: Owed and disputed shares waived and those people told debt_waived; paid shares stay"))
   cx2 -->|"ok: nobody is told"| cancelled2(("BILL-H9: Cancelled"))
-  cancelled & cancelled2 --> page["BILL-E41: Page says This bill was cancelled. Nobody owes anything, even when paid shares stay"]:::err
+  cancelled & cancelled2 --> page["BILL-E41: Page says This bill was cancelled. Nobody owes anything, or nothing more if some had paid"]:::err
   L & C -.->|"not the payer, or wrong state"| BILLE46["BILL-E46: 42501 Only the person who paid; or receipt_wrong_status"]:::err
 
   BILLE28["BILL-E28: Reopen after someone paid returned success on wya-dev; the check passed on 2026-12-08"]:::undecided
@@ -238,7 +238,7 @@ flowchart TD
   ei -->|"error"| BILLE25["BILL-E25: Couldn't change the bill"]:::err
   ei -->|"ok"| rc[["BILL-H7: Percent surcharges recalculated, total updated, ready note reset; removed lines drop their ticks"]]:::sys
   rc --> reconf(("Anyone whose share changed must confirm again"))
-  ei -.->|"line had quantity over 1, or was a percent surcharge"| BILLE37["BILL-E37: Quantity becomes 1 and the surcharge stops following the items"]:::err
+  ei -.->|"line had quantity over 1, or was a percent surcharge"| BILLE37["BILL-E37: Quantity is kept; a surcharge keeps its percentage unless a new amount is typed"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -302,12 +302,12 @@ flowchart TD
 | BILL-E33 | Payer leaves the draft before sending | Unsaved lines lost; iPhone reads the photo again on return | none |
 | BILL-E34 | Scan answers 404 `no_photo` or 409 | 404 shown as "not set up" with no Try again (possible bug); 409 as "Couldn't read it" | none |
 | BILL-E35 | Payer marked absent after starting | Send and lock refused | none |
-| BILL-E36 | A claimer is marked absent or removed | Their unconfirmed share blocks the lock for good (possible bug) | none |
-| BILL-E37 | Edit a line with quantity over 1, or a percent surcharge | Quantity reset to 1; percentage dropped (possible bug) | none |
+| BILL-E36 | A claimer is marked absent or removed | Their ticks and confirmation come off a bill being claimed (on reopening, if it was locked); freed lines block until ticked, changed shares confirm again (fixed in #472) | `test_8_18` ("the payer can lock the bill", "only Hannah owes") |
+| BILL-E37 | Edit a line with quantity over 1, or a percent surcharge | Quantity kept; percentage kept unless a new amount is typed (fixed in #472) | `billFixes.test.tsx` |
 | BILL-E38 | Edit a line with no name or amount | "Almost…"; a cleared or unreadable amount counts as missing (fixed in #286) | `receipts.test.tsx` ("BILL-E38 clearing a line amount, or typing a non-number, makes the draft not ok until corrected"); `money.test.tsx` (`parseCents` cases, including a decimal comma: "12,50" is $12.50, fixed in #302) |
 | BILL-E39 | Pick more units than are left on screen | Greyed, does nothing | none for the app (database side: BILL-E21) |
 | BILL-E40 | Locked bill, person with a $0 share | No shares card, read-only list | none |
-| BILL-E41 | Cancelled bill page | Says nobody owes anything, even when paid shares stay (possible bug) | none |
+| BILL-E41 | Cancelled bill page | "Nobody owes anything", or with paid or reported shares, "Nothing more is owed" and who to sort payments out with (fixed in #472) | `billFixes.test.tsx` |
 | BILL-E42 | Receipt photos readable by anyone on the bill | Draft photos too (possible bug) | none |
 | BILL-E43 | Lock over the 20 splits an hour limit | `rate_limited` | none |
 | BILL-E44 | Last blocker cleared by the payer's tick or an edit | No `receipt_ready` note | none |
