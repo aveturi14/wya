@@ -180,7 +180,7 @@ flowchart TD
   dp -->|"already refunded"| COLE19["COL-E19: already_refunded"]:::err
   dp -->|"unconfirmed report"| unfund[["Share becomes disputed; participant told payment_disputed; funding rechecked without clearing confirmed payments"]]:::sys
   dp -->|"already confirmed"| final["Refused: This payment has already been confirmed; share and funding unchanged (PAY-E7)"]:::err
-  dp -.->|"through the API on a share flagged for refund"| COLE33["COL-E33: Refund flag cleared; share owed again, even on a closed collection"]:::err
+  dp -.->|"through the API on a share flagged for refund"| COLE33["COL-E33: Refused: refund_requested; nothing changes"]:::err
   rows -->|"refund_requested, or any paid share after expiry or cancel: Refunded, then confirm"| mr[["mark_refunded"]]:::sys
   mr -->|"nothing to refund: open and nobody asked"| COLE20["COL-E20: not_refundable"]:::err
   mr -->|"already refunded"| same(("No change"))
@@ -370,7 +370,7 @@ flowchart TD
 | COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
 | COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | `CollectLink.test.tsx` ("approved: …", the link's words); none for the collection page or the missing way back |
 | COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders | none |
-| COL-E33 | "Not received" through the API on a share flagged for refund | Refund flag cleared and the share is owed again, even on a closed collection (possible bug) | none |
+| COL-E33 | "Not received" through the API on a share flagged for refund | Refused: `refund_requested` (`already_refunded` once refunded); nothing changes (#471) | `test_s1_1` ("'Not received' is refused on a share flagged for refund", "…and nothing changes", "'Not received' is refused on a refunded share") |
 | COL-E34 | A person reads the collection stats | Refused: service role only | `test_s1_1` ("only the service role can read the stats"); `test_s1_1b` ("the stats are still service role only") |
 | COL-E35 | Withdraw a request that's no longer waiting | Nothing happens, no error | none |
 | COL-E36 | The collect card can't load | "Collecting money" with the reason | none |

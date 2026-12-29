@@ -359,3 +359,21 @@ def run(h):
     h.check("get_my_collections lists what Gary joined", isinstance(mine, list) and any(m["id"] == cid for m in mine), mine)
     status, body = h.rpc("get_collect_stats", {}, host)
     h.check("only the service role can read the stats", h.refused(status, body), (status, body))
+
+    # "Not received" can't undo a refund request, even on a closed collection (#471, COL-E33) ---------
+    status, c6 = create(host, event2, min_people=3)
+    gd6 = h.rpc("join_collection", {"p_id": c6}, guest)[1]
+    h.rpc("claim_paid", {"p_obligation_id": gd6}, guest)
+    h.rpc("cancel_collection", {"p_id": c6}, host)
+    flagged = debt(c6, h.GUEST) or {}
+    status, body = h.rpc("dispute_payment", {"p_obligation_id": gd6}, host)
+    h.check("'Not received' is refused on a share flagged for refund",
+            h.refused(status, body) and h.mentions(body, "refund_requested"), (status, body))
+    h.check("…and nothing changes", flagged.get("refund_requested_at") and debt(c6, h.GUEST) == flagged,
+            (flagged, debt(c6, h.GUEST)))
+    h.rpc("mark_refunded", {"p_obligation_id": gd6}, host)
+    refunded = debt(c6, h.GUEST) or {}
+    status, body = h.rpc("dispute_payment", {"p_obligation_id": gd6}, host)
+    h.check("'Not received' is refused on a refunded share",
+            h.refused(status, body) and h.mentions(body, "already_refunded") and debt(c6, h.GUEST) == refunded,
+            (status, body))
