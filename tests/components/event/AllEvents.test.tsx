@@ -94,12 +94,13 @@ test('Past is grouped by month, with the year when it is not this one', async ()
   expect(screen.getByText('February 2020')).toBeTruthy();
 });
 
-test('an open event whose earliest time has passed is under Past, still Time TBD (HOME-E8)', async () => {
+test('an open event whose earliest time has passed stays under Upcoming, still Time TBD (HOME-E8)', async () => {
   hosted = [at(-24, { id: 'o1', title: 'Stale open', kind: 'open' })];
-  mockParams = { show: 'past' };
   await open();
   expect(screen.getByText('Time TBD · Hosting')).toBeTruthy();
   expect(screen.getByText('TBD', { includeHiddenElements: true })).toBeTruthy();
+  fireEvent.press(screen.getByText('Past'));
+  expect(screen.queryByText('Stale open')).toBeNull();
 });
 
 test.each([

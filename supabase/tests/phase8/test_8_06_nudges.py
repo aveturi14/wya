@@ -37,6 +37,18 @@ def run(h):
     h.check("on a pledge event, the reminder comes within 24 h of the cutoff",
             h.notifications(h.JOINER, "rsvp_reminder", pledge) == 1, assumes="NUD-1")
 
+    # No reminder runs on a time that isn't set (#308, SYS-E9)
+    tbd, code = h.make_event("nudge open", 20, extra={"kind": "open"})
+    h.join(code, h.JOINER)
+    status, slots = h.rpc("add_slots", {"p_event_id": tbd, "p_slots": [{"starts_at": h.iso(20)}, {"starts_at": h.iso(21)}]}, host)
+    h.check("test setup: an open event with a time 20 h away", status == 200 and len(slots) == 2, (status, slots))
+    h.rpc("process_nudges", {}, host)
+    h.check("an open event sends no reminder while its time isn't set", h.notifications(h.JOINER, "rsvp_reminder", tbd) == 0)
+    status, body = h.rpc("lock_event", {"p_event_id": tbd, "p_slot_id": slots[0]}, host)
+    h.check("test setup: the host locks the time", status in (200, 204), (status, body))
+    h.rpc("process_nudges", {}, host)
+    h.check("once the time is locked, the reminder goes out", h.notifications(h.JOINER, "rsvp_reminder", tbd) == 1)
+
     # /remind
     status, body = h.rpc("remind_unanswered", {"p_event_id": later}, guest)
     h.check("guests can't /remind", h.refused(status, body), (status, body))

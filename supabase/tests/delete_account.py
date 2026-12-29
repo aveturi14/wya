@@ -102,8 +102,26 @@ status, body = delete_me(token)
 check("refused while hosting an upcoming event", status == 400 and "has_upcoming_events" in str(body), (status, body))
 call(f"/rest/v1/events?host_id=eq.{uid}", token=token, method="DELETE")
 
+# An open event has no set time, so it counts as upcoming even after its earliest candidate time (#308, ACC-E32)
+open_event = {"title": "temp open", "date": "2020-01-01T00:00:00Z", "kind": "open", "venue_name": "x", "address": "x"}
+status, body = call("/rest/v1/events", {**open_event, "host_id": uid}, token)
+assert status == 201, (status, body)
+status, body = rpc("delete_my_account", {}, token)
+check("refused while hosting an open event whose earliest time has passed", status == 400 and "has_upcoming_events" in str(body), (status, body))
+if status != 400:
+    sys.exit("the account is gone, so the rest can't run")
+call(f"/rest/v1/events?host_id=eq.{uid}", token=token, method="DELETE")
+status, rows = call("/rest/v1/events?select=id", {**open_event, "host_id": friend_id}, friend, prefer="return=representation")
+assert status == 201, (status, rows)
+friend_open = rows[0]["id"]
+_, code = rpc("get_invite_code", {"p_event_id": friend_open}, friend)
+status, body = rpc("accept_invite", {"p_code": code}, token)
+assert status == 200, (status, body)
+
 status, body = delete_me(token)
 check("deletes the account", status == 200, (status, body))
+status, rows = call(f"/rest/v1/rsvps?event_id=eq.{friend_open}&user_id=eq.{uid}&select=status", token=friend)
+check("their answer to an event with no set time is gone", status == 200 and rows == [], (status, rows))
 # Auth must still read the deleted user: an 'infinity' ban made this 500 and the app's sign-out hang (#311)
 status, body = call("/auth/v1/logout?scope=global", {}, token)
 check("signing out afterwards doesn't break Auth", status < 500, (status, body))
@@ -125,6 +143,7 @@ check("their waiting collection request is gone", status == 200 and rows == [], 
 _, hidden = call(f"/rest/v1/collections?id=eq.{collection}&select=event_id", token=friend)
 call(f"/rest/v1/events?id=eq.{hidden[0]['event_id']}", token=friend, method="DELETE")
 call(f"/rest/v1/events?id=eq.{event}", token=friend, method="DELETE")
+call(f"/rest/v1/events?id=eq.{friend_open}", token=friend, method="DELETE")
 delete_me(friend)
 
 sys.exit(1 if failed else 0)

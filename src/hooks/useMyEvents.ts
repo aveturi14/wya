@@ -46,13 +46,14 @@ export function useMyEvents() {
   return { events, loading, loadError, refreshing, refresh, reload };
 }
 
-/** Split at now: coming up soonest first, past newest first. */
+/** Split at now: coming up soonest first, past newest first. An open event has no set time, so it's never past (#308). */
 export function splitByNow(events: EventWithRole[]) {
   const now = Date.now();
   const time = (e: EventWithRole) => new Date(e.date).getTime();
+  const isPast = (e: EventWithRole) => e.kind !== 'open' && time(e) < now;
   return {
-    upcoming: events.filter((e) => time(e) >= now).sort((a, b) => time(a) - time(b)),
-    past: events.filter((e) => time(e) < now).sort((a, b) => time(b) - time(a)),
+    upcoming: events.filter((e) => !isPast(e)).sort((a, b) => time(a) - time(b)),
+    past: events.filter(isPast).sort((a, b) => time(b) - time(a)),
   };
 }
 

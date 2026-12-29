@@ -334,7 +334,8 @@ In Activity now; 8.13 turns the same rows into push notifications.
 - `events.kind text not null default 'fixed'` (`fixed | open`). An open event **must have `deposit_mode = 'none'`**:
   nobody pledges to a time that doesn't exist yet. `date` stays required and holds the earliest candidate (so sorting,
   cutoffs and the album window keep working); the app shows "Time TBD" while `kind = 'open'`.
-  `process_pledge_deadlines`, Maybe expiry and the album window skip open events.
+  `process_pledge_deadlines`, Maybe expiry, RSVP reminders and the album window skip open events. Home and account
+  deletion count an open event as upcoming until its time is locked (#308).
 - `event_slots (id, event_id, starts_at, ends_at, label)`, `slot_votes (slot_id, user_id, answer yes|maybe|no)`.
 - `add_slots(p_event_id uuid, p_slots jsonb) returns uuid[]`: host only, 2–12 slots in total, all in the future (OPEN-1).
 - `set_availability(p_event_id uuid, p_answers jsonb)`: `{slot_id: 'yes'|'maybe'|'no'}` for slots of that event;

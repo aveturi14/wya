@@ -83,8 +83,8 @@ flowchart TD
   all -->|"Back, phones"| home(("Home"))
   %% src: when() shows Time TBD for kind open; nextUp skips open events
   rows -->|"open event"| HOMEE7["HOME-E7: Time TBD, ? TBD for the date; never the next up card"]:::err
-  %% src: splitByNow compares events.date, which on an open event is its earliest candidate
-  HOMEE7 -->|"earliest candidate time passes before the host locks one"| HOMEE8["HOME-E8: Moves to Past while still Time TBD"]:::err
+  %% src: splitByNow: an open event is never past
+  HOMEE7 -->|"earliest candidate time passes before the host locks one"| HOMEE8["HOME-E8: Stays under Upcoming, Time TBD (fixed in #308)"]:::err
   rows -->|"I declined"| HOMEE9["HOME-E9: Stays under Upcoming as Can't go; not under Invites"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -291,7 +291,7 @@ flowchart TD
 | HOME-E5 | Nothing coming up | nothing planned, Plans that actually happen, Plan something; a Past events row if there are any | `Home.test.tsx` ("empty Home: … (K2, HOME-E5)", "nothing coming up but past events …") |
 | HOME-E6 | No fixed event I host or am Going to | No card | `Home.test.tsx` ("no fixed event I host or go to: no card (HOME-E6)") |
 | HOME-E7 | Open event in the list | Time TBD, never next up | `Home.test.tsx` ("an open event is never next up and shows Time TBD (HOME-E7)") |
-| HOME-E8 | Open event whose earliest candidate time has passed | Under Past, still Time TBD | `AllEvents.test.tsx` ("… is under Past, still Time TBD (HOME-E8)") |
+| HOME-E8 | Open event whose earliest candidate time has passed | Stays under Upcoming, Time TBD, until the host locks a time (fixed in #308) | `AllEvents.test.tsx` ("… stays under Upcoming, still Time TBD (HOME-E8)") |
 | HOME-E9 | Declined event | Stays under Upcoming as Can't go, not under Invites | `AllEvents.test.tsx` ("Upcoming has every coming event, the declined one too (HOME-E9)") |
 | HOME-E10 | Asking to join | Event not on Home | `test_8_01_invite_hardening.py` ("a requested person can't read the event") |
 | HOME-E11 | A tab of All events with nothing in it | Its own line | `AllEvents.test.tsx` ("%s with nothing in it has its own line (HOME-E11)") |
