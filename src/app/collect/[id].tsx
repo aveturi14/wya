@@ -165,6 +165,15 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
 
   const join = () => run('join', 'join_collection', { p_id: c.id }, (obligationId) => router.push(`/pay/${obligationId as string}`));
 
+  // Why there's no "I'm in": past the deadline counts as closed before the job has run
+  const noWayIn = (() => {
+    if (c.status !== 'open') return "You're not in this one.";
+    if (new Date(c.deadline) <= new Date()) return "This collection isn't taking people any more.";
+    if (c.max_people != null && c.counts.joined >= c.max_people) return "It's full.";
+    // Let in once but has no share now: the link lets them ask again
+    return c.my_request === 'approved' ? 'Open the link again to ask again.' : "You're not in this one.";
+  })();
+
   // Your own share, as a participant: one clear next step
   const mine = !c.is_organiser && (
     <Card style={{ gap: Space.sm }}>
@@ -185,7 +194,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
           <Button title={`I'm in, ${amount}`} icon="hand-right-outline" loading={busy === 'join'} onPress={join} />
         </>
       ) : !c.my_state ? (
-        <Text style={theme.type.bodySecondary}>{c.status === 'open' ? "It's full." : "You're not in this one."}</Text>
+        <Text style={theme.type.bodySecondary}>{noWayIn}</Text>
       ) : (
         <>
           <Text style={theme.type.value}>

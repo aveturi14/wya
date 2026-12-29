@@ -55,7 +55,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { activity: unreadActivity } = useUnread();
   usePageTitle('Your events');
-  const { events, loading, loadError, refreshing, refresh, reload } = useMyEvents();
+  const { events, asked, loading, loadError, refreshing, refresh, reload } = useMyEvents();
   // Bills waiting for you to tick what you had (8.18)
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   // M9: rows rise in on the first load only, never on refresh or tab return
@@ -198,8 +198,24 @@ export default function HomeScreen() {
       <Button title="Plan something" onPress={planEvent} />
     </View>
   );
+  // shortcut: one nameless row (the event is hidden until the host lets you in), and it stays after the
+  // date if they never answer; naming it needs a database function
+  const waiting = asked.length > 0 && (
+    <View style={styles.section}>
+      <Text style={theme.type.label} accessibilityRole="header">Asked to join</Text>
+      <ListGroup>
+        <ListRow
+          title={asked.length === 1 ? 'Waiting to be let in' : `${asked.length} requests waiting`}
+          subtitle="You asked to join. The host will let you know."
+          chevron
+          onPress={() => openEvent(asked[0])}
+        />
+      </ListGroup>
+    </View>
+  );
   const main = loadError ? <EventsFailed error={loadError} onRetry={reload} /> : nothingPlanned ? (
     <>
+      {waiting}
       {planSomething}
       {past.length > 0 && door('Past events', `${past.length} ${past.length === 1 ? 'event' : 'events'}`, 'past')}
     </>
@@ -218,6 +234,7 @@ export default function HomeScreen() {
           </ListGroup>
         </View>
       )}
+      {waiting}
       {elsewhere !== '' && door('All events', elsewhere)}
     </>
   );

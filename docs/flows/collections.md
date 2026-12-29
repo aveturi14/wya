@@ -59,8 +59,8 @@ flowchart TD
   me -->|"request declined"| decl["X said no to this one"]
   me -->|"request withdrawn"| wdn["Open the link again to ask again"]
   me -->|"can_join: event guest, open, before deadline, not standalone, not full"| join["Tapping I'm in means you'll pay X by the deadline"]
-  me -->|"not in, can't join"| full["It's full, if open; otherwise You're not in this one"]
-  full -.->|"open but the deadline just passed"| COLE29["COL-E29: Says It's full. though it's closed: section 8"]:::err
+  me -->|"not in, can't join"| full["Past the deadline: not taking people any more; full: It's full; let in before with no share: Open the link again to ask again; otherwise You're not in this one"]
+  full -.->|"open but the deadline just passed"| COLE29["COL-E29: This collection isn't taking people any more, job run or not"]:::err
   me -->|"in"| state(("My share: section 4"))
 
   %% src: join_collection, add_collect_share, make_collection_guest
@@ -89,6 +89,8 @@ flowchart TD
 flowchart TD
   %% src: src/app/c/[code].tsx; get_collection_preview works signed out and never returns a PayID, names of others or an address; each open is logged privately
   L(["Opens /c/code"]) --> pv[["get_collection_preview"]]:::sys
+  pv -->|"the read fails: offline or server error"| COLE37["COL-E37: Couldn't load this link; Try again and Go home"]:::err
+  COLE37 -->|"Try again"| pv
   pv -->|"no row: mistyped, or replaced by a new link"| COLE13["COL-E13: This link doesn't work; Go home at the foot"]:::err
   pv -->|"link turned off"| COLE14["COL-E14: This link is turned off; Go home at the foot"]:::err
   pv -->|"ok"| note["COL-H21: Organiser, title, amount each, pay by, in so far, and the safety note, in every state"]
@@ -96,18 +98,18 @@ flowchart TD
   note -->|"then"| sg{"Signed in?"}
   sg -->|"no"| so["I'm in at the foot; on a laptop it is in a card beside the photo and words, under Sign in"]
   so -->|"closed or past the deadline"| closedSO["This collection isn't taking people any more; a laptop still has Sign in"]
-  so -->|"open, even when full"| COLE30["COL-E30: I'm in still shows when it's full; the request is saved and Let in later fails with full"]:::err
-  so -->|"I'm in, amount"| code["Emailed code sheet: auth.md section 4"]
+  so -->|"open but full"| COLE30["COL-E30: It's full, no I'm in; a phone keeps I already have an account, without go=1"]:::err
+  so -->|"open with room: I'm in, amount"| code["Emailed code sheet: auth.md section 4"]
   so -->|"I already have an account"| login["Login, returnTo this link with go=1"]
   so -->|"Sign in, on a laptop"| plain["Login, returnTo this link without go=1: nothing is asked until they tap I'm in"]
   plain --> sg
   code -->|"session appears"| auto
-  login -->|"back with go=1"| auto[["Auto-asks once if open and me is none, withdrawn or guest"]]:::sys
+  login -->|"back with go=1"| auto[["Auto-asks once if open, not full, and me is none, withdrawn, approved or guest"]]:::sys
   auto -->|"conditions met"| ask
 
   sg -->|"yes"| me{"me"}
   me -->|"organiser or member"| open1(("Open the collection: /collect/id"))
-  me -->|"approved, but no share any more"| COLE31["COL-E31: You're in. Open the collection; that page says It's full or You're not in this one, and nothing offers to ask again"]:::err
+  me -->|"approved, but no share any more"| COLE31["COL-E31: Treated as not in: closed, full, or I'm in to ask again"]:::err
   me -->|"requested"| wait["Waiting; updates live when the organiser answers"]
   wait -->|"Withdraw my request"| wd[["withdraw_request"]]:::sys
   me -->|"declined"| decl["X said no to this one"]
@@ -269,7 +271,7 @@ flowchart LR
   open -->|"deadline passes"| late["past the deadline, job not run yet: up to 15 minutes"]
   late -->|"job runs"| expired["expired"]
   late -->|"organiser extends"| open
-  late -.->|"meanwhile"| COLE29["COL-E29: Joins and requests refused; the page says It's full."]:::err
+  late -.->|"meanwhile"| COLE29["COL-E29: Joins and requests refused; the page says it isn't taking people"]:::err
   rule[["Expired and cancelled: unpaid shares removed, paid ones flagged for refund. Funded and booked never expire. Booked can't be cancelled"]]:::sys
   expired -.->|"rule"| rule
   cancelled -.->|"rule"| rule
@@ -366,13 +368,14 @@ flowchart TD
 | COL-E26 | Ask for a deposit with no PayID | Form replaced by "add your PayID first" | e2e `collect.spec.ts`; `AskSheet.test.tsx` |
 | COL-E27 | Maximum over 200 | The form blocks it and says "Can't be more than 200" (fixed in #287); the database still refuses | `AskSheet.test.tsx` ("COL-E3 / COL-E27 a maximum of exactly 200 is allowed") |
 | COL-E28 | The event host opens a collection a guest started | Only possible for collections made before 20261223000000: the host is refused | none |
-| COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "It's full."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; none for the screen |
-| COL-E30 | Signed-out visitor opens a full collection's link | "I'm in" still shows; the request is saved; Let in fails with `full` | none |
-| COL-E31 | Approved, then left before paying, or the collection closed unpaid | Link says "You're in"; the page says "It's full" or "You're not in this one"; no way to ask again on screen (possible bug) | `CollectLink.test.tsx` ("approved: …", the link's words); none for the collection page or the missing way back |
+| COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "This collection isn't taking people any more."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; `CollectPage.test.tsx` ("COL-E29 …") for the screen |
+| COL-E30 | Signed-out visitor opens a full collection's link | "It's full.", no "I'm in"; a phone keeps "I already have an account", which asks nothing | `CollectLink.test.tsx` ("COL-E30 …") |
+| COL-E31 | Approved, then left before paying, or the collection closed unpaid | The link shows "I'm in" again (or "It's full.", or closed); the page says why, or "Open the link again to ask again." | `CollectLink.test.tsx` ("COL-E31 …"); `CollectPage.test.tsx` ("COL-E31 …") |
 | COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders | none |
 | COL-E33 | "Not received" through the API on a share flagged for refund | Refund flag cleared and the share is owed again, even on a closed collection (possible bug) | none |
 | COL-E34 | A person reads the collection stats | Refused: service role only | `test_s1_1` ("only the service role can read the stats"); `test_s1_1b` ("the stats are still service role only") |
 | COL-E35 | Withdraw a request that's no longer waiting | Nothing happens, no error | none |
 | COL-E36 | The collect card can't load | "Collecting money" with the reason | none |
+| COL-E37 | The link's preview fails to load | "Couldn't load this link" with Try again, not "This link doesn't work" | `CollectLink.test.tsx` ("COL-E37 …") |
 | COL-H20 | Link of a collection on an event with a photo | The photo shows above the title, signed out too; a standalone collection, or no photo, keeps the plain card on a phone | `CollectLink.test.tsx` ("M1: …", "no photo, event_image …", "M2 …"); `rls_check.py` for what the preview returns |
 | COL-H21 | Any open link, whoever is looking | The safety note is there in full | `CollectLink.test.tsx` ("…: its words, and the whole safety note") |

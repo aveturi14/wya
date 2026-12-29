@@ -43,6 +43,7 @@ export default function CollectLinkScreen() {
   const large = useLargeText();
   const [preview, setPreview] = useState<CollectionPreview | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const autoAsked = useRef(false);
   // Signing in with an emailed code happens on this page, so "I'm in" goes through afterwards like ?go=1 does
@@ -51,8 +52,10 @@ export default function CollectLinkScreen() {
   usePageTitle(preview?.link_status === 'open' ? `${preview.title} · ${formatMoney(preview.per_person_cents)} each` : 'Collect money');
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('get_collection_preview', { p_code: code });
-    setPreview((data as CollectionPreview | null) ?? null);
+    const { data, error } = await supabase.rpc('get_collection_preview', { p_code: code });
+    // A failed read is not a dead link: keep what's on screen, or offer to try again
+    setFailed(error);
+    if (!error) setPreview((data as CollectionPreview | null) ?? null);
     setLoaded(true);
   }, [code]);
   // Again once signed in, so "me" says where you stand
@@ -86,7 +89,7 @@ export default function CollectLinkScreen() {
   // Back from signing in with ?go=1: the tap they made before signing in goes through
   useEffect(() => {
     if ((go !== '1' && !askedByEmail.current) || autoAsked.current || !session || preview?.link_status !== 'open') return;
-    if (preview.status !== 'open' || !['none', 'withdrawn', 'guest'].includes(preview.me ?? '')) return;
+    if (preview.status !== 'open' || isFull(preview) || !['none', 'withdrawn', 'approved', 'guest'].includes(preview.me ?? '')) return;
     autoAsked.current = true;
     ask();
   }, [go, session, preview, ask]);
@@ -95,6 +98,19 @@ export default function CollectLinkScreen() {
 
   if (!loaded || authLoading) {
     return <Screen style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
+  }
+  if (!preview && failed) {
+    return (
+      <Screen style={[styles.bare, { paddingBottom: Math.max(34, bottomInset) }]}>
+        <View style={styles.words}>
+          <Ionicons name="cloud-offline-outline" size={36} color={theme.colors.textSecondary} />
+          <Text style={[theme.type.heading, { textAlign: 'center' }]} accessibilityRole="header">Couldn't load this link</Text>
+          <Text style={[theme.type.bodySecondary, { textAlign: 'center', maxWidth: 360 }]}>{friendlyError(failed)}</Text>
+        </View>
+        <Button title="Try again" size="xl" onPress={() => { setLoaded(false); load(); }} style={{ minHeight: 52 }} />
+        <Button title="Go home" variant="ghost" onPress={goHome} />
+      </Screen>
+    );
   }
   if (!preview || preview.link_status === 'off') {
     return (
@@ -119,7 +135,7 @@ export default function CollectLinkScreen() {
   const org = firstName(p.organiser_name);
   const amount = formatMoney(p.per_person_cents);
   const open = p.status === 'open' && new Date(p.deadline) > new Date();
-  const full = p.max_people != null && p.joined >= p.max_people;
+  const full = isFull(p);
   // ?go=1 asks to join on the way back, so only a way in under "I'm in" sends it: the top bar's "Sign in" doesn't
   const signIn = (returnTo: string) => router.push({ pathname: '/(auth)/login', params: { returnTo } });
   const photo = p.event_image;
@@ -144,7 +160,13 @@ export default function CollectLinkScreen() {
   // The one next step, by where you stand
   let action: ReactNode;
   if (!session) {
-    action = open ? (
+    action = !open ? <Text style={theme.type.bodySecondary}>This collection isn't taking people any more.</Text> : full ? (
+      <>
+        <Text style={theme.type.bodySecondary}>It's full.</Text>
+        {/* Someone already in still needs a way to sign in; no go=1, so nothing is asked */}
+        {!isWide && <QuietLink title="I already have an account" onPress={() => signIn(`/c/${code}`)} />}
+      </>
+    ) : (
       <>
         {/* No password: once the code is in, the session lets the "I'm in" go through (see askedByEmail above) */}
         <Button title={`I'm in, ${amount}`} size="xl" onPress={() => { askedByEmail.current = true; setEmailOpen(true); }} />
@@ -152,8 +174,8 @@ export default function CollectLinkScreen() {
         {!isWide && <View style={{ paddingTop: Space.xs }}><QuietLink title="I already have an account" onPress={() => signIn(`/c/${code}?go=1`)} /></View>}
         {!drawn && <Text style={[theme.type.caption, { textAlign: 'center' }]}>We'll email you a code to sign in. No password needed.</Text>}
       </>
-    ) : <Text style={theme.type.bodySecondary}>This collection isn't taking people any more.</Text>;
-  } else if (p.me === 'organiser' || p.me === 'member' || p.me === 'approved') {
+    );
+  } else if (p.me === 'organiser' || p.me === 'member') {
     action = (
       <>
         <Text style={theme.type.value}>{p.me === 'organiser' ? "You're collecting this one." : "You're in."}</Text>
@@ -189,7 +211,7 @@ export default function CollectLinkScreen() {
     <Button title="Report this" variant="ghost" size="sm" icon="flag-outline" onPress={report} style={{ alignSelf: 'center' }} />
   );
   // Only while there's still a way in: never to the organiser, or someone already let in
-  const stillOutside = session ? p.me === 'requested' || (open && !full && ['none', 'withdrawn', 'guest'].includes(p.me ?? '')) : open;
+  const stillOutside = session ? p.me === 'requested' || (open && !full && ['none', 'withdrawn', 'approved', 'guest'].includes(p.me ?? '')) : open && !full;
   const payLater = stillOutside && `You pay ${org} by PayID once they let you in.`;
 
   const sender = <SenderLine name={p.organiser_name} url={p.organiser_avatar} seed={p.id} line="is collecting money" />;
@@ -274,6 +296,10 @@ export default function CollectLinkScreen() {
       {!session && <EmailCodeSignIn visible={emailOpen} onClose={() => setEmailOpen(false)} />}
     </Screen>
   );
+}
+
+function isFull(p: { max_people: number | null; joined: number }) {
+  return p.max_people != null && p.joined >= p.max_people;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

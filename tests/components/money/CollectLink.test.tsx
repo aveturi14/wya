@@ -105,7 +105,10 @@ const STATES: [string, boolean, object, string | RegExp, boolean][] = [
   ['signed out, closed', false, { status: 'cancelled' }, "This collection isn't taking people any more.", false],
   ['organiser', true, { me: 'organiser' }, "You're collecting this one.", false],
   ['member', true, { me: 'member' }, 'Open the collection', false],
-  ['approved', true, { me: 'approved' }, "You're in.", false],
+  ['COL-E30 signed out, full', false, { joined: 8 }, "It's full.", false],
+  ['COL-E31 approved, no share any more', true, { me: 'approved' }, "I'm in, $25", true],
+  ['COL-E31 approved, closed', true, { me: 'approved', status: 'expired' }, "This collection isn't taking people any more.", false],
+  ['COL-E31 approved, full', true, { me: 'approved', joined: 8 }, "It's full.", false],
   ['waiting', true, { me: 'requested' }, "Waiting for Hannah to let you in. You don't owe anything until then.", true],
   ['declined', true, { me: 'declined' }, 'Hannah said no to this one.', false],
   ['closed', true, { me: 'none', deadline: '2020-01-01T00:00:00' }, "This collection isn't taking people any more.", false],
@@ -126,6 +129,31 @@ describe.each(LAYOUTS)('%s', (_, wide, event_image) => {
     if (wide || event_image) expect(!!screen.queryByText(PAY_LATER)).toBe(wayIn);
     expect(!!screen.queryByText('Report this')).toBe(signedIn && (over as { me?: string }).me !== 'organiser');
   });
+});
+
+test('COL-E30 signed out, full: no "I\'m in", and on a phone a member can still sign in without asking', async () => {
+  await show({ joined: 8 });
+  expect(screen.queryByText("I'm in, $25")).toBeNull();
+  fireEvent.press(screen.getByText('I already have an account'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/(auth)/login', params: { returnTo: '/c/abc' } });
+});
+
+test('COL-E30 go=1 on a link that filled up meanwhile asks nothing', async () => {
+  mockSession = { user: { id: 'u-me' } };
+  mockParams = { code: 'abc', go: '1' };
+  await show({ me: 'none', joined: 8 });
+  expect(mockRpc).not.toHaveBeenCalledWith('request_to_join', expect.anything());
+});
+
+test('COL-E37 a preview that fails to load says so, and Try again loads it', async () => {
+  mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } });
+  render(<CollectLinkScreen />);
+  expect(await screen.findByRole('header', { name: "Couldn't load this link" })).toBeTruthy();
+  expect(screen.getByText("Can't reach wya right now. Check your connection and try again.")).toBeTruthy();
+  expect(screen.getByText('Go home')).toBeTruthy();
+  expect(screen.queryByText("This link doesn't work")).toBeNull();
+  fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('is collecting money')).toBeTruthy();
 });
 
 test('signed in, I\'m in asks to join', async () => {

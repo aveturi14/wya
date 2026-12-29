@@ -12,6 +12,8 @@ export type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rs
 export function useMyEvents() {
   const { user } = useAuth();
   const [events, setEvents] = useState<EventWithRole[]>([]);
+  // Events you're waiting to be let into: only the id, the database hides the rest
+  const [asked, setAsked] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -34,6 +36,7 @@ export function useMyEvents() {
       .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));
     const unique = [...hosted, ...rsvped].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i);
 
+    setAsked((rsvpRes.data ?? []).filter((r: any) => !r.event && r.status === 'requested').map((r: any) => r.event_id));
     setEvents(await withAddresses(unique));
     setLoading(false);
     setRefreshing(false);
@@ -43,7 +46,7 @@ export function useMyEvents() {
   useFocusEffect(useCallback(() => { reload(); }, [reload]));
   const refresh = () => { setRefreshing(true); reload(); };
 
-  return { events, loading, loadError, refreshing, refresh, reload };
+  return { events, asked, loading, loadError, refreshing, refresh, reload };
 }
 
 /** Split at now: coming up soonest first, past newest first. */

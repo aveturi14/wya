@@ -165,6 +165,31 @@ describe('first time and empty states', () => {
   });
 });
 
+describe('asked to join (HOME-E10)', () => {
+  // The database hides the event from someone still waiting, so the row comes back without it
+  const waiting = (id: string) => ({ id: `r-${id}`, event_id: id, user_id: 'u-me', status: 'requested', event: null });
+
+  test('a request shows on Home and opens the waiting page', async () => {
+    rsvps = [waiting('w1')];
+    await open();
+    fireEvent.press(screen.getByText('Waiting to be let in'));
+    expect(screen.getByText('You asked to join. The host will let you know.')).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith('/event/w1');
+  });
+
+  test('beside other plans, several requests share one row', async () => {
+    hosted = [at(30, { id: 'soon', title: 'Soon thing' })];
+    rsvps = [waiting('w1'), waiting('w2')];
+    await open();
+    expect(screen.getByText('2 requests waiting')).toBeTruthy();
+  });
+
+  test('no request, no row', async () => {
+    await open();
+    expect(screen.queryByText('Asked to join')).toBeNull();
+  });
+});
+
 describe('next up (HOME-H2, HOME-E6, HOME-E7)', () => {
   test('the soonest fixed event I host is the card, with a countdown, and it opens', async () => {
     hosted = [at(72, { id: 'late', title: 'Later thing' }), at(30, { id: 'soon', title: 'Soon thing' })];
