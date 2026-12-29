@@ -40,7 +40,7 @@ export function useEventPage(id: string) {
 
     if (data) {
       // Fetched after the RSVP lookups above, so a status change is reflected straight away
-      const [withAddress] = await withAddresses([data as Omit<Event, 'address'>]);
+      const [withAddress] = await withAddresses([data as Omit<Event, 'address' | 'contact_numbers'>]);
       setEvent(withAddress);
       supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', data.host_id).maybeSingle().then(({ data: hostData }) => {
         if (hostData) setHost({ ...hostData, phone: null });

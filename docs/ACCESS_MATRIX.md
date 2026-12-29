@@ -27,6 +27,7 @@ whatever the sign-in method._
 | Say Can't go with an optional name and note, without an account (J3, #317; open or full link) | Yes | n/a | n/a | n/a | Yes | Signed out only | n/a |
 | Event details | No | No | Yes | Yes | No | No | Yes |
 | Address | No | No | Yes | No | No | No | Yes |
+| Contact numbers the host types on the event (#497, same rule as the address) | No | No | Yes | No | No | No | Yes |
 | Who's going (names, photos) | No | No | Yes | Yes | No | No | Yes |
 | RSVP notes, attendance, reliability | No | No | Own only | Own only | No | No | Yes |
 | Phone numbers from profiles | No | No | No | No | No | No | No |

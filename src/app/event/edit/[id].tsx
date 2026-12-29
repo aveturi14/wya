@@ -25,7 +25,7 @@ export default function EditEventScreen() {
   useEffect(() => {
     supabase.from('events').select(`${EVENT_COLUMNS}, invite_note`).eq('id', id).maybeSingle().then(async ({ data }) => {
       // Only the host can edit, and the host always gets the address back
-      setEvent(data ? (await withAddresses([data as Omit<NonNullable<typeof event>, 'address'>]))[0] : null);
+      setEvent(data ? (await withAddresses([data as Omit<NonNullable<typeof event>, 'address' | 'contact_numbers'>]))[0] : null);
       setLoading(false);
     });
   }, [id]);
@@ -36,9 +36,11 @@ export default function EditEventScreen() {
     // update_event also writes the link's settings, so send back what Manage last saved
     const { data: link, error: linkError } = await supabase.from('event_invites').select('expires_at, max_uses, requires_approval').eq('event_id', id).maybeSingle();
     if (linkError) throw linkError;
+    // Numbers we couldn't read (a database that's behind) mustn't be saved as none
+    const unread = !event?.contact_numbers && !values.contact_numbers?.length;
     const { error } = await supabase.rpc('update_event', {
       p_event_id: id,
-      p_event: values,
+      p_event: unread ? { ...values, contact_numbers: undefined } : values,
       p_link: link ?? { expires_at: null, max_uses: null, requires_approval: false },
       p_release_pledges: releasePledges,
     });

@@ -906,6 +906,11 @@ isOneToOne: false
               "address": string,"event_id": string
             }[]
                            },
+"get_event_contacts":
+{ Args: { "p_event_ids": (string)[] }; Returns: {
+              "contact_numbers": (string)[],"event_id": string
+            }[]
+                           },
 "get_guest_list":
 { Args: { "p_event_id": string }; Returns: {
               "additional_details": string,"attended": boolean,"avatar_url": string,"checked_in_at": string,"full_name": string,"no_account": boolean,"pledge_cents": number,"reliability": Json,"status": string,"user_id": string

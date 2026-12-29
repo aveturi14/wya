@@ -6,18 +6,21 @@ import { Event } from '@/lib/types';
  * the database hides it on pledge events until a guest commits, so it comes
  * from get_event_addresses (see withAddresses). `select('*')` on events fails.
  * `latitude` and `longitude` are closed for the same reason (20261229000800).
+ * `contact_numbers` too: hidden from declined guests, from get_event_contacts (20261230000100).
  * Keep in sync with the column grants (20261012000200_address_gating.sql and later ones, e.g. max_guests in 8.1).
  * `invite_note` (20261213120000) is left out on purpose: only Edit reads it, and adding it here would break
  * every event read on a database that doesn't have that migration yet. Move it in once every database has it.
  */
 // One literal (not concatenated) so supabase-js can still type the selected rows
 export const EVENT_COLUMNS =
-  'id, host_id, title, description, date, end_date, venue_name, dress_code, notes, cover_image, venue_images, contact_numbers, created_at, allow_guest_invites, theme, deposit_mode, deposit_cents, cutoff_hours, max_guests, kind, poster_line, stickers' as const;
+  'id, host_id, title, description, date, end_date, venue_name, dress_code, notes, cover_image, venue_images, created_at, allow_guest_invites, theme, deposit_mode, deposit_cents, cutoff_hours, max_guests, kind, poster_line, stickers' as const;
 
-/** Fills in `address` where the caller may see it; null means hidden. */
-export async function withAddresses<T extends Omit<Event, 'address'>>(events: T[]): Promise<(T & { address: string | null })[]> {
+/** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
+export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {
   if (events.length === 0) return [];
-  const { data } = await supabase.rpc('get_event_addresses', { p_event_ids: events.map((e) => e.id) });
-  const byId = new Map<string, string>((data ?? []).map((r: { event_id: string; address: string }) => [r.event_id, r.address]));
-  return events.map((e) => ({ ...e, address: byId.get(e.id) ?? null }));
+  const args = { p_event_ids: events.map((e) => e.id) };
+  const [addresses, contacts] = await Promise.all([supabase.rpc('get_event_addresses', args), supabase.rpc('get_event_contacts', args)]);
+  const address = new Map<string, string>((addresses.data ?? []).map((r: { event_id: string; address: string }) => [r.event_id, r.address]));
+  const numbers = new Map<string, string[]>((contacts.data ?? []).map((r: { event_id: string; contact_numbers: string[] }) => [r.event_id, r.contact_numbers]));
+  return events.map((e) => ({ ...e, address: address.get(e.id) ?? null, contact_numbers: numbers.get(e.id) ?? null }));
 }

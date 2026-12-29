@@ -29,8 +29,8 @@ export function useMyEvents() {
     const failed = hostedRes.error ?? rsvpRes.error;
     if (failed) { setLoadError(failed); setLoading(false); setRefreshing(false); return; }
     setLoadError(null);
-    type Row = Omit<EventWithRole, 'address'>;
-    const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address'>), role: 'host' }));
+    type Row = Omit<EventWithRole, 'address' | 'contact_numbers'>;
+    const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address' | 'contact_numbers'>), role: 'host' }));
     const rsvped: Row[] = (rsvpRes.data ?? [])
       .filter((r: any) => r.event && r.event.host_id !== user.id)
       .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));

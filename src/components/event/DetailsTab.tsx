@@ -52,7 +52,7 @@ export default function DetailsTab({ event, rsvp, isHost, userId, hostName, mone
           <ListRow icon="lock-closed-outline" title="Address is for people who are coming" subtitle={event.venue_name ?? undefined} />
         )}
         {money.rows}
-        {(event.contact_numbers?.length ?? 0) > 0 && <ListRow icon="call-outline" title={event.contact_numbers.join(' · ')} subtitle="Contact" />}
+        {!!event.contact_numbers?.length && <ListRow icon="call-outline" title={event.contact_numbers.join(' · ')} subtitle="Contact" />}
       </ListGroup>
       {money.card}
 
