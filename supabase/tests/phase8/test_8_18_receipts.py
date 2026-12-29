@@ -106,7 +106,6 @@ def photo_access(h):
 
 
 def run(h):
-    photo_access(h)
     host, guest, joiner, stranger = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
     hannah, gary, jo = h.id(h.HOST), h.id(h.GUEST), h.id(h.JOINER)
 
@@ -116,6 +115,7 @@ def run(h):
         status, body = h.rpc("set_payid", {"p_value": "gary.receipt@wya.test"}, guest)
         h.check("test setup: Gary gets a PayID", status in (200, 204), (status, body))
         h.on_cleanup(lambda: h.rpc("remove_payid", {}, guest))
+    photo_access(h)
 
     event, code = h.make_event("receipt", 72)
     if not h.check("host can create a temp event", event, h.last_error):
