@@ -290,7 +290,7 @@ flowchart TD
 | BILL-E39 | Pick more units than are left on screen | Greyed, does nothing | none for the app (database side: BILL-E21) |
 | BILL-E40 | Locked bill, person with a $0 share | No shares card, read-only list | none |
 | BILL-E41 | Cancelled bill page | "Nobody owes anything", or with paid or reported shares, "Nothing more is owed" and who to sort payments out with (fixed in #472) | `billFixes.test.tsx` |
-| BILL-E42 | Receipt photos readable by anyone on the bill | Draft photos too (possible bug) | none |
+| BILL-E42 | Someone else opens a receipt photo | Only once the bill is sent. A draft, unused or cancelled one is the uploader's alone (fixed in #473) | `test_8_18` ("…, draft: the host can't read or list it", "sent: the host reads and lists the photo") |
 | BILL-E43 | Lock over the 20 splits an hour limit | `rate_limited` | none |
 | BILL-E44 | Last blocker cleared by the payer's tick or an edit | No `receipt_ready` note | none |
 | BILL-E45 | Writing claims, items or receipts directly | Refused | `test_8_18` ("claims can't be written directly") |
