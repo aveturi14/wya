@@ -73,6 +73,17 @@ def photo_access(h):
             got = sees(token, name)
             h.check(f"{when}: {who} reads and lists the photo", got == (True, True), got)
 
+    def bill_seen(token, rid):
+        return [bool(h.get("receipts", token, f"id=eq.{rid}&select=id")[1]),
+                bool(h.get("receipt_items", token, f"receipt_id=eq.{rid}&select=id")[1]),
+                bool(h.rpc("get_receipt", {"p_receipt_id": rid}, token)[1])]
+
+    def bill(rid, when, seen):
+        h.check(f"{when}: the payer sees the bill", bill_seen(payer, rid) == [True] * 3, bill_seen(payer, rid))
+        for who, token in others:
+            got = bill_seen(token, rid)
+            h.check(f"{when}: {who} {'sees' if seen else 'gets nothing of'} the bill", got == [seen] * 3, got)
+
     def new_bill(name):
         upload(h, f"{folder}/{name}", payer)
         h.on_cleanup(lambda: remove(h, f"{folder}/{name}", payer))
@@ -93,11 +104,14 @@ def photo_access(h):
     everyone("shared.jpg", "locked")
     h.rpc("cancel_receipt", {"p_receipt_id": rid}, payer)
     only_payer("shared.jpg", "cancelled after sending")
+    bill(rid, "cancelled after sending", True)
 
     rid = new_bill("unsent.jpg")
+    bill(rid, "draft", False)
     status, body = h.rpc("cancel_receipt", {"p_receipt_id": rid}, payer)
     h.check("the draft is cancelled", status in (200, 204), (status, body))
     only_payer("unsent.jpg", "cancelled, never sent")
+    bill(rid, "cancelled, never sent", False)
 
     got = remove(h, f"{folder}/unsent.jpg", payer)
     h.check("the payer can delete their photo", got == [f"{folder}/unsent.jpg"] and sees(payer, "unsent.jpg") == (False, False), got)
