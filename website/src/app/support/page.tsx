@@ -15,9 +15,9 @@ export default function Page() {
         for guests to vote on, then choose a time.
       </details>
       <details open>
-        <summary>Can I scan the receipt in a browser?</summary>The receipt
-        reader is on iPhone. The payer checks every line before splitting the
-        bill.
+        <summary>Can I scan the receipt in a browser?</summary>Receipt scanning
+        is available in the iPhone app. On the web, type or paste your bill
+        instead. The payer checks every line before splitting the bill.
       </details>
       <details open>
         <summary>Does wya take my money?</summary>No. You pay through your bank
@@ -31,6 +31,16 @@ export default function Page() {
       <details open>
         <summary>How much is the beta?</summary>The iPhone beta is free. Join
         the waitlist for access.
+      </details>
+      <details open>
+        <summary>I’ve paid. Why is it still waiting?</summary>The person you paid
+        needs to check their bank and confirm it, so check with them. Transfers
+        and refunds happen outside wya.
+      </details>
+      <details open>
+        <summary>How do I get my data or delete my account?</summary>Open You,
+        then tap “Download my data” or “Delete account”. <a href="/privacy">Privacy</a>{" "}
+        explains what’s removed and what stays.
       </details>
     </main>
   );

@@ -176,6 +176,7 @@ flowchart TD
   Y -->|"Your groups"| ACCH11["ACC-H11: Sheet listing each saved group and how many people; none yet says how to make one"]
   ACCH11 -.->|"groups are made and used in Invite people (InvitePeople)"| inv(("event.md"))
   Y -->|"Activity"| ACCH14(("ACC-H14: Activity page"))
+  Y -->|"Privacy or Support"| ACCH15(("ACC-H15: The website page opens"))
   Y -->|"Password, Set or change"| pw["Password sheet: You don't need one"]
   pw -->|"Save password"| len{"8+ characters?"}
   len -->|"no"| short["Too short; nothing sent"]:::err
@@ -262,4 +263,5 @@ flowchart TD
 | ACC-H13 | Set a password from You | 8+ characters, then a code emailed by `reauthenticate`; saved with `updateUser` and the code; shorter refused without a request | `account.test.tsx` ("ACC-H13: …") |
 | ACC-E41 | Wrong code when setting a password | Message; sheet stays open | `account.test.tsx` ("ACC-E41: …") |
 | ACC-H14 | Activity row | Opens Activity | `account.test.tsx` ("ACC-H14: …") |
+| ACC-H15 | Privacy and Support rows | The website page opens | `account.test.tsx` ("ACC-H15: …") |
 | ACC-E40 | Email reminders save fails | Message; the switch flips back | `account.test.tsx` ("ACC-H12: … (ACC-E40)") |
