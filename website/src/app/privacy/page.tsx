@@ -64,6 +64,13 @@ export default function Page() {
         clicks with Vercel Web Analytics. The waitlist is a Google Form.
       </details>
       <details open>
+        <summary>What happens when something breaks?</summary>The app sends an
+        error report to Sentry, a crash reporting service: the error, where in
+        the code it happened, and your device, system and app version. We blank
+        out emails, phone numbers, links, codes and amounts where we can spot
+        them. We don’t attach your name or account.
+      </details>
+      <details open>
         <summary>Who else handles my data?</summary>Supabase stores the data and
         files and handles sign-in. Expo hosts the web app and Vercel hosts this
         website. Sign-in codes are sent through Gmail. If you tap for directions,

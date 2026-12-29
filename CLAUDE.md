@@ -24,6 +24,7 @@ Scope and working rules are in `AGENTS.md`, imported above. This file is the rul
 - `delete-account` and `send-code` deploy with the app. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
 - The pledge switch and wallet test mode are on in `wya-dev` only, so old tests keep running. Both must stay off in production.
 - No reminder emails are sent yet (#100). Sign-in codes go out through the shared wya Gmail (#154).
+- Crash reports go to Sentry only where `EXPO_PUBLIC_SENTRY_DSN` is set (#56); what may leave is in `src/lib/crashReports.ts`.
 - `.env` is git-ignored: copy `.env.example`.
 
 ## Commands

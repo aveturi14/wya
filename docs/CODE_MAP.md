@@ -47,6 +47,7 @@ scripts/check-contract.mjs what types can't see: column grants (events.address, 
 tests/components/          Jest component tests (support/ has fixtures, query stand-in, sheet, screens); tests/e2e/ Playwright journeys
 src/lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 src/lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
+src/lib/crashReports.ts        what a Sentry report may carry; startCrashReports.tsx starts it, only when EXPO_PUBLIC_SENTRY_DSN is set (#56)
 supabase/functions         delete-account and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 src/lib/pledges.ts             the Obligation type, open/awaiting checks and formatMoney
