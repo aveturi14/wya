@@ -240,6 +240,61 @@ def run(h):
     owed = {d["guest_id"]: d["amount_cents"] for d in debts} if isinstance(debts, list) else {}
     h.check("only Jo owes Gary, $30; Hannah owes nothing", owed == {jo: 3000}, debts)
 
+    # Someone marked absent or removed can't hold the bill up, or be charged (#472) ----------------------
+    def people_gone(title):
+        """Gary's bill on a started event: Jo alone on Pizza, Jo and Hannah on Chips."""
+        ev, code = h.make_event(title, -1)
+        h.join(code, h.GUEST, h.JOINER)
+        h.rsvp(ev, h.GUEST, "yes")
+        h.rsvp(ev, h.JOINER, "yes")
+        _, bill = h.rpc("create_receipt", {"p_event_id": ev, "p_description": title}, guest)
+        h.rpc("save_receipt_draft", draft(bill, [{"name": "Pizza", "amount_cents": 2000},
+                                                 {"name": "Chips", "amount_cents": 1000}], 3000, source="manual"), guest)
+        h.rpc("send_receipt", {"p_receipt_id": bill}, guest)
+        h.rpc("set_receipt_claims", items(bill, "Pizza", "Chips"), joiner)
+        h.rpc("set_receipt_claims", items(bill, "Chips"), host)
+        h.rpc("confirm_receipt_share", {"p_receipt_id": bill, "p_expected_cents": 500}, host)
+        return ev, bill
+
+    def finish(bill, who):
+        _, r = h.rpc("get_receipt", {"p_receipt_id": bill}, guest)
+        blockers = (r or {}).get("blockers", [])
+        h.check(f"{who}: their line is free again, and nobody is waiting on them",
+                "Pizza: nobody has ticked it" in blockers and not any("Jo" in b for b in blockers), blockers)
+        people = {p["user_id"]: p for p in (r or {}).get("people", [])}
+        h.check(f"{who}: Hannah's share moved, so she has to confirm again",
+                people.get(hannah, {}).get("share_cents") == 1000 and people.get(hannah, {}).get("confirmed") is False, people)
+        h.rpc("set_receipt_claims", items(bill, "Pizza"), guest)
+        h.rpc("confirm_receipt_share", {"p_receipt_id": bill, "p_expected_cents": 1000}, host)
+        status, split = h.rpc("lock_receipt", {"p_receipt_id": bill}, guest)
+        h.check(f"{who}: the payer can lock the bill", status == 200, (status, split))
+        _, debts = h.get("obligations", guest, f"split_id=eq.{split}&select=guest_id,amount_cents")
+        h.check(f"{who}: only Hannah owes, $10; nothing for Jo",
+                isinstance(debts, list) and {d["guest_id"]: d["amount_cents"] for d in debts} == {hannah: 1000}, debts)
+
+    ev, bill = people_gone("Absent claimer")
+    status, body = h.rpc("record_attendance", {"p_event_id": ev, "p_absent": [jo]}, host)
+    h.check("test setup: the host marks Jo absent", status in (200, 204), (status, body))
+    finish(bill, "absent")
+
+    # Even a confirmed share goes: a split can't include someone who isn't on the event
+    ev, bill = people_gone("Removed claimer")
+    h.rpc("confirm_receipt_share", {"p_receipt_id": bill, "p_expected_cents": 2500}, joiner)
+    status, body = h.rpc("remove_guest", {"p_event_id": ev, "p_user_id": jo}, host)
+    h.check("test setup: the host removes Jo", status == 200, (status, body))
+    finish(bill, "removed")
+
+    # Removed after locking: the locked bill stays as it was, and reopening it drops them
+    ev, bill = people_gone("Removed after lock")
+    h.rpc("confirm_receipt_share", {"p_receipt_id": bill, "p_expected_cents": 2500}, joiner)
+    h.rpc("lock_receipt", {"p_receipt_id": bill}, guest)
+    h.rpc("remove_guest", {"p_event_id": ev, "p_user_id": jo}, host)
+    claimers = lambda: {c for l in (h.rpc("get_receipt", {"p_receipt_id": bill}, guest)[1] or {}).get("lines", []) for c in l["claimers"]}
+    h.check("a locked bill keeps what a removed person ticked", jo in claimers(), claimers())
+    status, body = h.rpc("unlock_receipt", {"p_receipt_id": bill}, guest)
+    h.check("the payer reopens it", status in (200, 204), (status, body))
+    h.check("…and the removed person's ticks are gone", jo not in claimers() and hannah in claimers(), claimers())
+
     # Scanning (needs OPENAI_API_KEY and the function deployed) --------------------------
     # A real picture: the provider rejects fake bytes, which looks like a broken scanner (#93)
     photo = pathlib.Path(__file__).with_name("not_a_receipt.jpg").read_bytes()
