@@ -158,7 +158,7 @@ flowchart TD
   lv2 -->|"ok"| rr["refund_requested: X will refund your amount; organiser told; funding rechecked"]
   rr -.->|"was funded, now short"| COLH15["COL-H15: Back to open; organiser told collect_unfunded; not after Go ahead anyway"]
   rr -->|"organiser: Refunded"| rf(("refunded"))
-  st -->|"collection expired or cancelled"| closedS["Unpaid share closed; a paid one shows X will refund your amount"]
+  st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows X will refund your amount"]
 
   COLE18["COL-E18: When and whether a booked share can be refunded is undecided, #98"]:::undecided
   lv2 -.->|"after booking"| COLE18
@@ -270,7 +270,7 @@ flowchart LR
   late -->|"job runs"| expired["expired"]
   late -->|"organiser extends"| open
   late -.->|"meanwhile"| COLE29["COL-E29: Joins and requests refused; the page says It's full."]:::err
-  rule[["Expired and cancelled: unpaid shares closed (deleted, or kept as history if ever reported), paid ones flagged for refund. Funded and booked never expire. Booked can't be cancelled"]]:::sys
+  rule[["Expired and cancelled: unpaid shares removed, paid ones flagged for refund. Funded and booked never expire. Booked can't be cancelled"]]:::sys
   expired -.->|"rule"| rule
   cancelled -.->|"rule"| rule
 
