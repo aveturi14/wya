@@ -268,7 +268,7 @@ flowchart TD
 | BILL-E16 | Send or lock without a PayID | `payid_required`, offer to add one | `test_8_03_splits.py` ("…but can draft a bill", "…and can't send it"); `billPayid.test.tsx` (the prompt on send and lock) |
 | BILL-E17 | Demo receipt button | Only in dev or for `@wya.test` | none |
 | BILL-E18 | Web, Android or Expo Go: draft with a photo | Not read; type or paste | `receiptScan.test.tsx`, `AskSheet.test.tsx` |
-| BILL-E19 | Stranger or someone else's draft | "Bill not found" | `test_8_18` ("a draft is the payer's alone", "strangers can't see the bill") |
+| BILL-E19 | Stranger, or someone else's draft, cancelled before it was sent or not | "Bill not found" (a cancelled draft showed to others until #496) | `test_8_18` ("a draft is the payer's alone", "cancelled, never sent: … gets nothing of the bill", "strangers can't see the bill") |
 | BILL-E20 | Tick after lock | `receipt_locked` | `test_8_18` ("ticks are refused once locked") |
 | BILL-E21 | Claim more units than are left | `too_many_units` | `test_8_18` ("can't claim more wines than are left") |
 | BILL-E22 | Bad units or not an item | Refused | `test_8_18` ("surcharges can't be ticked") |
