@@ -115,7 +115,9 @@ flowchart TD
   rem -->|"yes"| e42501(("42501 You were removed"))
   rem -->|"no"| has{"Host, or already has an RSVP row?"}
   has -->|"yes: INV-H3, INV-H5, INV-H6"| same(("Returns the event id, nothing changes, no use counted"))
-  has -->|"no"| full{"Going count at max_guests?"}
+  has -->|"no"| side{"Demo account and real event, or the other way round?"}
+  side -->|"yes"| INVE34(("INV-E34: P0001 not_for_account"))
+  side -->|"no"| full{"Going count at max_guests?"}
   full -->|"yes"| INVE8(("INV-E8: P0001 invite_full, page shows This event is full"))
   full -->|"no"| which{"Which link?"}
   which -->|"one-person"| used{"used_by set to someone else?"}
@@ -313,3 +315,4 @@ flowchart TD
 | INV-E32 | No-account decline refused: wrong or stopped link, a signed-in caller already on the event (`already_member`), 11th in 10 minutes on one link, more declines than the link has places (its max uses, 1 for a one-person link, else 50), name over 60 or note over 280 | The database's reason in the sheet; nothing recorded | `rls_check.py` ("the cap holds", "the rate limit holds", "an expired link takes no decline", "a wrong code is refused", "someone on the event can't decline through the link"); `InviteAnswerFlow.test.tsx` ("a refusal…") |
 | INV-E33 | Someone who said no without an account later says I'm in | Their no-account row stays on the host's list beside their real answer (the two can't be linked) | none (known gap) |
 | INV-E31 | A circle member can't be added | Skipped with no message | `test_8_08` ("…but not a stranger") for the refusal; none for the screen |
+| INV-E34 | A demo account (#150) and a real event, or the other way round, by link or directly | "This isn't open to your account"; no RSVP, request or debt is made | `rls_check.py` ("Demo accounts") |
