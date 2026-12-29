@@ -22,6 +22,8 @@ export default function SplitPeople({ rows, myId, onDispute }: {
   const c = theme.colors;
   const chip = (r: SplitPerson) => {
     if (r.is_payer) return { label: 'Paid the bill', dot: c.primary };
+    // Your own report isn't money received until they confirm it (#47)
+    if (r.status === 'paid' && r.user_id === myId && !r.confirmed && r.paid_via !== 'wallet') return { label: 'Awaiting confirmation', dot: c.textMuted };
     if (r.status === 'paid') return { label: 'Marked paid', dot: c.success };
     if (r.status === 'disputed') return { label: 'Not received', dot: c.danger };
     if (r.status === 'waived') return { label: 'Let off', dot: c.textMuted };

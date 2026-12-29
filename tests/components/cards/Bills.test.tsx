@@ -78,7 +78,7 @@ describe('ReceiptSummary', () => {
   });
 
   test.each([
-    ['reported and waiting', 'paid', 'Marked paid'],
+    ['reported and waiting', 'paid', 'Awaiting confirmation'],
     ['waived', 'waived', 'Let off'],
   ])('locked, a debtor %s: no Pay', async (_, status, chip) => {
     served(receipt({ status: 'locked', split: [payerRow(), splitRow({ status })] }));
