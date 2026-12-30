@@ -256,6 +256,7 @@ flowchart TD
 | BILL-H10 | The event's Money page and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
 | BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
+| BILL-H13 | Anyone but the payer opens a sent or locked bill | The money terms (`moneyTerms`) at the end, naming the payer (#98) | `billFixes.test.tsx` ("BILL-H13 …") |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |
 | BILL-E2 | Not on the bill starts one | 42501 | `test_8_18` ("strangers can't start a bill on the event") |
 | BILL-E3 | Photo path outside own folder | Refused | `test_8_18` ("the photo has to be in the payer's own folder") |

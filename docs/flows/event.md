@@ -280,7 +280,7 @@ flowchart TD
 |---|---|---|---|
 | EVT-H1 | Host opens their event | Everything, including notes and the address | `rls_check.py` ("host sees guests with their notes", "can read their invite code") |
 | EVT-H2 | Guest answers I'm in, Maybe, Can't go | One status line; host told; access follows | `rls_check.py` ("can change their answer", "host is notified when a guest changes their RSVP"); `RsvpBar.test.tsx`; `tests/e2e/guest.spec.ts` (I'm in; status line, address and Pay row; Can't go removes the address, checked on the network) |
-| EVT-H4 | Host removes a guest | Access gone; can't rejoin | `rls_check.py` ("host can remove a guest", "removed guest loses access to the event", "removed guest can't rejoin with the invite link"); `EventPage.test.tsx` |
+| EVT-H4 | Host removes a guest | Access gone; can't rejoin | `rls_check.py` ("host can remove a guest", "removed guest loses access to the event", "removed guest can't rejoin with the invite link"); `EventPage.test.tsx`. Their debts and payment history stay: `event_delete_money.py` ("a removed guest's confirmed payment and its history stay, for both of them") |
 | EVT-H5 | Host edits time, place or name | Saved; guests told | `atomic_create.py` ("the host's edit saves"); `rls_check.py` ("guests are notified when the time changes") |
 | EVT-H6 | Host deletes an event with no money | Deleted; guests told | `rls_check.py` ("host can delete their event", "guests are notified when an event is cancelled"); `event_delete_money.py` ("an event with no money can be deleted") |
 | EVT-H7 | Guest opens Who's going | Going and Maybe only, no notes | `rls_check.py` ("guest sees who's going", "guest sees only Going/Maybe", "guest never sees anyone's notes", "declined: still sees who's going") |

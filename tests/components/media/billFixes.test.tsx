@@ -1,4 +1,4 @@
-// #472: editing a line keeps what wasn't changed, and a cancelled bill's words stay true.
+// #472: editing a line keeps what wasn't changed, and a cancelled bill's words stay true. #98: the money terms.
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import ReceiptScreen from '@/app/receipt/[id]';
 import type { Receipt } from '@/lib/receipts';
@@ -79,4 +79,22 @@ test('BILL-E41 the payer is told the same about payments made to them', async ()
 test('BILL-E41 cancelled with nothing paid still says nobody owes anything', async () => {
   await cancelled('waived');
   screen.getByText('Nobody owes anything for it.');
+});
+
+const TERMS = "Costs are set by Ava. wya doesn't hold or move money, and can't issue refunds or settle disputes. For payments, cancellations and refunds, contact Ava directly.";
+const shared = async (status: 'claiming' | 'locked', user: string) => {
+  mockBill = { ...wineReceipt, status, is_payer: user === 'payer', split: status === 'locked' ? split('owed') : null };
+  mockUser = user;
+  render(<ReceiptScreen />);
+  await screen.findByText(/exact share by PayID/);
+};
+
+test.each(['claiming', 'locked'] as const)('BILL-H13 a %s bill shows the money terms once to someone who owes, naming the payer', async (status) => {
+  await shared(status, 'guest');
+  expect(screen.getAllByText(TERMS)).toHaveLength(1);
+});
+
+test('BILL-H13 the payer sees no terms about themselves', async () => {
+  await shared('claiming', 'payer');
+  expect(screen.queryByText(/Costs are set by/)).toBeNull();
 });

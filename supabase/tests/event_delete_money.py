@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An event with money on it can't be deleted (#186, part of #98 and #41).
+"""An event with money on it can't be deleted (#186, part of #98 and #41), and removing a guest keeps their money (#98).
 
 Local stack only (scripts/test-db.sh runs it). The host here is not a @wya.test account, because the
 database lets test accounts delete events with debts (the suites' clean-up relies on it).
@@ -95,6 +95,37 @@ _, mine = call(f"/rest/v1/obligations?id=eq.{debt}&select=status,confirmed_at", 
 _, history = call(f"/rest/v1/obligation_events?obligation_id=eq.{debt}&select=event&order=created_at", token=jo)
 check("...so Jo still has the debt and its history",
       mine and mine[0]["status"] == "paid" and mine[0]["confirmed_at"] and [h["event"] for h in history] == ["reported", "confirmed"], (mine, history))
+
+# Removing a guest leaves their money alone (#98) -------------------------------------------------------------
+def sees_event(event, token):
+    _, rows = call(f"/rest/v1/events?id=eq.{event}&select=id", token=token)
+    return bool(rows)
+
+
+def record(debt, token):
+    """The debt and its history, as this person sees them."""
+    _, rows = call(f"/rest/v1/obligations?id=eq.{debt}&select=status,amount_cents,confirmed_at", token=token)
+    _, events = call(f"/rest/v1/obligation_events?obligation_id=eq.{debt}&select=event,actor_id&order=created_at", token=token)
+    return rows, events
+
+
+e_owed = make_event(f"keep-{tag}-removed")
+_, owed = split(e_owed)
+before = {(d, t): record(d, t) for d in (debt, owed) for t in (jo, host)}
+for event in (e1, e_owed):
+    status, body = rpc("remove_guest", {"p_event_id": event, "p_user_id": jo_id}, host)
+    check("the host removes Jo, who loses the event", status == 200 and not sees_event(event, jo), (status, body))
+check("a removed guest's confirmed payment and its history stay, for both of them",
+      len(before[debt, jo][1]) == 2 and all(record(debt, t) == before[debt, t] for t in (jo, host)), (before, record(debt, jo), record(debt, host)))
+check("...and what they still owe stays owed", before[owed, jo][0][0]["status"] == "owed" and all(record(owed, t) == before[owed, t] for t in (jo, host)),
+      (before, record(owed, jo), record(owed, host)))
+rpc("claim_paid", {"p_obligation_id": owed}, jo)
+rpc("confirm_received", {"p_obligation_id": owed}, host)
+rows, events = record(owed, jo)
+check("...they can still pay it, and the host can still confirm",
+      rows[0]["status"] == "paid" and rows[0]["confirmed_at"] and [e["event"] for e in events] == ["reported", "confirmed"], (rows, events))
+status, body = delete(e1)
+check("...and the event still can't be deleted", status >= 400 and "has_money" in str(body), (status, body))
 
 # Nothing owed, or everything waived -----------------------------------------------------------------------------
 e2 = make_event(f"keep-{tag}-2")

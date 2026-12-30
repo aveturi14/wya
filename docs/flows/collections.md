@@ -380,4 +380,5 @@ flowchart TD
 | COL-E37 | The link's preview fails to load | "Couldn't load this link" with Try again, not "This link doesn't work" | `CollectLink.test.tsx` ("COL-E37 …") |
 | COL-H20 | Link of a collection on an event with a photo | The photo shows above the title, signed out too; a standalone collection, or no photo, keeps the plain card on a phone | `CollectLink.test.tsx` ("M1: …", "no photo, event_image …", "M2 …"); `rls_check.py` for what the preview returns |
 | COL-H21 | Any open link, whoever is looking | The safety note is there in full | `CollectLink.test.tsx` ("…: its words, and the whole safety note") |
+| COL-H22 | Anyone but the organiser opens the collection page | The money terms (`moneyTerms`) show once under who organises it; the organiser sees who holds the money instead (#98) | `CollectPage.test.tsx` ("COL-H22 …") |
 | COL-E38 | A demo account (#150) and a real person's collection, or the other way round | "This isn't open to your account"; no request or share is made | `rls_check.py` ("Demo accounts") |
