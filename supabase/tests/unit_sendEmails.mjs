@@ -40,8 +40,8 @@ const fake = (o) => {
   options = o;
   return { sendMail: async (mail) => { if (refuse[mail.to.address]) throw refuse[mail.to.address]; mails.push(mail); } };
 };
-const run = async (auth = 'Bearer service-key', method = 'POST') => {
-  const res = await handler(new Request('https://fn.test/send-emails', { method, headers: auth ? { Authorization: auth } : {} }), fake);
+const run = async (headers = { 'x-wya-webhook-secret': 'cron-secret' }, method = 'POST') => {
+  const res = await handler(new Request('https://fn.test/send-emails', { method, headers }), fake);
   return { status: res.status, body: await res.json() };
 };
 const row = (n, extra = {}) => ({ outbox_id: `id-${n}`, to_email: `person${n}@wya.test`, type: 'split_owed', event_title: 'Picnic', actor_name: 'Sam', ...extra });
@@ -51,7 +51,7 @@ beforeEach(() => {
   for (const k of Object.keys(env)) delete env[k];
   Object.assign(env, {
     SUPABASE_URL: 'https://supabase.test', SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key',
-    EMAIL_SENDING: 'on', SMTP_USER: 'sender@wya.test', SMTP_PASSWORD: 'fake-password', APP_URL: 'https://app.test',
+    EMAIL_CRON_SECRET: 'cron-secret', EMAIL_SENDING: 'on', SMTP_USER: 'sender@wya.test', SMTP_PASSWORD: 'fake-password', APP_URL: 'https://app.test',
   });
   queue = []; calls = []; mails = []; refuse = {}; markFails = 0; options = undefined; logged.length = 0;
 });
@@ -68,19 +68,29 @@ test('send-emails: off unless the switch and every setting are there; nothing is
   assert.equal(options, undefined);
 });
 
-test('send-emails: only the service role; no token, the anon key or a signed-in user is refused', async () => {
+test('send-emails: only the timer secret; anything else learns nothing, even whether sending is on', async () => {
   queue = [row(1)];
-  for (const auth of [null, 'Bearer anon-key', 'Bearer a-signed-in-users-token', 'Bearer service-kez', 'service-key']) {
-    assert.equal((await run(auth)).status, 401, `${auth}`);
+  const refused = { status: 401, body: { error: 'unauthorized', message: 'Server only.' } };
+  const wrong = [{}, { 'x-wya-webhook-secret': 'wrong' }, { 'x-wya-webhook-secret': 'cron-secreT' },
+    { Authorization: 'Bearer service-key' }, { Authorization: 'Bearer cron-secret' }];
+  for (const on of ['on', undefined]) {
+    env.EMAIL_SENDING = on;
+    for (const headers of wrong) assert.deepEqual(await run(headers), refused, JSON.stringify(headers));
   }
-  delete env.SUPABASE_SERVICE_ROLE_KEY;
-  assert.equal((await run('Bearer undefined')).status, 401);
-  assert.equal((await run('Bearer service-key', 'GET')).status, 405);
+  // not configured, or empty: refuses everyone
+  for (const secret of [undefined, '']) {
+    env.EMAIL_CRON_SECRET = secret;
+    for (const headers of [{}, { 'x-wya-webhook-secret': '' }, { 'x-wya-webhook-secret': 'undefined' }]) {
+      assert.deepEqual(await run(headers), refused);
+    }
+  }
+  env.EMAIL_CRON_SECRET = 'cron-secret';
+  assert.equal((await run(undefined, 'GET')).status, 405);
   assert.equal(calls.length, 0);
   assert.equal(mails.length, 0);
 });
 
-test('send-emails: a sent email is marked sent, over TLS on port 465, with the service key', async () => {
+test('send-emails: a sent email is marked sent, over TLS on port 465, reading the queue with the service key', async () => {
   queue = [row(1)];
   assert.deepEqual(await run(), { status: 200, body: { sent: 1, failed: 0 } });
   assert.deepEqual([options.host, options.port, options.secure], ['smtp.gmail.com', 465, true]);
