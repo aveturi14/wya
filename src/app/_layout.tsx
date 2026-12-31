@@ -35,7 +35,8 @@ function RootLayoutNav() {
     const inReset = (segments[0] as string) === 'reset-password';
     // An unknown address says so (app/+not-found.tsx), signed in or out
     const notFound = segments[0] === '+not-found';
-    if (!session && ['pay', 'collect', 'event', 'receipt', 'dues', 'activity', 'events'].includes(segments[0] as string)) {
+    // Money is a tab, but emails link to it (#527), so it comes back too
+    if (!session && (pathname === '/money' || ['pay', 'collect', 'event', 'receipt', 'dues', 'activity', 'events'].includes(segments[0] as string))) {
       // A link to a page (pay, event, bill…) comes back to it after signing in
       router.replace({ pathname: '/(auth)/login', params: { returnTo: pathname } });
     } else if (!session && !inAuthGroup && !inInviteGroup && !inReset && !notFound) {
