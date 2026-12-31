@@ -159,10 +159,10 @@ flowchart TD
 
   %% src: src/lib/notifications.ts notificationHref; notify_obligation_change writes the rows
   a1(["Activity item"]) -->|"tap"| typ{"Type"}
-  typ -->|"split_owed"| pay
+  typ -->|"split_owed, or payment_disputed on a split"| pay
   typ -->|"payment_claimed"| duesp(("Money: Needs you, Check"))
   typ -->|"anything on a collection, including payment_disputed on a share"| col(("/collect/id: collections.md"))
-  typ -->|"payment_disputed or debt_waived on a split"| ev(("The event page"))
+  typ -->|"debt_waived on a split"| ev(("The event page"))
   PAYH10["PAY-H10: Every way in lands on the debtor's pay page, Money, the collection or the event"]
   pay -.->|"all of these"| PAYH10
 
