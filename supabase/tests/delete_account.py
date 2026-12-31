@@ -148,6 +148,32 @@ check("...and its history (reported, confirmed) outlives the deleted account", s
 status, rows = call(waiting, token=friend)
 check("their waiting collection request is gone", status == 200 and rows == [], (status, rows))
 
+# A refund request keeps the person collecting; saying no lets both go (#553)
+_, _, collector, _ = signup("Temp Collector")
+_, _, asker, asker_id = signup("Temp Asker")
+rpc("set_payid", {"p_value": f"{asker_id[:8]}@wya.test"}, collector)
+status, booked = rpc("create_standalone_collection", {"p_title": "refund test", "p_per_person_cents": 1000,
+                                                      "p_min_people": 1, "p_deadline": deadline}, collector)
+assert status == 200, (status, booked)
+_, link = rpc("set_collection_link", {"p_collection_id": booked}, collector)
+assert rpc("request_to_join", {"p_code": link}, asker)[0] == 200
+status, body = rpc("approve_request", {"p_collection_id": booked, "p_user_id": asker_id}, collector)
+assert status in (200, 204), (status, body)
+_, rows = call(f"/rest/v1/obligations?collection_id=eq.{booked}&select=id", token=asker)
+share = {"p_obligation_id": rows[0]["id"]}
+for fn, args, who in (("claim_paid", share, asker), ("confirm_received", share, collector),
+                      ("mark_booked", {"p_id": booked}, collector), ("leave_collection", {"p_id": booked}, asker)):
+    status, body = rpc(fn, args, who)
+    assert status in (200, 204), (fn, status, body)
+status, body = delete_me(collector)
+check("refused while someone waits for a refund", status == 400 and "refunds_due" in str(body), (status, body))
+status, body = rpc("refuse_refund", share, collector)
+assert status in (200, 204), (status, body)
+status, body = delete_me(asker)
+check("someone who was told no can delete their account", status == 200, (status, body))
+status, body = delete_me(collector)
+check("...and so can the person who said no", status == 200, (status, body))
+
 # Clean up: remove the temp events (the collection goes with its hidden event) and the friend
 _, hidden = call(f"/rest/v1/collections?id=eq.{collection}&select=event_id", token=friend)
 call(f"/rest/v1/events?id=eq.{hidden[0]['event_id']}", token=friend, method="DELETE")

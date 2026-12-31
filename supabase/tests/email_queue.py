@@ -177,4 +177,15 @@ rows = claim()
 check("a collection payment to confirm carries the collection and the share",
       ids(rows, "collect_paid") == [(event, share, pot, "collect")], rows)
 
+# A refund that was refused (#553) ----------------------------------------------------------------------
+rpc("leave_collection", {"p_id": pot}, mo)
+status, body = rpc("refuse_refund", {"p_obligation_id": share}, payer)
+assert status in (200, 204), (status, body)
+rows = claim()
+check("a refused refund is emailed to the person who asked", kinds(rows, mo_email) == ["collect_refund_refused"], rows)
+check("...with the collection and the share", ids(rows, "collect_refund_refused") == [(event, share, pot, None)], rows)
+notify(mo_id, "collect_refund_refused", event, collection_id=pot, obligation_id=share)
+rpc("mark_refunded", {"p_obligation_id": share}, payer)
+check("...but not once it's been refunded after all", claim() == [], "rows after the refund")
+
 sys.exit(1 if failed else 0)

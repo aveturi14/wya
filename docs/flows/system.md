@@ -141,7 +141,7 @@ flowchart TD
 ```mermaid
 flowchart TD
   %% src: trigger notifications_enqueue_email, private.enqueue_email, private.email_type
-  N(["A notification row is added"]) --> ty{"An email type? rsvp_reminder, event_updated, event_cancelled, split_owed, payment_disputed, payment_claimed, collect_paid, collect_reminder"}
+  N(["A notification row is added"]) --> ty{"An email type? rsvp_reminder, event_updated, event_cancelled, split_owed, payment_disputed, payment_claimed, collect_paid, collect_reminder, collect_refund_refused"}
   ty -->|"no"| SYSE19["SYS-E19: No email"]:::err
   ty -->|"yes"| opt{"email_reminders on? On by default"}
   opt -->|"off"| SYSE20["SYS-E20: Not queued"]:::err
@@ -299,6 +299,7 @@ flowchart TD
 | `collect_cancelled` | `cancel_collection` | Everyone with a share | The organiser |
 | `collect_refund_requested` | `leave_collection` | Organiser | |
 | `collect_refunded` | `mark_refunded` | Member | |
+| `collect_refund_refused` | `refuse_refund` | Member | |
 | `collect_requested` | `request_to_join` | Organiser | |
 | `collect_approved`, `collect_declined` | `approve_request`, `decline_request` | The person who asked | |
 | `collect_reminder` | `process_collection_deadlines` | Unpaid members (24h, 2h); organiser (confirm) | |

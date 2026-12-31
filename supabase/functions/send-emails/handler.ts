@@ -51,6 +51,7 @@ const COPY: Record<string, (what: string, who: string) => [string, string]> = {
   payment_disputed: (what, who) => [`Payment not received: ${what}`, `${who} hasn't received your payment for ${what}.`],
   payment_claimed: (what, who) => [`Payment to confirm: ${what}`, `${who} says they've paid you for ${what}.`],
   collect_paid: (what, who) => [`Payment to confirm: ${what}`, `${who} says they've paid you for ${what}.`],
+  collect_refund_refused: (what, who) => [`No refund: ${what}`, `${who} said no to refunding your payment for ${what}. Questions? Talk to ${who}.`],
   // goes to either side: someone who owes, or someone with a payment to confirm
   collect_reminder: (what) => [`Money reminder: ${what}`, `There's a payment waiting on you for ${what}.`],
 };

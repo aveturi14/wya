@@ -18,7 +18,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 9 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone only; typed or pasted elsewhere), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 25 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
-| [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 21 / 36 | 20 |
+| [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 23 / 40 | 15 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |
 | [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 14 / 40 | 19 |
 | [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 20 / 30 | 18 |

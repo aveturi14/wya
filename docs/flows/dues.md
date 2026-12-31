@@ -138,7 +138,7 @@ flowchart LR
   o1 -->|"cancel_split, cancel_receipt"| o5["waived"]
   o4 -->|"cancel_split"| o5
   o1 -->|"the person owed deletes their account"| o5
-  log[["Each step writes obligation_events: reported, confirmed, disputed, with who and when. Readable by the two people only; nobody writes it directly; it outlives a deleted account. No screen shows it yet"]]:::sys
+  log[["Each step writes obligation_events: reported, confirmed, disputed, and for a collection refund_requested, refund_refused, refunded, with who and when. Readable by the two people only; nobody writes it directly; it outlives a deleted account. No screen shows it yet"]]:::sys
   o2 -.-> log
   o3 -.-> log
   o4 -.-> log
@@ -217,7 +217,7 @@ flowchart TD
 | PAY-E8 | Money fails to load the first time | "Couldn't load your money" with Try again; a failed reload keeps what's shown | `tests/components/money/MoneyTab.test.tsx`, `tests/components/lib/dues.test.tsx` |
 | PAY-H8 | The person being paid opens Money | "owes you" rows; reported payments under Needs you with Check (a collection's opens its page) | `test_8_18_receipts.py` ("Gary's dues: Hannah and Jo owe him $37.40 and $39.60") for the data; `tests/components/money/MoneyTab.test.tsx` |
 | PAY-H9 | Open an item on a person's page | The receipt for a bill, the collection, the pay page, or the Did X pay you? sheet | `test_8_18_receipts.py` ("Jo's dues: she owes Gary $39.60 for the bill, with her 2 items and $3.60 of extras") for the data; `tests/components/money/MoneyTab.test.tsx` (opens the receipt) |
-| PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | Shows Confirmed or Waiting, not that a refund is due (possible bug) | none |
+| PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | Shows Confirmed or Waiting, not that a refund is due. The pay page now gets the refund fields, `refund_refused_at` included; showing them is the screens half of #98 | none |
 | PAY-H10 | Every entry point and Activity item about a debt | Opens the pay page, Money, the collection or the event as drawn | none |
 | PAY-H11 | Payee confirms a split or bill payment | Confirmed; the payer isn't notified | none |
 | PAY-H12 | Signed-out visitor or stranger tries a money action or asks for a PayID | Refused | `rls_check.py` ("logged-out visitors can't call claim_paid", "…confirm_received", "…dispute_payment", "nobody else gets the PayID"); `test_s1_1_collections.py` ("Jo can't read Gary's payment instructions") |
