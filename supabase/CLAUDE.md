@@ -41,6 +41,29 @@ select vault.create_secret('<the EMAIL_CRON_SECRET value>', 'send_emails_secret'
 
 **Switch off fast:** `npx supabase secrets unset EMAIL_SENDING --project-ref <ref>`. Nothing more is claimed; the timer gets a harmless 503. To stop the calls as well: `delete from vault.secrets where name like 'send_emails%';`.
 
+**Is it working?** Run this in the SQL Editor after switching on (wait 10 minutes for the first run), then weekly in the beta:
+
+```sql
+select jsonb_pretty(private.email_health());
+```
+
+| `verdict` | Means | Do |
+|---|---|---|
+| `off` | a Vault entry is missing, or the function says sending is off | nothing, unless it should be on: check the two `vault_*_set` lines, then the function secrets |
+| `ok` | nothing looks wrong; a quiet queue is `ok`, and so is a switched-off project with nothing waiting | nothing |
+| `failing` | the job or its request failed, or mail failed and none has gone since | see below |
+| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migration; if so, read the function's logs |
+
+For `failing`, look at what it counted:
+
+- `failures_7d` has `535` (`EAUTH`): wrong Gmail app password. Set `SMTP_PASSWORD` again.
+- `failures_7d` has `550` or `454`: likely Gmail's daily limit (or, for one `550`, an address that doesn't exist). Wait a day; if it keeps happening, switch off.
+- `timer_answers_recent` has `401`: the Vault's `send_emails_secret` differs from `EMAIL_CRON_SECRET`.
+- it has `404`: the function isn't deployed (`bash scripts/deploy-functions.sh staging`), or `send_emails_url` is wrong.
+- it has `no answer` or `500`: read the function's logs.
+
+`timer_answers_recent` covers only the last few hours: pg_net drops its answers. Emails that used all 5 tries stay in `given_up`.
+
 Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims nothing and answers 503 `sending_off`. A run that dies between a send and its mark sends that email again after 10 minutes.
 
 ## Tests
