@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FUNCTIONS=(delete-account send-code)
+FUNCTIONS=(delete-account send-code send-emails)
 
 case "${1:-}" in
   staging)    ref=gvfcjxldokhodgnmmqar ;;

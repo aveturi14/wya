@@ -10,6 +10,19 @@ Read the root `CLAUDE.md` (stack and security model) and `AGENTS.md` (scope) fir
   - **`src/lib/database.sql` is outdated**, kept for reference only. The migrations are the source of truth.
 - Never change an applied migration's SQL; add a new file. A new `events` column also needs the column grant and `EVENT_COLUMNS` in `src/lib/events.ts`.
 
+## send-emails (#100): off by default
+
+Sends the queued emails through Gmail. Its Edge Function secrets, per project:
+
+| Name | What |
+|---|---|
+| `EMAIL_SENDING` | the switch: only `on` sends |
+| `SMTP_USER` | the Gmail address it sends from |
+| `SMTP_PASSWORD` | that account's app password |
+| `APP_URL` | the web app of that environment, used as the link in the email |
+
+Without all four it claims nothing and answers 503 `sending_off`. Only the service role key can call it, and nothing calls it yet: the schedule isn't decided. A run that dies between a send and its mark sends that email again after 10 minutes.
+
 ## Tests
 
 `rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev` or a local stack (`bash scripts/test-db.sh`, which CI runs too). It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
