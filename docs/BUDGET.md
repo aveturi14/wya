@@ -26,13 +26,15 @@ Service pages checked 31 December 2026, prices in US dollars. We can't see the a
 | Reminder emails (**sending is off**): 3 per person an hour, 5 tries, nothing over 3 days old | `20261231000000_email_links.sql`, `20261209000400_email_queue.sql` |
 | Pictures: 5 MB each. The app shrinks them first | `20261208000200_image_bucket_limits.sql`, `20261012000000_album.sql`, `20261017001000_receipts.sql`, [`upload.ts`](../src/lib/upload.ts) |
 | Album: 30 photos per person, 300 per event, adding closes 30 days after | `20261012000000_album.sql` |
+| Files stored per person: 20 profile pictures; 300 each of covers, venue photos, chat pictures and receipts | `20261231000300_fair_use_limits.sql` |
+| Chat: 30 messages a minute per person in each event, 4,000 characters each | `20261231000300_fair_use_limits.sql` |
 | Invites to people already on wya: 50 a day; personal links: 50 a day | `20261222000000_invite_limit_counts_invites.sql`, `20261207000300_declined_and_phone.sql` |
 | "Can't go" without an account: 10 per link per 10 minutes, name 60 and note 280 characters | `20261230000200_host_decides_who_joins.sql` |
 | Guests per event and uses per invite link: only if the host sets one | `20261017000100_invite_hardening.sql` |
 | Collections: $1 to $200 each, up to 200 people, 10 started an hour, 30 join requests an hour | `20261223000000_host_only_collect.sql`, `20261022000000_collection_links.sql`, `20261209000000_collections_back_to_approval.sql` |
 | Per event: 10 polls, 20 splits and 20 receipts an hour; 1 reminder to all per 12 hours | `20261017000200_polls.sql`, `20261017001000_receipts.sql`, `20261017000600_nudges.sql` |
 
-**No limit:** events per person, chat messages (how often or how long), guests or link uses unless the host sets them, venue photos per event, and total stored files. Old photos are never removed automatically. Receipts are read on the iPhone, so reading them costs nothing.
+**No limit:** events per person, guests or link uses unless the host sets them, and total stored files for the whole project (the per-person limits don't protect the 1 GB). Old photos are never removed automatically. Receipts are read on the iPhone, so reading them costs nothing.
 
 ## What fits
 
@@ -53,7 +55,7 @@ Three full albums (300 photos each) would fill the storage alone. Staging shares
 | Limit | What people see | What to do |
 |---|---|---|
 | 5 of one kind of code or sign-in email per inbox, or 500 a day | "Too many codes asked for. Try again in an hour." (the daily one can take until the next day) | Wait |
-| Supabase's hourly email cap | "Wait a minute before asking for another code." (waiting a minute won't be enough) | Raise the cap |
+| Supabase's hourly email cap | "Can't send a code just yet. Wait a minute and try again, or try in an hour if that doesn't work." | Raise the cap |
 | Gmail's daily limit | Probably "Couldn't send the code. Try again in a moment." (not tried) | Wait 1 to 24 hours |
 | Other wya limits | "You're doing that a lot. Try again a bit later.", or a message naming the limit | Wait |
 | Supabase quota | A warning and grace period, then [requests refused or the database read-only](https://supabase.com/docs/guides/platform/billing-faq) | Delete files or go Pro |
