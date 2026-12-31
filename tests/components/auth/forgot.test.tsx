@@ -1,6 +1,6 @@
 // Forgot password (docs/flows/auth.md): AUTH-H5 (first half), AUTH-E11, AUTH-E12, AUTH-E27.
 import ForgotScreen from '@/app/(auth)/forgot';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockReset = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: (...a: unknown[]) => mockReset(...a) } } }));
@@ -42,14 +42,13 @@ test('AUTH-H5: sends a link to the web reset page and says so without confirming
   expect(screen.getByText('Send it again')).toBeTruthy();
 });
 
-test("AUTH-E12: a refusal (rate limit) shows Auth's message and no notice", async () => {
-  mockReset.mockResolvedValue({ error: { message: 'For security purposes, you can only request this after 42 seconds.', status: 429 } });
+test('AUTH-E12: a limit reads the same as sent, so it never shows that an account exists', async () => {
+  mockReset.mockResolvedValue({ error: { message: 'Too many codes asked for. Try again in an hour.', status: 429 } });
   render(<ForgotScreen />);
   fireEvent.changeText(screen.getByPlaceholderText('you@example.com'), 'gary@wya.test');
   fireEvent.press(screen.getByText('Send reset link'));
-  expect(await screen.findByText('For security purposes, you can only request this after 42 seconds.')).toBeTruthy();
-  expect(screen.queryByText(/reset link is on its way/)).toBeNull();
-  await waitFor(() => expect(screen.getByText('Send reset link')).toBeTruthy());
+  expect(await screen.findByText(/a reset link is on its way/)).toBeTruthy();
+  expect(screen.queryByText(/Too many/)).toBeNull();
 });
 
 test('AUTH-E27: Send reset link offline shows the friendly connection message (bug #263)', async () => {

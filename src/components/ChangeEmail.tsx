@@ -8,6 +8,12 @@ import { supabase } from '@/lib/supabase';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+// wya's own limit says "Too many ..."; Auth's two 429s (a minute, or its hourly cap) aren't in plain words
+const refusal = (error: { message: string; status?: number }) =>
+  error.status === 429 && !error.message.startsWith('Too many')
+    ? "Can't send a code just yet. Wait a minute and try again, or try in an hour if that doesn't work."
+    : friendlyError(error);
+
 /**
  * Change the sign-in email (#96). Same person, new address: the account (events, bills) stays.
  * Supabase sends a code to the new address, and, with "Secure email change" on, to the old one
@@ -32,7 +38,7 @@ export default function ChangeEmail({ onDone }: { onDone: () => void }) {
     setLoading(true); setError('');
     const { error } = await supabase.auth.updateUser({ email: next });
     setLoading(false);
-    if (error) { setError(error.status === 429 ? 'Wait a minute before asking for another code.' : friendlyError(error)); return; }
+    if (error) { setError(refusal(error)); return; }
     setAddress(next); setCode(''); setStep('new');
   };
 
