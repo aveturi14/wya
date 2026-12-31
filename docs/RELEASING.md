@@ -13,6 +13,8 @@ CI (`.github/workflows/deploy.yml`) does the deploys, so nothing ships from a la
 
 ## Release
 
+What each service allows and costs, and wya's own limits: [BUDGET.md](BUDGET.md).
+
 Ask the owner first: a tag changes the live site and applies every new migration to production. What must be true before the first one is in [#105](https://github.com/aveturi14/wya/issues/105).
 
 `git tag v1.0.0 && git push origin v1.0.0`. The iOS build to TestFlight is manual (Actions → Deploy → Run workflow → tick iOS) until the Apple Developer account and an App Store Connect API key exist; then add a `submit` profile with the app's `ascAppId` to `eas.json`.
