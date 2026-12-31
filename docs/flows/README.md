@@ -91,8 +91,9 @@ Read from the code, not run. Reproduce each one before fixing it, then fix it in
 | Missing notice | [SYS-E5](system.md#coverage), [SYS-E2](system.md#coverage), [SYS-E14](system.md#coverage), [PAY-H11](dues.md#coverage) | Declined requesters and removed guests aren't told; the host isn't told about direct invites; a confirmed split payment tells nobody |
 | Missing feature | [INV-E29](invite.md#coverage), [EVT-E27](event.md#coverage) | No way to withdraw a join request; "change this later under You" but no screen unmutes a host |
 | Decided | [ROLE-D2](roles.md#4-disagreements), [COL-H17](collections.md#coverage) | Joining a collection makes a declined or Maybe guest Going: kept. Someone the host hasn't let in needs the host's yes first (agreed 2026-12-29, [#498](https://github.com/aveturi14/wya/issues/498)) |
-| Decide | [SYS-E15](system.md#coverage) | Declined guests are asked to claim bills |
-| Decide | [EVT-E24](event.md#coverage), [EVT-E23](event.md#coverage) | Answers can change after the event; deleting a past event counts as "called off late" |
+| Decided, not built | [SYS-E15](system.md#coverage) | Declined guests are asked to claim bills today. They won't be (agreed 2026-12-31, [#518](https://github.com/aveturi14/wya/issues/518), after launch) |
+| Decided, not built | [EVT-E24](event.md#coverage) | Answers can change after the event today. They won't be able to (agreed 2026-12-31, [#519](https://github.com/aveturi14/wya/issues/519), after launch) |
+| By design | [EVT-E23](event.md#coverage) | Deleting a past event counts as "called off late", so a host can't clear their record by deleting it afterwards (agreed 2026-12-31) |
 | By design | [roles.md](roles.md#4-disagreements) D4, D7–D9, D13–D15 | The code stays as it is and `docs/ACCESS_MATRIX.md` now says so (agreed 2026-12-29). Chat pictures (D12) become private after launch ([#504](https://github.com/aveturi14/wya/issues/504)) |
 
 ## Undecided

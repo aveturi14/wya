@@ -307,8 +307,8 @@ flowchart TD
 | EVT-E19 | Event deleted or viewer removed while the page is open | Old page stays until reopened | none |
 | EVT-E20 | Removed guest opens the event | "Event not found" | `rls_check.py` ("removed guest loses access to the event") |
 | EVT-E21 | `remove_guest` fails another way | "Could not remove guest" | `EventPage.test.tsx` |
-| EVT-E23 | Host deletes a past event that had Going guests | Counted as called off late | none (`test_8_05` covers within 48 h, 3 days ahead, and nobody going) |
-| EVT-E24 | Guest changes answer after the event | Allowed; host notified | none |
+| EVT-E23 | Host deletes a past event that had Going guests | Counted as called off late. Kept (agreed 2026-12-31) | none (`test_8_05` covers within 48 h, 3 days ahead, and nobody going) |
+| EVT-E24 | Guest changes answer after the event | Allowed; host notified. To change: refused once the event is over, though someone who never answered still can (agreed 2026-12-31, #519) | none |
 | EVT-E25 | Invited or declined guest opens Chat | "Chat is for people who are coming" | `rls_check.py` ("can't read the chat before answering Going/Maybe", "an invited (unanswered) guest doesn't get the chat") |
 | EVT-E26 | Guest list empty | Empty text for host or guest | none |
 | EVT-E27 | Undo stopping direct invites, from ••• | `unmute_host`; the host can invite them again | `EventPage.test.tsx` |
