@@ -176,7 +176,7 @@ flowchart TD
   slot -->|"hint rate_limited"| AUTHE19["AUTH-E19: 429 Too many codes asked for. Try again in an hour"]:::err
   slot -->|"other database error"| AUTHE20["AUTH-E20: 500 Something went wrong"]:::err
   slot -->|"ok"| otp[["Auth signInWithOtp, shouldCreateUser, full_name"]]:::sys
-  otp -->|"429 from Auth: once a minute per address"| AUTHE21["AUTH-E21: Wait a minute before asking for another code"]:::err
+  otp -->|"429 from Auth: once a minute per address, or the hourly email cap"| AUTHE21["AUTH-E21: Can't send a code just yet"]:::err
   otp -->|"other Auth error"| AUTHE22["AUTH-E22: 502 Couldn't send the code"]:::err
   otp -->|"sent"| c["Code step: Sent to X"]
 
@@ -335,7 +335,7 @@ flowchart TD
 | AUTH-E18 | `send-code` with a bad address | 400 `bad_email` | `unit_edgeFunctions.mjs` ("AUTH-E18 …"); `code_limits.sql` (database half) |
 | AUTH-E19 | 6th code for one inbox in an hour, or past 500 a day | 429 `rate_limited` | `code_limits.sql` (the limits and their recovery); `unit_edgeFunctions.mjs` ("AUTH-E19 …"); manual `TWO_DEVICE_TEST.md` §8 |
 | AUTH-E20 | `take_code_slot` fails another way | 500 | `unit_edgeFunctions.mjs` ("AUTH-E20 …") |
-| AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
+| AUTH-E21 | Second code within a minute, or the hourly email cap (Auth's rules) | "Can't send a code just yet. Wait a minute…, or try in an hour" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E22 | Auth can't send | 502 | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
 | AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo"); `tests/e2e/signed-out.spec.ts` ("the pages emails link to open after signing in") |
