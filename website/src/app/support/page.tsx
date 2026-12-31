@@ -1,3 +1,5 @@
+import { site } from "@/lib/site";
+
 export const metadata = { title: "Support · wya" };
 
 export default function Page() {
@@ -5,6 +7,12 @@ export default function Page() {
     <main className="info">
       <a href="/">← wya.</a>
       <h1>Support</h1>
+      <details open>
+        <summary>How do I contact you?</summary>Email the wya team at{" "}
+        <a href={`mailto:${site.email}`}>{site.email}</a>. Please don’t send bank
+        details or sign-in codes. For a payment or refund, ask the person who
+        was paid.
+      </details>
       <details open>
         <summary>Do my friends need the app?</summary>They can RSVP in a
         browser. An emailed code gets them in without a password. “Can’t go”

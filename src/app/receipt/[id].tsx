@@ -18,6 +18,7 @@ import { canUseDemoReceipt, DEMO_RECEIPT } from '@/lib/demoReceipt';
 import { parseReceiptRows } from '@/lib/receiptRows';
 import ReceiptOcr from '@/modules/receipt-ocr';
 import { haptics } from '@/lib/haptics';
+import { moneyTerms } from '@/lib/moneyTerms';
 import { freshChannel } from '@/lib/realtime';
 import {
   billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, SCAN_ELSEWHERE, saveDraft,
@@ -420,6 +421,7 @@ export default function ReceiptScreen() {
           </View>
         )}
         <Text style={theme.type.caption}>Once it's locked, everyone pays {receipt.is_payer ? 'you' : firstName(receipt.payer_name)} their exact share by PayID, straight from their bank.</Text>
+        {!receipt.is_payer && <Text style={theme.type.caption}>{moneyTerms(firstName(receipt.payer_name))}</Text>}
       </>
     );
   }

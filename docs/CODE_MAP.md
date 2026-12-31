@@ -47,6 +47,7 @@ scripts/check-contract.mjs what types can't see: column grants (events.address, 
 tests/components/          Jest component tests (support/ has fixtures, query stand-in, sheet, screens); tests/e2e/ Playwright journeys
 src/lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 src/lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
+src/lib/crashReports.ts        what a Sentry report may carry; startCrashReports.tsx starts it, only when EXPO_PUBLIC_SENTRY_DSN is set (#56)
 supabase/functions         delete-account and send-code (emailed sign-in codes, with limits) (deployed), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 src/lib/pledges.ts             the Obligation type, open/awaiting checks and formatMoney
@@ -92,7 +93,7 @@ python3 -I supabase/tests/delete_account.py   # account deletion
 python3 -I supabase/tests/atomic_create.py    # create/edit in one transaction
 python3 -I supabase/tests/code_only_account.py  # a code-only guest: PayID, export, delete (local stack only)
 python3 -I supabase/tests/email_queue.py        # email outbox rules and opt-out (local stack + service key only)
-python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted (local stack only)
+python3 -I supabase/tests/event_delete_money.py # an event with money can't be deleted, and a removed guest's money stays (local stack only)
 npm run test:e2e                                # web end-to-end (Playwright) on the web build and a throwaway local Supabase
 WYA_TEST_PASSWORD=x bash scripts/test-e2e.sh --reuse -- -g guest   # rerun on a running stack; with --reuse, pass the password the stack was seeded with
 bash scripts/test-db.sh                         # rls_check + phase8 + delete_account + the three above, on a throwaway local Supabase (what CI runs)

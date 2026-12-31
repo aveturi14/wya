@@ -551,14 +551,14 @@ isOneToOne: false
                   ]
                 },"receipts": {
                   Row: {
-                    "created_at": string,"currency": string,"description": string,"event_id": string,"gst_included_cents": number | null,"id": string,"image_path": string | null,"merchant": string | null,"message_id": string | null,"payer_id": string,"printed_subtotal_cents": number | null,"ready_notified_at": string | null,"scan_source": string | null,"split_id": string | null,"status": string,"total_cents": number,"updated_at": string
+                    "created_at": string,"currency": string,"description": string,"event_id": string,"gst_included_cents": number | null,"id": string,"image_path": string | null,"merchant": string | null,"message_id": string | null,"payer_id": string,"printed_subtotal_cents": number | null,"ready_notified_at": string | null,"scan_source": string | null,"sent_at": string | null,"split_id": string | null,"status": string,"total_cents": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"description": string,"event_id": string,"gst_included_cents"?: number | null,"id"?: string,"image_path"?: string | null,"merchant"?: string | null,"message_id"?: string | null,"payer_id": string,"printed_subtotal_cents"?: number | null,"ready_notified_at"?: string | null,"scan_source"?: string | null,"split_id"?: string | null,"status"?: string,"total_cents"?: number,"updated_at"?: string
+                    "created_at"?: string,"currency"?: string,"description": string,"event_id": string,"gst_included_cents"?: number | null,"id"?: string,"image_path"?: string | null,"merchant"?: string | null,"message_id"?: string | null,"payer_id": string,"printed_subtotal_cents"?: number | null,"ready_notified_at"?: string | null,"scan_source"?: string | null,"sent_at"?: string | null,"split_id"?: string | null,"status"?: string,"total_cents"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"description"?: string,"event_id"?: string,"gst_included_cents"?: number | null,"id"?: string,"image_path"?: string | null,"merchant"?: string | null,"message_id"?: string | null,"payer_id"?: string,"printed_subtotal_cents"?: number | null,"ready_notified_at"?: string | null,"scan_source"?: string | null,"split_id"?: string | null,"status"?: string,"total_cents"?: number,"updated_at"?: string
+                    "created_at"?: string,"currency"?: string,"description"?: string,"event_id"?: string,"gst_included_cents"?: number | null,"id"?: string,"image_path"?: string | null,"merchant"?: string | null,"message_id"?: string | null,"payer_id"?: string,"printed_subtotal_cents"?: number | null,"ready_notified_at"?: string | null,"scan_source"?: string | null,"sent_at"?: string | null,"split_id"?: string | null,"status"?: string,"total_cents"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -904,6 +904,11 @@ isOneToOne: false
 "get_event_addresses":
 { Args: { "p_event_ids": (string)[] }; Returns: {
               "address": string,"event_id": string
+            }[]
+                           },
+"get_event_contacts":
+{ Args: { "p_event_ids": (string)[] }; Returns: {
+              "contact_numbers": (string)[],"event_id": string
             }[]
                            },
 "get_guest_list":

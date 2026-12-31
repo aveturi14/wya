@@ -16,6 +16,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Can't go without an account | `<role>: can say Can't go through the link` (signed out and withdrawn), "removed: signed in, can't say Can't go through the link" | RLS "signed out: can say Can't go with a name and note" |
 | Event details | `<role>: sees the event`, `<role>: no event details` | 8.01 "a requested person can't read the event" |
 | Address | `<role>: gets the address`, `<role>: no address` | RLS "declined: no address" |
+| Contact numbers | `<role>: gets the contact number`, `<role>: no contact number`, `<role>: can't select contact numbers` | none |
 | Who's going | `<role>: sees who's going`, `<role>: no guest list` | RLS "guest sees only Going/Maybe" |
 | RSVP notes, attendance, reliability | "host: sees every note", `<role>: sees no one's note in the guest list`, `<role>: reads only their own RSVP row`, `<role>: reads no one else's RSVP row`, `<role>: no reliability record of a guest` | RLS "guest never sees anyone's notes" |
 | Phone numbers | `<role>: can't select phone numbers` | RLS "can't read anyone's phone number" |
@@ -48,10 +49,11 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Reporting works without a saved PayID | `test_payment_without_payid.py` "a payment can be reported without a saved PayID" |
 | No deleting an event with money on it | `event_delete_money.py` "an event with an outstanding debt can't be deleted"; AM "host: can't delete an event with money on it" |
 | Payment history outlives a deleted account | `delete_account.py` "...and its history (reported, confirmed) outlives the deleted account" |
+| Removing a guest keeps their debts and payment history | `event_delete_money.py` "a removed guest's confirmed payment and its history stay, for both of them", "...they can still pay it, and the host can still confirm" |
 | Only your own folder in the public buckets (avatars, event images) | AM `<role>: can't upload into the host's …`, `can't overwrite`, `can't list` |
 | Email addresses are never shown to others | none: no test |
 | Nothing private in logs or analytics | none: checked by reading the code |
 
 ## Not covered here
 
-These have their own open fixes, so AM doesn't assert the fixed behaviour: the album staying on screen after access is lost (fixed in #476), history dropped on leaving a collection (fixed in #470), draft receipt photos (fixed in #473), what a past requester sees of a collection (fixed in #474), event coordinates (fixed in #475) and who may post a split (fixed in #457).
+These were fixed separately, so AM doesn't assert them; look for their tests in each fix's pull request: the album staying on screen after access is lost (fixed in #476), history dropped on leaving a collection (fixed in #470), draft receipt photos (fixed in #473), what a past requester sees of a collection (fixed in #474), event coordinates (fixed in #475) and who may post a split (fixed in #457).

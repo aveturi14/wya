@@ -53,8 +53,9 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 30 | Every link opens the same way: who sent it, then the plan, then the buttons at the bottom. Without a photo the plan is one card with When / Where / Who's coming rows. Replaces decision 26's header **on the invite only** | Owner, 27 December 2026: the invite without a photo looked bland and the money link looked good, so the invite takes its shape |
 | 31 | People with the link, signed in or not, see a deposit's amount and due date on the invite, and the event's photo on the money link | Owner, 27 December 2026 ("Yes, show both"). Needs a migration with `rls_check.py` coverage (#432) |
 | 32 | On sign-in and link pages on a phone, what you read is at the top and what you tap is at the bottom, right above the keyboard when it's open | Owner, 27 December 2026: noticed one page with its button in the middle, unlike the rest |
+| 33 | Small calls kept as built: deposit items stay in Home's "Needs you"; "I'm in" is the event's colour without a photo and black or white with one; Chats, Manage and Money keep coloured event tiles while Home keeps plain dates; the calls listed in #382, #396, #442, #443 and #444 stand | Owner, 31 December 2026 (#148) |
 
-Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
+When these were drawn, #308 and #98 got **look-only** changes. #308 has since been decided and built; what's left of #98 is on the issue. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
 ## The rules every screen follows
 

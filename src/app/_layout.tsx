@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import DialogHost from '@/components/ui/DialogHost';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { UnreadProvider } from '@/hooks/useUnread';
+import { startCrashReports } from '@/lib/startCrashReports';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist';
 import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
@@ -76,7 +77,7 @@ function ThemedRoot() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   // On phones, text drawn before its font has loaded keeps the system font for good,
   // so hold the splash until the (bundled, near-instant) fonts are ready. The web waits
   // too (otherwise it flashes Times New Roman first), but never more than 3 seconds.
@@ -108,3 +109,6 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+
+// Outside React, so a crash on the very first draw is reported too
+export default startCrashReports(RootLayout);

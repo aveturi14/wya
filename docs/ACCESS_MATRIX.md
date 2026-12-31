@@ -27,12 +27,14 @@ whatever the sign-in method._
 | Say Can't go with an optional name and note, without an account (J3, #317; open or full link) | Yes | n/a | n/a | n/a | Yes | Signed out only | n/a |
 | Event details | No | No | Yes | Yes | No | No | Yes |
 | Address | No | No | Yes | No | No | No | Yes |
+| Contact numbers the host types on the event (#497, same rule as the address) | No | No | Yes | No | No | No | Yes |
 | Who's going (names, photos) | No | No | Yes | Yes | No | No | Yes |
 | RSVP notes, attendance, reliability | No | No | Own only | Own only | No | No | Yes |
 | Phone numbers from profiles | No | No | No | No | No | No | No |
 | Chat: read and write | No | No | Going or maybe | No | No | No | Yes |
 | Post a split in the chat (#457) | No | No | Going only | No | No | No | Yes |
-| Photos | No | No | Yes | No | No | No | Yes |
+| Photos: see | No | No | Yes | No | No | No | Yes |
+| Photos: add (until 30 days after the event) | No | No | Going only | No | No | No | Yes |
 | Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
@@ -53,6 +55,14 @@ Known limits, accepted for the beta:
 - The host isn't notified; the decline only shows in the guest list.
 - Someone who says no without an account and later says I'm in leaves their old decline row beside their real answer (INV-E33).
 
+Also true, and kept as they are (agreed 2026-12-29):
+
+- **Invited but not answered** counts as Member: they see the event, address, guest list and photos, and can use the bills. They can't chat or add photos.
+- **Withdrawn** only happens to collection requests. Nobody can take back a request to join an event, or leave one; they say Can't go.
+- The event's plan can be read by every guest, declined included, though it only shows in the chat.
+- Chat pictures open for anyone with the picture's direct link, until #504.
+- Someone who declined or hasn't answered becomes Going if they join the event's collection.
+
 Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 
 ## Collections
@@ -71,13 +81,13 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | Confirm or "Not received" | No | Yes, while awaiting confirmation | No | No | No |
 | Let someone off | No | Yes | No | No | No |
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
-| Receipt photo and lines | If on the bill | Yes | Everyone on the bill, once it is shared | Once shared | No |
+| Receipt photo and lines | If on the bill | Yes | Everyone on the event's guest list, once it is shared, declined people included | Once shared | No |
 
 Recipient confirmation is final: a confirmed payment cannot be disputed or waived (#233).
 
 Reporting remains available when the recipient has no saved PayID (#234): payment may happen another way, and only the recipient confirms receipt. A report alone never proves payment.
 
-Nobody can delete an event that has open, reported or paid debts, and the history of a payment stays after either person deletes their account.
+Nobody can delete an event that has open, reported or paid debts (except a `@wya.test` host while wallet test mode is on, which is staging only), and the history of a payment stays after either person deletes their account. Agreed on 31 December 2026, not built yet (#98): an event whose payments were ever disputed can't be deleted either, even once everything is cancelled.
 
 ## Never exposed
 

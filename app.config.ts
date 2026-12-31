@@ -8,8 +8,11 @@ import { ConfigContext, ExpoConfig } from 'expo/config';
 export default ({ config }: ConfigContext): ExpoConfig => {
   const staging = process.env.APP_VARIANT === 'staging';
   const bundleIdentifier = process.env.IOS_BUNDLE_ID || (staging ? `${config.ios?.bundleIdentifier}.staging` : undefined);
+  // Without all three, Sentry's build steps are left out, so a build needs no Sentry account (#56)
+  const sentryUpload = process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT;
   return {
     ...config,
+    ...(sentryUpload && { plugins: [...(config.plugins ?? []), '@sentry/react-native/expo'] }),
     // The Expo organisation that owns the project (eas-cli warns without it)
     owner: 'abhiram2001s-team',
     ...(staging && { name: 'wya Staging', scheme: 'wya-staging' }),

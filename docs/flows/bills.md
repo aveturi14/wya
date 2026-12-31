@@ -256,6 +256,7 @@ flowchart TD
 | BILL-H10 | The event's Money page and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
 | BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
+| BILL-H13 | Anyone but the payer opens a sent or locked bill | The money terms (`moneyTerms`) at the end, naming the payer (#98) | `billFixes.test.tsx` ("BILL-H13 …") |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |
 | BILL-E2 | Not on the bill starts one | 42501 | `test_8_18` ("strangers can't start a bill on the event") |
 | BILL-E3 | Photo path outside own folder | Refused | `test_8_18` ("the photo has to be in the payer's own folder") |
@@ -268,7 +269,7 @@ flowchart TD
 | BILL-E16 | Send or lock without a PayID | `payid_required`, offer to add one | `test_8_03_splits.py` ("…but can draft a bill", "…and can't send it"); `billPayid.test.tsx` (the prompt on send and lock) |
 | BILL-E17 | Demo receipt button | Only in dev or for `@wya.test` | none |
 | BILL-E18 | Web, Android or Expo Go: draft with a photo | Not read; type or paste | `receiptScan.test.tsx`, `AskSheet.test.tsx` |
-| BILL-E19 | Stranger or someone else's draft | "Bill not found" | `test_8_18` ("a draft is the payer's alone", "strangers can't see the bill") |
+| BILL-E19 | Stranger, or someone else's draft, cancelled before it was sent or not | "Bill not found" (a cancelled draft showed to others until #496) | `test_8_18` ("a draft is the payer's alone", "cancelled, never sent: … gets nothing of the bill", "strangers can't see the bill") |
 | BILL-E20 | Tick after lock | `receipt_locked` | `test_8_18` ("ticks are refused once locked") |
 | BILL-E21 | Claim more units than are left | `too_many_units` | `test_8_18` ("can't claim more wines than are left") |
 | BILL-E22 | Bad units or not an item | Refused | `test_8_18` ("surcharges can't be ticked") |
@@ -290,7 +291,7 @@ flowchart TD
 | BILL-E39 | Pick more units than are left on screen | Greyed, does nothing | none for the app (database side: BILL-E21) |
 | BILL-E40 | Locked bill, person with a $0 share | No shares card, read-only list | none |
 | BILL-E41 | Cancelled bill page | "Nobody owes anything", or with paid or reported shares, "Nothing more is owed" and who to sort payments out with (fixed in #472) | `billFixes.test.tsx` |
-| BILL-E42 | Receipt photos readable by anyone on the bill | Draft photos too (possible bug) | none |
+| BILL-E42 | Someone else opens a receipt photo | Only once the bill is sent. A draft, unused or cancelled one is the uploader's alone (fixed in #473) | `test_8_18` ("…, draft: the host can't read or list it", "sent: the host reads and lists the photo") |
 | BILL-E43 | Lock over the 20 splits an hour limit | `rate_limited` | none |
 | BILL-E44 | Last blocker cleared by the payer's tick or an edit | No `receipt_ready` note | none |
 | BILL-E45 | Writing claims, items or receipts directly | Refused | `test_8_18` ("claims can't be written directly") |

@@ -14,6 +14,8 @@ What to do next is not here: it's in [epic #105](https://github.com/aveturi14/wy
 | Writing or running a test | [TESTING.md](TESTING.md) |
 | Trying the app by hand, or running the two testers | [TRY_IT.md](TRY_IT.md); two devices: [TWO_DEVICE_TEST.md](TWO_DEVICE_TEST.md) |
 | Working on polls, splits, receipts or open events | [PHASE8.md](PHASE8.md): the contracts the tests check |
+| Preparing App Review, or its demo accounts | [APP_REVIEW.md](APP_REVIEW.md) |
+| Finding the test behind an access rule | [ACCESS_TESTS.md](ACCESS_TESTS.md) |
 | Working on the emailed code | [GUEST_ACCESS.md](GUEST_ACCESS.md) |
 | Releasing or rolling back | [RELEASING.md](RELEASING.md) |
 | Working on the logo, words or marketing site | [BRAND.md](BRAND.md), [website/CLAUDE.md](../website/CLAUDE.md) |
