@@ -8,7 +8,7 @@
 #
 # CI runs this (.github/workflows/deploy.yml). Deploying needs SUPABASE_ACCESS_TOKEN (or `npx supabase login`);
 # without it the deploy is skipped with a warning, but the check still runs and fails on a missing function.
-# send-code's verify_jwt = false lives in supabase/config.toml, which the deploy reads.
+# send-code's and send-emails' verify_jwt = false live in supabase/config.toml, which the deploy reads.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

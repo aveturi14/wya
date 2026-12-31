@@ -1,14 +1,15 @@
 // send-emails (#100): claims a batch from the email queue, sends each one, and marks it sent or failed.
 // Who gets one, pause and stop, the hourly cap and retries are the database's (claim_emails, mark_email).
 //
-// POST with `Authorization: Bearer <service role key>`. Server only: there is no schedule or trigger yet.
+// POST with `x-wya-webhook-secret: <EMAIL_CRON_SECRET>`. The database calls it every 10 minutes
+// (20261231000100_email_timer.sql); verify_jwt is off for it in config.toml, so that secret is the only check.
 // OFF unless EMAIL_SENDING is "on" and SMTP_USER, SMTP_PASSWORD (a Gmail app password) and APP_URL are set.
 //
 // A crash after a send and before its mark leaves the row claimed, so the queue hands it out again after
 // 10 minutes and that person gets the email twice. Rows claimed but never reached use up one of 5 tries.
 //
 // Never log an address, name, title or raw error: fixed words and codes only.
-import { error, json } from '../_shared/http.ts';
+import { error, hasWebhookSecret, json } from '../_shared/http.ts';
 import { serviceClient } from '../_shared/supabase.ts';
 
 export type Transport = { sendMail(mail: object): Promise<unknown> };
@@ -63,16 +64,6 @@ function write(row: Row, appUrl: string) {
   return { subject, text: `${line}\n\nOpen wya: ${link}\n\nYou can turn these emails off under You in wya.\n` };
 }
 
-function isServiceRole(req: Request): boolean {
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY');
-  const given = req.headers.get('Authorization') ?? '';
-  const expected = `Bearer ${key}`;
-  if (!key || given.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
-  return diff === 0;
-}
-
 /** Fixed words and numbers from a mail error, never its message (it can quote the address). */
 function codeOf(e: unknown): string {
   const { code, responseCode } = (e ?? {}) as { code?: unknown; responseCode?: unknown };
@@ -85,7 +76,8 @@ function codeOf(e: unknown): string {
 
 export async function handler(req: Request, createTransport: (options: object) => Transport): Promise<Response> {
   if (req.method !== 'POST') return error(405, 'method_not_allowed', 'POST only.');
-  if (!isServiceRole(req)) return error(401, 'unauthorized', 'Server only.');
+  // the timer's own secret, so the service key never sits in the database; a missing one refuses everyone
+  if (!hasWebhookSecret(req, 'EMAIL_CRON_SECRET')) return error(401, 'unauthorized', 'Server only.');
 
   const user = Deno.env.get('SMTP_USER');
   const pass = Deno.env.get('SMTP_PASSWORD');

@@ -12,16 +12,36 @@ Read the root `CLAUDE.md` (stack and security model) and `AGENTS.md` (scope) fir
 
 ## send-emails (#100): off by default
 
-Sends the queued emails through Gmail. Its Edge Function secrets, per project:
+Sends the queued emails through Gmail. The database calls it every 10 minutes (cron job `wya-send-emails`, `private.call_send_emails`), and only when an email is waiting. Each run takes up to 10.
+
+Edge Function secrets, per project:
 
 | Name | What |
 |---|---|
 | `EMAIL_SENDING` | the switch: only `on` sends |
+| `EMAIL_CRON_SECRET` | the only thing that lets a caller in (`x-wya-webhook-secret` header). Make one per project: `openssl rand -hex 32` |
 | `SMTP_USER` | the Gmail address it sends from |
 | `SMTP_PASSWORD` | that account's app password |
-| `APP_URL` | the web app of that environment, used as the link in the email |
+| `APP_URL` | the web app of that environment, used for the link in the email |
 
-Without all four it claims nothing and answers 503 `sending_off`. Only the service role key can call it, and nothing calls it yet: the schedule isn't decided. A run that dies between a send and its mark sends that email again after 10 minutes.
+Vault entries, per project (Dashboard → SQL Editor, never in a migration or git):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-emails', 'send_emails_url');
+select vault.create_secret('<the EMAIL_CRON_SECRET value>', 'send_emails_secret');
+```
+
+**Before switching on:** staging has test accounts with made-up addresses, which would bounce from the wya Gmail. Emails already waiting go out too: anything from the last 3 days that is still due (still unpaid, unanswered or unconfirmed, and the person hasn't opted out), at most 3 per person per hour, 5 tries each.
+
+**Switch on**, after the migration and the function are there:
+
+1. Set `EMAIL_CRON_SECRET`, `SMTP_USER`, `SMTP_PASSWORD` and `APP_URL` (`npx supabase secrets set NAME=value --project-ref <ref>`, or the dashboard).
+2. Add the two Vault entries.
+3. Last, set `EMAIL_SENDING=on`.
+
+**Switch off fast:** `npx supabase secrets unset EMAIL_SENDING --project-ref <ref>`. Nothing more is claimed; the timer gets a harmless 503. To stop the calls as well: `delete from vault.secrets where name like 'send_emails%';`.
+
+Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims nothing and answers 503 `sending_off`. A run that dies between a send and its mark sends that email again after 10 minutes.
 
 ## Tests
 
@@ -31,7 +51,7 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
 
 - Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
 - `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
-- Standalone scripts one level up: `delete_account.py` (wya-dev or the local stack, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `event_delete_money.py` (local stack only; the email one needs the local service key). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
+- Standalone scripts one level up: `delete_account.py` (wya-dev or the local stack, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `email_timer.py`, `event_delete_money.py` (local stack only; `email_queue.py` needs the local service key, `email_timer.py` needs `psql`). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
 - Migrations applied with the MCP are not recorded in `private.wya_migrations`; `npm run db:status` may list them as missing, and `npm run db:migrate` re-applies them safely.
 - The contracts in `docs/PHASE8.md` are what the tests check: change both together.
 - Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.
