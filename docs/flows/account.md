@@ -31,7 +31,7 @@ flowchart TD
   addr -->|"Send codes"| ok1{"Has @ and differs from the current one?"}
   ok1 -->|"no"| ACCE4["ACC-E4: Enter a different email address"]:::err
   ok1 -->|"yes"| uu[["auth.updateUser email"]]:::sys
-  uu -->|"429"| ACCE5["ACC-E5: Wait a minute before asking for another code"]:::err
+  uu -->|"429"| ACCE5["ACC-E5: Can't send a code just yet, or wya's own limit in its words"]:::err
   uu -->|"other error, e.g. address taken"| ACCE6["ACC-E6: friendlyError"]:::err
   uu -->|"ok"| newc["Code sent to the new address"]
   newc -->|"Continue"| v1[["verifyOtp email_change against the new address"]]:::sys
@@ -220,7 +220,7 @@ flowchart TD
 | ACC-E2 | Profile save fails | Message | `account.test.tsx` ("ACC-E2: …") |
 | ACC-E3 | Phone cleared in Profile | Allowed; hosting stays available (#237) | `code_only_account.py` ("the optional phone can be cleared", "a code account without a phone can host") |
 | ACC-E4 | Same or invalid new email | Message, no request | none |
-| ACC-E5 | Email change asked again within a minute | "Wait a minute…" | none |
+| ACC-E5 | Email change asked again within a minute, or over a limit | "Can't send a code just yet…" or "Too many codes asked for…" | `ChangeEmail.test.tsx` |
 | ACC-E6 | Address already used by another account | Friendly error | none |
 | ACC-E7 | Wrong code at either step | Message | none |
 | ACC-E8 | Not a PayID, or a bad ABN | Refused | `rls_check.py` ("an ABN with a bad checksum is rejected", "nonsense is rejected") |

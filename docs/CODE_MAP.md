@@ -48,7 +48,7 @@ tests/components/          Jest component tests (support/ has fixtures, query st
 src/lib/commands.ts            slash commands: the registry (only what works) and the parser (8.2)
 src/lib/realtime.ts            freshChannel(name): a uniquely named Realtime channel (use it for every subscription)
 src/lib/crashReports.ts        what a Sentry report may carry; startCrashReports.tsx starts it, only when EXPO_PUBLIC_SENTRY_DSN is set (#56)
-supabase/functions         delete-account and send-code (emailed sign-in codes, with limits) (deployed), send-emails (the email queue's sender, switched off), plus _shared helpers
+supabase/functions         delete-account and send-code (emailed sign-in codes, with limits) (deployed), send-emails (the email queue's sender, switched off), auth-email (Auth's Send Email hook, off until switched on), plus _shared helpers
 modules/receipt-ocr        iPhone receipt reading (Apple Vision)
 src/lib/pledges.ts             the Obligation type, open/awaiting checks and formatMoney
 src/lib/payments/              one file per payment provider (payid.ts) behind a PaymentProvider interface (types.ts, index.ts)

@@ -66,6 +66,30 @@ For `failing`, look at what it counted:
 
 Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims nothing and answers 503 `sending_off`. A run that dies between a send and its mark sends that email again after 10 minutes.
 
+## auth-email (#541): off until switched on
+
+Supabase Auth's Send Email hook. While it's on, Auth sends no email itself: `auth-email` checks wya's limits and sends through the wya Gmail, with 5 an hour per inbox for each kind (sign-in codes, password reset, password-setting code, and each side of an address change) and 500 a day in all. One account gets 10 password and address change requests a day. A sign-in code is only sent for a request `send-code` counted. Notices about a changed password or address have their own limit, 5 a day per inbox, outside the 500; over it they're skipped, and if the limit can't be checked they're sent. Invites from the dashboard are refused: wya has none. Supabase's own limits (one a minute per address, and the project's hourly email cap) still apply.
+
+Edge Function secrets, per project:
+
+| Name | What |
+|---|---|
+| `SEND_EMAIL_HOOK_SECRET` | the hook's secret, `v1,whsec_…`, as the dashboard generates it. Missing or wrong refuses everyone |
+| `SMTP_USER` | the Gmail address it sends from (same as send-emails) |
+| `SMTP_PASSWORD` | that account's app password (same as send-emails) |
+
+**Switch on**, staging first, then production:
+
+1. Apply `20270101000200_auth_email_limits.sql`. Without it the hook sends but doesn't limit.
+2. Check the function is deployed (`bash scripts/deploy-functions.sh staging --check-only`) and set `SMTP_USER` and `SMTP_PASSWORD`.
+3. Dashboard → Authentication → Hooks → add the **Send Email** hook, type HTTPS, URL `https://<project-ref>.supabase.co/functions/v1/auth-email`. Generate the secret there, set it as `SEND_EMAIL_HOOK_SECRET`, and only then save the hook.
+
+Leave the dashboard's SMTP settings and email templates as they are: they're what switching off goes back to.
+
+**Check it:** with your own address, sign in with a code, change your email address and back, set a password, and use "Forgot password". The function's logs show fixed words and codes only.
+
+**Switch off fast** if sign-in breaks: Dashboard → Authentication → Hooks → disable Send Email. Auth sends its own emails again at once; nothing needs deploying.
+
 ## Tests
 
 `rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev` or a local stack (`bash scripts/test-db.sh`, which CI runs too). It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**

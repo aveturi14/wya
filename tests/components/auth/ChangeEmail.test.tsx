@@ -58,7 +58,13 @@ test.each([['the same address', 'GARY@wya.test'], ['an address without @', 'gary
 test('ACC-E5: asking again within a minute says to wait', async () => {
   mockUpdateUser.mockResolvedValue({ error: { message: 'For security purposes, you can only request this after 51 seconds.', status: 429 } });
   open('gary.new@wya.test');
-  expect(await screen.findByText('Wait a minute before asking for another code.')).toBeTruthy();
+  expect(await screen.findByText(/^Can't send a code just yet\. Wait a minute/)).toBeTruthy();
+});
+
+test("ACC-E5: wya's own limit is shown in its own words", async () => {
+  mockUpdateUser.mockResolvedValue({ error: { message: 'Too many codes asked for. Try again in an hour.', status: 429 } });
+  open('gary.new@wya.test');
+  expect(await screen.findByText('Too many codes asked for. Try again in an hour.')).toBeTruthy();
 });
 
 test("ACC-E6: an address someone else uses shows Auth's message", async () => {

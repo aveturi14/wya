@@ -10,9 +10,8 @@
 //
 // Never log an address, name, title or raw error: fixed words and codes only.
 import { error, hasWebhookSecret, json } from '../_shared/http.ts';
+import { codeOf, type CreateTransport, gmail } from '../_shared/mail.ts';
 import { serviceClient } from '../_shared/supabase.ts';
-
-export type Transport = { sendMail(mail: object): Promise<unknown> };
 
 // shortcut: a small batch, one at a time, to stay inside the function's time limit; raise it if the queue backs up
 const BATCH = 10;
@@ -64,17 +63,7 @@ function write(row: Row, appUrl: string) {
   return { subject, text: `${line}\n\nOpen wya: ${link}\n\nYou can turn these emails off under You in wya.\n` };
 }
 
-/** Fixed words and numbers from a mail error, never its message (it can quote the address). */
-function codeOf(e: unknown): string {
-  const { code, responseCode } = (e ?? {}) as { code?: unknown; responseCode?: unknown };
-  return [
-    'send_failed',
-    typeof code === 'string' && /^[A-Z]{1,20}$/.test(code) ? code : '',
-    typeof responseCode === 'number' ? responseCode : '',
-  ].filter(Boolean).join(' ');
-}
-
-export async function handler(req: Request, createTransport: (options: object) => Transport): Promise<Response> {
+export async function handler(req: Request, createTransport: CreateTransport): Promise<Response> {
   if (req.method !== 'POST') return error(405, 'method_not_allowed', 'POST only.');
   // the timer's own secret, so the service key never sits in the database; a missing one refuses everyone
   if (!hasWebhookSecret(req, 'EMAIL_CRON_SECRET')) return error(401, 'unauthorized', 'Server only.');
@@ -86,18 +75,8 @@ export async function handler(req: Request, createTransport: (options: object) =
     return error(503, 'sending_off', 'Email sending is off.');
   }
 
-  // Before claiming, so a bad setup uses up no tries. Port 465: hosted functions block 25 and 587.
-  const transport = createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    auth: { user, pass },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 10_000,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  });
+  // Before claiming, so a bad setup uses up no tries.
+  const transport = gmail(createTransport, user, pass);
 
   const db = serviceClient();
   const { data, error: refused } = await db.rpc('claim_emails', { p_limit: BATCH });

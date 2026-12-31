@@ -771,6 +771,9 @@ isOneToOne: false
 "add_wallet_method":
 { Args: { "p_brand"?: string,"p_exp_month"?: number,"p_exp_year"?: number,"p_kind": string,"p_label"?: string,"p_last4"?: string }; Returns: string
                            },
+"allow_auth_email":
+{ Args: { "p_account"?: string,"p_emails": (string)[],"p_kinds": (string)[] }; Returns: undefined
+                           },
 "approve_action":
 { Args: { "p_action_id": string }; Returns: Json
                            },
