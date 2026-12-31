@@ -14,22 +14,22 @@ import { serviceClient } from '../_shared/supabase.ts';
 const ANSWER_BY_MS = 3000;
 
 type Payload = {
-  user: { email?: string; new_email?: string };
+  user: { id?: string; email?: string; new_email?: string };
   email_data: {
     token?: string; token_new?: string; token_hash?: string;
     redirect_to?: string; old_email?: string; email_action_type?: string;
   };
 };
-/** The count an address is checked against (allow_auth_email). Notices have none. */
-type Kind = 'signin' | 'reset' | 'password' | 'change-old' | 'change-new';
-type Mail = { to: string; kind?: Kind; subject: string; text: string };
+/** The count an address is checked against (allow_auth_email). */
+type Kind = 'signin' | 'reset' | 'password' | 'change-old' | 'change-new' | 'notice';
+type Mail = { to: string; kind: Kind; subject: string; text: string };
 
 const ignore = "Didn't ask for this? You can ignore this email.";
 const codeMail = (to: string, kind: Kind, subject: string, code: string, then: string, otherwise = ignore): Mail =>
   ({ to, kind, subject, text: `Your code is ${code}\n\n${then} It works once and expires soon.\n\n${otherwise}\n` });
 
-/** Notices Auth sends after a real change on an account. No limit applies, and nothing may refuse one:
- *  that would undo the change. */
+/** Notices Auth sends after a real change on an account. Nothing may refuse one: that would undo the
+ *  change. Over their own limit they're skipped; if the limit can't be checked they're sent. */
 const NOTICES = ['password_changed_notification', 'email_changed_notification'];
 /** Notices about things wya doesn't have (other sign-in providers, phones, authenticator apps). */
 const UNUSED = ['identity_linked_notification', 'identity_unlinked_notification', 'phone_changed_notification',
@@ -62,9 +62,9 @@ function compose({ user, email_data: d }: Payload): Mail[] | null {
       ];
     }
     case 'password_changed_notification':
-      return [{ to: email, subject: 'Your wya password was changed', text: "The password on your wya account was changed.\n\nWasn't you? Reset it from the sign-in screen.\n" }];
+      return [{ to: email, kind: 'notice', subject: 'Your wya password was changed', text: "The password on your wya account was changed.\n\nWasn't you? Reset it from the sign-in screen.\n" }];
     case 'email_changed_notification':
-      return [{ to: d.old_email ?? '', subject: 'Your wya email was changed', text: "The email address on your wya account was changed.\n\nWasn't you? Reply to this email.\n" }];
+      return [{ to: d.old_email ?? '', kind: 'notice', subject: 'Your wya email was changed', text: "The email address on your wya account was changed.\n\nWasn't you? Reply to this email.\n" }];
     default:
       return null;
   }
@@ -133,20 +133,29 @@ export async function handler(
     return notice ? sent() : refuse(500, "Couldn't send the email. Try again in a moment.");
   }
 
-  const { error: refused } = notice ? { error: null } : await serviceClient().rpc('allow_auth_email', {
+  const { error: refused } = await serviceClient().rpc('allow_auth_email', {
     p_emails: mails.map((m) => m.to),
     p_kinds: mails.map((m) => m.kind),
+    p_account: payload.user.id ?? null,
   });
-  if (refused?.code === 'PGRST202') {
-    // the migration isn't applied yet: being able to sign in matters more than the limit
-    console.warn('email limits not installed');
-  } else if (refused) {
-    if (refused.hint !== 'rate_limited' && refused.hint !== 'no_slot') console.error('allow_auth_email failed', refused.code);
-    else console.warn('email refused', type, refused.hint);
-    if (refused.hint === 'rate_limited') return refuse(429, 'Too many codes asked for. Try again in an hour.');
-    // a sign-in code is only sent for a request send-code counted
-    if (refused.hint === 'no_slot') return refuse(429, 'Ask for a new code from the wya sign-in screen.');
-    return refuse(500, 'Something went wrong. Try again in a moment.');
+  if (refused) {
+    const { hint, code } = refused;
+    if (hint === 'rate_limited' || hint === 'no_slot') console.warn('email refused', type, hint);
+    // PGRST202: the migration isn't applied yet
+    else if (code === 'PGRST202') console.warn('email limits not installed');
+    else console.error('allow_auth_email failed', code);
+
+    if (notice) {
+      if (hint === 'rate_limited') return sent();
+    } else if (hint === 'rate_limited') {
+      return refuse(429, 'Too many codes asked for. Try again in an hour.');
+    } else if (hint === 'no_slot') {
+      // a sign-in code is only sent for a request send-code counted
+      return refuse(429, 'Ask for a new code from the wya sign-in screen.');
+    } else if (code !== 'PGRST202') {
+      // without the migration we send: being able to sign in matters more than the limit
+      return refuse(500, 'Something went wrong. Try again in a moment.');
+    }
   }
 
   const transport = gmail(createTransport, user, pass);

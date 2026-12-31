@@ -22,7 +22,7 @@ Service pages checked 31 December 2026, prices in US dollars. We can't see the a
 | Limit | Where (`supabase/migrations/` unless a link) |
 |---|---|
 | Sign-in codes: 5 an hour per inbox, 500 a day in all | `20261209000100_code_limits.sql` |
-| With the [Send Email hook](../supabase/CLAUDE.md) on (**off until switched on**): password reset, password-setting and email-change emails are limited too: each kind 5 an hour per inbox, all inside the 500 a day. Notices about a changed password or address are not limited | `20270101000200_auth_email_limits.sql` |
+| With the [Send Email hook](../supabase/CLAUDE.md) on (**off until switched on**): password reset, password-setting and email-change emails are limited too: each kind 5 an hour per inbox, all inside the 500 a day. Also 10 password and address change requests a day per account. Notices about a changed password or address: 5 a day per inbox, not counted in the 500 | `20270101000200_auth_email_limits.sql` |
 | Reminder emails (**sending is off**): 3 per person an hour, 5 tries, nothing over 3 days old | `20261231000000_email_links.sql`, `20261209000400_email_queue.sql` |
 | Pictures: 5 MB each. The app shrinks them first | `20261208000200_image_bucket_limits.sql`, `20261012000000_album.sql`, `20261017001000_receipts.sql`, [`upload.ts`](../src/lib/upload.ts) |
 | Album: 30 photos per person, 300 per event, adding closes 30 days after | `20261012000000_album.sql` |

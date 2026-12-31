@@ -3,8 +3,9 @@
 -- A sign-in code is counted by send-code (take_code_slot), which now also leaves a one-minute,
 -- single-use slot for the inbox. The hook sends a sign-in code only by using one up, so nothing is
 -- counted twice. Every other email is counted by the hook itself, per inbox under its own kind, so
--- one kind of request can't use up another's. All of them share the daily count. Notices about a
--- change aren't counted and never reach this function.
+-- one kind of request can't use up another's. All of them share the daily count. Password and
+-- address changes are also counted per account. Notices about a change have their own count, per
+-- inbox per day, outside the daily one.
 
 create table if not exists private.code_slots (inbox text not null, expires_at timestamptz not null);
 create index if not exists code_slots_inbox on private.code_slots (inbox);
@@ -22,10 +23,15 @@ begin
 end;
 $$;
 
--- 5 of a kind per inbox per hour, 500 a day for everyone (the numbers from 20261209000100)
+-- 5 of a kind per inbox per hour, 500 a day for everyone (the numbers from 20261209000100).
+-- Notices: 5 a day per inbox, and no shared count, so no one else's use can silence them.
 create or replace function private.count_email(p_email text, p_kind text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
+  if p_kind = 'notice' then
+    perform private.hit_rate_limit('notice:' || private.inbox_key(p_email), 5, interval '1 day');
+    return;
+  end if;
   perform private.hit_rate_limit(p_kind || ':' || private.inbox_key(p_email), 5, interval '1 hour');
   perform private.hit_rate_limit('code:all', 500, interval '1 day');
 end;
@@ -40,9 +46,10 @@ begin
 end;
 $$;
 
--- p_kinds[i] is what p_emails[i] is for: 'signin', 'reset', 'password', 'change-old' or 'change-new'.
+-- p_kinds[i] is what p_emails[i] is for: 'signin', 'reset', 'password', 'change-old', 'change-new' or 'notice'.
+-- p_account is who is signed in: 10 password and address change requests a day.
 -- All or nothing: a refusal for one address counts none of them.
-create or replace function public.allow_auth_email(p_emails text[], p_kinds text[])
+create or replace function public.allow_auth_email(p_emails text[], p_kinds text[], p_account uuid default null)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if p_kinds[1] = 'signin' then
@@ -56,8 +63,11 @@ begin
     end if;
     return;
   end if;
+  if p_account is not null and p_kinds[1] in ('password', 'change-old', 'change-new') then
+    perform private.hit_rate_limit('account:' || p_account, 10, interval '1 day');
+  end if;
   for i in 1..cardinality(p_emails) loop
-    if p_kinds[i] is null or p_kinds[i] not in ('reset', 'password', 'change-old', 'change-new') then
+    if p_kinds[i] is null or p_kinds[i] not in ('reset', 'password', 'change-old', 'change-new', 'notice') then
       raise exception 'Unknown kind of email.' using errcode = 'P0001', hint = 'bad_kind';
     end if;
     perform private.count_email(p_emails[i], p_kinds[i]);
@@ -66,7 +76,7 @@ end;
 $$;
 
 revoke execute on function private.inbox_key(text), private.count_email(text, text) from public, anon, authenticated;
-revoke execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[]) from public, anon, authenticated;
-grant execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[]) to service_role;
+revoke execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[], uuid) from public, anon, authenticated;
+grant execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[], uuid) to service_role;
 
 notify pgrst, 'reload schema';

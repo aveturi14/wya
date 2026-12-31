@@ -1,7 +1,6 @@
 // Edge Function auth-email (#541), Supabase Auth's Send Email hook. As in unit_sendEmails.mjs: the database
 // and the mail transport are fakes, so nothing leaves this process and no email is sent.
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { beforeEach, mock, test } from 'node:test';
 
@@ -24,6 +23,10 @@ const path = '../functions/auth-email/handler.ts';
 const { handler } = await import(path);
 
 const key = Buffer.from('a-test-hook-secret-of-32-bytes!!');
+const hmac = async (secret, data) => {
+  const k = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return Buffer.from(await crypto.subtle.sign('HMAC', k, Buffer.from(data))).toString('base64');
+};
 const fake = () => ({
   sendMail: async (mail) => {
     if (fail) throw Object.assign(new Error(`rejected ${mail.to.address}`), { code: 'EAUTH', responseCode: 535 });
@@ -32,13 +35,13 @@ const fake = () => ({
   },
 });
 const payload = (type, data = {}, user = {}) => ({
-  user: { email: 'jo@wya.test', ...user },
+  user: { id: 'account-1', email: 'jo@wya.test', ...user },
   email_data: { token: '11112222', token_new: '', token_hash: 'private-hash', redirect_to: 'https://app.test/reset-password', email_action_type: type, ...data },
 });
 async function run(body, { age = 0, secret = key, headers, answerBy = 1000 } = {}) {
   const raw = typeof body === 'string' ? body : JSON.stringify(body);
   const at = String(Math.floor(Date.now() / 1000) - age);
-  const signature = createHmac('sha256', secret).update(`msg_1.${at}.${raw}`).digest('base64');
+  const signature = await hmac(secret, `msg_1.${at}.${raw}`);
   const req = new Request('https://fn.test/auth-email', {
     method: 'POST', body: raw,
     headers: headers ?? { 'webhook-id': 'msg_1', 'webhook-timestamp': at, 'webhook-signature': `v1,${signature}` },
@@ -74,7 +77,7 @@ test('auth-email: each type is checked against the limits and sent to the right 
   for (const [type, kind] of [['signup', 'signin'], ['magiclink', 'signin'], ['reauthentication', 'password'], ['recovery', 'reset']]) {
     calls = []; mails = [];
     assert.deepEqual(await run(payload(type)), ok, type);
-    assert.deepEqual(calls, [{ p_emails: ['jo@wya.test'], p_kinds: [kind] }], type);
+    assert.deepEqual(calls, [{ p_emails: ['jo@wya.test'], p_kinds: [kind], p_account: 'account-1' }], type);
     assert.deepEqual(to(), ['jo@wya.test'], type);
     assert.ok(!mails[0].subject.includes('11112222'), type);
     assert.equal(mails[0].text.includes('11112222'), type !== 'recovery', type);
@@ -84,21 +87,33 @@ test('auth-email: each type is checked against the limits and sent to the right 
   assert.match(mails[0].text, /\nhttps:\/\/supabase\.test\/auth\/v1\/verify\?token=private-hash&type=recovery&redirect_to=https%3A%2F%2Fapp\.test%2Freset-password\n/);
 });
 
-test('auth-email: a notice about a change goes out whatever the limits say, and uses up nothing', async () => {
-  for (const error of [{ code: 'P0001', hint: 'rate_limited' }, { code: 'XX000' }, undefined]) {
+test('auth-email: a notice has its own count; over it the email is skipped and the change still succeeds', async () => {
+  const both = async () => {
+    assert.deepEqual(await run(payload('password_changed_notification')), ok);
+    assert.deepEqual(await run(payload('email_changed_notification', { old_email: 'old@wya.test' })), ok);
+  };
+  await both();
+  assert.deepEqual(calls.map((c) => [c.p_emails, c.p_kinds]), [[['jo@wya.test'], ['notice']], [['old@wya.test'], ['notice']]]);
+  assert.deepEqual(to(), ['jo@wya.test', 'old@wya.test']);
+  mails = [];
+  dbError = { code: 'P0001', hint: 'rate_limited' };
+  await both();
+  assert.equal(mails.length, 0);
+});
+
+test('auth-email: a notice still goes when the limit cannot be checked', async () => {
+  for (const error of [{ code: 'XX000' }, { code: 'PGRST202' }, { code: 'P0001', hint: 'bad_email' }]) {
     dbError = error;
     mails = [];
     assert.deepEqual(await run(payload('password_changed_notification')), ok);
-    assert.deepEqual(await run(payload('email_changed_notification', { old_email: 'old@wya.test' })), ok);
-    assert.deepEqual(to(), ['jo@wya.test', 'old@wya.test']);
+    assert.equal(mails.length, 1, error.code);
   }
-  assert.equal(calls.length, 0);
 });
 
 test('auth-email: changing address sends each code to its own address, or one code to the new one', async () => {
   const user = { new_email: 'new@wya.test' };
   assert.deepEqual(await run(payload('email_change', { token_new: '33334444' }, user)), ok);
-  assert.deepEqual(calls, [{ p_emails: ['jo@wya.test', 'new@wya.test'], p_kinds: ['change-old', 'change-new'] }]);
+  assert.deepEqual(calls, [{ p_emails: ['jo@wya.test', 'new@wya.test'], p_kinds: ['change-old', 'change-new'], p_account: 'account-1' }]);
   assert.deepEqual(to(), ['jo@wya.test', 'new@wya.test']);
   assert.ok(mails[0].text.includes('11112222') && mails[1].text.includes('33334444'));
   assert.ok(!mails[0].text.includes('new@wya.test'), 'a typed address is left out');
