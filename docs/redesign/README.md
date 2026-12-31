@@ -2,7 +2,7 @@
 
 **The redesign is built, including the rework of sign-in, the invite and the money link** (agreed 27 December 2026, [#436](https://github.com/aveturi14/wya/issues/436), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md)). This is the record of what was decided, why, and the standard any new or changed screen is held to. Where the work stands and what's next: [`docs/agents/README.md`](../agents/README.md) and [epic #105](https://github.com/aveturi14/wya/issues/105).
 
-The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26) , [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25) and [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) (decisions 29 to 32). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
+The newest pages have their own specs: [EVENT-PAGE.md](EVENT-PAGE.md) (decisions 19 to 22 and 26), [HOME-PAGE.md](HOME-PAGE.md) (decisions 23 to 25), [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) (decisions 29 to 32) and [the report and block drawing](pages/18-report-and-block.html) (decision 34, drawn but not built). [index.html](index.html) shows the original signed-off mockups; **where a mockup and a later decision disagree, the decision wins**.
 
 Still to do before launch: two testers try the built app ([#456](https://github.com/aveturi14/wya/issues/456); their tasks are in [TRY_IT.md](../TRY_IT.md)).
 
@@ -54,6 +54,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 31 | People with the link, signed in or not, see a deposit's amount and due date on the invite, and the event's photo on the money link | Owner, 27 December 2026 ("Yes, show both"). Needs a migration with `rls_check.py` coverage (#432) |
 | 32 | On sign-in and link pages on a phone, what you read is at the top and what you tap is at the bottom, right above the keyboard when it's open | Owner, 27 December 2026: noticed one page with its button in the middle, unlike the rest |
 | 33 | Small calls kept as built: deposit items stay in Home's "Needs you"; "I'm in" is the event's colour without a photo and black or white with one; Chats, Manage and Money keep coloured event tiles while Home keeps plain dates; the calls listed in #382, #396, #442, #443 and #444 stand | Owner, 31 December 2026 (#148) |
+| 34 | Report and block (#544). A visible ••• on messages, photos and people; reports go to the wya team, reviewed within 24 hours, and what you report is hidden from you with a line in place. Hiding a person is only for you, in every event, undone under You. A host can remove someone from chat or photos (what they posted stays) and can undo it; the person is told the host did it. Polls, event names and cover photos aren't reported separately. A chat message with a word from a short list isn't sent. Drawing: [pages/18](pages/18-report-and-block.html) | AbhiramYanamandra, 1 January 2027, from pictures. Settled once `aveturi14` approves |
 
 When these were drawn, #308 and #98 got **look-only** changes. #308 has since been decided and built; what's left of #98 is on the issue. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
@@ -158,6 +159,7 @@ References came from the owner's `ui-catalogue` library (a separate local repo w
 | [EVENT-PAGE.md](EVENT-PAGE.md) / [pages/12](pages/12-event-page.html) | The new event page: build spec and drawing (agreed 23 December, built in #394) |
 | [HOME-PAGE.md](HOME-PAGE.md) / [pages/13](pages/13-home.html) | Home and All events: build spec and drawing (agreed 24 December, built) |
 | [SIGN-IN-AND-INVITES.md](SIGN-IN-AND-INVITES.md) / [pages/16](pages/16-sign-in-and-invites.html) | Sign-in, the invite and the money link: build spec and drawing (agreed 27 December, built) |
+| [pages/18](pages/18-report-and-block.html) | Report and block: drawing (agreed 1 January 2027, waiting for `aveturi14`; not built) |
 | [MOTION.md](MOTION.md) / [motion.html](motion.html) | How things move (signed off), with a gallery of moments |
 | [glass-motion.html](glass-motion.html) | Interactive demos: tab slider, calendar, photo pull-down, It's live, receipt claims, email to code. Uses `calendar.js`, `calendar.css`, `event-tab-glass.css` (also loaded by pages 05–09) |
 | `previews/` | Screenshots of the newest pages as built |
