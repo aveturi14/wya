@@ -892,9 +892,9 @@ if ea and eb and ec:
 print("Chat images")
 
 
-def upload_bytes(bucket, path, token, data, content_type):
+def upload_bytes(bucket, path, token, data, content_type, headers=None):
     req = urllib.request.Request(f"{URL}/storage/v1/object/{bucket}/{path}", data=data, method="POST",
-                                 headers={"apikey": KEY, "Authorization": f"Bearer {token}", "Content-Type": content_type})
+                                 headers={"apikey": KEY, "Authorization": f"Bearer {token}", "Content-Type": content_type, **(headers or {})})
     try:
         with urllib.request.urlopen(req) as r:
             return r.status
@@ -948,6 +948,25 @@ if ei:
     check("nobody can delete someone else's chat image", status == 200 and body == [], (status, body))
     status, body = request("DELETE", "/storage/v1/object/event-images", guest, {"prefixes": [mine]})
     check("you can delete your own chat image", status == 200 and len(body or []) == 1, (status, body))
+
+# ---------------------------------------------------------------------------
+# #538: the real Storage API, which checks an upsert differently. The rest is fair_use_limits.sql
+print("File limits")
+mine = []
+for _ in range(21):
+    path = f"{GUEST_ID}/cap-{uuid.uuid4()}.jpg"
+    if upload_bytes("avatars", path, guest, JPEG, "image/jpeg") != 200:
+        break
+    mine.append(path)
+check("avatar uploads stop at 20", 0 < len(mine) <= 20 and upload_bytes("avatars", f"{GUEST_ID}/cap-over.jpg", guest, JPEG, "image/jpeg") >= 400, len(mine))
+if mine:
+    status = upload_bytes("avatars", mine[0], guest, JPEG, "image/jpeg", {"x-upsert": "true"})
+    check("you can still replace your own file at the cap", status == 200, status)
+    request("DELETE", "/storage/v1/object/avatars", guest, {"prefixes": mine[:1]})
+    check("after deleting one you can upload again", upload_bytes("avatars", mine[0], guest, JPEG, "image/jpeg") == 200)
+    request("DELETE", "/storage/v1/object/avatars", guest, {"prefixes": mine})
+status, body = post_message(SEED_EVENT, GUEST_ID, guest, content="a" * 4001)
+check("a message over 4,000 characters is refused", status >= 400 and "too_long" in json.dumps(body), (status, body))
 
 # ---------------------------------------------------------------------------
 print("Address gating (the address is the reward for committing on pledge events)")

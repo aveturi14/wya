@@ -118,7 +118,7 @@ flowchart TD
   F -->|"Send reset link"| fe{"Contains @ ?"}
   fe -->|"no"| AUTHE11["AUTH-E11: Enter the email you signed up with"]:::err
   fe -->|"yes"| rp[["resetPasswordForEmail, redirect to web /reset-password"]]:::sys
-  rp -->|"error, e.g. rate limit"| AUTHE12["AUTH-E12: Auth's message"]:::err
+  rp -->|"rate limit (429)"| AUTHE12["AUTH-E12: Reads the same as sent"]:::err
   rp -->|"ok, account or not"| sent["Same notice either way: If X has an account, a link is on its way"]
   sent -->|"Send it again"| rp
   sent -.->|"email link, opens in a browser"| RP
@@ -176,7 +176,7 @@ flowchart TD
   slot -->|"hint rate_limited"| AUTHE19["AUTH-E19: 429 Too many codes asked for. Try again in an hour"]:::err
   slot -->|"other database error"| AUTHE20["AUTH-E20: 500 Something went wrong"]:::err
   slot -->|"ok"| otp[["Auth signInWithOtp, shouldCreateUser, full_name"]]:::sys
-  otp -->|"429 from Auth: once a minute per address"| AUTHE21["AUTH-E21: Wait a minute before asking for another code"]:::err
+  otp -->|"429 from Auth: once a minute per address, or the hourly email cap"| AUTHE21["AUTH-E21: Can't send a code just yet"]:::err
   otp -->|"other Auth error"| AUTHE22["AUTH-E22: 502 Couldn't send the code"]:::err
   otp -->|"sent"| c["Code step: Sent to X"]
 
@@ -326,7 +326,7 @@ flowchart TD
 | AUTH-E9 | Password sign-in with the password empty | Message, no request | `login.test.tsx` ("L5: the address comes from L2; an empty password asks and sends nothing (AUTH-E9)") |
 | AUTH-E10 | Wrong password, or password sign-in on a code-only account | Auth's message | `login.test.tsx` ("AUTH-E10: …"); `code_only_account.py` ("there is no password to guess") |
 | AUTH-E11 | Forgot with no `@` | Message, no request | none |
-| AUTH-E12 | Forgot refused by Auth (rate limit) | Auth's message | none |
+| AUTH-E12 | Forgot refused by a limit | Reads the same as sent, so it never shows that an account exists | `forgot.test.tsx` |
 | AUTH-E13 | Reset link carries `error_description` | Shown; no form | none |
 | AUTH-E14 | Reset link expired or reused | "This link has expired or was already used" | none |
 | AUTH-E15 | New password under 8 | Message | none |
@@ -335,9 +335,9 @@ flowchart TD
 | AUTH-E18 | `send-code` with a bad address | 400 `bad_email` | `unit_edgeFunctions.mjs` ("AUTH-E18 …"); `code_limits.sql` (database half) |
 | AUTH-E19 | 6th code for one inbox in an hour, or past 500 a day | 429 `rate_limited` | `code_limits.sql` (the limits and their recovery); `unit_edgeFunctions.mjs` ("AUTH-E19 …"); manual `TWO_DEVICE_TEST.md` §8 |
 | AUTH-E20 | `take_code_slot` fails another way | 500 | `unit_edgeFunctions.mjs` ("AUTH-E20 …") |
-| AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
+| AUTH-E21 | Second code within a minute, or the hourly email cap (Auth's rules) | "Can't send a code just yet. Wait a minute…, or try in an hour" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E22 | Auth can't send | 502 | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
-| AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
+| AUTH-E23 | Auth `/otp` called directly | Hook off: only Auth's limits apply. Hook on: no email goes without a counted code (section 9) | `unit_authEmail.mjs`; `code_limits.sql` |
 | AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo"); `tests/e2e/signed-out.spec.ts` ("the pages emails link to open after signing in") |
 | AUTH-H12 | Sign-in opened from a link or an invite | Back arrow; opened directly, none | `login.test.tsx` ("coming from an invite…", "L1: …") |
 | AUTH-H7 | Code-only person sets a password: Forgot and the web reset page, or You → Password | Password set; password sign-in works | `account.test.tsx` ("ACC-H13: …") covers the You route |
@@ -367,3 +367,29 @@ flowchart TD
 | AUTH-E42 | Saving the name fails (offline) | Message in the sheet; typed name kept | `AskName.test.tsx` ("AUTH-E42: …") |
 | AUTH-H14 | First screen on a phone | wya. with four answers in turn (3.5 s each); the first one holds with Reduce Motion; screen readers hear "wya" and not the answers; Continue with email opens the email step | `login.test.tsx` ("L1: …", "the answer changes every 3.5 seconds, in order, and comes round again", "with Reduce Motion the first answer stays"); `tests/e2e/signed-out.spec.ts` ("the first screen leads to the email box, and Back returns (#433)") |
 | AUTH-H15 | Sign-in on a laptop | No first screen: the answers on the left, the email card on the right | `login.test.tsx` ("L6: …") |
+
+## 9. Every Auth email, with the Send Email hook on (#541)
+
+The hook is off until the owner switches it on in a project ([`supabase/CLAUDE.md`](../../supabase/CLAUDE.md)). Off, Auth sends its own emails as above. Sources: `supabase/functions/auth-email/handler.ts`, `supabase/migrations/20270101000200_auth_email_limits.sql`.
+
+```mermaid
+flowchart TD
+  %% src: supabase/functions/auth-email/handler.ts
+  auth(["Auth has an email to send"]) --> sig{"Signed, and under 5 minutes old?"}
+  sig -->|"no"| no["401, nothing sent"]:::err
+  sig -->|"yes"| type{"Which email?"}
+  type -->|"invite or unknown"| refused["Refused"]:::err
+  type -->|"sign-in code"| slot{"Did send-code count one in the last minute?"}
+  type -->|"notice of a change"| seen{"Under 5 notices a day for this inbox?"}
+  seen -->|"yes, or can't be checked"| gmail
+  seen -->|"no"| skip["Skipped; the change stands"]
+  type -->|"reset, password code, address change"| count{"Under 5 of that kind an hour per inbox, 10 changes a day per account, and 500 a day?"}
+  slot -->|"no"| ask["429 Ask for a new code from the wya sign-in screen"]:::err
+  slot -->|"yes, used up"| gmail[["Gmail; answer within 3 seconds"]]:::sys
+  count -->|"no"| over["429 Too many codes asked for"]:::err
+  count -->|"yes"| gmail
+  classDef err fill:#fde8e8,stroke:#c0392b,color:#000
+  classDef sys fill:#eef,stroke:#669,color:#000
+```
+
+On the reset page a 429 reads the same as "sent", so it never shows whether an address has an account. If the migration isn't applied, the hook sends without the limits rather than block sign-in.

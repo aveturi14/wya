@@ -31,20 +31,20 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 let event: ReturnType<typeof makeEvent> | null;
 let invite: { expires_at: string | null; max_uses: number | null; uses: number; requires_approval: boolean };
 let collection: object | null;
-let owed: number;
+let block: 'money' | 'disputed' | null;
 let updates: object[];
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockPush, mockReplace, mockShowAlert, mockConfirm, mockDelete].forEach((m) => m.mockReset());
   event = makeEvent();
   invite = { expires_at: null, max_uses: null, uses: 1, requires_approval: false };
-  collection = null; owed = 0; updates = [];
-  mockRpc.mockResolvedValue({ error: null });
+  collection = null; block = null; updates = [];
+  mockRpc.mockImplementation(async (fn: string) => ({ data: fn === 'event_delete_block' ? block : null, error: null }));
   mockFrom.mockImplementation((table: string) => {
     if (table === 'events') return { select: () => query({ data: event }), update: (v: object) => { updates.push(v); return query({ error: null }); } };
     if (table === 'event_invites') return { select: () => query({ data: invite }) };
     if (table === 'collections') return { select: () => query({ data: collection }) };
-    return { select: () => query({ count: owed, data: null }) };
+    throw new Error(`unexpected table ${table}`);
   });
 });
 
@@ -129,11 +129,15 @@ test('a collection shows its state and opens', async () => {
   expect(mockPush).toHaveBeenCalledWith('/collect/c1');
 });
 
-test('delete with money owed is refused before asking (EVT-E14)', async () => {
-  owed = 1;
+test.each([
+  ['money' as const, /has payments on it.*Cancel its bills and collections first/],
+  ['disputed' as const, /once marked as not received, so the event stays/],
+])('delete blocked by %s says why before asking (EVT-E14)', async (why, body) => {
+  block = why;
   await open();
   fireEvent.press(screen.getByLabelText('Delete event'));
-  await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith("Can't delete this event", expect.stringMatching(/payments on it/)));
+  await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith("Can't delete this event", expect.stringMatching(body)));
+  expect(mockRpc).toHaveBeenCalledWith('event_delete_block', { p_event_id: 'e1' });
   expect(mockConfirm).not.toHaveBeenCalled();
   expect(mockDelete).not.toHaveBeenCalled();
 });

@@ -171,6 +171,7 @@ export default function EventChat({
             placeholder="Message"
             placeholderTextColor={theme.colors.textMuted}
             multiline
+            maxLength={4000} // the database's limit (#538)
             // React Native Web starts a multiline input two rows tall; start at one and let it grow
             numberOfLines={Platform.OS === 'web' ? 1 : undefined}
             accessibilityLabel="Message"

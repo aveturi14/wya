@@ -63,6 +63,17 @@ Also true, and kept as they are (agreed 2026-12-29):
 - Chat pictures open for anyone with the picture's direct link, until #504.
 - Someone who declined or hasn't answered becomes Going if they join the event's collection.
 
+**Fair-use limits (#538),** enforced by the database for everyone who may do the thing at all:
+
+| What | Limit per person |
+|---|---|
+| Profile pictures stored | 20 |
+| Cover photos, venue photos, chat pictures, receipt photos stored | 300 each |
+| Album files | 30 photos per event (the album holds 300), counted on files too |
+| Chat messages | 30 a minute per event, 4,000 characters each |
+
+Replacing or deleting your own file works at the limit. Cards and wya's replies aren't counted as messages.
+
 Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 
 ## Collections
@@ -87,7 +98,7 @@ Recipient confirmation is final: a confirmed payment cannot be disputed or waive
 
 Reporting remains available when the recipient has no saved PayID (#234): payment may happen another way, and only the recipient confirms receipt. A report alone never proves payment.
 
-Nobody can delete an event that has open, reported or paid debts (except a `@wya.test` host while wallet test mode is on, which is staging only), and the history of a payment stays after either person deletes their account. Agreed on 31 December 2026, not built yet (#98): an event whose payments were ever disputed can't be deleted either, even once everything is cancelled.
+Nobody can delete an event that has open, reported or paid debts, or if any payment on it was ever disputed, even once everything is cancelled (except a `@wya.test` host while wallet test mode is on, which is staging only), and the history of a payment stays after either person deletes their account.
 
 ## Never exposed
 

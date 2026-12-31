@@ -771,6 +771,9 @@ isOneToOne: false
 "add_wallet_method":
 { Args: { "p_brand"?: string,"p_exp_month"?: number,"p_exp_year"?: number,"p_kind": string,"p_label"?: string,"p_last4"?: string }; Returns: string
                            },
+"allow_auth_email":
+{ Args: { "p_account"?: string,"p_emails": (string)[],"p_kinds": (string)[] }; Returns: undefined
+                           },
 "approve_action":
 { Args: { "p_action_id": string }; Returns: Json
                            },
@@ -876,6 +879,9 @@ isOneToOne: false
                            },
 "edit_receipt_item":
 { Args: { "p_amount_cents"?: number,"p_delete"?: boolean,"p_item_id"?: string,"p_kind"?: string,"p_name"?: string,"p_quantity"?: number,"p_rate_bp"?: number,"p_receipt_id": string }; Returns: string
+                           },
+"event_delete_block":
+{ Args: { "p_event_id": string }; Returns: string
                            },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json

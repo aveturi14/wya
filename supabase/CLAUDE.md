@@ -41,7 +41,54 @@ select vault.create_secret('<the EMAIL_CRON_SECRET value>', 'send_emails_secret'
 
 **Switch off fast:** `npx supabase secrets unset EMAIL_SENDING --project-ref <ref>`. Nothing more is claimed; the timer gets a harmless 503. To stop the calls as well: `delete from vault.secrets where name like 'send_emails%';`.
 
+**Is it working?** Run this in the SQL Editor after switching on (wait 10 minutes for the first run), then weekly in the beta:
+
+```sql
+select jsonb_pretty(private.email_health());
+```
+
+| `verdict` | Means | Do |
+|---|---|---|
+| `off` | a Vault entry is missing, or the function says sending is off | nothing, unless it should be on: check the two `vault_*_set` lines, then the function secrets |
+| `ok` | nothing looks wrong; a quiet queue is `ok`, and so is a switched-off project with nothing waiting | nothing |
+| `failing` | the job or its request failed, or mail failed and none has gone since | see below |
+| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migration; if so, read the function's logs |
+
+For `failing`, look at what it counted:
+
+- `failures_7d` has `535` (`EAUTH`): wrong Gmail app password. Set `SMTP_PASSWORD` again.
+- `failures_7d` has `550` or `454`: likely Gmail's daily limit (or, for one `550`, an address that doesn't exist). Wait a day; if it keeps happening, switch off.
+- `timer_answers_recent` has `401`: the Vault's `send_emails_secret` differs from `EMAIL_CRON_SECRET`.
+- it has `404`: the function isn't deployed (`bash scripts/deploy-functions.sh staging`), or `send_emails_url` is wrong.
+- it has `no answer` or `500`: read the function's logs.
+
+`timer_answers_recent` covers only the last few hours: pg_net drops its answers. Emails that used all 5 tries stay in `given_up`.
+
 Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims nothing and answers 503 `sending_off`. A run that dies between a send and its mark sends that email again after 10 minutes.
+
+## auth-email (#541): off until switched on
+
+Supabase Auth's Send Email hook. While it's on, Auth sends no email itself: `auth-email` checks wya's limits and sends through the wya Gmail, with 5 an hour per inbox for each kind (sign-in codes, password reset, password-setting code, and each side of an address change) and 500 a day in all. One account gets 10 password and address change requests a day. A sign-in code is only sent for a request `send-code` counted. Notices about a changed password or address have their own limit, 5 a day per inbox, outside the 500; over it they're skipped, and if the limit can't be checked they're sent. Invites from the dashboard are refused: wya has none. Supabase's own limits (one a minute per address, and the project's hourly email cap) still apply.
+
+Edge Function secrets, per project:
+
+| Name | What |
+|---|---|
+| `SEND_EMAIL_HOOK_SECRET` | the hook's secret, `v1,whsec_…`, as the dashboard generates it. Missing or wrong refuses everyone |
+| `SMTP_USER` | the Gmail address it sends from (same as send-emails) |
+| `SMTP_PASSWORD` | that account's app password (same as send-emails) |
+
+**Switch on**, staging first, then production:
+
+1. Apply `20270101000200_auth_email_limits.sql`. Without it the hook sends but doesn't limit.
+2. Check the function is deployed (`bash scripts/deploy-functions.sh staging --check-only`) and set `SMTP_USER` and `SMTP_PASSWORD`.
+3. Dashboard → Authentication → Hooks → add the **Send Email** hook, type HTTPS, URL `https://<project-ref>.supabase.co/functions/v1/auth-email`. Generate the secret there, set it as `SEND_EMAIL_HOOK_SECRET`, and only then save the hook.
+
+Leave the dashboard's SMTP settings and email templates as they are: they're what switching off goes back to.
+
+**Check it:** with your own address, sign in with a code, change your email address and back, set a password, and use "Forgot password". The function's logs show fixed words and codes only.
+
+**Switch off fast** if sign-in breaks: Dashboard → Authentication → Hooks → disable Send Email. Auth sends its own emails again at once; nothing needs deploying.
 
 ## Tests
 

@@ -25,7 +25,8 @@ export default function ForgotScreen() {
     setLoading(true); setError('');
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: webUrl('reset-password') });
     setLoading(false);
-    if (error) { setError(friendlyError(error)); return; }
+    // Only an address with an account can be told to wait, so a 429 reads as sent too
+    if (error && error.status !== 429) { setError(friendlyError(error)); return; }
     // Said the same way whether or not there's an account, so the page can't be used to check emails
     setSent(true);
   };
