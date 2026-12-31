@@ -158,8 +158,8 @@ flowchart TD
   who -->|"signed in or signed out"| SYSE21["SYS-E21: Refused"]:::err
   who -->|"yes"| skip[["Skip rows no longer due: older than 3 days, opted out since, RSVP answered, debt reported, confirmed, settled or cancelled, event change not time or place"]]:::sys
   skip --> cap[["Hand out up to the limit: 3 per person per hour, 5 tries, a claimed row comes back after 10 minutes"]]:::sys
-  cap --> out["Address, type, event title, other person's name; no amount, address or receipt"]
-  out --> send{"send-emails sends it in plain text, with a link to the app's home"}
+  cap --> out["Address, type, event title, other person's name, ids for the link; no amount, address or receipt"]
+  out --> send{"send-emails sends it in plain text, with a link to the page Activity opens; home if cancelled or an id is missing"}
   send -->|"ok: mark_email"| sent(("Marked sent"))
   send -->|"fails: mark_email with a fixed code"| retry["Tried again after 10 minutes, up to 5 times"]
   send -->|"stops before the mark"| again["Handed out again after 10 minutes, so it can arrive twice"]
@@ -323,7 +323,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-H12 | Bill sent | `receipt_to_claim` to everyone but the payer | `test_8_18_receipts.py` ("Hannah and Jo are asked to pick what they had") |
 | SYS-H13 | Collection started on an event | `collect_started` | `test_s1_1_collections.py` ("Gary is told a collection started") |
 | SYS-H14 | Collection deadline near, share unpaid | One `collect_reminder` | `test_s1_1_collections.py` ("…but people who haven't paid get a reminder") |
-| SYS-H15 | Email-worthy item | One outbox row; claimed once | `email_queue.py` ("Jo gets one 'you owe' email", "running the job again sends nothing more") |
+| SYS-H15 | Email-worthy item | One outbox row; claimed once | `email_queue.py` ("Jo gets one 'you owe' email", "running the job again sends nothing more", "'you owe' carries the event and the debt"); `unit_sendEmails.mjs` ("every emailed type links where Activity goes") |
 | SYS-H16 | New item or message | Badges recount | none |
 | SYS-H17 | Event deleted | Id kept | `event_delete_money.py` ("a deleted event identifier stays reserved on direct insert") |
 | SYS-H18 | Account deleted | Personal data gone, history kept | `delete_account.py` ("deletes the account", "the friend still has the payment history") |

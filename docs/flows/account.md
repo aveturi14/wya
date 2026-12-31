@@ -141,7 +141,8 @@ flowchart TD
   opt -->|"yes"| cap{"Type is emailed, and under 3 per person per hour?"}
   cap -->|"no"| skip
   cap -->|"yes"| out[["private.email_outbox, up to 5 attempts"]]:::sys
-  out --> ACCE18["ACC-E18: Nothing sends yet: send-emails is switched off and nothing calls it, #100 and #154"]:::undecided
+  %% src: supabase/functions/send-emails/handler.ts linkPath
+  out -.->|"once sent, the link opens the page Activity would, after sign-in if needed"| ACCE18["ACC-E18: Nothing sends yet: send-emails is switched off and nothing calls it, #100 and #154"]:::undecided
   Y(["You: Email reminders switch"]) -->|"opens"| g[["get_email_reminders"]]:::sys
   Y -->|"flip"| ACCH12[["ACC-H12: set_email_reminders; the switch moves at once"]]:::sys
   ACCH12 -.->|"refused or offline"| ACCE40["ACC-E40: Couldn't change email reminders; the switch flips back"]:::err
