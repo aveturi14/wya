@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
     if (!own.length) continue;
     const { error: left } = await service.storage.from(bucket).remove(own);
     // shortcut: no retry queue, add one if these ever show up in the logs
-    if (left) console.error('files left behind', bucket, own, left.message);
+    // Whose files and where, enough to find them by hand; no file names or error text in logs (#102)
+    if (left) console.error('files left behind', bucket, uid, own.length, (left as { status?: number }).status);
   }
   return json({ deleted: true });
 });
