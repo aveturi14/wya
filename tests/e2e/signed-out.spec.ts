@@ -1,5 +1,6 @@
 // What a signed-out visitor can reach (auth.md AUTH-H*, invite.md INV-H1). The address never leaves the database.
 import { expect, test } from '@playwright/test';
+import { SEED_EVENT, signIn } from './helpers';
 
 const ADDRESS = '1 Infinite Loop'; // the seed event's address (supabase/seed.sql)
 
@@ -11,6 +12,18 @@ test('the site root shows the first screen', async ({ page }) => {
 test('an event link sends you to sign in, then back', async ({ page }) => {
   await page.goto('/event/33333333-3333-3333-3333-333333333333');
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fevent%2F33333333/);
+});
+
+test('the pages emails link to open after signing in (#527)', async ({ browser }) => {
+  // the pay and collection pages need no real row: only the way back matters here
+  for (const path of [`/event/${SEED_EVENT}`, `/pay/${SEED_EVENT}`, `/collect/${SEED_EVENT}`, '/money']) {
+    const page = await browser.newPage(); // cold and signed out
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login\?returnTo=/);
+    await signIn(page, 'host@wya.test');
+    await expect(page).toHaveURL(new RegExp(`${path}$`), { timeout: 20_000 });
+    await page.close();
+  }
 });
 
 test('an invite shows the preview but never the address', async ({ page }) => {

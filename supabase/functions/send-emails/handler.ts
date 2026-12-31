@@ -16,7 +16,27 @@ export type Transport = { sendMail(mail: object): Promise<unknown> };
 // shortcut: a small batch, one at a time, to stay inside the function's time limit; raise it if the queue backs up
 const BATCH = 10;
 
-type Row = { outbox_id: string; to_email: string; type: string; event_title: string | null; actor_name: string | null };
+type Row = {
+  outbox_id: string; to_email: string; type: string; event_title: string | null; actor_name: string | null;
+  // missing from a database without 20261231000000_email_links.sql
+  event_id?: string | null; obligation_id?: string | null; collection_id?: string | null; obligation_kind?: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The page Activity opens for the same alert (notificationHref in src/lib/notifications.ts, without its "(tabs)"
+ * group; unit_sendEmails.mjs compares the two). "" is home. Only a well-formed id goes into the address.
+ */
+export function linkPath(row: Pick<Row, 'type' | 'event_id' | 'obligation_id' | 'collection_id' | 'obligation_kind'>): string {
+  const page = (name: string, id: string | null | undefined) => (id && UUID.test(id) ? `/${name}/${id}` : '');
+  // an older database sends no ids; a cancelled event has nothing left to open
+  if (row.event_id === undefined || row.type === 'event_cancelled') return '';
+  if (row.collection_id && (row.type.startsWith('collect_') || row.obligation_kind === 'collect')) return page('collect', row.collection_id);
+  if (row.type === 'payment_claimed') return '/money';
+  if (row.type === 'split_owed' && row.obligation_id) return page('pay', row.obligation_id);
+  return page('event', row.event_id);
+}
 
 /** Titles and names are typed by people: no line breaks or control characters, so they can't add a header. */
 const clean = (s: string | null, fallback: string) =>
@@ -39,8 +59,8 @@ function write(row: Row, appUrl: string) {
   const what = clean(row.event_title, 'your event');
   const who = clean(row.actor_name, 'Someone');
   const [subject, line] = (COPY[row.type] ?? ((w) => [`News about ${w}`, `There's something new about ${w}.`]))(what, who);
-  // The claimed row has no event or payment id, so the link is the app's home
-  return { subject, text: `${line}\n\nOpen wya: ${appUrl}\n\nYou can turn these emails off under You in wya.\n` };
+  const link = appUrl.replace(/\/+$/, '') + linkPath(row);
+  return { subject, text: `${line}\n\nOpen wya: ${link}\n\nYou can turn these emails off under You in wya.\n` };
 }
 
 function isServiceRole(req: Request): boolean {

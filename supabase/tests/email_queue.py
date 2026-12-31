@@ -6,7 +6,7 @@ must never be pointed at wya-dev. Nothing is sent; claim_emails is what the send
 
     WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… WYA_SUPABASE_SERVICE_KEY=… python3 -I supabase/tests/email_queue.py
 """
-import json, os, secrets, sys, urllib.error, urllib.request
+import datetime, json, os, secrets, sys, urllib.error, urllib.request
 
 URL = os.environ.get("WYA_SUPABASE_URL", "")
 KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
@@ -90,15 +90,23 @@ check("nor mark one as sent", status in (401, 403, 404), (status, body))
 sid, debt = split("Dinner")
 first = claim()
 check("Jo gets one 'you owe' email", kinds(first, jo_email) == ["split_owed"], first)
-check("it carries only the address, type, event title and the other person's name",
-      all(set(r) == {"outbox_id", "to_email", "type", "event_title", "actor_name"} for r in first)
-      and "secret street" not in json.dumps(first), first)
+COLUMNS = {"outbox_id", "to_email", "type", "event_title", "actor_name", "event_id", "obligation_id", "collection_id", "obligation_kind"}
+check("it carries only the address, type, event title, the other person's name and ids for the link",
+      all(set(r) == COLUMNS for r in first) and "secret street" not in json.dumps(first), first)
+
+
+def ids(rows, type_):
+    return [(r["event_id"], r["obligation_id"], r["collection_id"], r["obligation_kind"]) for r in rows if r["type"] == type_]
+
+
+check("'you owe' carries the event and the debt", ids(first, "split_owed") == [(event, debt["p_obligation_id"], None, "split")], first)
 check("running the job again sends nothing more", claim() == [], "second run returned rows")
 
 # A report pauses the debtor and gives the recipient a task ----------------------------------------
 rpc("claim_paid", debt, jo)
 rows = claim()
 check("Jo's report gives the payer one task to confirm", kinds(rows, payer_email) == ["payment_claimed"], rows)
+check("...with the event and the debt", ids(rows, "payment_claimed") == [(event, debt["p_obligation_id"], None, "split")], rows)
 check("...and Jo gets no reminder while it waits", kinds(rows, jo_email) == [], rows)
 check("...and a second run is empty", claim() == [], "second run returned rows")
 
@@ -106,6 +114,7 @@ check("...and a second run is empty", claim() == [], "second run returned rows")
 rpc("dispute_payment", debt, payer)
 rows = claim()
 check("'not received' tells Jo it is outstanding again", kinds(rows, jo_email) == ["payment_disputed"], rows)
+check("...with the event and the debt", ids(rows, "payment_disputed") == [(event, debt["p_obligation_id"], None, "split")], rows)
 
 # Confirmed stops it --------------------------------------------------------------------------------
 rpc("claim_paid", debt, jo)
@@ -125,5 +134,47 @@ check("Jo can turn them off", rpc("get_email_reminders", {}, jo)[1] is False)
 split("Drinks")
 check("nothing is queued for someone who opted out", claim() == [], "rows after opt-out")
 rpc("set_email_reminders", {"p_on": True}, jo)
+
+# The other kinds, and the ids each one carries ------------------------------------------------------------
+def notify(user_id, type_, event_id=None, **data):
+    """An Activity item as the database's own jobs write them, so the trigger queues it."""
+    status, body = call("/rest/v1/notifications", {"user_id": user_id, "type": type_, "event_id": event_id,
+                                                  "data": {"title": title, **data}}, key=SERVICE)
+    assert status == 201, (status, body)
+
+
+kim_email, kim, kim_id = signup("kim", tag)
+status, body = rpc("accept_invite", {"p_code": code}, kim)
+assert status == 200, (status, body)
+notify(kim_id, "rsvp_reminder", event)
+notify(kim_id, "event_updated", event, changes=["time"])
+notify(kim_id, "event_cancelled")
+notify(kim_id, "event_cancelled")
+rows = claim()
+check("a person still gets at most 3 an hour", kinds(rows, kim_email) == ["event_cancelled", "event_updated", "rsvp_reminder"], rows)
+check("...and the fourth waits", claim() == [], "a second run returned rows")
+check("an RSVP reminder carries the event", ids(rows, "rsvp_reminder") == [(event, None, None, None)], rows)
+check("so does a change of time", ids(rows, "event_updated") == [(event, None, None, None)], rows)
+check("a cancellation has no event to carry", ids(rows, "event_cancelled") == [(None, None, None, None)], rows)
+
+mo_email, mo, mo_id = signup("mo", tag)
+status, body = rpc("accept_invite", {"p_code": code}, mo)
+assert status == 200, (status, body)
+status, pot = rpc("create_collection", {"p_event_id": event, "p_title": "Tickets", "p_per_person_cents": 1000, "p_min_people": 1,
+                                        "p_deadline": "%sZ" % (datetime.datetime.utcnow() + datetime.timedelta(days=7)).isoformat()}, payer)
+assert status == 200, (status, pot)
+status, share = rpc("join_collection", {"p_id": pot}, mo)
+assert status == 200, (status, share)
+_, shares = call(f"/rest/v1/obligations?collection_id=eq.{pot}&guest_id=eq.{mo_id}&select=id", token=mo)
+share = shares[0]["id"]
+claim()  # the collection starting isn't emailed; clear anything else
+notify(mo_id, "collect_reminder", event, collection_id=pot)
+rows = claim()
+check("a collection reminder carries the collection", ids(rows, "collect_reminder") == [(event, None, pot, None)], rows)
+status, body = rpc("claim_paid", {"p_obligation_id": share}, mo)
+assert status in (200, 204), (status, body)
+rows = claim()
+check("a collection payment to confirm carries the collection and the share",
+      ids(rows, "collect_paid") == [(event, share, pot, "collect")], rows)
 
 sys.exit(1 if failed else 0)

@@ -21,7 +21,7 @@ Scope and working rules are in `AGENTS.md`, imported above. This file is the rul
 | App deploys on | a merge to `main` | a `v*` tag |
 | Migrations | **by hand** after the merge, with the owner's OK (Supabase MCP `apply_migration`), until `STAGING_DB_URL` is set (#167) | by the tag |
 
-- `delete-account` and `send-code` deploy with the app. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
+- `delete-account`, `send-code` and `send-emails` (switched off, #100) deploy with the app. `send-code`'s `verify_jwt = false` is pinned in `supabase/config.toml`.
 - The pledge switch and wallet test mode are on in `wya-dev` only, so old tests keep running. Both must stay off in production.
 - No reminder emails are sent yet (#100). Sign-in codes go out through the shared wya Gmail (#154).
 - Crash reports go to Sentry only where `EXPO_PUBLIC_SENTRY_DSN` is set (#56); what may leave is in `src/lib/crashReports.ts`.

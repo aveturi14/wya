@@ -19,7 +19,7 @@ flowchart TD
   loaded -->|"yes"| signed{"Signed in?"}
 
   %% src: src/app/_layout.tsx, list of protected first segments
-  signed -->|"no"| prot{"First segment is pay, collect, event, receipt, dues or activity?"}
+  signed -->|"no"| prot{"The Money tab, or first segment pay, collect, event, receipt, dues, activity or events?"}
   prot -->|"yes"| toLogin["Login, with returnTo = current path"]
   prot -->|"no"| open{"In (auth), invite, c, reset-password or Page not found?"}
   open -->|"yes"| stay(("Stays on the page"))
@@ -43,7 +43,7 @@ flowchart TD
   AUTHE25["AUTH-E25: returnTo keeps the path only: /event/x?tab=chat comes back as /event/x"]:::err
   toLogin -.->|"link had a ?query"| AUTHE25
   %% src: src/app/_layout.tsx, tabs are not in the protected list
-  AUTHE24["AUTH-E24: A tab link like /chats or /account?payid=1 opened signed out: Welcome, and the target is forgotten"]:::err
+  AUTHE24["AUTH-E24: A tab link other than /money, like /chats or /account?payid=1 opened signed out: Welcome, and the target is forgotten"]:::err
   toWelcome -.->|"was a tab page"| AUTHE24
 
   %% src: src/app/+not-found.tsx
@@ -252,7 +252,7 @@ Every route, and where it lands (`src/app/_layout.tsx`).
 | Link | Signed out goes to | After signing in |
 |---|---|---|
 | `/event/<id>`, `/event/manage/<id>`, `/event/edit/<id>` | Login | Back to the path (AUTH-H6); `?tab=chat` is lost (AUTH-E25) |
-| `/pay/<id>`, `/collect/<id>`, `/receipt/<id>`, `/dues`, `/activity` | Login | Back to the path (AUTH-H6) |
+| `/pay/<id>`, `/collect/<id>`, `/receipt/<id>`, `/dues`, `/activity`, `/money` (emails link to it) | Login | Back to the path (AUTH-H6) |
 | `/invite/<code>` | Stays: the public preview (see [invite.md](invite.md)) | Its own sign-in buttons pass `returnTo=/invite/<code>` |
 | `/c/<code>` | Stays: the public booking page (see [collections.md](collections.md)) | “I already have an account” passes `returnTo=/c/<code>?go=1`; the laptop's “Sign in” leaves `go=1` off |
 | `/reset-password` | Stays (section 3) | n/a |
@@ -263,7 +263,7 @@ Every route, and where it lands (`src/app/_layout.tsx`).
 ```mermaid
 flowchart TD
   %% src: src/app/_layout.tsx protected list; login.tsx stays on the route, so returnTo is kept; register.tsx passes it on
-  D(["Signed out, opens /event/x, /pay/x, /collect/x, /receipt/x, /dues or /activity"]) -->|"redirect"| L["Login with returnTo"]
+  D(["Signed out, opens /event/x, /pay/x, /collect/x, /receipt/x, /dues, /activity or /money"]) -->|"redirect"| L["Login with returnTo"]
   L -->|"Sign in"| AUTHH6(("AUTH-H6: Back on the page"))
   L -->|"Send code, then the code"| AUTHH6
   L -->|"Forgot password?"| F["Forgot: returnTo is dropped"]
@@ -338,7 +338,7 @@ flowchart TD
 | AUTH-E21 | Second code within a minute (Auth's rule) | "Wait a minute…" | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E22 | Auth can't send | 502 | `unit_edgeFunctions.mjs` ("AUTH-E21 AUTH-E22 …") |
 | AUTH-E23 | Auth `/otp` called directly | Only Auth's limits apply (known shortcut) | none |
-| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo") |
+| AUTH-H6 | Protected link signed out, then sign in | Back on the same path; `/register` passes `returnTo` on | `tests/e2e/guest.spec.ts` (invite → sign in → back to the invite, web); `register.test.tsx` ("AUTH-H6: keeps returnTo"); `rootRedirect.test.tsx` ("… goes to sign-in with returnTo"); `tests/e2e/signed-out.spec.ts` ("the pages emails link to open after signing in") |
 | AUTH-H12 | Sign-in opened from a link or an invite | Back arrow; opened directly, none | `login.test.tsx` ("coming from an invite…", "L1: …") |
 | AUTH-H7 | Code-only person sets a password: Forgot and the web reset page, or You → Password | Password set; password sign-in works | `account.test.tsx` ("ACC-H13: …") covers the You route |
 | AUTH-H8 | App start | Splash held until fonts (phones) or 3 s (web); session read; section 1 runs | none |

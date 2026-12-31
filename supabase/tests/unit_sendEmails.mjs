@@ -1,11 +1,17 @@
 // Edge Function send-emails (#100). As in unit_edgeFunctions.mjs: Deno.env is stubbed and fetch is a fake
 // database. The mail transport is a fake too, so nothing leaves this process and no email is sent.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { beforeEach, mock, test } from 'node:test';
 
 registerHooks({
-  resolve: (specifier, context, next) => next(specifier.replace(/^npm:(@supabase\/supabase-js)@2$/, '$1'), context),
+  resolve: (specifier, context, next) => {
+    // what src/lib/notifications.ts pulls in
+    if (specifier === '@/constants/theme') return { url: 'data:text/javascript,export const Theme = undefined', shortCircuit: true };
+    if (specifier === '@/lib/pledges') return next(new URL('../../src/lib/pledges.ts', import.meta.url).href, context);
+    return next(specifier.replace(/^npm:(@supabase\/supabase-js)@2$/, '$1'), context);
+  },
 });
 
 const env = {};
@@ -27,7 +33,8 @@ for (const level of ['log', 'info', 'warn', 'error']) mock.method(console, level
 
 // Not a literal path: tsc would follow it into the Deno sources it excludes
 const path = '../functions/send-emails/handler.ts';
-const { handler } = await import(path);
+const { handler, linkPath } = await import(path);
+const { notificationHref } = await import('../../src/lib/notifications.ts');
 
 const fake = (o) => {
   options = o;
@@ -138,4 +145,44 @@ test('send-emails: no address, name, title or raw error is logged', async () => 
   await run();
   assert.equal(logged.length, 3);
   assert.doesNotMatch(logged.join('\n') + JSON.stringify(marks()), /@|Picnic|Sam|private detail|fake-password/);
+});
+
+const ID = { event: 'aaaaaaaa-1111-2222-3333-444444444444', debt: 'bbbbbbbb-1111-2222-3333-444444444444', pot: 'CCCCCCCC-1111-2222-3333-444444444444' };
+
+test('send-emails: every emailed type links where Activity goes', () => {
+  const sql = readFileSync(new URL('../migrations/20261209000400_email_queue.sql', import.meta.url), 'utf8');
+  const emailed = sql.match(/select p_type in \(([^)]*)\)/)[1].match(/[a-z_]+/g);
+  assert.equal(emailed.length, 8);
+  const shapes = [
+    {},
+    { obligation_id: ID.debt, obligation_kind: 'split' },
+    { collection_id: ID.pot },
+    { collection_id: ID.pot, obligation_id: ID.debt, obligation_kind: 'collect' },
+  ];
+  for (const type of emailed) {
+    for (const shape of shapes) {
+      const row = { type, event_id: ID.event, obligation_id: null, collection_id: null, obligation_kind: null, ...shape };
+      const { obligation_id, collection_id, obligation_kind: kind } = row;
+      const href = notificationHref({ type, event_id: ID.event, data: { obligation_id, collection_id, kind } });
+      // a cancelled event is the one exception: there is nothing left to open
+      assert.equal(linkPath(row), type === 'event_cancelled' ? '' : href.replace('/(tabs)', ''), `${type} ${JSON.stringify(shape)}`);
+    }
+  }
+});
+
+test('send-emails: the link is APP_URL plus the page, and home when an id is missing or not a UUID', async () => {
+  env.APP_URL = 'https://app.test//';
+  const bad = `${ID.debt}/../x?token=1`;
+  queue = [
+    row(1, { event_id: ID.event, obligation_id: ID.debt }),
+    row(2, { event_id: ID.event, obligation_id: bad }),
+    row(3, { type: 'rsvp_reminder', event_id: null }),
+    row(4, { type: 'collect_paid', event_id: ID.event, collection_id: 'nope' }),
+    row(5, { type: 'payment_disputed', event_id: 'nope' }),
+    row(6), // a database without the new columns
+    row(7, { type: 'payment_claimed' }),
+  ];
+  await run();
+  assert.deepEqual(mails.map((m) => m.text.match(/Open wya: (\S+)/)[1]),
+    [`https://app.test/pay/${ID.debt}`, ...Array(6).fill('https://app.test')]);
 });
