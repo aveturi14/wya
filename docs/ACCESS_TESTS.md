@@ -56,4 +56,4 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 
 ## Not covered here
 
-These have their own open fixes, so AM doesn't assert the fixed behaviour: the album staying on screen after access is lost (fixed in #476), history dropped on leaving a collection (fixed in #470), draft receipt photos (fixed in #473), what a past requester sees of a collection (fixed in #474), event coordinates (fixed in #475) and who may post a split (fixed in #457).
+These were fixed separately, so AM doesn't assert them; look for their tests in each fix's pull request: the album staying on screen after access is lost (fixed in #476), history dropped on leaving a collection (fixed in #470), draft receipt photos (fixed in #473), what a past requester sees of a collection (fixed in #474), event coordinates (fixed in #475) and who may post a split (fixed in #457).

@@ -299,7 +299,7 @@ flowchart TD
 | EVT-E11 | Photo upload fails on save | Nothing saved | `app_logic.mjs` ("event photos: partial upload failure removes only this attempt’s uploads") |
 | EVT-E12 | `update_event` by a non-host | 42501, nothing changes | `atomic_create.py` ("only the host can edit") |
 | EVT-E13 | Bad invite limit on save | Manage won't save it; `update_event` rolls the whole edit back | `Manage.test.tsx`; `atomic_create.py` ("a failed edit changes nothing") |
-| EVT-E14 | Delete with owed, reported or confirmed money | Manage refuses before touching files | `Manage.test.tsx`; `tests/e2e/money.spec.ts`; `event_delete_money.py` ("an event with an outstanding debt can't be deleted") |
+| EVT-E14 | Delete with owed, reported or confirmed money | Manage refuses before touching files. To change: also refuse when a payment was ever disputed, even once everything is cancelled (agreed 2026-12-31, #98) | `Manage.test.tsx`; `tests/e2e/money.spec.ts`; `event_delete_money.py` ("an event with an outstanding debt can't be deleted") |
 | EVT-E15 | Money appears between the count and the delete | Trigger refuses; event and files stay untouched (#231) | `event_delete_money.py` ("a delete racing with money is refused", "a refused delete preserves guest album files") |
 | EVT-E16 | Delete fails another way | "Could not delete event" | `Manage.test.tsx` |
 | EVT-E17 | Test-mode host on `wya-dev` | Money block skipped | none for the exemption (`event_delete_money.py` runs on the local stack) |
@@ -307,8 +307,8 @@ flowchart TD
 | EVT-E19 | Event deleted or viewer removed while the page is open | Old page stays until reopened | none |
 | EVT-E20 | Removed guest opens the event | "Event not found" | `rls_check.py` ("removed guest loses access to the event") |
 | EVT-E21 | `remove_guest` fails another way | "Could not remove guest" | `EventPage.test.tsx` |
-| EVT-E23 | Host deletes a past event that had Going guests | Counted as called off late | none (`test_8_05` covers within 48 h, 3 days ahead, and nobody going) |
-| EVT-E24 | Guest changes answer after the event | Allowed; host notified | none |
+| EVT-E23 | Host deletes a past event that had Going guests | Counted as called off late. Kept (agreed 2026-12-31) | none (`test_8_05` covers within 48 h, 3 days ahead, and nobody going) |
+| EVT-E24 | Guest changes answer after the event | Allowed; host notified. To change: refused once the event is over, though someone who never answered still can (agreed 2026-12-31, #519) | none |
 | EVT-E25 | Invited or declined guest opens Chat | "Chat is for people who are coming" | `rls_check.py` ("can't read the chat before answering Going/Maybe", "an invited (unanswered) guest doesn't get the chat") |
 | EVT-E26 | Guest list empty | Empty text for host or guest | none |
 | EVT-E27 | Undo stopping direct invites, from ••• | `unmute_host`; the host can invite them again | `EventPage.test.tsx` |
