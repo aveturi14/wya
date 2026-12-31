@@ -880,6 +880,9 @@ isOneToOne: false
 "edit_receipt_item":
 { Args: { "p_amount_cents"?: number,"p_delete"?: boolean,"p_item_id"?: string,"p_kind"?: string,"p_name"?: string,"p_quantity"?: number,"p_rate_bp"?: number,"p_receipt_id": string }; Returns: string
                            },
+"event_delete_block":
+{ Args: { "p_event_id": string }; Returns: string
+                           },
 "export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

@@ -47,7 +47,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | A standalone collection gives no event access | C "Gary can't see the hidden event" |
 | A confirmed payment can't be disputed or waived | RLS "the recipient cannot reopen a confirmed debt", "the recipient cannot waive a confirmed debt" |
 | Reporting works without a saved PayID | `test_payment_without_payid.py` "a payment can be reported without a saved PayID" |
-| No deleting an event with money on it | `event_delete_money.py` "an event with an outstanding debt can't be deleted"; AM "host: can't delete an event with money on it" |
+| No deleting an event with money on it, or if any payment on it was ever disputed | `event_delete_money.py` "an event with an outstanding debt can't be deleted", "a disputed payment keeps the event after the bill is cancelled"; AM "host: can't delete an event with money on it" |
 | Payment history outlives a deleted account | `delete_account.py` "...and its history (reported, confirmed) outlives the deleted account" |
 | Removing a guest keeps their debts and payment history | `event_delete_money.py` "a removed guest's confirmed payment and its history stay, for both of them", "...they can still pay it, and the host can still confirm" |
 | Only your own folder in the public buckets (avatars, event images) | AM `<role>: can't upload into the host's …`, `can't overwrite`, `can't list` |

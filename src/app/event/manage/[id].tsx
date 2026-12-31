@@ -121,10 +121,11 @@ export default function ManageEventScreen() {
 
   const remove = async () => {
     // Explain the money block before asking for confirmation; the database enforces it too.
-    const { count } = await supabase.from('obligations').select('id', { count: 'exact', head: true })
-      .eq('event_id', id).in('status', ['owed', 'excuse_pending', 'paid', 'disputed']);
-    if (count) {
-      showAlert("Can't delete this event", "It has payments on it. Everyone keeps their record of what was paid. Cancel its bills and collections first; confirmed payments stay.");
+    const { data: block } = await supabase.rpc('event_delete_block', { p_event_id: id });
+    if (block) {
+      showAlert("Can't delete this event", block === 'disputed'
+        ? 'A payment on it was once marked as not received, so the event stays. Everyone keeps their record of what was paid.'
+        : 'It has payments on it. Everyone keeps their record of what was paid. Cancel its bills and collections first; confirmed payments stay.');
       return;
     }
     const ok = await confirmAction(

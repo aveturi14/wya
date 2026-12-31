@@ -2,7 +2,7 @@
 
 Who can do what, everywhere in wya. Every cell comes from the migrations (row-level security policies, column grants, the `private.*` helpers and each security-definer function's own checks), then compared with the screens, `docs/ACCESS_MATRIX.md` and the tests. Where they disagree, the "Disagreements" section says so; nothing here has been fixed.
 
-Sources: the latest definition of each function in `supabase/migrations/` (newest file wins). Helpers: `is_event_host`, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `shares_event_with`, `rsvp_join_guard`, `rsvp_capacity` (`20261017000100_invite_hardening.sql`), `can_view_photos`, `can_invite`, `get_event_addresses`, profile column grant (`20261207000300_declined_and_phone.sql`), `can_add_photos`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `can_see_receipt`, `receipt_for_payer` (`20261017001000_receipts.sql`), `can_see_collection`, `has_collection_request`, `is_collection_organiser` (`20261022000000_collection_links.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `obligation_for` (`20261011000000_pledges.sql`), `block_event_delete_with_money` (`20261209000500_event_delete_keeps_money.sql`). Events column grant: `20261012000200_address_gating.sql` plus later `grant select (…)` lines. Screens: `src/app/event/[id].tsx` (`isHost`, `isGoing`, `onBills`, `canChat`), `src/lib/inviteAccess.ts`, `src/components/album/AlbumTab.tsx`, `src/app/collect/[id].tsx`, `src/app/(tabs)/home.tsx`.
+Sources: the latest definition of each function in `supabase/migrations/` (newest file wins). Helpers: `is_event_host`, `can_chat` (`20261010000200_access_control.sql`), `is_event_guest`, `shares_event_with`, `rsvp_join_guard`, `rsvp_capacity` (`20261017000100_invite_hardening.sql`), `can_view_photos`, `can_invite`, `get_event_addresses`, profile column grant (`20261207000300_declined_and_phone.sql`), `can_add_photos`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `can_see_receipt`, `receipt_for_payer` (`20261017001000_receipts.sql`), `can_see_collection`, `has_collection_request`, `is_collection_organiser` (`20261022000000_collection_links.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `obligation_for` (`20261011000000_pledges.sql`), `block_event_delete_with_money`, `event_delete_block` (`20270101000300_keep_dispute_history.sql`). Events column grant: `20261012000200_address_gating.sql` plus later `grant select (…)` lines. Screens: `src/app/event/[id].tsx` (`isHost`, `isGoing`, `onBills`, `canChat`), `src/lib/inviteAccess.ts`, `src/components/album/AlbumTab.tsx`, `src/app/collect/[id].tsx`, `src/app/(tabs)/home.tsx`.
 
 Legend: [README](README.md#how-to-read-these). The state diagrams below are `stateDiagram-v2`: each box is a state, each arrow is labelled "who: function or trigger". Out of scope (AGENTS.md): the wallet, pledges and no-show fines, the assistant, push and live location. Where pledge code still guards something, it's named once and not drawn.
 
@@ -84,7 +84,7 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-  %% src: create_event, update_event (security invoker, 20261207000400); lock_event (20261210074040); add_slots (20261017000700); delete_event (20261210071230); block_event_delete_with_money (20261209000500); can_add_photos; check_in; record_attendance
+  %% src: create_event, update_event (security invoker, 20261207000400); lock_event (20261210074040); add_slots (20261017000700); delete_event (20261210071230); block_event_delete_with_money (20270101000300); can_add_photos; check_in; record_attendance
   state "Open: Time TBD (kind open)" as open
   state "Fixed (kind fixed)" as fixed
   state "Under way and past (date reached, derived)" as past
@@ -98,12 +98,12 @@ stateDiagram-v2
   fixed --> fixed : host, update_event (notify_event_change tells guests)
   fixed --> past : time passes
   past --> past : guests check_in (2h before to end), host record_attendance (start to 7 days), photos until 30 days
-  open --> deleted : host, delete_event or direct delete, no money on it
-  fixed --> deleted : host, delete_event or direct delete, no money on it
-  past --> deleted : host, delete_event or direct delete, no money on it
-  fixed --> blocked : host deletes while a debt is owed, excuse pending, paid or disputed
-  past --> blocked : host deletes while a debt is open or paid
-  open --> blocked : host deletes while a debt is open or paid
+  open --> deleted : host, delete_event or direct delete, no money on it and never disputed
+  fixed --> deleted : host, delete_event or direct delete, no money on it and never disputed
+  past --> deleted : host, delete_event or direct delete, no money on it and never disputed
+  fixed --> blocked : host deletes while a debt is owed, excuse pending, paid or disputed, or was ever disputed
+  past --> blocked : host deletes while a debt is open or paid, or was ever disputed
+  open --> blocked : host deletes while a debt is open or paid, or was ever disputed
   blocked --> fixed : nothing changes
   deleted --> [*]
 ```
@@ -264,7 +264,7 @@ Columns: **Out** signed out, **Str** signed-in stranger, **Host**, **Yes** Going
 | Let in or decline requests, remove people | no | no | yes | no | no | no | no | no | no | `approve_join`, `decline_join`, `remove_guest` |
 | Remind unanswered guests | no | no | yes | no | no | no | no | no | no | `remind_unanswered` |
 | Edit the event | no | no | yes | no | no | no | no | no | no | policy "Hosts can update events"; `update_event` (invoker). Screen: edit page shows "Event not found" to others |
-| Delete the event | no | no | yes, unless money on it | no | no | no | no | no | no | `delete_event`; policy "Hosts can delete events"; `events_block_delete_with_money` |
+| Delete the event | no | no | yes, unless money on it or ever disputed | no | no | no | no | no | no | `delete_event`; policy "Hosts can delete events"; `events_block_delete_with_money` |
 | Add candidate times, lock the time | no | no | yes, future times only | no | no | no | no | no | no | `add_slots`, `lock_event` |
 | Mark candidate times | no | no | yes | yes | yes | yes | yes, RSVP unchanged | no | no | `set_availability` (`is_event_guest`) |
 | Mark who came | no | no | start to 7 days after | no | no | no | no | no | no | `record_attendance` |
@@ -395,7 +395,7 @@ None. Every rule here is enforced in the database, so the web and the iPhone app
 | ROLE-23 | Event host who isn't the organiser sees the collection (ROLE-D16) | Possible bug | none |
 | ROLE-24 | Waiting, declined or withdrawn requester opens the collection (ROLE-D17) | Their own request and the totals only (fixed in #474) | `CollectRequester.test.tsx`; `test_s1_1b_collection_links.py` |
 | ROLE-25 | Leaving or closing keeps a disputed share's history (ROLE-D6) | Kept, nothing owed | `test_s1_1_collections.py` ("…it's kept, not owed, with its history", "cancelling keeps a disputed share and its history", "…but a disputed one is kept, not owed, with its history") |
-| ROLE-26 | Event delete with money | Refused, everything kept | `event_delete_money.py` ("an event with an outstanding debt can't be deleted", "a reported payment keeps the event too", "a confirmed payment keeps the event", "a guest cannot delete the event", "a signed-out caller cannot delete the event") |
+| ROLE-26 | Event delete with money, or after any dispute | Refused, everything kept | `event_delete_money.py` ("a disputed payment keeps the event after the bill is cancelled", "a disputed share keeps the event after the collection is cancelled", "an event with an outstanding debt can't be deleted", "a reported payment keeps the event too", "a confirmed payment keeps the event", "a guest cannot delete the event", "a signed-out caller cannot delete the event") |
 | ROLE-27 | Code-only account has the same rights as any account | Same as password account | `code_only_account.py` ("a code is enough to sign in", "a code account can set a PayID", "a code account without a phone can host", "their export has the email, the event and the payment", "deletes the account") |
 | ROLE-28 | Requester sees they are waiting on the event page (ROLE-D1) | "Waiting to be let in" | `EventPage.test.tsx` |
 | ROLE-29 | Coordinates are never selectable (ROLE-D10); contact numbers follow the address (ROLE-D11) | Coordinates refused; numbers as the address | `rls_check.py` ("a declined guest can't select events.latitude"), `access_matrix.py` ("declined: no contact number"), `unit_events.mjs` |
