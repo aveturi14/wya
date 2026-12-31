@@ -178,7 +178,7 @@ flowchart TD
   code -->|"code"| btn["Guests: Share invite in •••. The host has no share button: Invite (section 5)"]
   code -->|"INV-E15: invited and re-sharing on"| IP
   btn -->|"tap"| plat{"Platform"}
-  plat -->|"iPhone"| share["System share sheet: host invited you to title on date, web link"]
+  plat -->|"iPhone"| share["System share sheet: host invited you to title on date, web link (no date while an open event has no time set, #514)"]
   plat -->|"web with navigator.share"| wshare["Browser share sheet"]
   plat -->|"web without it"| prompt["window.prompt with the link to copy"]
   share & wshare -->|"cancelled: AbortError"| quiet(("Nothing shown"))
