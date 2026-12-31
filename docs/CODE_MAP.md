@@ -66,6 +66,7 @@ supabase/tests/stress_pledges.py  30-guest concurrent pledge + album test (seed:
 scripts/                   inject-web-meta.mjs (link previews), make-brand-images.py (og.png, icon), start-stack.sh (starts the database for test-db.sh and CI; retries runner problems only)
 public/                    og.png, apple-touch-icon.png (copied into the web build)
 docs/PHASE8.md             delivery spec, contracts and decisions
+docs/BUDGET.md             what each service allows for free, what wya limits, and what happens at each limit
 docs/flows/                every user path as Mermaid diagrams, with error IDs (INV-E8…) and test coverage tables; skills to install: its README
 supabase/tests/phase8/     Phase 8 tests: run.py, one test_8_xx file per item, manual_checklist.md; test_s1_1_collections.py (--only S1.1)
 src/lib/events.ts              EVENT_COLUMNS (every events column except address) + withAddresses()
