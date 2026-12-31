@@ -87,7 +87,7 @@ Recipient confirmation is final: a confirmed payment cannot be disputed or waive
 
 Reporting remains available when the recipient has no saved PayID (#234): payment may happen another way, and only the recipient confirms receipt. A report alone never proves payment.
 
-Nobody can delete an event that has open, reported or paid debts (except a `@wya.test` host while wallet test mode is on, which is staging only), and the history of a payment stays after either person deletes their account.
+Nobody can delete an event that has open, reported or paid debts (except a `@wya.test` host while wallet test mode is on, which is staging only), and the history of a payment stays after either person deletes their account. Agreed on 31 December 2026, not built yet (#98): an event whose payments were ever disputed can't be deleted either, even once everything is cancelled.
 
 ## Never exposed
 

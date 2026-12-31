@@ -299,7 +299,7 @@ flowchart TD
 | EVT-E11 | Photo upload fails on save | Nothing saved | `app_logic.mjs` ("event photos: partial upload failure removes only this attempt’s uploads") |
 | EVT-E12 | `update_event` by a non-host | 42501, nothing changes | `atomic_create.py` ("only the host can edit") |
 | EVT-E13 | Bad invite limit on save | Manage won't save it; `update_event` rolls the whole edit back | `Manage.test.tsx`; `atomic_create.py` ("a failed edit changes nothing") |
-| EVT-E14 | Delete with owed, reported or confirmed money | Manage refuses before touching files | `Manage.test.tsx`; `tests/e2e/money.spec.ts`; `event_delete_money.py` ("an event with an outstanding debt can't be deleted") |
+| EVT-E14 | Delete with owed, reported or confirmed money | Manage refuses before touching files. To change: also refuse when a payment was ever disputed, even once everything is cancelled (agreed 2026-12-31, #98) | `Manage.test.tsx`; `tests/e2e/money.spec.ts`; `event_delete_money.py` ("an event with an outstanding debt can't be deleted") |
 | EVT-E15 | Money appears between the count and the delete | Trigger refuses; event and files stay untouched (#231) | `event_delete_money.py` ("a delete racing with money is refused", "a refused delete preserves guest album files") |
 | EVT-E16 | Delete fails another way | "Could not delete event" | `Manage.test.tsx` |
 | EVT-E17 | Test-mode host on `wya-dev` | Money block skipped | none for the exemption (`event_delete_money.py` runs on the local stack) |

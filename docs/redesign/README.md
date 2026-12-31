@@ -54,7 +54,7 @@ wya keeps its brand, "Poster, in the spotlight": a quiet, near-black or near-whi
 | 31 | People with the link, signed in or not, see a deposit's amount and due date on the invite, and the event's photo on the money link | Owner, 27 December 2026 ("Yes, show both"). Needs a migration with `rls_check.py` coverage (#432) |
 | 32 | On sign-in and link pages on a phone, what you read is at the top and what you tap is at the bottom, right above the keyboard when it's open | Owner, 27 December 2026: noticed one page with its button in the middle, unlike the rest |
 
-Open decisions #308 and #98 got **look-only** changes. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
+When these were drawn, #308 and #98 got **look-only** changes. #308 has since been decided and built; what's left of #98 is on the issue. Nothing here changes refund or payment rules. The four simplifications found after sign-off (#334) are decisions 15 to 18.
 
 ## The rules every screen follows
 
