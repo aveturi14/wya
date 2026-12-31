@@ -22,7 +22,7 @@ Service pages checked 31 December 2026, prices in US dollars. We can't see the a
 | Limit | Where (`supabase/migrations/` unless a link) |
 |---|---|
 | Sign-in codes: 5 an hour per inbox, 500 a day in all | `20261209000100_code_limits.sql` |
-| With the [Send Email hook](../supabase/CLAUDE.md) on (**off until switched on**): password reset, password-setting and email-change emails share those two limits | `20270101000200_auth_email_limits.sql` |
+| With the [Send Email hook](../supabase/CLAUDE.md) on (**off until switched on**): password reset, password-setting and email-change emails are limited too: each kind 5 an hour per inbox, all inside the 500 a day. Notices about a changed password or address are not limited | `20270101000200_auth_email_limits.sql` |
 | Reminder emails (**sending is off**): 3 per person an hour, 5 tries, nothing over 3 days old | `20261231000000_email_links.sql`, `20261209000400_email_queue.sql` |
 | Pictures: 5 MB each. The app shrinks them first | `20261208000200_image_bucket_limits.sql`, `20261012000000_album.sql`, `20261017001000_receipts.sql`, [`upload.ts`](../src/lib/upload.ts) |
 | Album: 30 photos per person, 300 per event, adding closes 30 days after | `20261012000000_album.sql` |
@@ -52,7 +52,7 @@ Three full albums (300 photos each) would fill the storage alone. Staging shares
 
 | Limit | What people see | What to do |
 |---|---|---|
-| 5 codes or sign-in emails per inbox, or 500 a day | "Too many codes asked for. Try again in an hour." (the daily one can take until the next day) | Wait |
+| 5 of one kind of code or sign-in email per inbox, or 500 a day | "Too many codes asked for. Try again in an hour." (the daily one can take until the next day) | Wait |
 | Supabase's hourly email cap | "Wait a minute before asking for another code." (waiting a minute won't be enough) | Raise the cap |
 | Gmail's daily limit | Probably "Couldn't send the code. Try again in a moment." (not tried) | Wait 1 to 24 hours |
 | Other wya limits | "You're doing that a lot. Try again a bit later.", or a message naming the limit | Wait |

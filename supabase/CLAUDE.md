@@ -45,7 +45,7 @@ Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims noth
 
 ## auth-email (#541): off until switched on
 
-Supabase Auth's Send Email hook. While it's on, Auth sends no email itself: `auth-email` checks wya's limits and sends through the wya Gmail, so every sign-in email counts against 5 an hour per inbox and 500 a day. A sign-in code is only sent for a request `send-code` counted. Notices about a changed password or address are skipped when over the limit, never refused. Invites from the dashboard are refused: wya has none. Supabase's own limits (one a minute per address, and the project's hourly email cap) still apply.
+Supabase Auth's Send Email hook. While it's on, Auth sends no email itself: `auth-email` checks wya's limits and sends through the wya Gmail, with 5 an hour per inbox for each kind (sign-in codes, password reset, password-setting code, and each side of an address change) and 500 a day in all. A sign-in code is only sent for a request `send-code` counted. Notices about a changed password or address are under no limit and use none up. Invites from the dashboard are refused: wya has none. Supabase's own limits (one a minute per address, and the project's hourly email cap) still apply.
 
 Edge Function secrets, per project:
 

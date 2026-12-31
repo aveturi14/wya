@@ -54,10 +54,10 @@ begin
   update private.rate_limits set window_start = window_start - interval '1 day';
   delete from private.code_slots;
   perform public.take_code_slot('slot@example.com');
-  perform public.allow_auth_email(array['Slot+a@example.com'], true);
+  perform public.allow_auth_email(array['Slot+a@example.com'], array['signin']);
   for i in 1..2 loop
     begin
-      perform public.allow_auth_email(array['slot@example.com'], true);
+      perform public.allow_auth_email(array['slot@example.com'], array['signin']);
       assert false, 'a sign-in email went without a counted code';
     exception when sqlstate 'P0001' then
       get stacked diagnostics v_hint = pg_exception_hint;
@@ -67,21 +67,39 @@ begin
     update private.code_slots set expires_at = now() - interval '1 second';  -- the second time round it is too old
   end loop;
 
-  -- other emails count against the same limits, and a refusal counts neither address
+  -- other emails count by kind: a full one leaves the rest of that inbox alone
   for i in 1..5 loop
-    perform public.allow_auth_email(array['full@example.com'], false);
+    perform public.take_code_slot('full@example.com');
   end loop;
+  foreach v_hint in array array['reset', 'password', 'change-old', 'change-new'] loop
+    for i in 1..5 loop
+      perform public.allow_auth_email(array['full@example.com'], array[v_hint]);
+    end loop;
+  end loop;
+  for i in 1..5 loop
+    perform public.allow_auth_email(array['reset.first@example.com'], array['reset']);
+  end loop;
+  perform public.take_code_slot('reset.first@example.com');  -- and the reverse
   begin
-    perform public.allow_auth_email(array['fresh@example.com', 'full@example.com'], false);
-    assert false, 'the 6th email for one inbox was allowed';
+    perform public.allow_auth_email(array['fresh@example.com', 'full@example.com'], array['change-old', 'change-new']);
+    assert false, 'the 6th email of a kind for one inbox was allowed';
   exception when sqlstate 'P0001' then
     get stacked diagnostics v_hint = pg_exception_hint;
     assert v_hint = 'rate_limited', 'wrong refusal: ' || coalesce(v_hint, 'none');
   end;
-  assert not exists (select 1 from private.rate_limits where key = 'code:' || md5('fresh@example.com')), 'a refused email was counted';
-  assert not has_function_privilege('anon', 'public.allow_auth_email(text[], boolean)', 'execute'), 'anon can call allow_auth_email';
-  assert not has_function_privilege('authenticated', 'public.allow_auth_email(text[], boolean)', 'execute'), 'signed-in users can call allow_auth_email';
-  assert has_function_privilege('service_role', 'public.allow_auth_email(text[], boolean)', 'execute'), 'the hook can not call allow_auth_email';
+  assert not exists (select 1 from private.rate_limits where key = 'change-old:' || md5('fresh@example.com')), 'a refused email was counted';
+  -- every kind shares the daily count
+  update private.rate_limits set hits = 500 where key = 'code:all';
+  begin
+    perform public.allow_auth_email(array['daily@example.com'], array['reset']);
+    assert false, 'the daily limit did not cover a reset';
+  exception when sqlstate 'P0001' then
+    get stacked diagnostics v_hint = pg_exception_hint;
+    assert v_hint = 'rate_limited', 'wrong refusal: ' || coalesce(v_hint, 'none');
+  end;
+  assert not has_function_privilege('anon', 'public.allow_auth_email(text[], text[])', 'execute'), 'anon can call allow_auth_email';
+  assert not has_function_privilege('authenticated', 'public.allow_auth_email(text[], text[])', 'execute'), 'signed-in users can call allow_auth_email';
+  assert has_function_privilege('service_role', 'public.allow_auth_email(text[], text[])', 'execute'), 'the hook can not call allow_auth_email';
 
   -- the browser can't call it
   assert not has_function_privilege('anon', 'public.take_code_slot(text)', 'execute'), 'anon can call take_code_slot';

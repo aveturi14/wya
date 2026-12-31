@@ -71,27 +71,34 @@ test('auth-email: only a fresh, correctly signed call; a missing secret refuses 
 });
 
 test('auth-email: each type is checked against the limits and sent to the right address', async () => {
-  for (const [type, signIn] of [['signup', true], ['magiclink', true], ['reauthentication', false], ['recovery', false],
-    ['password_changed_notification', false]]) {
+  for (const [type, kind] of [['signup', 'signin'], ['magiclink', 'signin'], ['reauthentication', 'password'], ['recovery', 'reset']]) {
     calls = []; mails = [];
     assert.deepEqual(await run(payload(type)), ok, type);
-    assert.deepEqual(calls, [{ p_emails: ['jo@wya.test'], p_sign_in: signIn }], type);
+    assert.deepEqual(calls, [{ p_emails: ['jo@wya.test'], p_kinds: [kind] }], type);
     assert.deepEqual(to(), ['jo@wya.test'], type);
     assert.ok(!mails[0].subject.includes('11112222'), type);
-    assert.equal(mails[0].text.includes('11112222'), !['recovery', 'password_changed_notification'].includes(type), type);
+    assert.equal(mails[0].text.includes('11112222'), type !== 'recovery', type);
   }
   mails = [];
   await run(payload('recovery'));
   assert.match(mails[0].text, /\nhttps:\/\/supabase\.test\/auth\/v1\/verify\?token=private-hash&type=recovery&redirect_to=https%3A%2F%2Fapp\.test%2Freset-password\n/);
-  mails = [];
-  await run(payload('email_changed_notification', { old_email: 'old@wya.test' }));
-  assert.deepEqual(to(), ['old@wya.test']);
+});
+
+test('auth-email: a notice about a change goes out whatever the limits say, and uses up nothing', async () => {
+  for (const error of [{ code: 'P0001', hint: 'rate_limited' }, { code: 'XX000' }, undefined]) {
+    dbError = error;
+    mails = [];
+    assert.deepEqual(await run(payload('password_changed_notification')), ok);
+    assert.deepEqual(await run(payload('email_changed_notification', { old_email: 'old@wya.test' })), ok);
+    assert.deepEqual(to(), ['jo@wya.test', 'old@wya.test']);
+  }
+  assert.equal(calls.length, 0);
 });
 
 test('auth-email: changing address sends each code to its own address, or one code to the new one', async () => {
   const user = { new_email: 'new@wya.test' };
   assert.deepEqual(await run(payload('email_change', { token_new: '33334444' }, user)), ok);
-  assert.deepEqual(calls, [{ p_emails: ['jo@wya.test', 'new@wya.test'], p_sign_in: false }]);
+  assert.deepEqual(calls, [{ p_emails: ['jo@wya.test', 'new@wya.test'], p_kinds: ['change-old', 'change-new'] }]);
   assert.deepEqual(to(), ['jo@wya.test', 'new@wya.test']);
   assert.ok(mails[0].text.includes('11112222') && mails[1].text.includes('33334444'));
   assert.ok(!mails[0].text.includes('new@wya.test'), 'a typed address is left out');
@@ -111,13 +118,12 @@ test('auth-email: unused notices send nothing and succeed; invites and unknown t
   assert.ok(!logged.join().includes('@'));
 });
 
-test('auth-email: over the limit or with no counted code nothing is sent; a notice never blocks the change', async () => {
+test('auth-email: over the limit or with no counted code nothing is sent', async () => {
   for (const [hint, status, message] of [['rate_limited', 429, 'Too many codes asked for. Try again in an hour.'],
     ['no_slot', 429, 'Ask for a new code from the wya sign-in screen.'],
     [undefined, 500, 'Something went wrong. Try again in a moment.']]) {
     dbError = { code: 'P0001', hint, message: 'private jo@wya.test' };
     assert.deepEqual(await run(payload('magiclink')), refusal(status, message), hint);
-    assert.deepEqual(await run(payload('password_changed_notification')), ok, hint);
   }
   assert.equal(mails.length, 0);
 });
@@ -132,6 +138,7 @@ test('auth-email: missing mail settings use up nothing; a Gmail failure says so 
   const failed = refusal(500, "Couldn't send the email. Try again in a moment.");
   delete env.SMTP_PASSWORD;
   assert.deepEqual(await run(payload('magiclink')), failed);
+  assert.deepEqual(await run(payload('password_changed_notification')), ok, 'a notice never blocks the change');
   assert.equal(calls.length, 0);
   env.SMTP_PASSWORD = 'fake-password';
   fail = true;

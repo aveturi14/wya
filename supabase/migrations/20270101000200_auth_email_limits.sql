@@ -2,7 +2,9 @@
 --
 -- A sign-in code is counted by send-code (take_code_slot), which now also leaves a one-minute,
 -- single-use slot for the inbox. The hook sends a sign-in code only by using one up, so nothing is
--- counted twice. Every other email is counted by the hook itself.
+-- counted twice. Every other email is counted by the hook itself, per inbox under its own kind, so
+-- one kind of request can't use up another's. All of them share the daily count. Notices about a
+-- change aren't counted and never reach this function.
 
 create table if not exists private.code_slots (inbox text not null, expires_at timestamptz not null);
 create index if not exists code_slots_inbox on private.code_slots (inbox);
@@ -20,11 +22,11 @@ begin
 end;
 $$;
 
--- 5 per inbox per hour, 500 a day for everyone (the numbers from 20261209000100)
-create or replace function private.count_email(p_email text)
+-- 5 of a kind per inbox per hour, 500 a day for everyone (the numbers from 20261209000100)
+create or replace function private.count_email(p_email text, p_kind text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.hit_rate_limit('code:' || private.inbox_key(p_email), 5, interval '1 hour');
+  perform private.hit_rate_limit(p_kind || ':' || private.inbox_key(p_email), 5, interval '1 hour');
   perform private.hit_rate_limit('code:all', 500, interval '1 day');
 end;
 $$;
@@ -32,19 +34,18 @@ $$;
 create or replace function public.take_code_slot(p_email text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.count_email(p_email);
+  perform private.count_email(p_email, 'code');
   delete from private.code_slots where expires_at < now();
   insert into private.code_slots values (private.inbox_key(p_email), now() + interval '1 minute');
 end;
 $$;
 
+-- p_kinds[i] is what p_emails[i] is for: 'signin', 'reset', 'password', 'change-old' or 'change-new'.
 -- All or nothing: a refusal for one address counts none of them.
-create or replace function public.allow_auth_email(p_emails text[], p_sign_in boolean)
+create or replace function public.allow_auth_email(p_emails text[], p_kinds text[])
 returns void language plpgsql security definer set search_path = '' as $$
-declare
-  v_email text;
 begin
-  if p_sign_in then
+  if p_kinds[1] = 'signin' then
     -- skip locked: two sends at once never use the same slot
     delete from private.code_slots where ctid = (
       select ctid from private.code_slots
@@ -55,14 +56,17 @@ begin
     end if;
     return;
   end if;
-  foreach v_email in array p_emails loop
-    perform private.count_email(v_email);
+  for i in 1..cardinality(p_emails) loop
+    if p_kinds[i] is null or p_kinds[i] not in ('reset', 'password', 'change-old', 'change-new') then
+      raise exception 'Unknown kind of email.' using errcode = 'P0001', hint = 'bad_kind';
+    end if;
+    perform private.count_email(p_emails[i], p_kinds[i]);
   end loop;
 end;
 $$;
 
-revoke execute on function private.inbox_key(text), private.count_email(text) from public, anon, authenticated;
-revoke execute on function public.take_code_slot(text), public.allow_auth_email(text[], boolean) from public, anon, authenticated;
-grant execute on function public.take_code_slot(text), public.allow_auth_email(text[], boolean) to service_role;
+revoke execute on function private.inbox_key(text), private.count_email(text, text) from public, anon, authenticated;
+revoke execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[]) from public, anon, authenticated;
+grant execute on function public.take_code_slot(text), public.allow_auth_email(text[], text[]) to service_role;
 
 notify pgrst, 'reload schema';

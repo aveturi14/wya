@@ -20,13 +20,16 @@ type Payload = {
     redirect_to?: string; old_email?: string; email_action_type?: string;
   };
 };
-type Mail = { to: string; subject: string; text: string };
+/** The count an address is checked against (allow_auth_email). Notices have none. */
+type Kind = 'signin' | 'reset' | 'password' | 'change-old' | 'change-new';
+type Mail = { to: string; kind?: Kind; subject: string; text: string };
 
 const ignore = "Didn't ask for this? You can ignore this email.";
-const codeMail = (to: string, subject: string, code: string, then: string, otherwise = ignore): Mail =>
-  ({ to, subject, text: `Your code is ${code}\n\n${then} It works once and expires soon.\n\n${otherwise}\n` });
+const codeMail = (to: string, kind: Kind, subject: string, code: string, then: string, otherwise = ignore): Mail =>
+  ({ to, kind, subject, text: `Your code is ${code}\n\n${then} It works once and expires soon.\n\n${otherwise}\n` });
 
-/** Notices Auth sends after a change. Refusing one would undo the change, so they're only ever skipped. */
+/** Notices Auth sends after a real change on an account. No limit applies, and nothing may refuse one:
+ *  that would undo the change. */
 const NOTICES = ['password_changed_notification', 'email_changed_notification'];
 /** Notices about things wya doesn't have (other sign-in providers, phones, authenticator apps). */
 const UNUSED = ['identity_linked_notification', 'identity_unlinked_notification', 'phone_changed_notification',
@@ -39,21 +42,21 @@ function compose({ user, email_data: d }: Payload): Mail[] | null {
   switch (d.email_action_type) {
     case 'signup':
     case 'magiclink':
-      return [codeMail(email, 'Your wya sign-in code', token, 'Type it into wya to sign in.')];
+      return [codeMail(email, 'signin', 'Your wya sign-in code', token, 'Type it into wya to sign in.')];
     case 'reauthentication':
-      return [codeMail(email, 'Your wya code', token, 'Type it into wya to set your password.')];
+      return [codeMail(email, 'password', 'Your wya code', token, 'Type it into wya to set your password.')];
     case 'recovery': {
       const link = `${Deno.env.get('SUPABASE_URL')}/auth/v1/verify?` +
         new URLSearchParams({ token: d.token_hash ?? '', type: 'recovery', redirect_to: d.redirect_to ?? '' });
-      return [{ to: email, subject: 'Reset your wya password', text: `Open this link to pick a new password:\n${link}\n\nIt works once. ${ignore}\n` }];
+      return [{ to: email, kind: 'reset', subject: 'Reset your wya password', text: `Open this link to pick a new password:\n${link}\n\nIt works once. ${ignore}\n` }];
     }
     case 'email_change': {
       const next = user.new_email ?? '';
-      const toNew = (code: string) => codeMail(next, 'Confirm your new wya email', code, 'Type it into wya to use this address.');
+      const toNew = (code: string) => codeMail(next, 'change-new', 'Confirm your new wya email', code, 'Type it into wya to use this address.');
       // With "Secure email change" on, Auth sends both codes: `token` is for the current address
       if (!d.token_new) return [toNew(token)];
       return [
-        codeMail(email, 'Changing your wya email', token, 'Type it into wya to move your account to a new address.',
+        codeMail(email, 'change-old', 'Changing your wya email', token, 'Type it into wya to move your account to a new address.',
           "Didn't ask for this? Don't share the code, and change your password."),
         toNew(d.token_new),
       ];
@@ -121,18 +124,18 @@ export async function handler(
     return refuse(400, "wya doesn't send that email.");
   }
 
+  const notice = NOTICES.includes(type);
   const user = Deno.env.get('SMTP_USER');
   const pass = Deno.env.get('SMTP_PASSWORD');
   // before the limits, so a bad setup uses up nothing
   if (!user || !pass) {
     console.error('auth-email has no mail settings');
-    return refuse(500, "Couldn't send the email. Try again in a moment.");
+    return notice ? sent() : refuse(500, "Couldn't send the email. Try again in a moment.");
   }
 
-  const notice = NOTICES.includes(type);
-  const { error: refused } = await serviceClient().rpc('allow_auth_email', {
+  const { error: refused } = notice ? { error: null } : await serviceClient().rpc('allow_auth_email', {
     p_emails: mails.map((m) => m.to),
-    p_sign_in: type === 'signup' || type === 'magiclink',
+    p_kinds: mails.map((m) => m.kind),
   });
   if (refused?.code === 'PGRST202') {
     // the migration isn't applied yet: being able to sign in matters more than the limit
@@ -140,7 +143,6 @@ export async function handler(
   } else if (refused) {
     if (refused.hint !== 'rate_limited' && refused.hint !== 'no_slot') console.error('allow_auth_email failed', refused.code);
     else console.warn('email refused', type, refused.hint);
-    if (notice) return sent();
     if (refused.hint === 'rate_limited') return refuse(429, 'Too many codes asked for. Try again in an hour.');
     // a sign-in code is only sent for a request send-code counted
     if (refused.hint === 'no_slot') return refuse(429, 'Ask for a new code from the wya sign-in screen.');

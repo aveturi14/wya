@@ -380,10 +380,11 @@ flowchart TD
   sig -->|"yes"| type{"Which email?"}
   type -->|"invite or unknown"| refused["Refused"]:::err
   type -->|"sign-in code"| slot{"Did send-code count one in the last minute?"}
-  type -->|"reset, password code, address change, notice"| count{"Under 5 an hour per inbox and 500 a day?"}
+  type -->|"notice of a change: no limit"| gmail
+  type -->|"reset, password code, address change"| count{"Under 5 of that kind an hour per inbox, and 500 a day?"}
   slot -->|"no"| ask["429 Ask for a new code from the wya sign-in screen"]:::err
   slot -->|"yes, used up"| gmail[["Gmail; answer within 3 seconds"]]:::sys
-  count -->|"no"| over["429 Too many codes asked for. A notice is skipped instead"]:::err
+  count -->|"no"| over["429 Too many codes asked for"]:::err
   count -->|"yes"| gmail
   classDef err fill:#fde8e8,stroke:#c0392b,color:#000
   classDef sys fill:#eef,stroke:#669,color:#000
