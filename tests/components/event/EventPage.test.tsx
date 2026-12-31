@@ -449,7 +449,18 @@ describe('sharing the invite (INV-E12)', () => {
     await open();
     fireEvent.press(await menu('Share invite'));
     await waitFor(() => expect(share).toHaveBeenCalled());
-    expect(share.mock.calls[0][0].message).toMatch(/Hannah Host invited you to Sunday dinner on .*https:\/\/wya.test\/invite\/code1/);
+    expect(share.mock.calls[0][0].message).toMatch(/^Hannah Host invited you to Sunday dinner on \w{3}, \w{3} \d+: https:\/\/wya.test\/invite\/code1$/);
+    share.mockRestore();
+  });
+
+  test('an open event with no time set is shared without a date (#514)', async () => {
+    asGuest('yes', makeEvent({ kind: 'open' }));
+    s.inviteCode = 'code1';
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    await open();
+    fireEvent.press(await menu('Share invite'));
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0][0].message).toBe('Hannah Host invited you to Sunday dinner: https://wya.test/invite/code1');
     share.mockRestore();
   });
 

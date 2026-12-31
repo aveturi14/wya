@@ -34,7 +34,9 @@ export async function shareInvite(event: Event, hostName: string | null | undefi
       ? `${process.env.EXPO_PUBLIC_WEB_URL}/invite/${inviteCode}`
       : Linking.createURL(`invite/${inviteCode}`);
     const inviter = hostName ? `${hostName} invited you` : "You're invited";
-    const shareMessage = `${inviter} to ${event.title} on ${format(new Date(event.date), 'EEE, MMM d')}: ${inviteUrl}`;
+    // An open event's date is only its earliest candidate until the host sets the time (#308)
+    const when = event.kind === 'open' ? '' : ` on ${format(new Date(event.date), 'EEE, MMM d')}`;
+    const shareMessage = `${inviter} to ${event.title}${when}: ${inviteUrl}`;
     if (Platform.OS === 'web') {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({ title: event.title, text: shareMessage, url: inviteUrl });
