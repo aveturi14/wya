@@ -39,7 +39,7 @@ Only needed when more than one agent works at the same time. For one job at a ti
    - Make each one a new, re-runnable migration with checks in `rls_check.py` (`supabase/CLAUDE.md`).
    - Regenerate `src/lib/database.types.ts` in the same PR.
    - Apply only to the local stack. `wya-dev` and production need the owner's OK, and that happens after merge, not in the lane.
-7. **Cost:** subagents run on Sonnet (`model: "sonnet"`). If a lane hits its usage limit, resume it with a message once the limit resets; its work is on disk and in its worktree.
+7. **Cost:** subagents run on Sonnet 5.6 (`model: "sonnet"`). If a lane hits its usage limit, resume it with a message once the limit resets; its work is on disk and in its worktree.
 8. **Public repo:** no secrets, personal data or receipt photos. Use synthetic fixtures (`@wya.test`, made-up names). Never print `.env` values.
 
 ## The coordinator's job
@@ -52,9 +52,10 @@ Only needed when more than one agent works at the same time. For one job at a ti
   - Check CI.
 - Send each fix back to the lane that owns the file; don't edit lane files yourself.
 - Mark a PR ready only when CI is green and your checks pass.
+- Keep epic #105 current: "In progress" with a name when a job is claimed, the pull request's number when it's open, ticked when it's merged. Only the coordinator edits it.
 - After merges:
   - Tell the open lanes to merge `origin/main` before their final test run.
-  - Ask the owner before applying the merged migrations to `wya-dev`.
+  - Ask the owner before applying the merged migrations to `wya-dev`. Apply them one at a time in file order, then check on staging that each function matches its file and each new rule refuses what it should.
   - Update "Where things stand" in [the handover](README.md), `docs/CODE_MAP.md` and epic #105.
 
 ## Lessons from the last run
@@ -71,6 +72,10 @@ Only needed when more than one agent works at the same time. For one job at a ti
 - **A green check can be for the previous commit.** After a push, match the run's commit (`gh run list --branch <b>`) before saying CI passed.
 - **Check the simulator runs your change.** Look at the date on `main.jsbundle` in the built app before judging a fix.
 - **Try iOS gestures on a simulator.** Swipe-back left the event from inside Chat although the component tests passed.
+
+- **Two lanes that both change the database** both touch `src/lib/database.types.ts` and `supabase/tests/rls_check.py`. Merge one, then have the other merge `main`, regenerate the types and rerun the database tests.
+- **Pictures come before new screens.** The lane draws them, the coordinator looks at every one, the owner approves, and only then is there a pull request to build.
+- **Put what the next session needs on the issue**, such as build notes and approvals. Anything left in a chat or an agent's report is lost.
 
 ## Each lane's report
 

@@ -2,7 +2,7 @@
 
 A **free iOS app** for people organising gatherings with friends: invites, RSVPs, date voting, chat, polls, photos, receipt splitting, and collecting money by PayID. Guests can also take part in a browser, and sign in with an emailed code. wya never holds or moves money, and only the person being paid confirms a payment.
 
-**Everything is built except reporting and blocking (#400) and reminder emails (#100), which wait in the epic. The work now is checking, fixing and releasing.** Don't redesign, restructure or add features.
+**Everything is built except reporting and blocking (#400) and refusing a refund (#98), and emails are built but switched off (#100). All three wait in the epic. The work now is checking, fixing and releasing.** Don't redesign, restructure or add features.
 
 ## What to work on
 
@@ -60,7 +60,7 @@ A new, re-runnable file in `supabase/migrations/`, never an edit to an old one, 
 
 ## Working with several agents
 
-One job at a time is the default. If the owner asks for parallel work, or another session is using this machine's local Supabase, follow [`docs/agents/PARALLEL.md`](docs/agents/PARALLEL.md). Subagents run on Sonnet (`model: "sonnet"`).
+One job at a time is the default. If the owner asks for parallel work, or another session is using this machine's local Supabase, follow [`docs/agents/PARALLEL.md`](docs/agents/PARALLEL.md). Subagents run on Sonnet 5.6 (`model: "sonnet"`). The prompt for starting them is in [the handover](docs/agents/README.md#starting-several-agents-at-once).
 
 ## Expo has changed
 

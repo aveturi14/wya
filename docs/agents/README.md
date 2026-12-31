@@ -1,10 +1,12 @@
 # Handover: start here
 
-> **Updated 31 December 2026.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
+> **Updated 1 January 2027.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
 
 ## Where things stand
 
-- **Every screen for the first release is built and merged**, on phone and laptop, except reporting and blocking (#400). Reminder emails aren't sent yet (#100).
+- **Every screen for the first release is built and merged**, on phone and laptop, except two pieces that are drawn but not built: reporting and blocking (#400), and refusing a refund (#98). `AbhiramYanamandra` approved both sets of pictures; `aveturi14` still has to say yes on each issue. The build notes are in the last comment on each.
+- **Emails are built but switched off** until the wya Gmail's app password is added (#167): reminders (`send-emails`, #100) and wya's own limits on sign-in emails (`auth-email`, #541). Sign-in codes work today, sent by Supabase through the wya Gmail.
+- **Fair-use limits** for uploads and chat messages are on in staging, and reach production with the next tag (#538). What everything allows and costs: [BUDGET.md](../BUDGET.md).
 - **Staging** ([wya--staging.expo.app](https://wya--staging.expo.app)) runs `main`, and its database has every migration.
 - **Production** ([wya.expo.app](https://wya.expo.app)) still runs `v1.0.4`, from **before the redesign**. Every migration since then waits for the next `v*` tag.
 - **The marketing site** was rebuilt on 27 December (`website/`).
@@ -38,7 +40,7 @@ What changed since October, so old habits don't trip you:
 3. **Run it:** `npm run web`, and sign in as `host@wya.test`. Don't use `npm run dev` until you've read what it does to staging ([README](../../README.md#run-it)).
 4. **Use staging on your phone** for ten minutes: make an event, open its invite in a private window, answer it.
 5. **Read [#105](https://github.com/aveturi14/wya/issues/105)**, then [#148](https://github.com/aveturi14/wya/issues/148), the decisions that need both of you.
-6. **Start your agent** with this:
+6. **Start your agent** with this, for one job at a time:
 
    ```text
    Read AGENTS.md and docs/agents/README.md, then run `gh issue view 105`.
@@ -47,6 +49,21 @@ What changed since October, so old habits don't trip you:
    Tell me in a few plain sentences what you'll change and how you'll prove it, then wait for my OK.
    Do only that job, in one small pull request. Don't merge, apply migrations or deploy.
    ```
+
+## Starting several agents at once
+
+Use this when the agent queue has two or more jobs that are free. It costs far more usage than one job at a time.
+
+```text
+Read AGENTS.md, docs/agents/README.md and docs/agents/PARALLEL.md, then run `gh issue view 105`.
+You are the coordinator. Take every job in "Agent queue" that is free: unticked, nobody assigned, no open pull request, not waiting for an answer.
+If none is free, tell me who each one waits for, and stop.
+Assign each job to me and mark it in progress on the epic.
+Give each job its own Sonnet 5.6 agent (model "sonnet") in its own worktree, with a brief: the issue, the files it owns, and what done means.
+Jobs that touch the same files run one after the other.
+Check every pull request yourself before you call it ready, and keep the epic current: in progress, pull request open, merged.
+Don't merge, apply migrations, deploy or push tags. I do the merging, and I'll say when to apply a migration to staging.
+```
 
 ## Two people at once
 
@@ -60,6 +77,7 @@ What changed since October, so old habits don't trip you:
 ## How the owner likes to work
 
 - Short, plain explanations. No jargon.
+- The epic updated as each job is claimed, put up for review and merged.
 - See a picture and agree before anything new is built.
 - Phone and laptop together, light and dark, with and without a photo.
 - Advice based on what `main` looks like now, not on old mockups.
