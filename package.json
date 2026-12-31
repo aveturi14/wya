@@ -16,6 +16,7 @@
     "@sentry/react-native": "~7.11.0",
     "@supabase/supabase-js": "^2.121.0",
     "date-fns": "^4.4.0",
+    "decode-uri-component": "file:./vendor/decode-uri-component",
     "expo": "~57.0.27",
     "expo-build-properties": "~57.0.24",
     "expo-clipboard": "~57.0.2",
@@ -73,5 +74,10 @@
     "coverage:changed": "node scripts/diff-coverage.mjs origin/main 85 coverage/lcov.info coverage/unit.lcov",
     "test:e2e": "bash scripts/test-e2e.sh"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "query-string": {
+      "decode-uri-component": "$decode-uri-component"
+    }
+  }
 }

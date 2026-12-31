@@ -1,0 +1,143 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`deep links parse encoded and malformed queries 1`] = `
+[
+  [
+    "/invite/abc?x=%E0%A4%A",
+    {
+      "code": "abc",
+      "x": "�%A",
+    },
+  ],
+  [
+    "/invite/abc?returnTo=%2Fevent%2F123%3Ftab%3Dchat",
+    {
+      "code": "abc",
+      "returnTo": "/event/123?tab=chat",
+    },
+  ],
+  [
+    "/invite/abc?x=%",
+    {
+      "code": "abc",
+      "x": "%",
+    },
+  ],
+  [
+    "/invite/abc?x=%zz%41",
+    {
+      "code": "abc",
+      "x": "%zzA",
+    },
+  ],
+  [
+    "/invite/abc?x=%C3%A5%FF",
+    {
+      "code": "abc",
+      "x": "å�",
+    },
+  ],
+  [
+    "/invite/abc?x=%FE%FF",
+    {
+      "code": "abc",
+      "x": "��",
+    },
+  ],
+  [
+    "/invite/abc?x=%C2",
+    {
+      "code": "abc",
+      "x": "�",
+    },
+  ],
+  [
+    "/invite/abc?x=a+b%2Bc&x=%252F",
+    {
+      "code": "abc",
+      "x": [
+        "a b+c",
+        "%2F",
+      ],
+    },
+  ],
+  [
+    "/invite/abc?%E0%A4%A=1",
+    {
+      "code": "abc",
+      "�%A": "1",
+    },
+  ],
+]
+`;
+
+exports[`react-navigation parse encoded and malformed queries 1`] = `
+[
+  [
+    "/invite/abc?x=%E0%A4%A",
+    {
+      "code": "abc",
+      "x": "%E0%A4%A",
+    },
+  ],
+  [
+    "/invite/abc?returnTo=%2Fevent%2F123%3Ftab%3Dchat",
+    {
+      "code": "abc",
+      "returnTo": "/event/123?tab=chat",
+    },
+  ],
+  [
+    "/invite/abc?x=%",
+    {
+      "code": "abc",
+      "x": "%",
+    },
+  ],
+  [
+    "/invite/abc?x=%zz%41",
+    {
+      "code": "abc",
+      "x": "%zzA",
+    },
+  ],
+  [
+    "/invite/abc?x=%C3%A5%FF",
+    {
+      "code": "abc",
+      "x": "å%FF",
+    },
+  ],
+  [
+    "/invite/abc?x=%FE%FF",
+    {
+      "code": "abc",
+      "x": "��",
+    },
+  ],
+  [
+    "/invite/abc?x=%C2",
+    {
+      "code": "abc",
+      "x": "�",
+    },
+  ],
+  [
+    "/invite/abc?x=a+b%2Bc&x=%252F",
+    {
+      "code": "abc",
+      "x": [
+        "a b+c",
+        "%2F",
+      ],
+    },
+  ],
+  [
+    "/invite/abc?%E0%A4%A=1",
+    {
+      "%E0%A4%A": "1",
+      "code": "abc",
+    },
+  ],
+]
+`;
