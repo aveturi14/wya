@@ -1,0 +1,10 @@
+{
+  "name": "wya-decode-uri-component-cjs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CommonJS door to the real decode-uri-component for query-string 7 (#532). Delete once expo-router drops query-string 7.",
+  "main": "index.js",
+  "dependencies": {
+    "decode-uri-component-esm": "npm:decode-uri-component@0.5.1"
+  }
+}
