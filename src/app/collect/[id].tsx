@@ -19,6 +19,7 @@ import { Collection, collectAction, CollectFn, collectionLink, CollectPerson, fi
 import type { RpcArgs } from '@/lib/types';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
+import { moneyTerms } from '@/lib/moneyTerms';
 import { formatMoney } from '@/lib/pledges';
 import { addDays, format } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -358,9 +359,12 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
         </View>
         {!!c.merchant_note && <Text style={theme.type.caption}>Booking: {c.merchant_note}</Text>}
         <Text style={theme.type.caption}>
-          Organised by {c.is_organiser ? 'you' : c.organiser_name ?? 'someone'}. wya doesn't hold the money: each person pays {c.is_organiser ? 'you' : org} by PayID.
+          {c.is_organiser
+            ? "Organised by you. wya doesn't hold the money: each person pays you by PayID."
+            : `Organised by ${c.organiser_name ?? 'someone'}. Each person pays ${org} by PayID.`}
           {c.go_ahead_short ? ' Going ahead below the minimum.' : ''}
         </Text>
+        {!c.is_organiser && <Text style={theme.type.caption}>{moneyTerms(org)}</Text>}
       </Card>
 
       {mine}

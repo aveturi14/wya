@@ -19,13 +19,12 @@ Why: every access rule (`is_event_guest`, RLS, `get_event_addresses`, deletion, 
 Confirming, rejecting or reporting a payment (`claim_paid`, `confirm_received`, `dispute_payment`, `confirm_receipt_share`) needs a signed-in session as the right person, and the database checks that. Our emails carry a code and no link, so a forwarded email can't sign anyone in. A session exists only after someone types a code (or password) on that device. `rls_check.py` checks that signed-out callers are refused. A fresh code on every confirmation would only help against a stolen, unlocked phone; not built.
 
 ## Known gaps
-- **Change email needs only one code.** Tested twice on wya-dev with Secure email change on: the first correct code (new address, then old address) finished the change, and the other code was refused. So someone on a stolen, signed-in phone could move the account to an inbox they control. Closing it means doing the change in an Edge Function that checks both inboxes. Not built; the same phone could already see the person's events and confirm payments.
+- **Change email needs only one code.** Tested twice on wya-dev with Secure email change on: the first correct code (new address, then old address) finished the change, and the other code was refused. So someone on a stolen, signed-in phone could move the account to an inbox they control. Closing it means doing the change in an Edge Function that checks both inboxes. Not built; the same phone could already see the person's events and confirm payments. Accepted for the beta (31 December 2026); look at it again before a public launch.
 - Auth's own `/otp` endpoint still answers if someone calls it directly, skipping `send-code`. Supabase still allows one code per address per minute and the hourly email cap you set in the dashboard. Close it only if it gets abused.
 
 ## Not done yet (tracked on #362)
 - The two-device test: `docs/TWO_DEVICE_TEST.md`. #96 closed with the build done; the run is part of #362. It covers expiry, session recovery and forwarded links, which nothing else tests.
 - Linking and upgrading need no work: a code account is a normal account, so there is nothing to merge. Deletion and export for guests are done and tested (#172, #174, #176, `code_only_account.py`).
-- Decisions to write down (comment on #362): whether the one-code change-email gap above is acceptable for the beta.
 
 ## Decided
 1. **A phone number is optional (2026-12-10, #237).** Code-only accounts can host events and collections without adding one. Profile still lets people save or clear their own number; nobody else can read it. This replaces the 2026-12-09 hosting gate.

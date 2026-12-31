@@ -1,4 +1,4 @@
-// The collection page, /collect/<id>, when you have no share and can't join: COL-E29 and COL-E31.
+// The collection page, /collect/<id>, when you have no share and can't join (COL-E29, COL-E31), and the money terms (COL-H22).
 /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories must use require */
 import CollectScreen from '@/app/collect/[id]';
 import { render, screen } from '@testing-library/react-native';
@@ -36,4 +36,23 @@ test.each([
   mockCollection = collection(over);
   render(<CollectScreen />);
   expect(screen.getByText(words)).toBeTruthy();
+});
+
+const TERMS = "Costs are set by Hannah. wya doesn't hold or move money, and can't issue refunds or settle disputes. For payments, cancellations and refunds, contact Hannah directly.";
+
+test.each([
+  ['before joining', { can_join: true }],
+  ['after paying', { my_state: 'confirmed', my_obligation_id: 'o1' }],
+])('COL-H22 the money terms show once %s (#98)', (_, over) => {
+  mockCollection = collection(over);
+  render(<CollectScreen />);
+  expect(screen.getAllByText(TERMS)).toHaveLength(1);
+  expect(screen.getAllByText(/hold (the|or move) money/)).toHaveLength(1); // not said twice
+});
+
+test('COL-H22 the organiser sees who holds the money, not terms about themselves', () => {
+  mockCollection = collection({ is_organiser: true });
+  render(<CollectScreen />);
+  expect(screen.queryByText(/Costs are set by/)).toBeNull();
+  screen.getByText(/wya doesn't hold the money: each person pays you by PayID\./);
 });

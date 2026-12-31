@@ -1,14 +1,15 @@
 # Handover: start here
 
-> **Updated 30 December 2026.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
+> **Updated 31 December 2026.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
 
 ## Where things stand
 
-- **Every screen for the first release is built and merged**, on phone and laptop.
+- **Every screen for the first release is built and merged**, on phone and laptop, except reporting and blocking (#400). Reminder emails aren't sent yet (#100).
 - **Staging** ([wya--staging.expo.app](https://wya--staging.expo.app)) runs `main`, and its database has every migration.
 - **Production** ([wya.expo.app](https://wya.expo.app)) still runs `v1.0.4`, from **before the redesign**. Every migration since then waits for the next `v*` tag.
 - **The marketing site** was rebuilt on 27 December (`website/`).
-- **CI** runs typecheck, lint, unit, component, web and database tests on every pull request.
+- **CI** runs typecheck, lint, unit, component, web and database tests on every pull request, and all of them must pass before a merge. It also scans for secrets and vulnerable packages.
+- **Crash reports are built but switched off** until someone makes the Sentry account (#56).
 - **Nobody has tried the finished app** on a real iPhone on purpose, with a real emailed code, or with VoiceOver. That's the biggest unknown (#362).
 - **The App Store side hasn't started:** the Apple Developer account and App Store Connect steps are still open (#167).
 

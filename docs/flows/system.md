@@ -336,7 +336,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-E12 | Maybe or invited when photos are added | Not told | `rls_check.py` ("guests who aren't going aren't notified") |
 | SYS-E13 | Collection share created | No item | none |
 | SYS-E14 | Split payment confirmed | Debtor not told | none |
-| SYS-E15 | Bill sent on an event with declined or unanswered guests | They get `receipt_to_claim` | none |
+| SYS-E15 | Bill sent on an event with declined or unanswered guests | They get `receipt_to_claim`. To change: declined guests aren't told, but can still open the bill (agreed 2026-12-31, #518) | none |
 | SYS-E16 | Bill reopened | Old `split_owed` items deleted, `receipt_reopened` sent | none |
 | SYS-E17 | Standalone collection started | Nobody told | none |
 | SYS-E18 | Collection still open at its deadline | Expired, everyone told | `test_s1_1_collections.py` ("…and everyone is told") |
