@@ -1,0 +1,141 @@
+// Edge Function send-emails (#100). As in unit_edgeFunctions.mjs: Deno.env is stubbed and fetch is a fake
+// database. The mail transport is a fake too, so nothing leaves this process and no email is sent.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { beforeEach, mock, test } from 'node:test';
+
+registerHooks({
+  resolve: (specifier, context, next) => next(specifier.replace(/^npm:(@supabase\/supabase-js)@2$/, '$1'), context),
+});
+
+const env = {};
+globalThis.Deno = { env: { get: (k) => env[k] } };
+
+let queue, calls, markFails, mails, options, refuse;
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(input);
+  assert.equal(url.host, 'supabase.test', `unexpected call to ${url}`);
+  const name = url.pathname.split('/').pop();
+  calls.push({ name, auth: new Headers(init.headers).get('authorization'), body: JSON.parse(init.body) });
+  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  if (name === 'claim_emails') return Array.isArray(queue) ? reply(200, queue) : reply(500, queue);
+  assert.equal(name, 'mark_email');
+  return markFails-- > 0 ? reply(500, { code: 'XX000', message: 'private detail' }) : reply(200, null);
+};
+const logged = [];
+for (const level of ['log', 'info', 'warn', 'error']) mock.method(console, level, (...args) => logged.push(args.join(' ')));
+
+// Not a literal path: tsc would follow it into the Deno sources it excludes
+const path = '../functions/send-emails/handler.ts';
+const { handler } = await import(path);
+
+const fake = (o) => {
+  options = o;
+  return { sendMail: async (mail) => { if (refuse[mail.to.address]) throw refuse[mail.to.address]; mails.push(mail); } };
+};
+const run = async (auth = 'Bearer service-key', method = 'POST') => {
+  const res = await handler(new Request('https://fn.test/send-emails', { method, headers: auth ? { Authorization: auth } : {} }), fake);
+  return { status: res.status, body: await res.json() };
+};
+const row = (n, extra = {}) => ({ outbox_id: `id-${n}`, to_email: `person${n}@wya.test`, type: 'split_owed', event_title: 'Picnic', actor_name: 'Sam', ...extra });
+const marks = () => calls.filter((c) => c.name === 'mark_email').map((c) => c.body);
+
+beforeEach(() => {
+  for (const k of Object.keys(env)) delete env[k];
+  Object.assign(env, {
+    SUPABASE_URL: 'https://supabase.test', SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+    EMAIL_SENDING: 'on', SMTP_USER: 'sender@wya.test', SMTP_PASSWORD: 'fake-password', APP_URL: 'https://app.test',
+  });
+  queue = []; calls = []; mails = []; refuse = {}; markFails = 0; options = undefined; logged.length = 0;
+});
+
+test('send-emails: off unless the switch and every setting are there; nothing is claimed', async () => {
+  queue = [row(1)];
+  for (const [name, value] of [['EMAIL_SENDING'], ['EMAIL_SENDING', 'true'], ['SMTP_USER'], ['SMTP_PASSWORD'], ['APP_URL']]) {
+    const was = env[name];
+    env[name] = value;
+    assert.deepEqual(await run(), { status: 503, body: { error: 'sending_off', message: 'Email sending is off.' } }, name);
+    env[name] = was;
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(options, undefined);
+});
+
+test('send-emails: only the service role; no token, the anon key or a signed-in user is refused', async () => {
+  queue = [row(1)];
+  for (const auth of [null, 'Bearer anon-key', 'Bearer a-signed-in-users-token', 'Bearer service-kez', 'service-key']) {
+    assert.equal((await run(auth)).status, 401, `${auth}`);
+  }
+  delete env.SUPABASE_SERVICE_ROLE_KEY;
+  assert.equal((await run('Bearer undefined')).status, 401);
+  assert.equal((await run('Bearer service-key', 'GET')).status, 405);
+  assert.equal(calls.length, 0);
+  assert.equal(mails.length, 0);
+});
+
+test('send-emails: a sent email is marked sent, over TLS on port 465, with the service key', async () => {
+  queue = [row(1)];
+  assert.deepEqual(await run(), { status: 200, body: { sent: 1, failed: 0 } });
+  assert.deepEqual([options.host, options.port, options.secure], ['smtp.gmail.com', 465, true]);
+  assert.deepEqual(mails, [{
+    from: { name: 'wya', address: 'sender@wya.test' },
+    to: { name: '', address: 'person1@wya.test' },
+    subject: 'Your share for Picnic',
+    text: 'Sam is asking you to pay your share for Picnic.\n\nOpen wya: https://app.test\n\nYou can turn these emails off under You in wya.\n',
+  }]);
+  assert.deepEqual(marks(), [{ p_id: 'id-1' }]);
+  assert.ok(calls.every((c) => c.auth === 'Bearer service-key'));
+});
+
+test('send-emails: every queued type has its own words, and missing names still read well', async () => {
+  const types = ['rsvp_reminder', 'event_updated', 'event_cancelled', 'split_owed', 'payment_disputed', 'payment_claimed', 'collect_paid', 'collect_reminder'];
+  queue = types.map((type, n) => row(n, { type, event_title: null, actor_name: null }));
+  await run();
+  assert.equal(mails.length, types.length);
+  for (const m of mails) assert.doesNotMatch(m.subject + m.text, /News about|null|undefined/);
+});
+
+test('send-emails: a failure is marked failed with a code only, and the next email still goes', async () => {
+  queue = [row(1), row(2)];
+  refuse['person1@wya.test'] = Object.assign(new Error('550 person1@wya.test refused'), { code: 'EENVELOPE', responseCode: 550 });
+  assert.deepEqual(await run(), { status: 200, body: { sent: 1, failed: 1 } });
+  assert.deepEqual(marks(), [{ p_id: 'id-1', p_error: 'send_failed EENVELOPE 550' }, { p_id: 'id-2' }]);
+  assert.equal(mails[0].to.address, 'person2@wya.test');
+});
+
+test('send-emails: a title or name with a line break cannot add a header', async () => {
+  const evil = 'Picnic\r\nBcc: someone@evil.test\u2028x\u0000';
+  queue = [row(1, { event_title: evil, actor_name: evil }), row(2, { event_title: 'a'.repeat(300) })];
+  await run();
+  assert.doesNotMatch(mails[0].subject, /[\r\n\u2028\u0000]/);
+  assert.match(mails[0].subject, /Picnic Bcc: someone@evil\.test x/);
+  assert.equal(mails[0].text.split('\n').length, 6);
+  assert.ok(mails[1].subject.length < 120);
+});
+
+test('send-emails: a failed mark is tried once more and never stops the batch', async () => {
+  queue = [row(1), row(2)];
+  markFails = 1;
+  await run();
+  assert.deepEqual(marks().map((m) => m.p_id), ['id-1', 'id-1', 'id-2']);
+  calls = []; markFails = 2;
+  assert.deepEqual(await run(), { status: 200, body: { sent: 2, failed: 0 } });
+  assert.deepEqual(marks().map((m) => m.p_id), ['id-1', 'id-1', 'id-2']);
+});
+
+test('send-emails: a queue that cannot be read sends nothing', async () => {
+  queue = { code: 'XX000', message: 'private detail' };
+  assert.equal((await run()).status, 500);
+  assert.equal(mails.length, 0);
+});
+
+test('send-emails: no address, name, title or raw error is logged', async () => {
+  queue = [row(1), row(2)];
+  refuse['person1@wya.test'] = Object.assign(new Error('private detail person1@wya.test Picnic Sam'), { code: 'person1@wya.test' });
+  markFails = 2;
+  await run();
+  queue = { code: 'XX000', message: 'private detail' };
+  await run();
+  assert.equal(logged.length, 3);
+  assert.doesNotMatch(logged.join('\n') + JSON.stringify(marks()), /@|Picnic|Sam|private detail|fake-password/);
+});

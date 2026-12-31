@@ -141,7 +141,7 @@ flowchart TD
   opt -->|"yes"| cap{"Type is emailed, and under 3 per person per hour?"}
   cap -->|"no"| skip
   cap -->|"yes"| out[["private.email_outbox, up to 5 attempts"]]:::sys
-  out --> ACCE18["ACC-E18: Nothing sends yet: the sender needs a credential, #100 and #154"]:::undecided
+  out --> ACCE18["ACC-E18: Nothing sends yet: send-emails is switched off and nothing calls it, #100 and #154"]:::undecided
   Y(["You: Email reminders switch"]) -->|"opens"| g[["get_email_reminders"]]:::sys
   Y -->|"flip"| ACCH12[["ACC-H12: set_email_reminders; the switch moves at once"]]:::sys
   ACCH12 -.->|"refused or offline"| ACCE40["ACC-E40: Couldn't change email reminders; the switch flips back"]:::err
@@ -232,7 +232,7 @@ flowchart TD
 | ACC-E15 | Delete with refunds due | Refused | `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …", passes the refusal on; the database rule is untested) |
 | ACC-E16 | Delete while owing, or payment unconfirmed | Refused | `delete_account.py` ("refused while they owe money", "…still refused while the payment is unconfirmed"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
 | ACC-E17 | File removal fails after delete | Logged, files left | `unit_edgeFunctions.mjs` ("ACC-E17 …") |
-| ACC-E18 | Queued email | Not sent (no sender yet) | `email_queue.py` (queue rules only) |
+| ACC-E18 | Queued email | Not sent (the sender is off) | `email_queue.py` (queue rules); `unit_sendEmails.mjs` ("off unless the switch and every setting are there") |
 | ACC-E20 | Delete while a collection request is waiting | The waiting request is removed (fixed in #224) | `delete_account.py` ("their waiting collection request is gone") |
 | ACC-E19 | Turn email reminders off | Fixed by J11: the You tab's switch (ACC-H12) | `email_queue.py` ("Jo can turn them off", "nothing is queued for someone who opted out"); `account.test.tsx` ("ACC-H12: …") |
 | ACC-H6 | Pick Light, Dark or Auto (Appearance sheet) | Applies at once; kept on this device across sign-outs | `account.test.tsx` ("ACC-H6: …") |
