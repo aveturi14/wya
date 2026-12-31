@@ -81,6 +81,14 @@ table{border-collapse:collapse;margin-top:10px;font-size:14px}td,th{border:1px s
 .sheet:before{content:"";width:38px;height:5px;border-radius:3px;background:var(--line);align-self:center;flex:none}
 .wide .sheet{left:400px;right:400px;bottom:auto;top:50%;transform:translateY(-50%);border-radius:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
 .wide .sheet:before{display:none}.wide .sheet{padding:20px 16px 20px}
+.wide .sheet.dock{left:360px;right:360px;top:auto;bottom:0;transform:none;border-radius:28px 28px 0 0}
+.scr.large:not(.wide) .alert{left:24px;right:24px;top:250px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles div{min-height:60px;border-radius:14px;background:var(--alt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:13px}.tiles div:first-child{background:var(--pr);color:var(--on)}
+.fab{width:52px;height:52px;border-radius:50%;background:var(--sf);box-shadow:0 6px 18px -6px rgba(0,0,0,.35);border:1px solid var(--bd);display:grid;place-items:center;font-size:20px;position:absolute;bottom:28px;left:16px}.fab.r{left:auto;right:16px}
+.tbar{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;margin:0 12px 24px;padding:6px 0;border-radius:99px;background:var(--sf);box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.tbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--tm)}.tbar span.on{color:var(--tx)}
+.tbar b{width:46px;height:46px;border-radius:50%;background:var(--pr);color:var(--on);display:grid;place-items:center;font-size:24px;margin:auto}
+.you{width:560px;max-width:100%;margin:0 auto}
 .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--tm);flex:none}.radio.on{border:7px solid var(--tx)}
 .opt .lr{min-height:48px;padding-top:8px;padding-bottom:8px}
 .input{min-height:50px;border-radius:13px;border:1px solid var(--ol);background:var(--sf);padding:12px 14px;color:var(--tm)}.input.on{color:var(--tx);border:1.5px solid var(--tx)}
@@ -126,7 +134,7 @@ table{border-collapse:collapse;margin-top:10px;font-size:14px}td,th{border:1px s
 <script>
 const ic=(n,s)=>`<i class="i" aria-hidden="true"${s?` style="font-size:${s}px"`:''}>${String.fromCodePoint(G[n])}</i>`;
 // Ionicons code points
-const G={flag:62225,eyeoff:62184,eye:62186,out:62754,trash:62966,more:62158,x:62026,back:61993,up:61765,add:61699,chat:61973,lock:62408,img:62354,off:62043,check:61982,money:63014,go:62011,bell:62591,warn:63016,person:62638,undo:61763,cam:61916};
+const G={flag:62225,eyeoff:62184,eye:62186,out:62754,trash:62966,more:62158,x:62026,back:61993,up:61765,add:61699,chat:61973,lock:62408,img:62354,off:62043,check:61982,money:63014,go:62011,bell:62591,warn:63016,person:62638,undo:61763,cam:61916,people:62627,cal:61905,me:62629,megaphone:62543,gear:62828,invite:62631,info:61716};
 const LONG='Bartholomew Featheringstonehaugh';
 const FILL={G:'#3BB4F2',M:'#FF8A65',H:'#E040A0',A:'#1FB57A',B:'#C9A227'};
 const av=(n,c='')=>`<div class="av ${c}" style="background:${FILL[n[0]]}" aria-hidden="true">${n[0]}</div>`;
@@ -136,14 +144,14 @@ const art=k=>{const p=[['#3d4a8a','#e9b44c'],['#2f6f62','#f2d0a4'],['#7a3b69','#
 /* ---------- pieces ---------- */
 const row=(lead,title,sub,trail='')=>`<div class="lr">${lead}<div class="g"><div class="v b">${title}</div>${sub?`<div class="c">${sub}</div>`:''}</div>${trail}</div>`;
 const act=(icon,title,sub,dg)=>row(`<div class="sq${dg?' dg':''}">${ic(icon)}</div>`,dg?`<span class="dg">${title}</span>`:title,sub).replace('class="lr"','class="lr tap"');
-const sheet=x=>`<div class="dim"></div><div class="sheet" role="dialog">${x}</div>`;
+const sheet=(x,c='')=>`<div class="dim"></div><div class="sheet ${c}" role="dialog">${x}</div>`;
 const head=(t,s)=>`<div><div class="h">${t}</div>${s?`<div class="c" style="margin-top:4px">${s}</div>`:''}</div>`;
 const menuSheet=(t,rows,s)=>sheet(head(t,s)+`<div class="card alt">${rows.join('')}</div>`);
 const alertBox=(t,body,ok,dg=true,cancel='Cancel')=>`<div class="dim"></div><div class="alert" role="alertdialog"><div class="txt"><div class="h">${t}</div><div class="c">${body}</div></div><div class="acts">${cancel?`<span class="tap">${cancel}</span>`:''}<span class="tap${dg?' dg':''}">${ok}</span></div></div>`;
 
 const TYPES=['Spam','Harassment','Nudity','Hate or threats','Something else'];
-const report=({what,pick=-1,note,quote,host,btn='Send report',err})=>sheet(
- head('Report '+what,host?`Only the wya team sees this. ${host} hosts this event and won't see it.`:"The wya team reviews it within 24 hours. The host won't know it was you.")+
+const report=({what,pick=-1,note,quote,host,asHost,btn='Send report',err})=>sheet(
+ head('Report '+what,host?`Only the wya team sees this. ${host} hosts this event and won't see it.`:asHost?`The wya team reviews it within 24 hours. You can also remove ${asHost} yourself.`:"The wya team reviews it within 24 hours. The host won't know it was you.")+
  (quote?`<div class="card alt" style="padding:10px 14px"><div class="m">${quote}</div><span class="gbar" style="width:80%"></span></div>`:'')+
  `<div class="card alt opt" role="radiogroup" aria-label="What's wrong?">${TYPES.map((t,i)=>`<div class="lr tap" role="radio" aria-checked="${i===pick}"><div class="g v">${t}</div><div class="radio${i===pick?' on':''}"></div></div>`).join('')}</div>`+
  `<div class="input tap${note?' on':''} t">${note||'Add a note (optional)'}</div>`+
@@ -160,30 +168,43 @@ const chat=(o={})=>[them('Mia','Who is bringing ice?','6:02 PM',o),me('I can gra
 
 /* guest list */
 const person=(n,o={})=>row(av(n),n,o.sub,(o.chip?`<span class="chip">${o.chip}</span>`:'')+(o.self?'':`<div class="ib tap" role="button" aria-label="More for ${n}">${ic('more')}</div>`));
-const list=(o={})=>sheet(head(o.host?"Who's coming":"Who's going",o.host?'':'4 going')+`${o.host?`<div style="display:flex;gap:6px">${['All 4','In 4','Maybe 0','Waiting 0',"Can't 0"].map((t,i)=>`<span class="chip tap" style="min-height:44px;min-width:44px;padding:12px 10px;white-space:nowrap;${i?'':'background:var(--tx);color:var(--bg)'}">${t}</span>`).join('')}</div>`:''}<div class="l">In · 4</div><div class="card${o.host?' alt':''}">${person('Hana',{chip:'host',self:o.host})}${person('Alex',{self:!o.host,sub:o.host?'':'You'})}${person('Gus',o.gus||{})}${person(o.long||'Mia')}</div>`);
+const list=(o={})=>sheet(head(o.host?"Who's coming":"Who's going",o.host?'':'4 going')+`${o.host?`<div style="display:flex;gap:6px">${['All 4','In 4','Maybe 0','Waiting 0',"Can't 0"].map((t,i)=>`<span class="chip tap" style="min-height:44px;min-width:44px;padding:12px 10px;white-space:nowrap;${i?'':'background:var(--tx);color:var(--bg)'}">${t}</span>`).join('')}</div>`:''}<div class="l">In · 4</div><div class="card${o.host?' alt':''}">${person('Hana',{chip:'host',self:o.host})}${person('Alex',{self:!o.host,sub:o.host?'':'You'})}${person('Gus',o.gus||{})}${person(o.long||'Mia')}</div>`,'dock');
 
 /* page shells: s.kind is chat | photos | event */
 const PHOTOS=(o={})=>`<div style="display:flex;justify-content:space-between;align-items:center;min-height:44px"><div><div class="v b">9 photos</div><div class="c">from 3 people</div></div><div class="btn sm">${ic('cam',14)}Add</div></div><div class="grid">${[0,1,2,3,4,5,6,7,8].map(k=>o.hidden&&o.hidden.includes(k)?`<div class="tile tap" role="button" aria-label="Hidden photo. Show">${ic('eyeoff',20)}<div class="m">${o.why}</div><div class="v b">Show</div></div>`:art(k)).join('')}</div>`;
 const evRows=(chatSub,photoSub)=>`<div class="card">${[['chat','Chat',chatSub],['money','Money','Nothing owed'],['img','Photos',photoSub]].map(([i,t,s])=>row(`<span style="font-size:19px">${ic(i)}</span>`,t,s,ic('go',16)).replace('class="lr"','class="lr tap"')).join('')}</div>`;
-const going=`<div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between"><span class="v b">Who's going</span><span class="c">See all ›</span></div><div class="c" style="margin-top:6px">Hana, Alex, Gus and Mia</div></div>`;
-const title='<div class="poster">Rooftop<br>dinner</div><div class="v b">Sat 16 Jan · 7:00 PM · by Hana</div>';
 function page(s,wide){
+ if(s.kind==='you')return you(wide,s);
  if(s.kind==='blocked')return `<div class="empty" style="margin:auto;max-width:420px"><div class="ic">${ic('lock')}</div><div class="h">Your wya account is blocked</div><div class="c">The wya team blocked this account. If you think that's a mistake, email wya.devteam@gmail.com.</div><div class="btn soft tap">Sign out</div></div>`;
- const msgs=`<div class="msgs">${s.msgs||chat().join('')}</div><div class="compose">${wide?'':`<div class="ib soft tap">${ic('back')}</div>`}<div class="field tap t">Message</div><div class="ib send">${ic('up')}</div></div>`;
+ const plus=`<div class="ib tap" role="button" aria-label="Add to the chat">${ic('add',22)}</div>`;
+ const msgs=`<div class="msgs">${s.msgs||chat().join('')}</div>${s.blocked?`<div class="c" role="alert" style="display:flex;gap:8px;padding:0 16px 4px;color:var(--tx)">${ic('info',18)}<span>Not sent. It has a word that isn’t allowed in chat. Change it and send again.</span></div>`:''}<div class="compose">${wide?`<div class="ib soft tap" role="button" aria-label="Add to the chat">${ic('add',22)}</div>`:`<div class="ib soft tap" role="button" aria-label="Back">${ic('back')}</div>`}<div class="field tap t"${s.blocked?' style="color:var(--tx);border:1.5px solid var(--tx);padding-right:4px"':wide?'':' style="padding-right:4px"'}><span style="flex:1">${s.blocked?'You are such a <span class="gbar" style="display:inline-block;width:64px;margin:0 2px" aria-label="a hidden word"></span>':'Message'}</span>${wide?'':plus}</div><div class="ib send" style="${s.blocked?'opacity:1':''}">${ic('up')}</div></div>`;
  const inner=s.kind==='chat'?(s.off?`<div class="empty" style="margin:auto"><div class="ic">${ic('chat')}</div><div class="h">Chat is off for you</div><div class="c" style="max-width:300px">Hana turned off chat for you on this event. You still have the rest of it. Ask Hana if that seems wrong.</div></div>${wide?'':`<div class="compose"><div class="ib soft tap">${ic('back')}</div></div>`}`:msgs)
   :s.kind==='photos'?`<div class="body">${s.off?`<div class="empty" style="margin:auto"><div class="ic">${ic('img')}</div><div class="h">Photos are off for you</div><div class="c" style="max-width:300px">Hana turned off photos for you on this event. You still have the rest of it. Ask Hana if that seems wrong.</div></div>`:PHOTOS(s)}</div>${wide?'':`<div class="compose"><div class="ib soft tap">${ic('back')}</div></div>`}`
-  :`<div class="body">${wide?'':title}${evRows(s.chatSub||'Hana: Doors from seven',s.photoSub||'9 photos')}${wide?'':going}<div class="card" style="padding:14px 16px"><div class="v b">Hana's place</div><div class="c">12 Example Street</div></div></div>`;
+  :`<div class="body">${wide?'':summary(s)+evRows(s.chatSub||(s.host?'Alex: See you there':'You: See you there'),s.photoSub||'9 photos')}<div class="card" style="padding:14px 16px"><div class="v b">Hana's place</div><div class="c">12 Example Street</div></div><div class="card" style="padding:14px 16px"><div class="l">From ${s.host?'you':'Hana'}</div><div class="t">Bring a jacket. Dinner is upstairs.</div></div></div>${wide?'':`<div class="fab">${ic('back')}</div>${s.host?'':`<div class="fab r">${ic('more')}</div>`}`}`;
  if(!wide)return `<div class="status"><span>9:41</span><i></i></div>`+(s.kind==='event'?'':`<div class="pill tap"><div><div class="v b">Rooftop dinner</div><div class="m">Sat 16 Jan · 7:00 PM</div></div></div>`)+inner;
  const tab={chat:1,photos:3,event:0}[s.kind];
  return `<div class="nav"><div style="display:flex;gap:14px;align-items:center"><span class="logo">wya<s>.</s></span><span class="btn soft sm">‹ Home</span></div><div class="tabs">${['Details','Chat','Money','Photos'].map((t,i)=>`<span class="${i===tab?'on':''}">${t}</span>`).join('')}</div><div style="display:flex;gap:10px"><div class="ib soft">${ic('bell')}</div>${av(s.host?'Hana':'Alex')}</div></div>
- <div class="two"><div class="left"><svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" style="width:100%;height:230px;border-radius:18px"><rect width="100" height="62" fill="#3d4a8a"/><circle cx="68" cy="22" r="12" fill="#e9b44c"/><path d="M0 62 30 30 55 54 76 38 100 56V62Z" fill="#14141a"/></svg>${title}${going}</div><div class="right">${inner}</div></div>`;
+ <div class="two"><div class="left"><svg viewBox="0 0 100 62" preserveAspectRatio="xMidYMid slice" style="width:100%;height:230px;border-radius:18px;flex:none"><rect width="100" height="62" fill="#3d4a8a"/><circle cx="68" cy="22" r="12" fill="#e9b44c"/><path d="M0 62 30 30 55 54 76 38 100 56V62Z" fill="#14141a"/></svg>${summary(s)}</div><div class="right">${inner}</div></div>`;
+}
+// the event itself, the same on both sizes: poster words, what you do, who's going
+function summary(s){
+ const words=`<div>${s.host?'<div class="c">you’re hosting</div>':''}<div class="poster">Rooftop<br>dinner</div><div class="v b">Sat 16 Jan · 7:00 PM${s.host?'':' · by Hana'}</div></div>`;
+ if(s.host)return words+`<div class="tiles">${[['invite','Invite'],['megaphone','Remind'],['gear','Manage']].map(([i,t])=>`<div>${ic(i,18)}${t}</div>`).join('')}</div><div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between"><span class="v b">Who's coming</span><span class="c">See all ›</span></div><div class="c">4 in · 0 maybe · 0 waiting · 0 can't</div></div>`;
+ return words+`<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px 4px 16px"><span class="v b">✓ You're in</span><span class="btn soft sm">Change</span></div><div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between"><span class="v b">Who's going</span><span class="c">See all ›</span></div><div class="c">Hana, Alex, Gus and Mia</div></div>`;
+}
+function you(wide,s){
+ const g=rows=>`<div class="card">${rows.join('')}</div>`;
+ const line=(t,icon,trail='',sub='')=>row(icon?`<div class="sq">${ic(icon)}</div>`:'',t,sub,(trail?`<span class="c">${trail}</span>`:'')+ic('go',16)).replace('class="lr"','class="lr tap"');
+ const body=`<div style="display:flex;gap:12px;align-items:center">${av('Alex')}<div><div class="h">Alex</div><div class="c">alex@example.com</div></div></div>${g([line('Get paid by PayID','','Add','Add one so people who owe you know where to pay')])}${g([line('Albums','img','2'),line('Your groups','people','1'),line('Activity','bell'),line('Hidden people','eyeoff',s.none?'0':'1')])}${g([line('Appearance','','Auto'),line('Password','','Set or change')])}${g([line('Privacy'),line('Support')])}`;
+ if(!wide)return `<div class="status"><span>9:41</span><i></i></div><div class="body" style="padding-top:8px">${body}</div><div class="tbar">${[['cal','Events'],['chat','Chats'],['add',''],['money','Money'],['me','You']].map(([i,t])=>t?`<span class="${t==='You'?'on':''}">${ic(i,22)}${t}</span>`:`<b>${ic(i,24)}</b>`).join('')}</div>`;
+ return `<div class="nav"><span class="logo">wya<s>.</s></span><div class="tabs">${['Events','Chats','Money','Photos','Activity'].map(t=>`<span>${t}</span>`).join('')}</div><div style="display:flex;gap:10px;align-items:center"><span class="btn sm">New event</span>${av('Alex')}</div></div><div class="body you">${body}</div>`;
 }
 const viewer=(by,menu,k=2)=>`<div class="viewer"><svg class="shot" viewBox="0 0 100 100">${art(k).replace(/<svg[^>]*>|<\/svg>/g,'')}</svg><div class="top"><div class="ib round tap" aria-label="Close photo">${ic('x')}</div><div class="v" style="flex:1;text-align:center">3 of 9</div><div class="ib round tap" aria-label="More">${ic('more')}</div></div><div class="bot">${av(by)}<div style="flex:1"><div class="v">${by}</div><div class="m">Sat 16 Jan, 8:14 PM</div></div><div class="btn sm round tap">Save</div></div></div>`+
  (menu?`<div class="menu" role="menu">${menu.map(([i,t,dg])=>`<div class="mi tap${dg?' dg':''}" role="menuitem">${ic(i,18)}<span>${t}</span></div>`).join('')}</div>`:'');
 
 /* ---------- screens ---------- */
 const S={kind:'chat'},P={kind:'photos'},E={kind:'event'};
-const msgRows=[act('flag','Report message'),act('eyeoff','Hide Gus','Only for you')];
+const msgRows=[act('flag','Report message'),act('eyeoff','Hide Gus','Only for you, in every event')];
 const hidden=[them('Mia','Who is bringing ice?','6:02 PM'),me('I can grab two bags','6:04 PM'),hid('You reported a message','Show'),them('Hana','Doors from seven','6:12 PM'),me('See you there','6:15 PM')].join('');
 const gusHidden=[them('Mia','Who is bringing ice?','6:02 PM'),me('I can grab two bags','6:04 PM'),hid('A message from Gus is hidden','Show'),them('Hana','Doors from seven','6:12 PM'),me('See you there','6:15 PM')].join('');
 const SCREENS=[
@@ -195,13 +216,14 @@ const SCREENS=[
  ['R1e','Photo, as the host: remove, beside the delete she already has.',{...P,host:1},viewer('Gus',[['flag','Report photo'],['eyeoff','Hide Gus'],['out','Remove Gus from photos',1],['trash','Delete photo',1]])],
  ['R1f','Your own photo: only delete, as today.',P,viewer('Alex',[['trash','Delete photo',1]])],
  ['R1g','Who\'s going: ••• on everyone but you.',E,list()],
- ['R1h','A person, as a guest.',E,menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you')])],
+ ['R1h','A person, as a guest.',E,menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you, in every event')])],
 ]],
 ['R2','The report','One sheet: pick a type, add a note if you like, send.',[
  ['R2a','Nothing picked, so Send report waits.',S,report({what:'message',quote:'Gus · 6:10 PM'})],
  ['R2b','Type picked, note added. Photo and person use the same sheet.',P,report({what:'photo',pick:1,note:'This was posted to make fun of someone.'})],
- ['R2c','Sent: what happens next.',S,done('The wya team reviews it within 24 hours. It’s hidden for you now. Others can still see it until then.')],
+ ['R2c','Sent: what happens next.',S,done('The wya team reviews it within 24 hours. It’s hidden for you now. Others can still see it while we check.')],
  ['R2d','After reporting a person: hiding them is one more tap.',E,done('The wya team reviews it within 24 hours.','<div class="btn soft tap">Hide Gus for me</div>')],
+ ['R2e','Hana reporting: her own line, with no promise about the host.',{...S,host:1},report({what:'message',quote:'Gus · 6:10 PM',asHost:'Gus'})],
 ]],
 ['R3','After you report','It goes for you straight away, and leaves a small line you can open again.',[
  ['R3a','Chat: the message is replaced by one line.',{...S,msgs:hidden},''],
@@ -209,46 +231,48 @@ const SCREENS=[
  ['R3c','Album: the tile says why. It stays in its place.',{...P,hidden:[2],why:'You reported it'},''],
 ]],
 ['R4','Hide a person, for yourself','From their message, photo or name.',[
- ['R4a','The question.',S,alertBox('Hide Gus?','You won’t see Gus’s messages or photos. Everyone else still does. You can undo this.','Hide',false)],
+ ['R4a','The question, which says it covers every event.',S,alertBox('Hide Gus?','You won’t see Gus’s messages or photos in any event. Everyone else still does. You can undo this in Hidden people, under You.','Hide',false)],
  ['R4b','Chat afterwards.',{...S,msgs:gusHidden},''],
  ['R4c','Album afterwards.',{...P,hidden:[2,6],why:'From Gus'},''],
  ['R4d','Who’s going says who you’ve hidden.',E,list({gus:{chip:'Hidden'}})],
- ['R4e','Undo it from the same •••.',E,menuSheet('Gus',[act('flag','Report Gus'),act('eye','Stop hiding Gus','You’ll see their messages and photos again')])],
+ ['R4e','Undo it from the same •••.',E,menuSheet('Gus',[act('flag','Report Gus'),act('eye','Stop hiding Gus','You’ll see their messages and photos again, in every event')])],
+,
+ ['R4f','If Gus sent something newer, the event’s Chat line skips it and shows the newest message you can see.',{...E,chatSub:'You: See you there'},'',0,1],
+ ['R4g','You: a new Hidden people row, built like the rows beside it.',{kind:'you'},''],
+ ['R4h','The list, in a sheet like Your groups. Stop hiding needs no question.',{kind:'you'},sheet(head('Hidden people','You don’t see their messages or photos in any event.')+`<div class="card">${row(av('Gus'),'Gus','','<span class="btn soft sm tap">Stop hiding</span>')}</div>`,'dock')],
+ ['R4i','Nobody hidden.',{kind:'you',none:1},sheet(head('Hidden people')+'<div class="c t" style="padding-bottom:12px">You haven’t hidden anyone. To hide someone, tap ••• on their message, photo or name.</div>','dock')],
 ]],
 ['R5','The host removes someone','Hana only, for everyone, chat and photos separately.',[
- ['R5a','From a message or the person: the question.',{...S,host:1},alertBox('Remove Gus from chat?','Gus can’t read or write in this chat. They keep the rest of the event. You can let them back.','Remove')],
- ['R5b','The same for photos.',{...P,host:1},alertBox('Remove Gus from photos?','Gus can’t see or add photos here. They keep the rest of the event. You can let them back.','Remove')],
+ ['R5a','From a message or the person: the question.',{...S,host:1},alertBox('Remove Gus from chat?','Gus can’t read or write in this chat. What they already sent stays. They keep the rest of the event. You can let them back.','Remove')],
+ ['R5b','The same for photos.',{...P,host:1},alertBox('Remove Gus from photos?','Gus can’t see or add photos here. Photos they added stay, and you can still delete them. They keep the rest of the event. You can let them back.','Remove')],
  ['R5c','The result, seen only by Hana: a label on Who’s coming.',{...E,host:1},list({host:1,gus:{sub:'Removed from chat'}})],
- ['R5d','A person, as the host. The old remove button on the row moves in here.',{...E,host:1},menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you'),act('out','Remove from chat','For everyone',1),act('out','Remove from photos','For everyone',1),act('person','Remove from event','They lose access to all of it',1)])],
- ['R5e','Give it back in the same place. No question: it takes nothing away.',{...E,host:1},menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you'),act('undo','Let Gus back into chat'),act('out','Remove from photos','For everyone',1),act('person','Remove from event','They lose access to all of it',1)],'Removed from chat')],
+ ['R5d','A person, as the host. The old remove button on the row moves in here.',{...E,host:1},menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you, in every event'),act('out','Remove from chat','For everyone',1),act('out','Remove from photos','For everyone',1),act('person','Remove from event','They lose access to all of it',1)])],
+ ['R5e','Give it back in the same place. No question: it takes nothing away.',{...E,host:1},menuSheet('Gus',[act('flag','Report Gus'),act('eyeoff','Hide Gus','Only for you, in every event'),act('undo','Let Gus back into chat'),act('out','Remove from photos','For everyone',1),act('person','Remove from event','They lose access to all of it',1)],'Removed from chat')],
 ]],
 ['R6','What the removed person sees','Plain: what is off, who turned it off, what they still have.',[
- ['R6a','The event page: the rows stay and say so.',{...E,chatSub:'Off for you',photoSub:'Off for you'},''],
+ ['R6a','The event page on a phone: the rows stay and say so. A laptop has no rows; its Chat and Photos tabs say it (R6b, R6c).',{...E,chatSub:'Off for you',photoSub:'Off for you'},'',0,1],
  ['R6b','Chat.',{...S,off:1},''],
  ['R6c','Photos.',{...P,off:1},''],
  ['R6d','Blocked from all of wya, by the wya team only.',{kind:'blocked'},''],
 ]],
 ['R7','When it goes wrong','',[
  ['R7a','Offline: what you picked stays, and it says it wasn’t sent.',S,report({what:'message',pick:1,err:'You’re offline. Your report hasn’t been sent.',btn:'Try again'})],
- ['R7b','Already reported: you opened it with Show, then tapped ••• again.',S,menuSheet('Gus’s message',[row(`<div class="sq">${ic('check')}</div>`,'You’ve reported this','The wya team has it'),act('eyeoff','Hide Gus','Only for you')])],
+ ['R7b','Already reported: you opened it with Show, then tapped ••• again.',S,menuSheet('Gus’s message',[row(`<div class="sq">${ic('check')}</div>`,'You’ve reported this','The wya team has it'),act('eyeoff','Hide Gus','Only for you, in every event')])],
  ['R7c','Reporting the host.',S,report({what:'Hana',pick:1,host:'Hana'})],
+ ['R7e','Reporting the host’s message: the same line.',S,report({what:'message',pick:1,host:'Hana',quote:'Hana · 6:12 PM'})],
+ ['R7f','And the host’s photo.',P,report({what:'photo',pick:1,host:'Hana'})],
  ['R7d','Remove or hide failed: nothing changed.',{...S,host:1},alertBox('Couldn’t remove Gus','You’re offline. Nothing changed. Try again when you’re back.','OK',false,'')],
 ]],
 ['R8','Stress test','A very long name, and text at 1.3 times the size.',[
  ['R8a','Long name on the list.',E,list({long:LONG+'-Oyelaran'})],
- ['R8b','Long name, large text: the question.',S,alertBox(`Hide ${LONG}?`,`You won’t see ${LONG}’s messages or photos. Everyone else still does. You can undo this.`,'Hide',false),1.3],
- ['R8c','Long name, large text: the menu grows, nothing is cut.',{...E,host:1},menuSheet(LONG,[act('flag','Report '+LONG),act('eyeoff','Hide '+LONG,'Only for you'),act('out','Remove from chat','For everyone',1)]),1.3],
+ ['R8b','Long name, large text: the question.',S,alertBox(`Hide ${LONG}?`,`You won’t see ${LONG}’s messages or photos in any event. Everyone else still does. You can undo this in Hidden people, under You.`,'Hide',false),1.3],
+ ['R8c','Long name, large text: the menu grows, nothing is cut.',{...E,host:1},menuSheet(LONG,[act('flag','Report '+LONG),act('eyeoff','Hide '+LONG,'Only for you, in every event'),act('out','Remove from chat','For everyone',1)]),1.3],
 ]],
-['C1','Choice 1: how you reach a message','Recommended: A.',[
- ['C1-A','A (recommended): a quiet ••• on each message. Easy to see on the web, with VoiceOver and for App Review.',S,''],
- ['C1-B','B: tap the message, no dots. Cleaner, but nothing shows it can be done.',{...S,msgs:chat({tap:1}).join('')},''],
-]],
-['C2','Choice 2: what stays where a hidden thing was','Recommended: A.',[
- ['C2-A','A (recommended): a line in place. You see where it was and undo it there.',{...S,msgs:hidden},''],
- ['C2-B','B: nothing in place, one “1 hidden” button at the top. Calmer, but undoing takes finding it.',{...S,msgs:`<div style="display:flex;justify-content:center;margin-bottom:auto"><div class="btn soft sm tap">${ic('eyeoff',14)}1 hidden</div></div>`+[chat()[0],chat()[1],chat()[3],chat()[4]].join('')},''],
+['R9','A message that isn’t sent','A short word list, checked when a chat message is sent. Photos rely on reports.',[
+ ['R9a','The message stays in the box to change. No word is shown back or named.',{...S,blocked:1},''],
 ]],
 ];
-const frame=(s,over,wide,dark,fs)=>`<div class="scr${wide?' wide':''}${dark?' dark':''}" style="color-scheme:${dark?'dark':'light'}${fs?';--fs:'+fs:''}">${page(s,wide)}${over}</div>`;
+const frame=(s,over,wide,dark,fs)=>`<div class="scr${wide?' wide':''}${fs?' large':''}${dark?' dark':''}" style="color-scheme:${dark?'dark':'light'}${fs?';--fs:'+fs:''}">${page(s,wide)}${over}</div>`;
 
 function draw(){
  const q=new URLSearchParams(location.search),only=q.get('shot');
@@ -258,8 +282,8 @@ function draw(){
   const wide=only==='laptop',ids=q.get('ids').split(','),all=SCREENS.flatMap(g=>g[3]);
   document.querySelector('h1').textContent=q.get('title');document.querySelector('.lead').remove();
   document.querySelector('main').style.cssText=`max-width:none;width:${wide?1008:1700}px;padding:24px`;
-  out.innerHTML=`<div class="rowx" style="column-gap:${wide?20:16}px">${ids.map(id=>{const [i,c,s,o,f]=all.find(a=>a[0]===id);return `<div style="display:flex;flex-direction:${wide?'column':'row'};gap:12px">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`}).join('')}</div>`;
- }else out.innerHTML=SCREENS.map(([g,h,p,list])=>`<h2>${g}. ${h}</h2><p>${p}</p>`+[0,1].map(wide=>`<h3 style="margin-top:20px">${wide?'Laptop':'Phone'}</h3>`+list.map(([i,c,s,o,f])=>`<div class="rowx">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`).join('')).join('')).join('')+SIGN;
+  out.innerHTML=`<div class="rowx" style="column-gap:${wide?20:16}px">${ids.map(id=>{const [i,c,s,o,f]=all.find(a=>a[0]===id);const po=all.find(a=>a[0]===id)[5];if(wide&&po)return '';return `<div style="display:flex;flex-direction:${wide?'column':'row'};gap:12px">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`}).join('')}</div>`;
+ }else out.innerHTML=SCREENS.map(([g,h,p,list])=>`<h2>${g}. ${h}</h2><p>${p}</p>`+[0,1].map(wide=>`<h3 style="margin-top:20px">${wide?'Laptop':'Phone'}</h3>`+list.filter(a=>!(wide&&a[5])).map(([i,c,s,o,f])=>`<div class="rowx">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`).join('')).join('')).join('')+SIGN;
  fit();
 }
 // frames are drawn at full size and only zoomed down to fit the window
@@ -272,7 +296,8 @@ const SIGN=`<h2>Taps</h2><table><tr><th>Job</th><th>Taps</th></tr>
 <tr><td>Undo a hide</td><td>3 from the event: See all, •••, Stop hiding. Show on one message is 1</td></tr>
 <tr><td>Host removes from chat or photos</td><td>3: •••, Remove, Remove</td></tr>
 <tr><td>Host lets them back</td><td>3: See all, •••, Let back</td></tr></table>
-<h2>Rules this adds</h2><ul class="sign"><li>A visible ••• is the way in. Nothing needs a long press.</li><li>No new pages: sheets, the viewer’s menu and the guest list carry it all. Manage doesn’t change.</li><li>Removing asks first; letting back doesn’t.</li><li>When the host is the one reporting, “The host won’t know it was you” is left out.</li><li>Only the host sees who is removed.</li></ul>
-<h2>To sign off</h2><ul class="sign"><li>R1a to R1h: where it starts</li><li>R2a to R2d: the report</li><li>R3a to R3c: after you report</li><li>R4a to R4e: hiding a person</li><li>R5a to R5e: the host removes and gives back</li><li>R6a to R6d: the removed person</li><li>R7a to R7d: failures</li><li>C1 and C2: A or B</li></ul>`;
+<h2>Chosen</h2><ul class="sign"><li><b>A visible ••• on other people’s messages, photos and names.</b> It can be seen on the web, with VoiceOver and by App Review, where tapping a message can’t.</li><li><b>A line or tile stays where the hidden thing was.</b> You see where it was and can open it there.</li><li>Approved by AbhiramYanamandra on 1 January 2027, from pictures. Waiting for aveturi14.</li></ul>
+<h2>Rules this adds</h2><ul class="sign"><li>A visible ••• is the way in. Nothing needs a long press.</li><li>No new pages: sheets, the viewer’s menu and the guest list carry it all. Manage doesn’t change.</li><li>Removing asks first; letting back doesn’t.</li><li>When the host is the one reporting, “The host won’t know it was you” is left out.</li><li>Only the host sees who is removed.</li><li>Hiding covers every event. Hidden and reported messages never show in the event’s Chat line or the Chats list.</li><li>Reporting a person doesn’t hide them; it offers to.</li><li>What a removed person already posted stays. The host can still delete photos.</li><li>Polls, event names and cover photos aren’t reported separately: report the person.</li></ul>
+<h2>To sign off</h2><ul class="sign"><li>R1a to R1h: where it starts</li><li>R2a to R2e: the report</li><li>R3a to R3c: after you report</li><li>R4a to R4i: hiding a person</li><li>R5a to R5e: the host removes and gives back</li><li>R6a to R6d: the removed person</li><li>R7a to R7f: failures and the host</li><li>R9a: a message that isn’t sent</li></ul>`;
 draw();addEventListener('resize',fit);
 </script></body></html>
