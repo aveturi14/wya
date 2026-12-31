@@ -62,14 +62,14 @@ export type Notification = {
   created_at: string;
 };
 
-// Where tapping a notification goes: the collection, the pay page for a split, the bill, the album for photos, otherwise the event
+// Where tapping a notification goes: the collection, the pay page for a debt still to pay, the bill, the album for photos, otherwise the event
 export const notificationHref = (n: Notification) =>
   n.data.collection_id && (n.type.startsWith('collect_') || n.data.kind === 'collect')
     ? (`/collect/${n.data.collection_id}` as const)
     // The person owed confirms reported payments on the Money tab
     : n.type === 'payment_claimed'
     ? ('/(tabs)/money' as const)
-    : n.type === 'split_owed' && n.data.obligation_id
+    : (n.type === 'split_owed' || n.type === 'payment_disputed') && n.data.obligation_id
     ? (`/pay/${n.data.obligation_id}` as const)
     : n.data.receipt_id && (n.type === 'receipt_to_claim' || n.type === 'receipt_ready' || n.type === 'receipt_reopened')
       ? (`/receipt/${n.data.receipt_id}` as const)

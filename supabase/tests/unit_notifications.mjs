@@ -18,6 +18,8 @@ test('PAY-H10 notification destinations prefer collection, confirmation, pay, re
     ['payment_claimed', { kind: 'collect', collection_id: 'c' }, '/collect/c'],
     ['payment_claimed', { obligation_id: 'o' }, '/(tabs)/money'],
     ['split_owed', { obligation_id: 'o' }, '/pay/o'],
+    ['payment_disputed', { obligation_id: 'o' }, '/pay/o'],
+    ['payment_disputed', { obligation_id: 'o', kind: 'collect', collection_id: 'c' }, '/collect/c'],
     ['receipt_to_claim', { receipt_id: 'r' }, '/receipt/r'],
     ['receipt_ready', { receipt_id: 'r' }, '/receipt/r'],
     ['receipt_reopened', { receipt_id: 'r' }, '/receipt/r'],

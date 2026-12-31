@@ -34,7 +34,7 @@ export function linkPath(row: Pick<Row, 'type' | 'event_id' | 'obligation_id' | 
   if (row.event_id === undefined || row.type === 'event_cancelled') return '';
   if (row.collection_id && (row.type.startsWith('collect_') || row.obligation_kind === 'collect')) return page('collect', row.collection_id);
   if (row.type === 'payment_claimed') return '/money';
-  if (row.type === 'split_owed' && row.obligation_id) return page('pay', row.obligation_id);
+  if ((row.type === 'split_owed' || row.type === 'payment_disputed') && row.obligation_id) return page('pay', row.obligation_id);
   return page('event', row.event_id);
 }
 
