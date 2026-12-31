@@ -158,7 +158,8 @@ const col=(s,wide)=>{
  const line=(n,state,trail='',dg)=>row(av(n),n,dg?`<span class="dg">${state}</span>`:state,trail);
  const g=s.gus||['Asked for a refund',small('Answer')];
  const people=s.people||[...(s.extra?[line(s.extra,'Paid · confirmed')]:[]),line('Gus',g[0],g[1]||'',g[2]),line('Mia',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):''),line('Priya',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):''),line('Sam',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):'')];
- const list=`<div class="l">${s.cancel?'People':'Who’s in'} · ${people.length}</div><div class="card">${people.join('')}</div>`;
+ const out=people.some(p=>/class="c">(Asked for a refund|Refunded|No refund · not in)</.test(p));
+ const list=`<div class="l">${s.cancel||out?'People':'Who’s in'} · ${people.length}</div><div class="card">${people.join('')}</div>`;
  const inner=s.mine?top+`<div class="card pad"><div class="l">You</div>${s.mine}</div>`:top+tools+list;
  const back=`<div class="ib soft tap" role="button" aria-label="Back">${ic('back')}</div>`;
  if(!wide)return status+`<div class="body">${back}${inner}</div>`;
@@ -203,8 +204,8 @@ const SCREENS=[
 ['F2','No refund','One question, no note, then the row says it.',[
  ['F2a','The question.',C,alertBox('No refund for Gus?','Gus stays in and their $60 counts again. wya tells them you said no. You can still send it back later.','No refund')],
  ['F2b','Not confirmed yet: saying no also says it arrived, so the question says that.',C,alertBox('No refund for Gus?','This also marks Gus’s $60 as arrived, which can’t be undone. Gus stays in. wya tells them you said no. You can still send it back later.','No refund')],
- ['F2c','Recommended (A): Gus is still in. The $60 Hana holds is counted, so it’s funded again.',funded,''],
- ['F2d','Other option (B): out, not refunded. Hana holds $240 but the page says $180, and it isn’t funded.',{kind:'col',joined:3,gus:['No refund · not in',small('Refunded')]},''],
+ ['F2c','Chosen (A): Gus is still in. The $60 Hana holds is counted, so it’s funded again.',funded,''],
+ ['F2d','Not chosen (B): out, not refunded. Hana holds $240 but the page says $180, and it isn’t funded.',{kind:'col',joined:3,gus:['No refund · not in',small('Refunded')]},''],
 ]],
 ['F3','Not received, after a request','Only for a payment never confirmed.',[
  ['F3a','The question. The same title as today’s.',C,alertBox('Not received?','Gus is told it hasn’t arrived. Their refund request is closed, because there’s nothing to send back.','Not received')],
@@ -213,7 +214,8 @@ const SCREENS=[
 ['F4','Gus, who asked','Their card on the collection page, the pay page, Activity and email.',[
  ['F4a','Waiting.',{...G4,mine:me('You asked Hana for your $60 back.','Waiting for Hana. Questions? Talk to Hana.')},''],
  ['F4b','No refund. They’re in again.',{kind:'col',guest:1,st:'Funded',got:240,mine:me('Hana said no refund.','Your $60 stays with Hana and you’re still in. Questions? Talk to Hana.')},''],
- ['F4c','Not received. Leave shows while it’s collecting, as today.',{...G4,joined:4,mine:me('Hana says your $60 didn’t arrive, so there’s nothing to send back.','Check your bank, then talk to Hana.','<div class="btn tap">Pay Hana $60</div><div class="btn ghost sm tap" style="align-self:flex-start">Leave</div>')},''],
+ ['F4c','Not received, while collecting. Gus can pay or leave.',{...G4,joined:4,mine:me('Hana says your $60 didn’t arrive, so there’s nothing to send back.','Check your bank, then talk to Hana.','<div class="btn tap">Pay Hana $60</div><div class="btn ghost sm tap" style="align-self:flex-start">Leave</div>')},''],
+ ['F4c2','Funded without Gus’s payment: still Pay and Leave. Once booked, there’s no Leave.',{kind:'col',guest:1,st:'Funded',got:240,joined:5,mine:me('Hana says your $60 didn’t arrive, so there’s nothing to send back.','Check your bank, then talk to Hana.','<div class="btn tap">Pay Hana $60</div><div class="btn ghost sm tap" style="align-self:flex-start">Leave</div>')},''],
  ['F4d','Refunded.',{...G4,mine:me('Hana refunded your $60.','Check your bank. Not there? Talk to Hana.')},''],
  ['F4e','Pay page, waiting. Fixes PAY-E9: today it still says Settled or Waiting for Hana.',{kind:'pay',title:'Refund asked',body:'You asked Hana to send it back. wya doesn’t hold it, so talk to Hana.'},''],
  ['F4f','Pay page, no refund.',{kind:'pay',title:'No refund',body:'Hana said no. Your $60 stays with Hana. Questions? Talk to Hana.'},''],
@@ -265,14 +267,15 @@ const SIGN=`<h2>Taps</h2><table><tr><th>Job</th><th>Taps</th></tr>
 <tr><td>Not received</td><td>3: Answer, Not received, Not received</td></tr>
 <tr><td>Refunded after saying no</td><td>2: Refunded, Refunded</td></tr>
 <tr><td>Ask for a refund (unchanged)</td><td>2: Ask for a refund, Ask for a refund</td></tr></table>
-<h2>Six questions</h2><table><tr><th>Question</th><th>Today</th><th>Recommended</th></tr>
+<h2>Settled answers</h2><p>Approved by <code>AbhiramYanamandra</code> on 1 January 2027. Settled once <code>aveturi14</code> approves. The rules are in the latest comment on #98.</p><table><tr><th>Question</th><th>Today</th><th>Answer</th></tr>
 <tr><td>1. After a refusal, in or out?</td><td>There’s no refusal. Asking takes them out of the count at once.</td><td><b>Still in</b> and counted (F2c). Out but unpaid back leaves totals that don’t add up (F2d).</td></tr>
 <tr><td>2. Can they ask again?</td><td>A second ask does nothing. It can’t be withdrawn.</td><td><b>Once per payment.</b> After a no, they talk to Hana, who can still mark it refunded.</td></tr>
 <tr><td>3. Refuse after a cancel or missed deadline?</td><td>Paid shares are marked for refund.</td><td><b>No.</b> Nothing was booked and nobody asked, so “No refund” would read as keeping money for nothing. Not received stays off too, as today.</td></tr>
 <tr><td>4. A request still waiting at booking?</td><td>Booking leaves it alone.</td><td><b>Leave it waiting</b>, and say so in the booking question (F8a).</td></tr>
 <tr><td>5. History, and keeping the event?</td><td>History has reported, confirmed and disputed only. Any paid share already keeps its event.</td><td>Add <b>asked, said no and refunded</b> to history. Not received counts as a dispute (#543). Saying no doesn’t need to: the payment already keeps the event.</td></tr>
-<tr><td>6. Deleting accounts?</td><td>The collector can’t delete while a refund is waiting. Someone who owes, or has an unconfirmed payment, can’t delete.</td><td><b>Saying no frees the collector</b> to delete once the collection is booked. Gus can delete too; history stays. After Not received, Gus owes again, so he pays or leaves first.</td></tr></table>
-<h2>Rules this adds</h2><ul class="sign"><li>“Asked for a refund” while the collection is live; “Refund due” only after a cancel or a missed deadline.</li><li>No note with a refusal. Talk happens outside wya, and free text would need report and filter (#400).</li><li>One filled button: Refunded. Money is in Geist Mono, never coloured.</li><li>Not received puts Gus where any unpaid person is: they can pay, or leave while it’s collecting.</li><li>Saying no doesn’t send “funded” to everyone a second time.</li></ul>
-<h2>To sign off</h2><ul class="sign"><li>F2c or F2d: still in, or out</li><li>The six answers above</li><li>After Not received on a funded or booked collection, Gus still owes and can’t leave, like anyone unpaid (F4c without Leave)</li></ul>`;
+<tr><td>6. Deleting accounts?</td><td>The collector can’t delete while a refund is waiting. Someone who owes, or has an unconfirmed payment, can’t delete.</td><td><b>Saying no frees the collector</b> to delete once the collection is booked. Gus can delete too; history stays. After Not received, Gus owes again, so he pays or leaves first; once booked, he pays.</td></tr>
+<tr><td>7. After Not received, can they leave?</td><td>The app shows Leave only while collecting. The database lets an unpaid share leave at any status, even booked.</td><td><b>Until it’s booked</b>, when it follows a refund request (F4c, F4c2). To build: keep a record of the request so Leave shows when funded, and have the database refuse it once booked.</td></tr>
+<tr><td>8. The count above the list?</td><td>“Who’s in”, or “People” once cancelled.</td><td><b>“People”</b> whenever someone listed is out: waiting for a refund, or refunded. “Who’s in” when everyone listed is in.</td></tr></table>
+<h2>Rules this adds</h2><ul class="sign"><li>“Asked for a refund” while the collection is live; “Refund due” only after a cancel or a missed deadline.</li><li>No note with a refusal. Talk happens outside wya, and free text would need report and filter (#400).</li><li>One filled button: Refunded. Money is in Geist Mono, never coloured.</li><li>Not received puts Gus where any unpaid person is: they can pay, or leave until it’s booked.</li><li>Saying no doesn’t send “funded” to everyone a second time.</li></ul>`;
 draw();addEventListener('resize',fit);
 </script></body></html>
