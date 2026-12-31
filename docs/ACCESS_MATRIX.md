@@ -63,6 +63,17 @@ Also true, and kept as they are (agreed 2026-12-29):
 - Chat pictures open for anyone with the picture's direct link, until #504.
 - Someone who declined or hasn't answered becomes Going if they join the event's collection.
 
+**Fair-use limits (#538),** enforced by the database for everyone who may do the thing at all:
+
+| What | Limit per person |
+|---|---|
+| Profile pictures stored | 20 |
+| Cover photos, venue photos, chat pictures, receipt photos stored | 300 each |
+| Album files | 30 photos per event (the album holds 300), counted on files too |
+| Chat messages | 30 a minute per event, 4,000 characters each |
+
+Replacing or deleting your own file works at the limit. Cards and wya's replies aren't counted as messages.
+
 Marking a candidate time never changes the RSVP. A declined guest still cannot see the address or photos, or share invites.
 
 ## Collections

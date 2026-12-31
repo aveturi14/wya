@@ -167,6 +167,10 @@ describe('the composer', () => {
     fireEvent.press(screen.getByLabelText('Send message'));
     expect(onSend).not.toHaveBeenCalled();
   });
+  test('the box takes no more than the database does', () => {
+    setup();
+    expect(screen.getByLabelText('Message').props.maxLength).toBe(4000);
+  });
   test('typing reports the draft', () => {
     const { onDraftChange } = setup();
     fireEvent.changeText(screen.getByLabelText('Message'), 'hi there');

@@ -25,6 +25,7 @@ flowchart TD
   ins -.->|"Realtime down, or quick double tap"| CHATE29["CHAT-E29: Own message shows only after reopening; Send isn't disabled for plain text, so a double tap posts twice"]:::err
   ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Could not send; the draft stays in the box to try again"]:::err
   CHATE1 -->|"Send again"| ins
+  ins -->|"over 30 a minute on this event, or over 4,000 characters"| CHATE40["CHAT-E40: Could not send, with the reason; the draft stays"]:::err
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
   %% src: src/hooks/useEventChat.ts pickImage
@@ -302,3 +303,4 @@ flowchart TD
 | CHAT-E37 | Remind with nobody unanswered | "0 people got a nudge"; the slot is used | none |
 | CHAT-E38 | Older bill card that can't load | Headline only | none |
 | CHAT-E39 | The desktop pane's event can't load | "Couldn't load this chat" with Try again | `ChatPane.test.tsx` |
+| CHAT-E40 | A 31st message in a minute on one event, or one over 4,000 characters (the box stops there) | "Could not send" with the reason; the draft stays | `fair_use_limits.sql`; `useEventChat.test.tsx` |

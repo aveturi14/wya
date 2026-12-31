@@ -31,8 +31,10 @@ Deno.serve(async (req) => {
     options: { shouldCreateUser: true, data: { full_name: name } },
   });
   if (failed) {
-    // Auth's own once-a-minute rule
-    if (failed.status === 429) return error(429, 'wait_a_minute', 'Wait a minute before asking for another code.');
+    // Auth's once-a-minute rule and its hourly email cap share one error code, so the words fit both
+    if (failed.status === 429) {
+      return error(429, 'wait_a_minute', "Can't send a code just yet. Wait a minute and try again, or try in an hour if that doesn't work.");
+    }
     console.error('signInWithOtp failed', failed.status, failed.code, failed.name);
     return error(502, 'failed', "Couldn't send the code. Try again in a moment.");
   }

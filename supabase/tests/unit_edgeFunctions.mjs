@@ -153,6 +153,7 @@ test("AUTH-E21 AUTH-E22 send-code: Auth's once-a-minute rule and other Auth erro
   let res = await send({ email: 'jo@wya.test' });
   assert.equal(res.status, 429);
   assert.equal(res.body.error, 'wait_a_minute');
+  assert.match(res.body.message, /Wait a minute.*in an hour/);
   routes[OTP] = [500, { msg: 'internal detail' }];
   res = await send({ email: 'jo@wya.test' });
   assert.equal(res.status, 502);
