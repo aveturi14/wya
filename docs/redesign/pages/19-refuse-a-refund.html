@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>19. Refuse a refund</title>
+<!-- #548, part of #98. Pictures only, nothing built. 1 CSS px = 1 pt; phones are 390 x 844, laptops 1280 x 800.
+     Styles and helpers are copied from page 18 (#546). Fonts and icons come from the repo and node_modules: run npm install first. -->
+<style>
+@font-face{font-family:G;font-weight:400;src:url(../../../node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf)}
+@font-face{font-family:G;font-weight:500;src:url(../../../node_modules/@expo-google-fonts/geist/500Medium/Geist_500Medium.ttf)}
+@font-face{font-family:G;font-weight:600;src:url(../../../node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf)}
+@font-face{font-family:G;font-weight:700;src:url(../../../node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf)}
+@font-face{font-family:GM;src:url(../../../node_modules/@expo-google-fonts/geist-mono/500Medium/GeistMono_500Medium.ttf)}
+@font-face{font-family:AX;font-weight:900;src:url(../../../assets/fonts/ArchivoExpanded-Black.ttf)}
+@font-face{font-family:ion;src:url(../../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:light dark}
+body{background:light-dark(#dcdce0,#26262b);color:light-dark(#0b0b0d,#f5f5f7);font:15px/1.5 G,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:32px 16px 80px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.03em;margin:48px 0 6px}
+.lead{max-width:70ch;margin-top:8px}
+.rowx{display:flex;flex-wrap:wrap;gap:24px;margin-top:16px;align-items:flex-start}
+figure{max-width:100%}figcaption{font-size:14px;line-height:19px;margin-bottom:8px;max-width:390px}figcaption b{font-weight:700}
+.box{overflow:hidden}
+.box.d figcaption{max-width:700px}
+ul.sign{margin:8px 0 0 20px;max-width:80ch}
+table{border-collapse:collapse;margin-top:10px;font-size:14px}td,th{border:1px solid #8886;padding:6px 10px;text-align:left;vertical-align:top}
+
+/* the app's tokens, src/constants/theme.ts */
+.scr{--fs:1;--bg:#FAFAFA;--sf:#FFF;--alt:#F0F0F2;--sheet:#FFF;--tx:#0B0B0D;--t2:#55555D;--tm:#6A6A72;--bd:#ECECEE;--ol:#E3E3E6;--line:#C9C9CF;--pr:#0B0B0D;--on:#FFF;--dg:#C53030;--ov:rgba(11,11,13,.45);--sh:0 1px 2px rgba(0,0,0,.04),0 5px 19px -10px rgba(0,0,0,.11);
+ position:relative;overflow:hidden;background:var(--bg);color:var(--tx);border-radius:40px;display:flex;flex-direction:column;width:390px;height:844px;flex:none}
+.scr.dark{--bg:#0B0B0D;--sf:#151518;--alt:#1F1F23;--sheet:#18181C;--tx:#F5F5F7;--t2:#A1A1AA;--tm:#8A8A93;--bd:#232327;--ol:#2A2A2F;--line:#38383F;--pr:#F5F5F7;--on:#0B0B0D;--dg:#FF6B6B;--ov:rgba(0,0,0,.6);--sh:none}
+.scr.wide{width:1280px;height:800px;border-radius:18px}
+.i{font-family:ion;font-style:normal;line-height:1;font-weight:400}
+.t,.v,.h,.c,.m,.l,.ttl{font-size:calc(15px*var(--fs));line-height:1.47}
+.v{font-weight:500}.b{font-weight:600;letter-spacing:-.01em}.h{font-size:calc(20px*var(--fs));line-height:1.2;font-weight:700;letter-spacing:-.035em}
+.c{font-size:calc(13px*var(--fs));line-height:1.38;color:var(--t2)}.m{font-size:calc(12px*var(--fs));line-height:1.25;color:var(--t2)}
+.l{font-size:calc(12px*var(--fs));font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--t2)}
+.dg{color:var(--dg)}
+.status{height:47px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-weight:600}
+.status i{width:24px;height:11px;border-radius:4px;background:var(--tx)}
+.btn{min-height:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 18px;font-weight:600;font-size:calc(15px*var(--fs));background:var(--pr);color:var(--on);text-align:center}
+.btn.soft{background:var(--alt);color:var(--tx)}.btn.ghost{background:none;color:var(--t2)}.btn.sm{min-height:44px;padding:0 14px;font-size:calc(13px*var(--fs))}
+.btn.off{background:var(--alt);color:var(--tm)}.btn.dgr{background:none;border:1px solid var(--dg);color:var(--dg)}
+.card{background:var(--sf);border-radius:18px;box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.card.alt{background:var(--alt);box-shadow:none;border:0}
+.lr{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:56px}.lr+.lr{border-top:1px solid var(--bd)}
+.card.alt .lr+.lr{border-color:var(--ol)}
+.lr>.g{flex:1;min-width:0;overflow-wrap:anywhere}
+.sq{width:34px;height:34px;border-radius:10px;background:var(--alt);display:grid;place-items:center;font-size:16px;color:var(--t2);flex:none}
+.card.alt .sq{background:var(--sheet)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#0b0b0d;flex:none;font-size:14px}
+.av.s{width:22px;height:22px;font-size:9px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.ib.soft{background:var(--alt)}
+.chip{display:inline-block;border-radius:99px;background:var(--alt);padding:3px 10px;font-weight:600;font-size:calc(13px*var(--fs));color:var(--t2)}
+.card.alt .chip{background:var(--sheet)}
+/* pages */
+.body{flex:1;min-height:0;padding:0 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:48px 16px}
+.empty .ic{width:56px;height:56px;border-radius:18px;background:var(--alt);display:grid;place-items:center;font-size:26px;color:var(--t2)}
+/* sheet, src/components/ui/Sheet.tsx */
+.dim{position:absolute;inset:0;background:var(--ov);z-index:2}
+.sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;background:var(--sheet);border-radius:28px 28px 0 0;padding:10px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.sheet:before{content:"";width:38px;height:5px;border-radius:3px;background:var(--line);align-self:center;flex:none}
+.wide .sheet{left:400px;right:400px;bottom:auto;top:50%;transform:translateY(-50%);border-radius:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+.wide .sheet:before{display:none}.wide .sheet{padding:20px 16px 20px}
+.wide .sheet.dock{left:360px;right:360px;top:auto;bottom:0;transform:none;border-radius:28px 28px 0 0}
+.scr.large:not(.wide) .alert{left:24px;right:24px;top:250px}
+.tbar{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;margin:0 12px 24px;padding:6px 0;border-radius:99px;background:var(--sf);box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.tbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--tm)}.tbar span.on{color:var(--tx)}
+.tbar b{width:46px;height:46px;border-radius:50%;background:var(--pr);color:var(--on);display:grid;place-items:center;font-size:24px;margin:auto}
+.you{width:560px;max-width:100%;margin:0 auto}
+/* dialog: native alert on a phone, DialogHost on a laptop */
+.alert{overflow-wrap:anywhere;position:absolute;z-index:3;left:60px;right:60px;top:300px;background:var(--sheet);border-radius:14px;text-align:center}
+.alert .txt{padding:18px 16px;display:grid;gap:6px}
+.alert .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--ol)}
+.alert .acts span{min-height:46px;display:grid;place-items:center;padding:4px;font-weight:600;font-size:calc(15px*var(--fs))}
+.alert .acts span+span{border-left:1px solid var(--ol)}
+.wide .alert{left:430px;right:430px;top:290px;border-radius:22px;text-align:left;padding:24px;display:grid;gap:12px}
+.wide .alert .txt{padding:0;gap:12px}.wide .alert .acts{border:0;display:flex;justify-content:flex-end;gap:8px}
+.wide .alert .acts span{border:0;border-radius:99px;padding:0 18px;min-height:48px}.wide .alert .acts span:last-child{border:1px solid currentColor}
+/* laptop event page */
+.nav{height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 60px}
+.logo{font-weight:700;font-size:26px;letter-spacing:-.05em}.logo s{color:#FF2E7A;text-decoration:none}
+.tabs{display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--sf);box-shadow:var(--sh);border:1px solid var(--bd)}
+.tabs span{padding:10px 22px;border-radius:99px;font-weight:600;color:var(--t2)}.tabs span.on{background:var(--tx);color:var(--bg)}
+.pick{background:light-dark(#fff,#151518);border-radius:14px;padding:14px 16px;margin-top:14px;max-width:80ch}
+/* this page */
+.poster{font-family:AX;font-weight:900;font-size:34px;line-height:.95;text-transform:uppercase;letter-spacing:-.04em}
+.mono,.amt{font-family:GM;letter-spacing:-.02em}.amt{font-size:calc(15px*var(--fs));white-space:nowrap}.big{font-size:calc(26px*var(--fs));font-family:GM}
+.page{width:620px;max-width:100%;margin:0 auto}
+.track{height:8px;border-radius:9px;background:var(--alt);overflow:hidden}.track i{display:block;height:100%;background:var(--pr)}
+.split{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:8px;flex-wrap:wrap}.facts div{flex:1;min-width:90px;background:var(--alt);border-radius:12px;padding:10px}
+.pad{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.two2{display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px;padding:0 60px;align-items:start}
+.col2{display:flex;flex-direction:column;gap:12px}
+.scr.large:not(.wide) .alert{top:200px;left:28px;right:28px}
+.status-only{flex:none}
+</style></head><body><main>
+<h1>Refuse a refund</h1>
+<p class="lead">Pictures for <b>#548</b> (rules in #98). Nothing is built. Each screen is shown on a phone (390) and a laptop (1280), light and dark. F1 to F3 and F5 to F8 are Hana, who collects the money. F4 is Gus, who asked. If a guest is collecting, the guest sees Hana’s screens. Names are made up.</p>
+<div id="out"></div>
+</main>
+<script>
+const ic=(n,s)=>`<i class="i" aria-hidden="true"${s?` style="font-size:${s}px"`:''}>${String.fromCodePoint(G[n])}</i>`;
+// Ionicons code points
+const G={more:62158,back:61993,add:61699,chat:61973,off:62043,check:61982,money:61958,go:62011,bell:62591,me:62629,cal:61905,wallet:63014,refund:62777,time:62942,mail:62516,alert:61714};
+const LONG='Bartholomew Featheringstonehaugh';
+const FILL={G:'#3BB4F2',M:'#FF8A65',H:'#E040A0',P:'#1FB57A',S:'#C9A227',B:'#C9A227',L:'#9B8CFF'};
+const av=(n,c='')=>`<div class="av ${c}" style="background:${FILL[n[0]]}" aria-hidden="true">${n[0]}</div>`;
+
+/* ---------- pieces ---------- */
+const row=(lead,title,sub,trail='')=>`<div class="lr">${lead}<div class="g"><div class="v b">${title}</div>${sub?`<div class="c">${sub}</div>`:''}</div>${trail}</div>`;
+const sheet=(x,c='')=>`<div class="dim"></div><div class="sheet ${c}" role="dialog">${x}</div>`;
+const alertBox=(t,body,ok,dg=false,cancel='Cancel')=>`<div class="dim"></div><div class="alert" role="alertdialog"><div class="txt"><div class="h">${t}</div><div class="c">${body}</div></div><div class="acts">${cancel?`<span class="tap">${cancel}</span>`:''}<span class="tap${dg?' dg':''}">${ok}</span></div></div>`;
+const amt=(a,c='amt')=>`<span class="${c}">${a}</span>`;
+const small=(t,cls='soft')=>`<span class="btn ${cls} sm tap">${t}</span>`;
+
+/* the answer sheet: the shape of "Did Gus pay you?" (ConfirmPayments) */
+const answer=(o={})=>{const n=o.name||'Gus',a=o.a||'$60.00';return sheet(
+ `<div style="display:flex;gap:12px;align-items:center">${av(n)}<div style="min-width:0;overflow-wrap:anywhere"><div class="h">${n} asked for ${amt(a,'mono')} back</div><div class="c">${o.unsure?`${n} says they paid on 3 Jan. You haven’t confirmed it.`:'You confirmed it arrived on 3 Jan.'}</div></div></div>`+
+ `<div class="card alt pad" style="gap:4px"><div class="split"><span class="v">Lift passes · Ski weekend</span>${amt(a)}</div><div class="c mono">Reference WYA-4C1A9E</div></div>`+
+ `<div class="c t">${o.unsure?`Check your bank. If the ${a} isn’t there, tap Not received. If it is, send it back or say no refund.`:'Sending it back? Do that from your bank first, then tap Refunded.'}</div>`+
+ `<div style="display:flex;gap:8px;flex-wrap:wrap"><div class="btn soft tap" style="flex:1">No refund</div><div class="btn tap" style="flex:1.4">Refunded</div></div>`+
+ (o.unsure?`<div class="btn soft tap">Not received</div>`:'')+
+ `<div class="c" style="text-align:center">wya doesn’t move money. Questions go between you and ${n}.</div>`)};
+
+/* shells */
+const status=`<div class="status"><span>9:41</span><i></i></div>`;
+const tbar=on=>`<div class="tbar">${[['cal','Events'],['chat','Chats'],['add',''],['wallet','Money'],['me','You']].map(([i,t])=>t?`<span class="${t===on?'on':''}">${ic(i,22)}${t}</span>`:`<b>${ic(i,24)}</b>`).join('')}</div>`;
+const nav=(on,who)=>`<div class="nav"><span class="logo">wya<s>.</s></span><div class="tabs">${['Events','Chats','Money','Photos','Activity'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</div><div style="display:flex;gap:10px;align-items:center"><span class="btn sm">New event</span>${av(who)}</div></div>`;
+
+/* Home: Needs you */
+const need=(title,sub,btn='Answer')=>`<div class="l">Needs you</div><div class="card">${row(`<div class="sq">${ic('money')}</div>`,title,sub,small(btn)).replace('class="lr"','class="lr tap"')}</div>`;
+const home=(s,wide)=>{
+ const n=need(s.title||'Gus asked for $60 back',s.sub||'Lift passes');
+ const next=`<div class="l">Next up</div><div class="card pad"><div class="poster">Ski<br>weekend</div><div class="v b">Fri 12 Feb · 6:00 PM</div></div>`;
+ const hi=`<div class="h">Hey Hana, your week</div>`;
+ if(!wide)return status+`<div class="body" style="padding-top:8px">${hi}${n}${next}</div>`+tbar('Events');
+ return nav('Events','Hana')+`<div class="two2" style="grid-template-columns:minmax(0,1fr) 380px"><div class="col2">${hi}${next}</div><div class="col2">${n}</div></div>`;
+};
+/* Money */
+const money=(s,wide)=>{
+ const tot=`<div style="display:flex;gap:8px">${['You owe','Owed to you'].map(t=>`<div class="card pad" style="flex:1;gap:0"><div class="c">${t}</div><div class="big">$0.00</div></div>`).join('')}</div>`;
+ const needs=`<div class="l">Needs you</div><div class="card">${row(`<div class="sq">${ic('refund')}</div>`,'Gus asked for $60 back','Lift passes',small('Answer')).replace('class="lr"','class="lr tap"')}</div>`;
+ const rest=`<div class="btn tap">Ask for money</div><div class="c">Pay by PayID from your bank. It counts once the person you paid confirms it.</div>`;
+ const left=`<div class="h" style="font-size:28px">Money</div>${tot}${needs}${rest}`;
+ if(!wide)return status+`<div class="body" style="padding-top:8px">${left}</div>`+tbar('Money');
+ return nav('Money','Hana')+`<div class="two2"><div class="col2">${left}</div><div class="col2"><div class="card pad" style="align-items:center;padding:32px"><div class="v b">You’re all square</div><div class="c">A refund request isn’t counted in either total.</div></div></div></div>`;
+};
+/* the collection page, src/app/collect/[id].tsx */
+const col=(s,wide)=>{
+ const st=s.st||'Collecting',got=s.got??180,paid=got/60,org=!s.guest;
+ const head=s.cancel?`Cancelled. Refund anyone who paid.`:st==='Funded'?(org?'Funded! Book it, then mark it booked.':'Funded! Hana can book now.'):org?'$60 each, paid to you before you book':'$60 each, paid to Hana before booking';
+ const top=`<div><div class="split" style="flex-wrap:nowrap"><span class="l">Collection · Ski weekend</span><span class="chip">${s.cancel?'Cancelled':st}</span></div><div class="h" style="font-size:26px;margin:4px 0">Lift passes</div><div class="c">${head}</div></div>
+ <div class="card pad"><div class="track"><i style="width:${got/240*100}%"></i></div><div class="split c"><span><b class="mono" style="color:var(--tx)">$${got}.00</b> of <span class="mono">$240.00</span> confirmed</span><span>${s.joined??paid} in · ${paid} paid</span></div>${st==='Collecting'&&paid<4&&!s.cancel?`<div class="c">Needs ${4-paid} more ${4-paid===1?'person':'people'} paid by Fri 22 Jan</div>`:''}</div>`;
+ const tools=org&&!s.cancel?`<div style="display:flex;gap:8px;flex-wrap:wrap">${st==='Funded'?'<div class="btn tap">Mark as booked</div>':'<div class="btn soft tap">Extend deadline</div>'}<div class="btn dgr tap">Cancel</div></div>`:'';
+ const line=(n,state,trail='',dg)=>row(av(n),n,dg?`<span class="dg">${state}</span>`:state,trail);
+ const g=s.gus||['Asked for a refund',small('Answer')];
+ const people=s.people||[...(s.extra?[line(s.extra,'Paid · confirmed')]:[]),line('Gus',g[0],g[1]||'',g[2]),line('Mia',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):''),line('Priya',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):''),line('Sam',s.cancel?'Refund due':'Paid · confirmed',s.cancel?small('Refunded'):'')];
+ const list=`<div class="l">${s.cancel?'People':'Who’s in'} · ${people.length}</div><div class="card">${people.join('')}</div>`;
+ const inner=s.mine?top+`<div class="card pad"><div class="l">You</div>${s.mine}</div>`:top+tools+list;
+ const back=`<div class="ib soft tap" role="button" aria-label="Back">${ic('back')}</div>`;
+ if(!wide)return status+`<div class="body">${back}${inner}</div>`;
+ return nav('',org?'Hana':'Gus')+`<div class="body page" style="gap:10px">${inner}</div>`;
+};
+/* the pay page, src/app/pay/[id].tsx with PayStatus */
+const pay=(s,wide)=>{
+ const card=`<div class="card pad" style="align-items:center;text-align:center;padding:24px 16px"><div class="sq" style="width:48px;height:48px;font-size:24px">${ic(s.icon||'refund')}</div><div class="h">${s.title}</div><div class="big" style="font-size:32px">$60.00</div><div class="c t">Lift passes · Ski weekend</div><div class="c">${s.body}</div></div>`;
+ const h=`<div style="display:flex;align-items:center;gap:12px"><div class="ib soft tap" role="button" aria-label="Back">${ic('back')}</div><div class="h" style="flex:1;text-align:center">Payment to Hana</div><div style="width:44px"></div></div>`;
+ const link=`<div class="btn ghost tap" style="align-self:flex-start">See the collection</div>`;
+ if(!wide)return status+`<div class="body">${h}${card}${link}</div>`;
+ return nav('','Gus')+`<div class="body page">${h}${card}${link}</div>`;
+};
+const activity=(s,wide)=>{
+ const rows=s.rows.map(([i,t,w])=>row(`<div class="sq">${ic(i)}</div>`,`<span class="v" style="font-weight:500">${t}</span>`,`Ski weekend · ${w}`).replace('class="lr"','class="lr tap"')).join('');
+ const b=`<div style="display:flex;align-items:center;gap:12px">${wide?'':`<div class="ib soft tap" role="button" aria-label="Back">${ic('back')}</div>`}<div class="h">Activity</div></div><div class="l">Today</div><div class="card">${rows}</div>`;
+ if(!wide)return status+`<div class="body">${b}</div>`;
+ return nav('Activity',s.who)+`<div class="body page">${b}</div>`;
+};
+const mail=(s,wide)=>{
+ const m=(sub,line)=>`<div class="card pad"><div class="c">wya · to gus@example.com</div><div class="v b">${sub}</div><div class="t">${line}</div><div class="c">Open wya: <u>the collection</u><br>You can turn these emails off under You in wya.</div></div>`;
+ const b=`<div class="l">Emails to Gus</div>${m('No refund: Ski weekend','Hana said no to refunding your payment for Ski weekend. Questions? Talk to Hana.')}${m('Payment not received: Ski weekend','Hana hasn’t received your payment for Ski weekend.')}`;
+ return wide?`<div class="body page" style="padding-top:60px">${b}</div>`:status+`<div class="body" style="padding-top:12px">${b}</div>`;
+};
+const page=(s,wide)=>({home,money,col,pay,activity,mail}[s.kind])(s,wide);
+
+/* ---------- screens ---------- */
+const H={kind:'home'},C={kind:'col'};
+const funded={kind:'col',st:'Funded',got:240,gus:['Paid · confirmed · no refund',small('Refunded')]};
+const me=(main,sub,btns='')=>`<div class="v">${main}</div><div class="c">${sub}</div>${btns}`;
+const G4={kind:'col',guest:1,joined:3};
+const stress=[row(av('Gus'),'Gus','Asked for a refund',small('Answer')),row(av('Mia'),'Mia','Asked for a refund',small('Answer')),row(av(LONG),LONG,'Asked for a refund',small('Answer')),row(av('Sam'),'Sam','Paid · confirmed')];
+const SCREENS=[
+['F1','Someone asks','It shows up where the other money jobs already are. One sheet holds the choices.',[
+ ['F1a','Home, Needs you. One row, with the name and the amount.',H,''],
+ ['F1b','Money, Needs you. Money shows no refunds today. Neither total counts it.',{kind:'money'},''],
+ ['F1c','The collection page: the row says it and has one button.',C,''],
+ ['F1d','A payment Hana confirmed: two choices.',C,answer()],
+ ['F1e','A payment she never confirmed: Not received as well.',C,answer({unsure:1})],
+ ['F1f','Activity, Hana.',{kind:'activity',who:'Hana',rows:[['refund','<b>Gus</b> asked for their $60 back for <b>Lift passes</b>','2:10 PM']]},''],
+]],
+['F2','No refund','One question, no note, then the row says it.',[
+ ['F2a','The question.',C,alertBox('No refund for Gus?','Gus stays in and their $60 counts again. wya tells them you said no. You can still send it back later.','No refund')],
+ ['F2b','Not confirmed yet: saying no also says it arrived, so the question says that.',C,alertBox('No refund for Gus?','This also marks Gus’s $60 as arrived, which can’t be undone. Gus stays in. wya tells them you said no. You can still send it back later.','No refund')],
+ ['F2c','Recommended (A): Gus is still in. The $60 Hana holds is counted, so it’s funded again.',funded,''],
+ ['F2d','Other option (B): out, not refunded. Hana holds $240 but the page says $180, and it isn’t funded.',{kind:'col',joined:3,gus:['No refund · not in',small('Refunded')]},''],
+]],
+['F3','Not received, after a request','Only for a payment never confirmed.',[
+ ['F3a','The question. The same title as today’s.',C,alertBox('Not received?','Gus is told it hasn’t arrived. Their refund request is closed, because there’s nothing to send back.','Not received')],
+ ['F3b','The result: today’s words.',{kind:'col',joined:4,gus:['Not received','',1]},''],
+]],
+['F4','Gus, who asked','Their card on the collection page, the pay page, Activity and email.',[
+ ['F4a','Waiting.',{...G4,mine:me('You asked Hana for your $60 back.','Waiting for Hana. Questions? Talk to Hana.')},''],
+ ['F4b','No refund. They’re in again.',{kind:'col',guest:1,st:'Funded',got:240,mine:me('Hana said no refund.','Your $60 stays with Hana and you’re still in. Questions? Talk to Hana.')},''],
+ ['F4c','Not received. Leave shows while it’s collecting, as today.',{...G4,joined:4,mine:me('Hana says your $60 didn’t arrive, so there’s nothing to send back.','Check your bank, then talk to Hana.','<div class="btn tap">Pay Hana $60</div><div class="btn ghost sm tap" style="align-self:flex-start">Leave</div>')},''],
+ ['F4d','Refunded.',{...G4,mine:me('Hana refunded your $60.','Check your bank. Not there? Talk to Hana.')},''],
+ ['F4e','Pay page, waiting. Fixes PAY-E9: today it still says Settled or Waiting for Hana.',{kind:'pay',title:'Refund asked',body:'You asked Hana to send it back. wya doesn’t hold it, so talk to Hana.'},''],
+ ['F4f','Pay page, no refund.',{kind:'pay',title:'No refund',body:'Hana said no. Your $60 stays with Hana. Questions? Talk to Hana.'},''],
+ ['F4g','Pay page, after a cancel or a missed deadline. Due, not asked.',{kind:'pay',title:'Refund due',body:'Hana sends it back, not wya. Talk to Hana.'},''],
+ ['F4h','Activity, Gus. The last two lines are today’s.',{kind:'activity',who:'Gus',rows:[['alert','<b>Hana</b> said no to refunding your $60 for <b>Lift passes</b>','3:00 PM'],['alert','<b>Hana</b> hasn’t received your $60 for <b>Lift passes</b>','1:00 PM'],['refund','<b>Hana</b> refunded your $60 for <b>Lift passes</b>','11:00 AM']]},''],
+ ['F4i','Email. No refund is new; Not received is sent today. Refunded stays in Activity only.',{kind:'mail'},''],
+]],
+['F5','Hana changes her mind','The Refunded button stays on a refused row.',[
+ ['F5a','After saying no.',funded,''],
+ ['F5b','Today’s question.',funded,alertBox('Refunded Gus?','Only tap this once you’ve sent $60.00 back to Gus.','Refunded')],
+ ['F5c','Refunded. The total drops, as today.',{kind:'col',gus:['Refunded']},''],
+]],
+['F6','When it goes wrong','Nothing is half saved. The page reloads.',[
+ ['F6a','Offline.',C,alertBox('Couldn’t save that','You’re offline. Nothing changed. Try again when you’re back.','OK',false,'')],
+ ['F6b','Answered on another device.',funded,alertBox('Already answered','You’ve said no refund to Gus. The list is up to date now.','OK',false,'')],
+ ['F6c','Already refunded.',{kind:'col',gus:['Refunded']},alertBox('Already refunded','You’ve already marked Gus as refunded.','OK',false,'')],
+]],
+['F7','Stress test','Three at once, a very long name, a large amount, text at 1.3 times the size.',[
+ ['F7a','Several on Home: one row, a count. Each is answered one at a time.',{kind:'home',title:'3 people asked for money back',sub:'Lift passes'},''],
+ ['F7b','The list: one Answer each. No answer-all, because each is its own bank transfer.',{kind:'col',joined:1,got:60,people:stress},''],
+ ['F7c','Long name, large amount, large text.',C,answer({name:LONG,a:'$12,345.50',unsure:1}),1.3],
+ ['F7d','The question at large text.',C,alertBox(`No refund for ${LONG}?`,`${LONG} stays in and their $12,345.50 counts again. wya tells them you said no. You can still send it back later.`,'No refund'),1.3],
+]],
+['F8','Booking and cancelling','What happens to a request that’s still waiting, or was refused.',[
+ ['F8a','Booking with one waiting: it stays waiting, and the question says so.',{kind:'col',st:'Funded',got:240,joined:4,extra:'Lee'},alertBox('Mark as booked?','Everyone in is told it’s booked. Gus’s refund request is still waiting for you.','Mark as booked')],
+ ['F8b','Cancelling after saying no: they’re owed like everyone else.',funded,alertBox('Cancel this collection?','Anyone who hasn’t paid is let off. You’ll be asked to refund anyone who has, including people you said no to.','Cancel collection',true)],
+ ['F8c','Cancelled or missed the deadline: due, so there’s no No refund.',{kind:'col',cancel:1,got:0,gus:['Refund due',small('Refunded')]},''],
+]],
+];
+const frame=(s,over,wide,dark,fs)=>`<div class="scr${wide?' wide':''}${fs?' large':''}${dark?' dark':''}" style="color-scheme:${dark?'dark':'light'}${fs?';--fs:'+fs:''}">${page(s,wide)}${over}</div>`;
+
+function draw(){
+ const q=new URLSearchParams(location.search),only=q.get('shot');
+ const fig=(id,cap,s,over,fs,wide,dark)=>`<figure data-id="${id}"><figcaption><b>${id}</b> ${cap}${only?` · ${dark?'dark':'light'}`:''}</figcaption><div class="box${wide?' d':''}">${frame(s,over,wide,dark,fs)}</div></figure>`;
+ const out=document.getElementById('out');
+ if(only){ // export: ?shot=phone|laptop&ids=F1a,F1b
+  const wide=only==='laptop',ids=q.get('ids').split(','),all=SCREENS.flatMap(g=>g[3]);
+  document.querySelector('h1').textContent=q.get('title');document.querySelector('.lead').remove();
+  document.querySelector('main').style.cssText=`max-width:none;width:${wide?1008:1700}px;padding:24px`;
+  out.innerHTML=`<div class="rowx" style="column-gap:${wide?20:16}px">${ids.map(id=>{const [i,c,s,o,f]=all.find(a=>a[0]===id);return `<div style="display:flex;flex-direction:${wide?'column':'row'};gap:12px">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`}).join('')}</div>`;
+ }else out.innerHTML=SCREENS.map(([g,h,p,list])=>`<h2>${g}. ${h}</h2><p>${p}</p>`+[0,1].map(wide=>`<h3 style="margin-top:20px">${wide?'Laptop':'Phone'}</h3>`+list.map(([i,c,s,o,f])=>`<div class="rowx">${fig(i,c,s,o,f,wide,0)}${fig(i,c,s,o,f,wide,1)}</div>`).join('')).join('')).join('')+SIGN;
+ fit();
+}
+// frames are drawn at full size and only zoomed down to fit the window
+function fit(){const q=new URLSearchParams(location.search).get('shot');document.querySelectorAll('.box').forEach(b=>{const f=b.firstElementChild,w=f.classList.contains('wide');f.style.zoom=q?(w?.75:1):Math.min(w?.9:1,(Math.min(innerWidth,1240)-32)/(w?1280:390))})}
+const SIGN=`<h2>Taps</h2><table><tr><th>Job</th><th>Taps</th></tr>
+<tr><td>Mark refunded, from Home or Money</td><td>2: Answer, Refunded. From the collection page today: 2</td></tr>
+<tr><td>No refund</td><td>3: Answer, No refund, No refund</td></tr>
+<tr><td>Not received</td><td>3: Answer, Not received, Not received</td></tr>
+<tr><td>Refunded after saying no</td><td>2: Refunded, Refunded</td></tr>
+<tr><td>Ask for a refund (unchanged)</td><td>2: Ask for a refund, Ask for a refund</td></tr></table>
+<h2>Six questions</h2><table><tr><th>Question</th><th>Today</th><th>Recommended</th></tr>
+<tr><td>1. After a refusal, in or out?</td><td>There’s no refusal. Asking takes them out of the count at once.</td><td><b>Still in</b> and counted (F2c). Out but unpaid back leaves totals that don’t add up (F2d).</td></tr>
+<tr><td>2. Can they ask again?</td><td>A second ask does nothing. It can’t be withdrawn.</td><td><b>Once per payment.</b> After a no, they talk to Hana, who can still mark it refunded.</td></tr>
+<tr><td>3. Refuse after a cancel or missed deadline?</td><td>Paid shares are marked for refund.</td><td><b>No.</b> Nothing was booked and nobody asked, so “No refund” would read as keeping money for nothing. Not received stays off too, as today.</td></tr>
+<tr><td>4. A request still waiting at booking?</td><td>Booking leaves it alone.</td><td><b>Leave it waiting</b>, and say so in the booking question (F8a).</td></tr>
+<tr><td>5. History, and keeping the event?</td><td>History has reported, confirmed and disputed only. Any paid share already keeps its event.</td><td>Add <b>asked, said no and refunded</b> to history. Not received counts as a dispute (#543). Saying no doesn’t need to: the payment already keeps the event.</td></tr>
+<tr><td>6. Deleting accounts?</td><td>The collector can’t delete while a refund is waiting. Someone who owes, or has an unconfirmed payment, can’t delete.</td><td><b>Saying no frees the collector</b> to delete once the collection is booked. Gus can delete too; history stays. After Not received, Gus owes again, so he pays or leaves first.</td></tr></table>
+<h2>Rules this adds</h2><ul class="sign"><li>“Asked for a refund” while the collection is live; “Refund due” only after a cancel or a missed deadline.</li><li>No note with a refusal. Talk happens outside wya, and free text would need report and filter (#400).</li><li>One filled button: Refunded. Money is in Geist Mono, never coloured.</li><li>Not received puts Gus where any unpaid person is: they can pay, or leave while it’s collecting.</li><li>Saying no doesn’t send “funded” to everyone a second time.</li></ul>
+<h2>To sign off</h2><ul class="sign"><li>F2c or F2d: still in, or out</li><li>The six answers above</li><li>After Not received on a funded or booked collection, Gus still owes and can’t leave, like anyone unpaid (F4c without Leave)</li></ul>`;
+draw();addEventListener('resize',fit);
+</script></body></html>
