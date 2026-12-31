@@ -52,7 +52,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Removing a guest keeps their debts and payment history | `event_delete_money.py` "a removed guest's confirmed payment and its history stay, for both of them", "...they can still pay it, and the host can still confirm" |
 | Only your own folder in the public buckets (avatars, event images) | AM `<role>: can't upload into the host's …`, `can't overwrite`, `can't list` |
 | Email addresses are never shown to others | none: no test |
-| Nothing private in logs or analytics | none: checked by reading the code |
+| Nothing private in logs or analytics | `unit_edgeFunctions.mjs` "a failure is logged by its codes, never by its words", "a file that will not go is logged, the others still go"; `unit_crashReports.mjs` for crash reports; the rest checked by reading the code |
 
 ## Not covered here
 

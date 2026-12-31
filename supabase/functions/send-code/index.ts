@@ -17,11 +17,12 @@ Deno.serve(async (req) => {
   const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 100) : '';
   if (!email || email.length > 254) return error(400, 'bad_email', "That email address doesn't look right.");
 
-  const { error: refused } = await serviceClient().rpc('take_code_slot', { p_email: email });
+  const { error: refused, status } = await serviceClient().rpc('take_code_slot', { p_email: email });
   if (refused) {
     if (refused.hint === 'rate_limited') return error(429, 'rate_limited', 'Too many codes asked for. Try again in an hour.');
     if (refused.hint === 'bad_email') return error(400, 'bad_email', refused.message);
-    console.error('take_code_slot failed', refused.message);
+    // Codes only, here and below: an error's words can quote the address (#102)
+    console.error('take_code_slot failed', status, refused.code, refused.hint);
     return error(500, 'failed', 'Something went wrong. Try again in a moment.');
   }
 
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
   if (failed) {
     // Auth's own once-a-minute rule
     if (failed.status === 429) return error(429, 'wait_a_minute', 'Wait a minute before asking for another code.');
-    console.error('signInWithOtp failed', failed.status, failed.message);
+    console.error('signInWithOtp failed', failed.status, failed.code, failed.name);
     return error(502, 'failed', "Couldn't send the code. Try again in a moment.");
   }
   return json({ sent: true });

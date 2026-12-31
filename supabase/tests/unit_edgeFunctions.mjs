@@ -163,6 +163,24 @@ test("AUTH-E21 AUTH-E22 send-code: Auth's once-a-minute rule and other Auth erro
   assert.equal((await send({ email: 'jo@wya.test' })).status, 200);
 });
 
+// #102: an error's words can quote the address, so only fixed text and codes are logged
+const logged = () => JSON.stringify(console.error.mock.calls.map((c) => c.arguments));
+
+test('send-code: a failure is logged by its codes, never by its words', async () => {
+  const words = 'no user for guest@wya.test';
+  for (const [key, status, body] of [
+    [SLOT, 500, { code: 'XX000', message: words, details: words }],
+    [OTP, 422, { error_code: 'email_address_invalid', msg: words }],
+  ]) {
+    routes = { [SLOT]: [200, null], [OTP]: [200, {}], [key]: [status, body] };
+    console.error.mock.resetCalls();
+    await send({ email: 'guest@wya.test' });
+    assert.equal(console.error.mock.callCount(), 1, key);
+    assert.doesNotMatch(logged(), /guest|no user/, key);
+    assert.match(logged(), /500,"XX000"|422,"email_address_invalid"/, key);
+  }
+});
+
 // There is no not_configured answer: the handler throws, which the runtime turns into a bare 500.
 test('send-code: with a missing secret it fails before calling anything', async () => {
   for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) {
@@ -240,8 +258,12 @@ test("ACC-H4 delete-account: reads and deletes as the caller, and removes only p
 });
 
 test('ACC-E17 delete-account: a file that will not go is logged, the others still go', async () => {
-  routes = { ...account(), 'DELETE /storage/v1/object/album': [500, { message: 'boom' }] };
+  routes = { ...account(), 'DELETE /storage/v1/object/album': [500, { message: 'boom for guest@wya.test' }] };
+  console.error.mock.resetCalls();
   assert.deepEqual(await remove(), { status: 200, body: { deleted: true } });
   assert.equal(removed().length, 3);
   assert.ok(console.error.mock.calls.some((c) => c.arguments[0] === 'files left behind' && c.arguments[1] === 'album'));
+  // enough to find them by hand (bucket and whose folder), not the file names or the error's words
+  assert.doesNotMatch(logged(), /guest|boom|\.jpg/);
+  assert.match(logged(), new RegExp(`${UID}.*500`));
 });
