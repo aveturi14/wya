@@ -15,7 +15,7 @@ KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
 if not (("@127.0.0.1" in DB or "@localhost" in DB) and URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY):
     sys.exit("Local stack only. Use scripts/test-db.sh.")
 MIGRATIONS = [os.path.join(os.path.dirname(__file__), "..", "migrations", m)
-              for m in ("20261231000100_email_timer.sql", "20270101000100_email_health.sql")]
+              for m in ("20261231000100_email_timer.sql", "20270101000100_email_health.sql", "20270103000400_report_emails.sql")]
 failed = []
 
 
@@ -30,8 +30,12 @@ def psql(sql=None, file=None):
     return r.returncode, r.stdout.strip(), r.stderr.strip()
 
 
+# A report, which queues the team's email (#566)
+REPORT = """insert into public.reports (reporter_id, kind, target_id, event_id, reported_id, type, reported_is_host)
+values (gen_random_uuid(), 'person', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'spam', false);"""
+
 # The job ---------------------------------------------------------------------------------------------
-for migration in MIGRATIONS * 2:  # in order: the second one redefines the first's function
+for migration in MIGRATIONS * 2:  # in order: each later one redefines functions from before it
     status, _, err = psql(file=migration)
     assert status == 0, err
 _, jobs, _ = psql("select schedule, command from cron.job where jobname = 'wya-send-emails'")
@@ -68,6 +72,9 @@ select 'just claimed', count(*) from net.http_request_queue;
 update private.email_outbox set claimed_at = null, sent_at = now() where sent_at is null and skipped_at is null;
 select private.call_send_emails();
 select 'nothing waiting', count(*) from net.http_request_queue;
+{REPORT}
+select private.call_send_emails();
+select 'only a report', count(*) from net.http_request_queue;
 rollback;
 """)
 assert status == 0, err
@@ -77,6 +84,7 @@ check("with a waiting email it queues exactly one request", got.get("waiting") =
 check("...to that address, with the secret header and no service key", got.get("request") == f"POST|{TEST_URL}|test-cron-secret|150000|f", got)
 check("an email claimed a moment ago makes no request", got.get("just claimed") == "0", got)
 check("with nothing waiting it makes none", got.get("nothing waiting") == "0", got)
+check("a report on its own is enough for a request (#566)", got.get("only a report") == "1", got)
 _, left, _ = psql("select count(*) from vault.secrets where name like 'send_emails%'")
 check("no test entry is left behind", left == "0", left)
 
@@ -166,6 +174,9 @@ verdict("the job's last run failed", "failing",
 got = verdict("an email failed and nothing has gone since", "failing", mail(FAILED), answer(200))
 check("...counted and grouped by its code", (got["failed_24h"], got["waiting_for_retry"], got["failures_7d"]) == (1, 1, {"send_failed EAUTH 535": 1}), got)
 verdict("old mail and nothing picked up", "stuck", mail(age="2 hours"))
+got = verdict("an old report email nothing has picked up", "stuck", REPORT,
+              "update private.email_outbox set created_at = now() - interval '2 hours';\n")
+check("...counted as waiting", got["waiting_now"] == 1, got)
 got = health(mail(age="2 hours"), mail("attempts = 5, claimed_at = now() - interval '1 hour', last_error = 'private@wya.test refused'"),
              mail(SENT), answer(200))
 check("totals: waiting, age, given up, sent", (got["waiting_now"], got["oldest_waiting_minutes"], got["given_up"], got["sent_24h"]) == (1, 120, 1, 1), got)

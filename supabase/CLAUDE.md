@@ -12,7 +12,7 @@ Read the root `CLAUDE.md` (stack and security model) and `AGENTS.md` (scope) fir
 
 ## send-emails (#100): off by default
 
-Sends the queued emails through Gmail. The database calls it every 10 minutes (cron job `wya-send-emails`, `private.call_send_emails`), and only when an email is waiting. Each run takes up to 10.
+Sends the queued emails through Gmail: reminders, and one to `SMTP_USER` itself for each report (#566). The database calls it every 10 minutes (cron job `wya-send-emails`, `private.call_send_emails`), and only when an email is waiting. Each run takes up to 10.
 
 Edge Function secrets, per project:
 
@@ -31,7 +31,7 @@ select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-
 select vault.create_secret('<the EMAIL_CRON_SECRET value>', 'send_emails_secret');
 ```
 
-**Before switching on:** staging has test accounts with made-up addresses, which would bounce from the wya Gmail. Emails already waiting go out too: anything from the last 3 days that is still due (still unpaid, unanswered or unconfirmed, and the person hasn't opted out), at most 3 per person per hour, 5 tries each.
+**Before switching on:** staging has test accounts with made-up addresses, which would bounce from the wya Gmail. Emails already waiting go out too: anything from the last 3 days that is still due (still unpaid, unanswered or unconfirmed, and the person hasn't opted out), at most 3 per person per hour, 5 tries each. Every waiting report email goes too, however old. Addresses on reserved test domains (`.test`, `.example`, `.invalid`, `.localhost`, `example.com`/`.org`/`.net`) are skipped.
 
 **Switch on**, after the migration and the function are there:
 
@@ -52,7 +52,7 @@ select jsonb_pretty(private.email_health());
 | `off` | a Vault entry is missing, or the function says sending is off | nothing, unless it should be on: check the two `vault_*_set` lines, then the function secrets |
 | `ok` | nothing looks wrong; a quiet queue is `ok`, and so is a switched-off project with nothing waiting | nothing |
 | `failing` | the job or its request failed, or mail failed and none has gone since | see below |
-| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migration; if so, read the function's logs |
+| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migrations in order (`20261231000100`, `20270101000100`, then `20270103000400`, which has the newest functions); if so, read the function's logs |
 
 For `failing`, look at what it counted:
 
@@ -65,6 +65,32 @@ For `failing`, look at what it counted:
 `timer_answers_recent` covers only the last few hours: pg_net drops its answers. Emails that used all 5 tries stay in `given_up`.
 
 Off, or missing any of `SMTP_USER`, `SMTP_PASSWORD` or `APP_URL`, it claims nothing and answers 503 `sending_off`. A run that dies between a send and its mark sends that email again after 10 minutes.
+
+## Reports (#400): review within 24 hours
+
+Each report emails the team once, while sending is on. It carries no words, pictures or names, and an email that failed 5 times isn't tried again, so also look here (Dashboard → SQL Editor, **daily**, on production):
+
+```sql
+select r.id, r.created_at, r.kind, r.type, r.serious, r.reported_is_host, r.note, r.content, r.image_path,
+       e.title as event, rp.full_name as reporter, ru.email as reporter_email,
+       p.full_name as reported, u.email as reported_email, r.event_id, r.target_id, r.reporter_id, r.reported_id
+from public.reports r
+left join public.events e on e.id = r.event_id
+left join public.profiles rp on rp.id = r.reporter_id
+left join auth.users ru on ru.id = r.reporter_id
+left join public.profiles p on p.id = r.reported_id
+left join auth.users u on u.id = r.reported_id
+where r.reviewed_at is null
+order by r.serious desc, r.created_at;
+```
+
+`image_path` is a file in Storage: bucket `album` for a photo, `event-images` for a chat picture. The host never learns who reported, and hears nothing at all if `reported_is_host`.
+
+Mark one reviewed:
+
+```sql
+update public.reports set reviewed_at = now() where id = '<report id>';
+```
 
 ## auth-email (#541): off until switched on
 
@@ -98,7 +124,7 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
 
 - Confirm a migration is applied before trusting its checks: a missing column or function can make "can't do X" checks pass by accident. Use `h.refused()` in the Phase 8 tests, not `h.denied()`.
 - `supabase/tests/phase8/run.py` imports every `test_*.py` in its folder and finds an item by its migration slug or function folder. Keep standalone scripts one level up.
-- Standalone scripts one level up: `delete_account.py` (wya-dev or the local stack, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `email_timer.py`, `event_delete_money.py` (local stack only; `email_queue.py` needs the local service key, `email_timer.py` needs `psql`). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
+- Standalone scripts one level up: `delete_account.py` (wya-dev or the local stack, throwaway accounts), and `code_only_account.py`, `email_queue.py`, `email_timer.py`, `event_delete_money.py` (local stack only; `email_queue.py` needs the local service key and `psql`, `email_timer.py` needs `psql`). `scripts/test-db.sh` runs them all in CI. Add a new script there too.
 - Migrations applied with the MCP are not recorded in `private.wya_migrations`; `npm run db:status` may list them as missing, and `npm run db:migrate` re-applies them safely.
 - The contracts in `docs/PHASE8.md` are what the tests check: change both together.
 - Server secrets go in **Supabase Edge Function secrets** or EAS credentials (table in `docs/PHASE8.md` §3). **Never** in `EXPO_PUBLIC_*`, `app.json`, migrations, tests or git. `.env` is local and git-ignored: it may hold your own dev secrets (see `.env.example`), never prefixed `EXPO_PUBLIC_`. A function with a missing secret answers 503 `not_configured`.
