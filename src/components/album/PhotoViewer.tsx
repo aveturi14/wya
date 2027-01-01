@@ -1,7 +1,10 @@
+import { hidePerson, letBack, removeFrom, stopHiding } from '@/components/safety/actions';
+import SafetySheet, { SafetyTarget } from '@/components/safety/SafetySheet';
 import { Avatar } from '@/components/ui/Avatar';
 import PressableScale from '@/components/ui/PressableScale';
 import { Radius, Space, TOUCH } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
+import type { Safety } from '@/hooks/useSafety';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Photo, SignedUrls } from '@/lib/album';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,10 +20,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * Full-screen photos on black: swipe (or arrows on wide screens), pull down to close
- * (M16), who added it and when, Save, and Delete under ••• for the uploader or host.
+ * (M16), who added it and when, Save, and ••• for report, hide, remove and delete.
  */
-export default function PhotoViewer({ photos, urls, startIndex, onClose, canDelete, onDelete, onSave }: {
+export default function PhotoViewer({ photos: all, safety, isCovered, urls, startIndex, onClose, canDelete, onDelete, onSave }: {
   photos: Photo[];
+  safety?: Safety; // report, hide and remove (#565)
+  isCovered?: (photo: Photo) => boolean; // left out of the viewer
   urls: SignedUrls;
   startIndex: number | null; // null = closed
   onClose: () => void;
@@ -39,6 +44,9 @@ export default function PhotoViewer({ photos, urls, startIndex, onClose, canDele
   // The photo whose ••• menu is open, so swiping away closes it
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const c = theme.colors;
+  const [report, setReport] = useState<{ target: SafetyTarget; open: boolean } | null>(null);
+  // The photo being reported stays put behind its own sheet
+  const photos = all.filter((p) => !isCovered?.(p) || (report?.open && p.id === report.target.id));
 
   useEffect(() => { if (startIndex != null) setIndex(startIndex); }, [startIndex]);
   // New photos arrive at the front while the viewer is open: stay on the photo
@@ -52,7 +60,7 @@ export default function PhotoViewer({ photos, urls, startIndex, onClose, canDele
       setIndex(next);
       list.current?.scrollToIndex({ index: next, animated: false });
     }
-  }, [photos]);
+  }, [photos.map((p) => p.id).join()]);
   useEffect(() => { shownId.current = photos[index]?.id ?? null; }, [photos, index]);
   useEffect(() => { if (startIndex != null && photos.length === 0) onClose(); }, [photos.length, startIndex, onClose]);
 
@@ -64,12 +72,32 @@ export default function PhotoViewer({ photos, urls, startIndex, onClose, canDele
     setIndex(next);
   }, [photos.length]);
   const near = [photos[index + 1], photos[index - 1], photos[index + 2]].map((p) => (p ? urls[p.path] : undefined));
-  const { drag, showArrows } = useGalleryControls({ open: startIndex != null, index, count: photos.length, go, onClose, neighbours: near });
+  const { drag, showArrows } = useGalleryControls({ open: startIndex != null && !report?.open, index, count: photos.length, go, onClose, neighbours: near });
   const dismiss = useDismissPull(startIndex != null, onClose);
   const run = async (kind: 'save' | 'delete', fn: () => Promise<void>) => {
     setBusy(kind);
     try { await fn(); } finally { setBusy(null); }
   };
+
+  // What ••• offers on this photo (R1d to R1f)
+  const items: { icon: keyof typeof Ionicons.glyphMap; label: string; danger?: boolean; run?: () => void }[] = [];
+  if (photo && safety && photo.user_id !== safety.userId) {
+    const who = { userId: photo.user_id, name: photo.uploader_name ?? 'A guest' };
+    items.push(
+      safety.reported('photo', photo.id)
+        ? { icon: 'checkmark', label: 'You’ve reported this' }
+        : { icon: 'flag-outline', label: 'Report photo', run: () => setReport({ open: true, target: { kind: 'photo', id: photo.id, start: 'report', ...who } }) },
+      safety.isHidden(who.userId)
+        ? { icon: 'eye-outline', label: `Stop hiding ${who.name}`, run: () => stopHiding(safety, who) }
+        : { icon: 'eye-off-outline', label: `Hide ${who.name}`, run: () => hidePerson(safety, who) },
+    );
+    if (safety.isHost) {
+      items.push(safety.blockedFrom(who.userId).includes('photos')
+        ? { icon: 'arrow-undo-outline', label: `Let ${who.name} back into photos`, run: () => letBack(safety, who, 'photos') }
+        : { icon: 'exit-outline', label: `Remove ${who.name} from photos`, danger: true, run: () => removeFrom(safety, who, 'photos') });
+    }
+  }
+  if (photo && canDelete(photo)) items.push({ icon: 'trash-outline', label: 'Delete photo', danger: true, run: () => run('delete', () => onDelete(photo)) });
 
   return (
     <Modal visible={startIndex != null} transparent animationType="fade" onRequestClose={onClose}>
@@ -109,20 +137,26 @@ export default function PhotoViewer({ photos, urls, startIndex, onClose, canDele
             <Animated.View style={[styles.bar, styles.top, { paddingTop: insets.top + Space.md }, dismiss.backdrop]}>
               <IconButton icon="close" label="Close photo" onPress={() => { setMenuFor(null); onClose(); }} />
               <Text style={[theme.type.value, styles.counter]}>{index + 1} of {photos.length}</Text>
-              {canDelete(photo)
+              {items.length > 0
                 ? <IconButton icon="ellipsis-horizontal" label="More" busy={busy === 'delete'} onPress={() => setMenuFor(menu ? null : photo.id)} />
                 : <View style={styles.spacer} />}
             </Animated.View>
 
-            {menu && canDelete(photo) && (
-              <PressableScale
-                onPress={() => { setMenuFor(null); run('delete', () => onDelete(photo)); }}
-                style={[styles.menu, { top: insets.top + Space.md + TOUCH + Space.sm }]}
-                accessibilityLabel="Delete photo"
-              >
-                <Ionicons name="trash-outline" size={18} color={c.dangerText} />
-                <Text style={[theme.type.value, { color: c.dangerText }]}>Delete photo</Text>
-              </PressableScale>
+            {menu && (
+              <View style={[styles.menu, { top: insets.top + Space.md + TOUCH + Space.sm }]}>
+                {items.map((item) => (
+                  <PressableScale
+                    key={item.label}
+                    onPress={() => { setMenuFor(null); item.run?.(); }}
+                    disabled={!item.run}
+                    style={styles.menuItem}
+                    accessibilityLabel={item.label}
+                  >
+                    <Ionicons name={item.icon} size={18} color={item.danger ? c.dangerText : c.text} />
+                    <Text style={[theme.type.value, { flexShrink: 1 }, item.danger && { color: c.dangerText }]}>{item.label}</Text>
+                  </PressableScale>
+                ))}
+              </View>
             )}
 
             <Animated.View style={[styles.bar, styles.bottom, { paddingBottom: insets.bottom + Space.md }, dismiss.backdrop]}>
@@ -143,6 +177,9 @@ export default function PhotoViewer({ photos, urls, startIndex, onClose, canDele
               <View style={[styles.arrow, { right: Space.lg }]}><IconButton icon="chevron-forward" label="Next photo" onPress={() => go(index + 1)} /></View>
             )}
           </>
+        )}
+        {report && safety && (
+          <SafetySheet key={report.target.id} safety={safety} target={report.target} visible={report.open} onClose={() => setReport({ ...report, open: false })} />
         )}
       </GestureHandlerRootView>
     </Modal>
@@ -168,10 +205,8 @@ const useStyles = makeStyles((t) => ({
   bottom: { bottom: 0 },
   counter: { flex: 1, textAlign: 'center', color: t.colors.onScrim },
   spacer: { width: TOUCH },
-  menu: {
-    position: 'absolute', right: Space.lg, flexDirection: 'row', alignItems: 'center', gap: Space.sm,
-    minHeight: TOUCH, paddingHorizontal: Space.lg, borderRadius: Radius.md, backgroundColor: t.colors.sheet,
-  },
+  menu: { position: 'absolute', right: Space.lg, maxWidth: 320, borderRadius: Radius.md, overflow: 'hidden', backgroundColor: t.colors.sheet },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, minHeight: TOUCH, paddingHorizontal: Space.lg },
   save: { minHeight: TOUCH, minWidth: 72, paddingHorizontal: Space.lg, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.scrimButton },
   arrow: { position: 'absolute', top: '50%', marginTop: -22 },
   iconBtn: {

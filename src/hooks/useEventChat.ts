@@ -19,18 +19,26 @@ import { FlatList, Keyboard } from 'react-native';
  * An event chat's messages, Realtime, sending and commands. Held by the event page, not the
  * Chat tab, so a half-typed message survives a look at another tab.
  */
-export function useEventChat({ id, userId, isHost, active, drafts }: {
+export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: {
   id: string;
   userId: string | undefined;
   isHost: boolean;
   active: boolean; // the Chat tab is showing and this person may chat
   drafts?: Map<string, string>; // half-typed messages by event, so they outlive this chat (D7)
+  onRefused?: () => void; // a send failed: the host may have just turned chat off
 }) {
   const { refresh: refreshBadges } = useUnread();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraftState] = useState(() => drafts?.get(id) ?? '');
   // Written straight to the map too: a send that finishes after you switch chats must still clear it
-  const setDraft = (v: string) => { drafts?.set(id, v); setDraftState(v); };
+  const setDraft = (v: string) => { drafts?.set(id, v); setDraftState(v); setNotSent(false); };
+  // The word filter refused what's in the box (R9)
+  const [notSent, setNotSent] = useState(false);
+  const blockedWord = (error: { message?: string; hint?: string }) => {
+    const blocked = [error.hint, error.message].includes('blocked_word');
+    setNotSent(blocked);
+    return blocked;
+  };
   const [sendingImage, setSendingImage] = useState(false);
   const [sending, setSending] = useState(false);
   // The "Ask for money" sheet, filled in by /split, /bill or the + menu; null when closed
@@ -134,7 +142,7 @@ export function useEventChat({ id, userId, isHost, active, drafts }: {
         setSending(true);
         const { error } = await supabase.rpc('create_poll', { p_event_id: id, p_question: cmd.question, p_options: cmd.options, p_multi: false });
         setSending(false);
-        if (error) { showAlert('Could not start the poll', error.message); return; }
+        if (error) { if (!blockedWord(error)) showAlert('Could not start the poll', error.message); return; }
         haptics.success();
         setDraft('');
       }
@@ -148,7 +156,12 @@ export function useEventChat({ id, userId, isHost, active, drafts }: {
     if (cmd) { await runCommand(cmd); return; }
     const { error } = await supabase.from('chat_messages').insert({ event_id: id, user_id: userId, kind: 'text', content: text });
     // Keep the draft so a refused or offline send isn't lost (CHAT-E1)
-    if (error) { showAlert('Could not send', friendlyError(error, 'Your message is still here. Try again in a moment.')); return; }
+    if (error) {
+      if (blockedWord(error)) return;
+      onRefused?.();
+      showAlert('Could not send', friendlyError(error, 'Your message is still here. Try again in a moment.'));
+      return;
+    }
     setDraft('');
   };
 
@@ -173,5 +186,5 @@ export function useEventChat({ id, userId, isHost, active, drafts }: {
     }
   };
 
-  return { messages, draft, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
+  return { messages, draft, notSent, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
 }

@@ -1,11 +1,14 @@
 import GuestList, { Guest } from '@/components/GuestList';
+import SafetySheet from '@/components/safety/SafetySheet';
 import Button from '@/components/ui/Button';
 import Sheet from '@/components/ui/Sheet';
 import TitleBar from '@/components/ui/TitleBar';
 import { Space } from '@/constants/theme';
+import type { Safety } from '@/hooks/useSafety';
 import { confirmAction, showAlert } from '@/lib/alert';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 /** What the host can do to a person on the list, from the sheet or from a request card. */
@@ -49,7 +52,7 @@ export function useGuestActions(eventId: string, onChanged: () => void) {
 }
 
 /** Who's coming (H6) for the host, Who's going for a guest, over the event. */
-export default function GuestSheet({ eventId, visible, onClose, guests, isHost, subtitle, onChanged, onRemind }: {
+export default function GuestSheet({ eventId, visible, onClose, guests, isHost, subtitle, onChanged, onRemind, safety, host }: {
   eventId: string;
   visible: boolean;
   onClose: () => void;
@@ -58,7 +61,10 @@ export default function GuestSheet({ eventId, visible, onClose, guests, isHost, 
   subtitle: string;
   onChanged: () => void;
   onRemind?: () => void;
+  safety: Safety;
+  host?: Guest;
 }) {
+  const [menu, setMenu] = useState<{ guest: Guest; open: boolean } | null>(null);
   const { remove, approve, decline } = useGuestActions(eventId, onChanged);
   // What remind_unanswered nudges: everyone still invited, and the Maybes
   const nudge = guests.filter((g) => g.status === 'invited' || g.status === 'maybe').length;
@@ -76,7 +82,27 @@ export default function GuestSheet({ eventId, visible, onClose, guests, isHost, 
       subtitle={isHost ? undefined : subtitle}
       height={isHost ? '90%' : undefined}
     >
-      <GuestList guests={guests} isHost={isHost} onRemove={isHost ? remove : undefined} onApprove={isHost ? approve : undefined} onDecline={isHost ? decline : undefined} />
+      <GuestList
+        guests={guests}
+        isHost={isHost}
+        onRemove={isHost ? remove : undefined}
+        onApprove={isHost ? approve : undefined}
+        onDecline={isHost ? decline : undefined}
+        safety={safety}
+        host={host}
+        onMore={(guest) => setMenu({ guest, open: true })}
+      />
+      {/* Inside the list's sheet: iOS can only stack a second sheet from within the first */}
+      {menu && (
+        <SafetySheet
+          key={menu.guest.user_id}
+          safety={safety}
+          target={{ kind: 'person', id: menu.guest.user_id, userId: menu.guest.user_id, name: menu.guest.full_name ?? 'Unknown' }}
+          visible={visible && menu.open}
+          onClose={() => setMenu({ ...menu, open: false })}
+          onRemoveFromEvent={isHost && menu.guest.user_id !== host?.user_id ? () => remove(menu.guest) : undefined}
+        />
+      )}
     </Sheet>
   );
 }

@@ -14,7 +14,7 @@ const guests = [
 
 describe('the host', () => {
   const setup = (over: Partial<React.ComponentProps<typeof GuestList>> = {}) => {
-    const fns = { onRemove: jest.fn(), onApprove: jest.fn(), onDecline: jest.fn() };
+    const fns = { onRemove: jest.fn(), onApprove: jest.fn(), onDecline: jest.fn(), onMore: jest.fn() };
     render(<GuestList guests={guests} isHost {...fns} {...over} />);
     return fns;
   };
@@ -41,10 +41,11 @@ describe('the host', () => {
     expect(f.onDecline).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'f' }));
   });
 
-  test('Remove has a button per guest and passes that guest (EVT-E21)', () => {
+  test('each guest has ••• and passes that guest; removing moved inside it', () => {
     const f = setup();
-    fireEvent.press(screen.getByLabelText('Remove Bo Best'));
-    expect(f.onRemove).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'b' }));
+    expect(screen.queryByLabelText('Remove Bo Best')).toBeNull();
+    fireEvent.press(screen.getByLabelText('More for Bo Best'));
+    expect(f.onMore).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'b' }));
   });
 
   test('a filter chip narrows the list and hides "Asking to join"', () => {
@@ -99,7 +100,7 @@ describe('no-account declines (J3, H6)', () => {
 
   test('are marked, not hidden: Someone without a name, a "no account" tag, the note in quotes; the host can remove them', () => {
     const onRemove = jest.fn();
-    render(<GuestList guests={[...guests, ...anon]} isHost onRemove={onRemove} />);
+    render(<GuestList guests={[...guests, ...anon]} isHost onRemove={onRemove} onMore={jest.fn()} />);
     expect(screen.getByText("Can't make it · 3")).toBeTruthy();
     expect(screen.getByText('Someone')).toBeTruthy();
     expect(screen.getByText('Pat')).toBeTruthy();
@@ -108,6 +109,7 @@ describe('no-account declines (J3, H6)', () => {
     fireEvent.press(screen.getByLabelText('Remove Someone'));
     expect(onRemove).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'd1', no_account: true }));
     expect(screen.getByLabelText('Remove Pat')).toBeTruthy();
-    expect(screen.getByLabelText('Remove Di Dean')).toBeTruthy();
+    // Someone with an account has ••• instead
+    expect(screen.getByLabelText('More for Di Dean')).toBeTruthy();
   });
 });

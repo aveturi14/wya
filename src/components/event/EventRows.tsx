@@ -9,7 +9,7 @@ export type EventPageName = 'chat' | 'bills' | 'photos';
  * A phone's way into Chat, Money and Photos (#394): a row each with one line about what's
  * inside. Money and Photos are left out for people who may not see them.
  */
-export default function EventRows({ eventId, userId, canChat, seesPhotos, money, onBills, version, onOpen }: {
+export default function EventRows({ eventId, userId, canChat, seesPhotos, money, onBills, version, onOpen, off }: {
   eventId: string;
   userId?: string;
   canChat: boolean;
@@ -18,6 +18,7 @@ export default function EventRows({ eventId, userId, canChat, seesPhotos, money,
   onBills: boolean;
   version: string; // the lines are read again when this changes (a page closed, the screen regained focus)
   onOpen: (page: EventPageName) => void;
+  off?: { chat: boolean; photos: boolean }; // turned off for you by the host (R6a)
 }) {
   const [chat, setChat] = useState<string>();
   const [photos, setPhotos] = useState<string>();
@@ -47,9 +48,9 @@ export default function EventRows({ eventId, userId, canChat, seesPhotos, money,
 
   return (
     <ListGroup>
-      {row('chat', 'chatbubble-outline', 'Chat', canChat ? chat : 'For people who are coming')}
+      {row('chat', 'chatbubble-outline', 'Chat', off?.chat ? 'Off for you' : canChat ? chat : 'For people who are coming')}
       {onBills && row('bills', 'wallet-outline', 'Money', money)}
-      {seesPhotos && row('photos', 'images-outline', 'Photos', photos)}
+      {seesPhotos && row('photos', 'images-outline', 'Photos', off?.photos ? 'Off for you' : photos)}
     </ListGroup>
   );
 }

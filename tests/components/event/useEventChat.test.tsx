@@ -19,3 +19,16 @@ test.each([
   expect(showAlert).toHaveBeenCalledWith('Could not send', message);
   expect(result.current.draft).toBe('see you there');
 });
+
+test('a message with a word that is not allowed stays in the box, with no pop-up (CHAT-E50)', async () => {
+  jest.mocked(showAlert).mockClear();
+  mockInsert.mockResolvedValue({ error: { code: 'P0001', hint: 'blocked_word', message: 'blocked_word' } });
+  const { result } = renderHook(() => useEventChat({ id: 'e1', userId: 'u1', isHost: false, active: false }));
+  act(() => result.current.setDraft('a rude word'));
+  await act(() => result.current.send());
+  expect(result.current.notSent).toBe(true);
+  expect(result.current.draft).toBe('a rude word');
+  expect(showAlert).not.toHaveBeenCalled();
+  act(() => result.current.setDraft('a kind word'));
+  expect(result.current.notSent).toBe(false);
+});

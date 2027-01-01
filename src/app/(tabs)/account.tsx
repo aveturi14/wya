@@ -15,6 +15,8 @@ import TextField from '@/components/ui/TextField';
 import { Fonts, Space } from '@/constants/theme';
 import { useLargeText } from '@/hooks/useLargeText';
 import { useAuth } from '@/hooks/useAuth';
+import { useSafety } from '@/hooks/useSafety';
+import { stopHiding } from '@/components/safety/actions';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, ThemePreference, useTheme } from '@/hooks/useTheme';
@@ -42,7 +44,7 @@ export default function AccountScreen() {
   const large = useLargeText(); // a long name and email wrap instead of being cut (#403)
   const styles = useStyles();
   usePageTitle('You');
-  const [sheet, setSheet] = useState<'profile' | 'payid' | 'groups' | 'appearance' | 'password' | null>(null);
+  const [sheet, setSheet] = useState<'profile' | 'payid' | 'groups' | 'appearance' | 'password' | 'hidden' | null>(null);
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [saving, setSaving] = useState(false);
@@ -62,6 +64,7 @@ export default function AccountScreen() {
     router.setParams({ payid: undefined });
   }, [openPayid, router]);
 
+  const safety = useSafety();
   const userId = user?.id;
   useEffect(() => {
     if (!userId) return;
@@ -155,6 +158,7 @@ export default function AccountScreen() {
         <ListRow icon="images-outline" title="Albums" trailing={value(albums)} chevron onPress={() => router.push('/(tabs)/photos')} />
         <ListRow icon="people-outline" title="Your groups" trailing={value(groups?.length ?? null)} chevron onPress={() => setSheet('groups')} />
         <ListRow icon="notifications-outline" title="Activity" chevron onPress={() => router.push('/activity')} />
+        <ListRow icon="eye-off-outline" title="Hidden people" trailing={value(safety.loaded ? safety.people.length : null)} chevron onPress={() => setSheet('hidden')} />
       </ListGroup>
 
       <ListGroup>
@@ -197,6 +201,29 @@ export default function AccountScreen() {
           </ListGroup>
         ) : (
           <Text style={theme.type.bodySecondary}>No groups yet. When you invite people, save them as a group to ask them all again in one tap.</Text>
+        )}
+      </Sheet>
+      <Sheet
+        visible={sheet === 'hidden'} onClose={() => setSheet(null)} title="Hidden people"
+        subtitle={safety.people.length ? 'You don’t see their messages or photos in any event.' : undefined}
+      >
+        {safety.people.length ? (
+          <ListGroup>
+            {safety.people.map((p) => {
+              const name = p.full_name ?? 'Unknown';
+              return (
+                <ListRow
+                  key={p.user_id}
+                  leading={<Avatar name={p.full_name} url={p.avatar_url} seed={p.user_id} size={36} />}
+                  title={name}
+                  titleLines={2}
+                  trailing={<Button title="Stop hiding" variant="soft" size="sm" accessibilityLabel={`Stop hiding ${name}`} onPress={() => stopHiding(safety, { userId: p.user_id, name })} />}
+                />
+              );
+            })}
+          </ListGroup>
+        ) : (
+          <Text style={theme.type.bodySecondary}>You haven’t hidden anyone. To hide someone, tap ••• on their message, photo or name.</Text>
         )}
       </Sheet>
       <Sheet visible={sheet === 'appearance'} onClose={() => setSheet(null)} title="Appearance">

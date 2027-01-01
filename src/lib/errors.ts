@@ -29,5 +29,8 @@ export function friendlyError(error: unknown, fallback = 'Something went wrong. 
   return message || fallback;
 }
 
+/** True when the request never reached the server. */
+export const isOffline = (error: unknown) => OFFLINE.test((error as ErrorLike | null)?.message ?? '');
+
 /** The short code behind an error, for logs and for picking a title. */
 export const errorHint = (error: unknown) => (error as ErrorLike | null)?.hint ?? null;
