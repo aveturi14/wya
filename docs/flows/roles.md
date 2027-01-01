@@ -27,7 +27,7 @@ RSVP statuses in the database are `invited`, `requested`, `yes`, `maybe` and `no
 | Collection requester | Tapped I'm in on `/c/<code>` and isn't an event guest | `collection_requests.status`: requested, approved, declined, withdrawn |
 | Event guest, not in the collection | Any `is_event_guest` on a collection's event (includes Unanswered and Declined) | Sees the collection; `can_join` |
 | Bill payer | Started a receipt bill or a split | `receipts.payer_id`, `split_bills.payer_id`, `receipt_for_payer` |
-| Person on a bill | `is_going`: host or any guest not `requested` and not marked absent | `bill_people`; sees bills once sent |
+| Person on a bill | `is_going`: host or any guest not `requested`, not marked absent and not declined, unless they paid a bill there | `bill_people`; sees bills once sent |
 | Debtor | `obligations.guest_id` | `obligation_for(…, 'guest')` |
 | Person being paid | `obligations.host_id` (the payer for splits and bills, the organiser for collections) | `obligation_for(…, 'host')` |
 | Code-only account | Signed in with an emailed code, no password (#96) | Same `authenticated` role; no rule in the database tells it apart from a password account |
@@ -273,7 +273,7 @@ Columns: **Out** signed out, **Str** signed-in stranger, **Host**, **Yes** Going
 
 ### 3.2 Bills and splits
 
-Columns: **Payer**, **On** a person on the bill (`is_going`: host or any guest who isn't `requested` or absent, so Going, Maybe, Unanswered and Declined), **Absent** a guest marked absent, **Req** requester, **Str** stranger, **Out** signed out.
+Columns: **Payer**, **On** a person on the bill (`is_going`: host or any guest who isn't `requested`, absent or declined, so Going, Maybe and Unanswered; #518), **Absent** a guest marked absent, **Req** requester, **Str** stranger, **Out** signed out.
 
 | Action | Payer | On | Absent | Req | Str | Out | Enforced by |
 |---|---|---|---|---|---|---|---|
@@ -346,8 +346,8 @@ Read from the code, not run. Each is a possible bug or an outdated document; rep
 |---|---|---|---|
 | ROLE-D1 | Screen vs database (fixed, #458) | Someone asking to join can't read the event row, so Home dropped the event. It now shows "Asked to join" without event details, and the event page says "Waiting to be let in" (#399). | `src/hooks/useMyEvents.ts`, policy in `20261010000200_access_control.sql` |
 | ROLE-D2 | Database vs host approval (fixed, #498) | An organiser who isn't the host could let in a person the host hadn't: still waiting, or never asked on an event that needs approval. That made them Going. That approval is now refused ("The host needs to let them in first") and the request and RSVP stay as they were. The host's own approval still works. | `20261230000200_host_decides_who_joins.sql` |
-| ROLE-D3 | Screen vs database | Fixed (#457): `create_split` with custom shares accepted Maybe, Unanswered and Declined guests as the payer. It now takes only the host and Going guests, like the app. Itemised bills stay open to every guest. | `20261229000000_split_poster_going.sql` (`create_split`) |
-| ROLE-D4 | ACCESS_MATRIX vs code | ACCESS_MATRIX says people see a receipt's photo and lines "Going, once the bill is shared". The code shows them to everyone on the bills: Maybe, Unanswered and Declined too (8.18 "bills for everyone"). The matrix looks out of date. | `docs/ACCESS_MATRIX.md` Money table, `20261019000000_bills_everyone_album_anytime.sql` |
+| ROLE-D3 | Screen vs database | Fixed (#457): `create_split` with custom shares accepted Maybe, Unanswered and Declined guests as the payer. It now takes only the host and Going guests, like the app. Itemised bills stay open to every guest who hasn't declined (#518). | `20261229000000_split_poster_going.sql` (`create_split`) |
+| ROLE-D4 | ACCESS_MATRIX vs code | ACCESS_MATRIX says people see a receipt's photo and lines "Going, once the bill is shared". The code shows them to everyone on the bills: Maybe, Unanswered and Declined too (8.18 "bills for everyone"). The matrix looks out of date. Since #518 Declined isn't on the bills. | `docs/ACCESS_MATRIX.md` Money table, `20261019000000_bills_everyone_album_anytime.sql` |
 | ROLE-D5 | ACCESS_MATRIX vs storage policy (fixed, #473) | Anyone on the event's bills could read a draft bill's photo. Now others read it only while the bill is being claimed or is locked. | `20261229000400_draft_receipt_photos.sql` |
 | ROLE-D6 | ACCESS_MATRIX vs code (fixed, #470) | Leaving, cancelling and expiry deleted a disputed share and its history. A share with history is now kept as waived, detached from the collection (`former_collection_id`). Deleting the event still removes it. | `20261229000200_keep_payment_history.sql` |
 | ROLE-D7 | ACCESS_MATRIX vs code | ACCESS_MATRIX has a "Withdrawn: took back a request, or left" column for events, but nothing lets anyone withdraw an event request or leave an event: rsvp deletes are revoked and `rsvp_join_guard` blocks requesters changing their status. Only collection requests can be withdrawn. | `docs/ACCESS_MATRIX.md`, `20261010000200_access_control.sql:258` |
