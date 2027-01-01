@@ -923,6 +923,29 @@ if ea and eb and ec:
     status, body = rpc("get_my_albums", {})
     check("Photos tab: logged-out visitors can't call get_my_albums", denied(status), (status, body))
 
+    # #573: thumbnails skip people you hid and photos you reported; the count doesn't change
+    def thumbs(token):
+        row = (albums(token) or {}).get(ea) or {}
+        return row.get("photo_count"), row.get("thumb_paths")
+    hosts_photo, status, body = add_photo(ea, HOST_ID, host)  # the newest, from someone else
+    check("test setup: the host adds a photo", status == 200, (status, body))
+    hosts_thumb = f"{ea}/{HOST_ID}/{hosts_photo}_thumb.jpg"
+    count, all_thumbs = thumbs(joiner)
+    guests_view = thumbs(guest)
+    rpc("hide_person", {"p_user": GUEST_ID}, joiner)
+    check("Photos tab: a hidden person's thumbnails are gone and the count stays", thumbs(joiner) == (count, [hosts_thumb]), thumbs(joiner))
+    check("…only for whoever hid them", thumbs(guest) == guests_view, thumbs(guest))
+    rpc("unhide_person", {"p_user": GUEST_ID}, joiner)
+    check("…and they're back after unhiding", thumbs(joiner) == (count, all_thumbs), thumbs(joiner))
+    if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):  # only psql can delete a report
+        rpc("report_item", {"p_kind": "photo", "p_target": hosts_photo, "p_event": ea, "p_type": "other"}, joiner)
+        after_report = thumbs(joiner)
+        check("Photos tab: a reported photo's thumbnail is gone for the reporter, and the count stays",
+              after_report[0] == count and hosts_thumb not in (after_report[1] or [hosts_thumb]), after_report)
+        check("…but not for anyone else", thumbs(guest) == guests_view, thumbs(guest))
+        subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c",
+                                 f"delete from public.reports where target_id = '{hosts_photo}'"])
+
     rpc("remove_guest", {"p_event_id": ea, "p_user_id": JOINER_ID}, host)
     check("a removed guest loses access to the album", photos_in(ea, joiner) == [] and sign(first_path, joiner)[0] >= 400)
     after = albums(joiner)
