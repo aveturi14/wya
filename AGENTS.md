@@ -2,7 +2,7 @@
 
 A **free iOS app** for people organising gatherings with friends: invites, RSVPs, date voting, chat, polls, photos, receipt splitting, and collecting money by PayID. Guests can also take part in a browser, and sign in with an emailed code. wya never holds or moves money, and only the person being paid confirms a payment.
 
-**Everything is built except reporting and blocking (#400) and refusing a refund (#98), and emails are built but switched off (#100). All three wait in the epic. The work now is checking, fixing and releasing.** Don't redesign, restructure or add features.
+**Everything is built except reporting and blocking (#400). Emails are built but switched off (#100). Both wait in the epic. The work now is checking, fixing and releasing.** Don't redesign, restructure or add features.
 
 ## What to work on
 
@@ -52,7 +52,7 @@ Old code for some of these is still in the repo. That is not a reason to build o
 
 ## Changing a screen
 
-The design is approved and built. Read [`docs/redesign/README.md`](docs/redesign/README.md) and the spec for that screen first. Where they're silent, make a picture and ask. Pages are plain: no colour headers, posters or blurred photos behind them. Phone and laptop, light and dark, with and without a photo.
+The design is approved and built. Read [`docs/redesign/README.md`](docs/redesign/README.md) and the spec for that screen first. Where they're silent, make a picture and ask. Pages are plain: no colour headers, posters or blurred photos behind them. Phone and laptop, light and dark, with and without a photo. If what people tap or read changes, update its story in [`docs/USER_STORIES.md`](docs/USER_STORIES.md).
 
 ## Changing the database
 

@@ -1,6 +1,6 @@
 # Try wya yourself
 
-The things to tap through by hand before launch. Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (part of #362).
+How wya feels on a real iPhone, to check by hand before launch. For each flow tap by tap, with what you should see, use [`USER_STORIES.md`](USER_STORIES.md). Automated tests cover rules and web journeys; this covers how it feels, and what only a real phone and a real inbox can show. Two-device detail: [`TWO_DEVICE_TEST.md`](TWO_DEVICE_TEST.md) (part of #362).
 
 ## Watch the browser tests run
 
@@ -43,7 +43,7 @@ On the iPhone unless it says otherwise. Note anything wrong or confusing, with a
 | 7 | Chat both ways: text, a photo, `/poll` | Arrives without refreshing; the keyboard never hides the box | |
 | 8 | Add a PayID, then Ask for money before the event | Your guest sees what to pay and can say "I've paid" | |
 | 9 | Ask for money after: snap a real receipt | The camera opens from the sheet; lines are right or easy to fix | |
-| 10 | Guest claims items and pays; you say Not received, then Got it | Both see it settled only after you confirm | |
+| 10 | Guest claims items and pays; on Money, you tap Check, then Not yet; they pay again and you tap Yes, it's in | Both see it settled only after you confirm | |
 | 11 | Upload, view and save a photo | It's in your iPhone photos | |
 | 12 | Open Directions on the event | Maps opens at the address | |
 | 13 | Switch the phone to dark mode, then large text | Everything readable, nothing cut off | |
