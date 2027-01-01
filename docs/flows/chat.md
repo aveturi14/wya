@@ -158,7 +158,7 @@ flowchart TD
   gm -->|"loading"| spin["Spinner"]
   gm -->|"error"| CHATE23["CHAT-E23: Couldn't load your chats, with Try again (fixed in #288)"]:::err
   gm -->|"no rows"| CHATE22["CHAT-E22: No chats yet. Each event you host, or say Going or Maybe to, gets a group chat"]:::err
-  gm -->|"rows, newest message first"| rows["CHAT-H8: Thumbnail, title, You or first name: last message or card preview, time, unread badge up to 9+"]
+  gm -->|"rows, newest message first"| rows["CHAT-H8: Thumbnail, title, You or first name: last message or card preview (skipping what you hid or reported), time, unread badge up to 9+"]
   rows -->|"type in Search chats"| find["CHAT-H17: Rows filtered by event name; No chats match"]
   rows -->|"never written in"| quiet["No messages yet. Say hi!"]
   rows -->|"tap, phone"| open(("Event chat: section 1"))
@@ -205,7 +205,7 @@ flowchart TD
   who -->|"Can't go"| locked
   who -->|"asking to join"| lockedR["Lock screen with the same copy, though they can't answer yet: CHAT-E24"]
   locked -->|"answers I'm in or Maybe"| going
-  going & maybe -->|"host removes them from chat"| CHATE41["CHAT-E41: reads and writes nothing; told who did it; their messages stay"]:::err
+  going & maybe -->|"host removes them from chat"| CHATE46["CHAT-E46: reads and writes nothing; told who did it; their messages stay"]:::err
   full & going & maybe --> cards["Cards: poll, split, collection, older bill cards: section 8"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -234,6 +234,28 @@ flowchart TD
 
   %% src: EventChat renders CollectCard for kind collect
   CC(["Collection card"]) --> col(("CHAT-H15: collections.md"))
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 9. Report and hide (database only, no screens yet: #561)
+
+```mermaid
+flowchart TD
+  %% src: 20270103000000_report_and_hide.sql
+  R(["report_item: a message, photo or person on an event"]) --> see{"Can I see it there?"}
+  see -->|"no, or no such thing"| CHATE41["CHAT-E41: cant_report"]:::err
+  see -->|"it's me or mine"| CHATE42["CHAT-E42: own_item"]:::err
+  see -->|"yes, again"| CHATE43["CHAT-E43: already_reported"]:::err
+  see -->|"yes, over 20 in an hour"| CHATE44["CHAT-E44: rate_limited"]:::err
+  see -->|"yes"| saved[["CHAT-H20: Saved for the wya team only, with a copy of the text or photo path; outlives the event and accounts"]]:::sys
+  saved --> mine["get_my_reports: my own, for this event"]
+
+  H(["hide_person"]) --> share{"Do we share an event?"}
+  share -->|"no, or it's me"| CHATE45["CHAT-E45: cant_hide"]:::err
+  share -->|"yes"| hidden[["CHAT-H21: On my list only; they can't tell. Every event. unhide_person undoes it"]]:::sys
+  hidden & saved --> list["Messages and photos stay readable; Chats skips them for the latest line and unread count"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -305,4 +327,11 @@ flowchart TD
 | CHAT-E38 | Older bill card that can't load | Headline only | none |
 | CHAT-E39 | The desktop pane's event can't load | "Couldn't load this chat" with Try again | `ChatPane.test.tsx` |
 | CHAT-E40 | A 31st message in a minute on one event, or one over 4,000 characters (the box stops there) | "Could not send" with the reason; the draft stays | `fair_use_limits.sql`; `useEventChat.test.tsx` |
-| CHAT-E41 | The host removes someone from chat (#562) | No messages, polls or plan changes, and their bills post no card. Everything else stays. One note says who did it. The host can let them back | `rls_check.py` ("removed from chat: reads no messages", "…can't send one", "…they see what they owe", "the host can let them back into chat") |
+| CHAT-H20 | Report a message, photo or person | Saved once; only the team reads it | `rls_check.py` ("a guest can report a message", "you see your own reports there") |
+| CHAT-H21 | Hide a person, and undo it | My list only; Chats skips them | `rls_check.py` ("the Chats list skips a hidden person's messages", "you see who you hid") |
+| CHAT-E41 | Report something you can't see, or that doesn't exist | `cant_report` | `rls_check.py` ("a stranger can't report a message they can't see") |
+| CHAT-E42 | Report yourself or your own item | `own_item` | `rls_check.py` ("you can't report your own message") |
+| CHAT-E43 | Report the same thing twice | `already_reported` | `rls_check.py` ("...only once") |
+| CHAT-E44 | More than 20 reports in an hour | `rate_limited` | `rls_check.py` ("reports are limited to 20 an hour") |
+| CHAT-E45 | Hide yourself, or someone you share no event with | `cant_hide` | `rls_check.py` ("you can't hide someone you share nothing with") |
+| CHAT-E46 | The host removes someone from chat (#562) | No messages, polls or plan changes, and their bills post no card. Everything else stays. One note says who did it. The host can let them back | `rls_check.py` ("removed from chat: reads no messages", "…can't send one", "…they see what they owe", "the host can let them back into chat") |

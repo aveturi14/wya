@@ -15,7 +15,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 13 / 33 | 15 |
 | [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 11 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
-| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 18 / 35 | 9 |
+| [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 20 / 40 | 9 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone only; typed or pasted elsewhere), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 25 |
 | [dues.md](dues.md) | Your dues, the pay page and every way into it, PayID, confirming or disputing, letting someone off, payment history | 17 / 13 | 5 |
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 23 / 40 | 15 |

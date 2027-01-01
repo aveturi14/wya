@@ -279,6 +279,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"hidden_people": {
+                  Row: {
+                    "created_at": string,"hidden_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"hidden_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"hidden_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"host_mutes": {
                   Row: {
                     "created_at": string,"host_id": string,"user_id": string
@@ -600,6 +614,20 @@ isOneToOne: false
       referencedRelation: "split_bills"
       referencedColumns: ["id"]
     }
+                  ]
+                },"reports": {
+                  Row: {
+                    "content": string | null,"created_at": string,"event_id": string,"id": string,"image_path": string | null,"kind": string,"note": string | null,"reported_id": string,"reported_is_host": boolean,"reporter_id": string,"reviewed_at": string | null,"serious": boolean | null,"target_id": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"image_path"?: string | null,"kind": string,"note"?: string | null,"reported_id": string,"reported_is_host": boolean,"reporter_id": string,"reviewed_at"?: string | null,"serious"?: never,"target_id": string,"type": string
+                  }
+                  Update: {
+                    "content"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"image_path"?: string | null,"kind"?: string,"note"?: string | null,"reported_id"?: string,"reported_is_host"?: boolean,"reporter_id"?: string,"reviewed_at"?: string | null,"serious"?: never,"target_id"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"rsvps": {
                   Row: {
@@ -947,6 +975,11 @@ isOneToOne: false
               "additional_details": string,"attended": boolean,"avatar_url": string,"checked_in_at": string,"full_name": string,"no_account": boolean,"pledge_cents": number,"reliability": Json,"status": string,"user_id": string
             }[]
                            },
+"get_hidden_people":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avatar_url": string,"full_name": string,"user_id": string
+            }[]
+                           },
 "get_host_record":
 { Args: { "p_host_id": string }; Returns: {
               "cancelled_late": number,"happened": number,"hosted": number
@@ -999,6 +1032,11 @@ isOneToOne: false
 "get_my_phone":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"get_my_reports":
+{ Args: { "p_event": string }; Returns: {
+              "kind": string,"target_id": string
+            }[]
+                           },
 "get_my_wallet":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1042,6 +1080,9 @@ isOneToOne: false
                            },
 "go_ahead_anyway":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"hide_person":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "invite_people":
 { Args: { "p_event_id": string,"p_user_ids": (string)[] }; Returns: Json
@@ -1130,6 +1171,9 @@ isOneToOne: false
 "report_collection":
 { Args: { "p_code": string,"p_reason"?: string }; Returns: undefined
                            },
+"report_item":
+{ Args: { "p_event": string,"p_kind": string,"p_note"?: string,"p_target": string,"p_type": string }; Returns: undefined
+                           },
 "request_to_join":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -1183,6 +1227,9 @@ isOneToOne: false
                            },
 "test_topup":
 { Args: { "p_cents": number,"p_method_id": string }; Returns: Json
+                           },
+"unhide_person":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "unlock_receipt":
 { Args: { "p_receipt_id": string }; Returns: undefined

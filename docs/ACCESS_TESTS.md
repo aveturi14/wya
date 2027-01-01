@@ -26,6 +26,8 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Mark candidate times | `<role>: can mark a time`, `<role>: can't mark a time`, "withdrawn: still can't mark a time after taking a request back" | 8.07 "a declined guest can still mark a time" |
 | Invite link | `<role>: gets the invite link`, `<role>: no invite link`, `<role>: can't make a one-person link`, "member: no invite link once the host turns it off" | RLS "declined: no invite code" |
 | Edit, delete, remove people | `<role>: can't edit the event`, `<role>: update_event is refused`, `<role>: delete_event is refused`, `<role>: remove_guest is refused` (also `approve_join`, `decline_join`, `set_invite_limits`), "host: can edit the event" | RLS "a guest can't remove anyone" |
+| Report a message or photo | none: see RLS | RLS "a guest can report a message", "a stranger can't report a message they can't see", "someone who said Can't go can't report a message" |
+| Report a person on the event | none: see RLS | RLS "a guest can report a person", "someone who isn't on the event can't be reported there" |
 
 ## Money
 
@@ -51,6 +53,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | No deleting an event with money on it, or if any payment on it was ever disputed | `event_delete_money.py` "an event with an outstanding debt can't be deleted", "a disputed payment keeps the event after the bill is cancelled"; AM "host: can't delete an event with money on it" |
 | Payment history outlives a deleted account | `delete_account.py` "...and its history (reported, confirmed) outlives the deleted account" |
 | Removing a guest keeps their debts and payment history | `event_delete_money.py` "a removed guest's confirmed payment and its history stay, for both of them", "...they can still pay it, and the host can still confirm" |
+| Only the wya team reads reports; a hidden list is its owner's alone | RLS "the host can't read the reports table", "the hidden person doesn't", `delete_account.py` "...who leaves other people's hidden lists, with a report made" |
 | Only your own folder in the public buckets (avatars, event images) | AM `<role>: can't upload into the host's …`, `can't overwrite`, `can't list` |
 | Email addresses are never shown to others | none: no test |
 | Nothing private in logs or analytics | `unit_edgeFunctions.mjs` "a failure is logged by its codes, never by its words", "a file that will not go is logged, the others still go"; `unit_crashReports.mjs` for crash reports; the rest checked by reading the code |
