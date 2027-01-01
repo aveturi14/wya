@@ -38,6 +38,10 @@ whatever the sign-in method._
 | Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
+| Report a message or photo (#561; only what they can see, not their own) | No | No | Going or maybe (photos: Yes) | No | No | No | Yes |
+| Report a person on the event (#561) | No | No | Yes | Yes | No | No | Yes |
+
+Reports are read by the wya team only, never by the host or the person reported (#561). Anyone can hide someone they share an event with; the list is theirs alone, and the hidden person can't tell.
 
 The host sets the public note in Create or Edit. The preview returns it to anyone who has a working invite code. The address, event description, guest notes and guest names have their own access rules.
 
