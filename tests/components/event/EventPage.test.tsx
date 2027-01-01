@@ -255,7 +255,7 @@ describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
     await waitFor(() => expect(updates).toContainEqual({ status: 'maybe', additional_details: 'Very late' }));
   });
 
-  test('changing the answer after the event is allowed (EVT-E24)', async () => {
+  test('changing the answer after the start is allowed until the event is over (EVT-E24)', async () => {
     asGuest('yes', makeEvent({ date: new Date(Date.now() - 3 * hour).toISOString() }));
     await open();
     fireEvent.press(screen.getByText('Change'));

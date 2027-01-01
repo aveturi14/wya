@@ -15,6 +15,12 @@ import { Event } from '@/lib/types';
 export const EVENT_COLUMNS =
   'id, host_id, title, description, date, end_date, venue_name, dress_code, notes, cover_image, venue_images, created_at, allow_guest_invites, theme, deposit_mode, deposit_cents, cutoff_hours, max_guests, kind, poster_line, stickers' as const;
 
+const CLOSES_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/** Over: past its end, or 6 hours after the start without one. Never while the time is still open. Same rule as the database (rsvp_event_over). */
+export const isEventOver = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, now = Date.now()) =>
+  e.kind !== 'open' && now > (e.end_date ? new Date(e.end_date).getTime() : new Date(e.date).getTime() + CLOSES_AFTER_MS);
+
 /** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
 export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {
   if (events.length === 0) return [];
