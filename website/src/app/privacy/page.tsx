@@ -55,6 +55,13 @@ export default function Page() {
         instead.
       </details>
       <details open>
+        <summary>What happens when I report something?</summary>The wya team
+        reads your report and can see it came from you. We don’t tell the host
+        or the person you reported who sent it. We keep the report and a copy of
+        the reported message, even if the message or an account is deleted
+        later. For a photo, we keep a note of which one it was, not a copy.
+      </details>
+      <details open>
         <summary>Does wya take my money?</summary>No. You pay through your bank
         using PayID. The person getting paid checks their bank and confirms it.
         Tapping “I’ve paid” waits for that confirmation. Transfers and refunds
@@ -95,7 +102,8 @@ export default function Page() {
         photos and receipt photos are removed, and you’re taken off upcoming
         events. Past events, RSVPs, votes, bills and payment records stay for the
         other people, shown as “Deleted user”. Event cover and venue photos you
-        added also stay.
+        added also stay. So do reports to the wya team, with a copy of any
+        message that was reported.
       </details>
       <details open>
         <summary>Who do I ask about my data?</summary>The wya team, at{" "}
