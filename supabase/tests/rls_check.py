@@ -1498,6 +1498,133 @@ else:
 status, body = rpc("get_my_dues", {})
 check("logged-out visitors can't call get_my_dues", denied(status), (status, body))
 
+# ---------------------------------------------------------------------------
+# #561: report a message, photo or person; hide a person for yourself
+print("Report and hide")
+
+
+def report(token, kind, target, event_id, type_="spam", note=None):
+    return rpc("report_item", {"p_kind": kind, "p_target": target, "p_event": event_id, "p_type": type_, "p_note": note}, token)
+
+
+def refused_with(result, hint):
+    status, body = result
+    return denied(status) and isinstance(body, dict) and body.get("hint") == hint
+
+
+def ok(result):
+    return result[0] in (200, 204)
+
+
+def my_chat(token, event_id):
+    return next((r for r in rpc("get_my_chats", {}, token)[1] if r["event_id"] == event_id), {})
+
+
+er, code_r = make_event("RLS temp event: reports", start_in_hours=48, mode="none")
+temp_events.append(er)
+if er:
+    for token, uid_ in ((guest, GUEST_ID), (joiner, JOINER_ID)):
+        rpc("accept_invite", {"p_code": code_r}, token)
+        rsvp(er, uid_, token, "yes")
+    first = post_message(er, GUEST_ID, guest, content="first")[1][0]["id"]
+    mine = post_message(er, HOST_ID, host, content="from Hannah")[1][0]["id"]
+    bad = post_message(er, JOINER_ID, joiner, content="rude words")[1][0]["id"]
+    photo, status, body = add_photo(er, HOST_ID, host)
+    check("a photo to report", status == 200, (status, body))
+
+    status, body = report(guest, "message", bad, er, "hate", "  Not ok  ")
+    check("a guest can report a message", ok((status, body)), (status, body))
+    check("...only once", refused_with(report(guest, "message", bad, er), "already_reported"))
+    check("a guest can report a photo", ok(report(guest, "photo", photo, er, "nudity")))
+    check("a guest can report a person", ok(report(guest, "person", HOST_ID, er)))
+    check("...only once for that event", refused_with(report(guest, "person", HOST_ID, er), "already_reported"))
+    status, body = rpc("get_my_reports", {"p_event": er}, guest)
+    check("you see your own reports there", status == 200 and sorted((r["kind"], r["target_id"]) for r in body)
+          == sorted([("message", bad), ("photo", photo), ("person", HOST_ID)]), (status, body))
+    status, body = rpc("get_my_reports", {"p_event": er}, host)
+    check("...and nobody else's, not even the host", status == 200 and body == [], (status, body))
+    for who, token in (("the reporter", guest), ("the host", host), ("a stranger", stranger), ("a signed-out visitor", None)):
+        status, body = get("reports", token)
+        check(f"{who} can't read the reports table", denied(status), (status, body))
+    status, body = request("POST", "/rest/v1/reports", guest, {"reporter_id": GUEST_ID, "kind": "person", "target_id": HOST_ID,
+                           "event_id": er, "reported_id": HOST_ID, "type": "spam", "reported_is_host": True})
+    check("nobody writes reports directly", denied(status), (status, body))
+    status, body = patch("reports", f"reporter_id=eq.{GUEST_ID}", {"type": "other"}, guest)
+    check("...or changes one", denied(status), (status, body))
+
+    check("you can't report your own message", refused_with(report(guest, "message", first, er), "own_item"))
+    check("...or yourself", refused_with(report(guest, "person", GUEST_ID, er), "own_item"))
+    check("a note over 500 characters is refused", denied(report(joiner, "message", mine, er, note="x" * 501)[0]))
+    check("an unknown type is refused", denied(report(joiner, "message", mine, er, "rude")[0]))
+    check("a stranger can't report a message they can't see", refused_with(report(stranger, "message", bad, er), "cant_report"))
+    check("...nor a photo", refused_with(report(stranger, "photo", photo, er), "cant_report"))
+    check("...nor a person", refused_with(report(stranger, "person", HOST_ID, er), "cant_report"))
+    check("...and learns nothing from one that doesn't exist", refused_with(report(stranger, "message", str(uuid.uuid4()), er), "cant_report"))
+    check("a signed-out visitor can't report", denied(report(None, "person", HOST_ID, er)[0]))
+    check("you can't report a message as part of another event", refused_with(report(guest, "message", mine, SEED_EVENT), "cant_report"))
+    check("someone who isn't on the event can't be reported there", refused_with(report(guest, "person", STRANGER_ID, er), "cant_report"))
+    status, poll = rpc("create_poll", {"p_event_id": er, "p_question": "Where?", "p_options": ["a", "b"]}, host)
+    check("a poll card can't be reported", status == 200 and refused_with(report(guest, "message", poll, er), "cant_report"), (status, poll))
+    rsvp(er, JOINER_ID, joiner, "no")
+    check("someone who said Can't go can't report a message", refused_with(report(joiner, "message", mine, er), "cant_report"))
+    check("...or a photo", refused_with(report(joiner, "photo", photo, er), "cant_report"))
+    check("...but can report a person, as they still see who's going", ok(report(joiner, "person", HOST_ID, er)))
+
+    # Hide
+    check("you can hide someone you share an event with", ok(rpc("hide_person", {"p_user": JOINER_ID}, guest)))
+    check("...twice is fine", ok(rpc("hide_person", {"p_user": JOINER_ID}, guest)))
+    check("you can't hide yourself", refused_with(rpc("hide_person", {"p_user": GUEST_ID}, guest), "cant_hide"))
+    check("you can't hide someone you share nothing with", refused_with(rpc("hide_person", {"p_user": GUEST_ID}, stranger), "cant_hide"))
+    check("a signed-out visitor can't hide anyone", denied(rpc("hide_person", {"p_user": GUEST_ID})[0]))
+    status, body = rpc("get_hidden_people", {}, guest)
+    check("you see who you hid", status == 200 and [(r["user_id"], r["full_name"]) for r in body] == [(JOINER_ID, "Jo Joiner")], (status, body))
+    for who, token in (("the hidden person", joiner), ("the host", host)):
+        status, body = rpc("get_hidden_people", {}, token)
+        check(f"{who} doesn't", status == 200 and body == [], (status, body))
+        status, body = get("hidden_people", token)
+        check(f"...and {who} can't read the table", denied(status), (status, body))
+    rpc("unhide_person", {"p_user": JOINER_ID}, joiner)
+    check("nobody else can undo it", len(rpc("get_hidden_people", {}, guest)[1]) == 1)
+    check("a signed-out visitor can't call unhide, get or my reports",
+          all(denied(rpc(fn, args)[0]) for fn, args in (("unhide_person", {"p_user": JOINER_ID}), ("get_hidden_people", {}),
+                                                        ("get_my_reports", {"p_event": er}))))
+    status, rows = get("chat_messages", guest, f"id=eq.{bad}&select=id")
+    check("a hidden and reported message stays readable", status == 200 and len(rows) == 1, (status, rows))
+    status, rows = get("photos", guest, f"id=eq.{photo}&select=id")
+    check("...and so does a reported photo", status == 200 and len(rows) == 1, (status, rows))
+
+    # The Chats list: Jo is hidden from Gary. Jo said Can't go, so comes back to post.
+    rsvp(er, JOINER_ID, joiner, "yes")
+    latest = post_message(er, JOINER_ID, joiner, content="latest from Jo")[1][0]["id"]
+    seen = my_chat(guest, er)
+    check("the Chats list skips a hidden person's messages", seen.get("last_sender_id") == HOST_ID, seen)
+    unread_hidden = seen.get("unread")
+    check("...but not for anyone else", my_chat(host, er).get("last_message") == "latest from Jo", my_chat(host, er))
+    rpc("unhide_person", {"p_user": JOINER_ID}, guest)
+    check("unhiding twice is fine", ok(rpc("unhide_person", {"p_user": JOINER_ID}, guest)))
+    seen = my_chat(guest, er)
+    check("unhidden, their messages are back, except the reported one",
+          seen.get("last_message") == "latest from Jo" and seen.get("unread") == unread_hidden + 1, (unread_hidden, seen))
+    report(guest, "message", latest, er)
+    seen = my_chat(guest, er)
+    check("the Chats list skips a reported message", seen.get("last_sender_id") == HOST_ID and seen.get("unread") == unread_hidden, (unread_hidden, seen))
+
+    if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+        def sql(query):
+            return subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", query], text=True).strip()
+        kept = f"select content, note, serious, reported_is_host, reported_id from public.reports where target_id = '{bad}'"
+        check("the report keeps a copy, marked serious", sql(kept) == f"rude words|Not ok|t|f|{JOINER_ID}", sql(kept))
+        check("a reported host is marked, and a photo keeps its path",
+              sql(f"select reported_is_host, image_path like '%{photo}.jpg' from public.reports where target_id = '{photo}'") == "t|t")
+        limit = f"private.rate_limits where key = 'report:{GUEST_ID}'"
+        sql(f"update private.rate_limits set hits = 20 where key = 'report:{GUEST_ID}'")
+        check("reports are limited to 20 an hour", refused_with(report(guest, "person", JOINER_ID, er), "rate_limited"))
+        sql(f"delete from {limit}")
+        rpc("delete_event", {"p_event_id": er}, host)
+        check("a report outlives its event", get("events", host, f"id=eq.{er}&select=id")[1] == []
+              and sql(kept) == f"rude words|Not ok|t|f|{JOINER_ID}", sql(kept))
+        sql(f"delete from public.reports where event_id = '{er}'")  # leaves no test reports behind
+
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 # #96: a link or a forwarded email alone never authorizes a money action; it takes a session
 print("Money actions need a signed-in person")
