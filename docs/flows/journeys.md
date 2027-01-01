@@ -4,6 +4,8 @@ End-to-end walkthroughs, one per goal, told from the person's point of view. The
 
 Legend: [README](README.md#how-to-read-these). Journey IDs are `JRN-1`, `JRN-2` and so on; they are stable, so add new ones at the end. A box labelled `EVT-H2` means "see EVT-H2 in event.md". Out of scope (AGENTS.md): the wallet, pledges and no-show fines, the assistant, push, widgets and live location.
 
+To walk these by hand, follow [USER_STORIES.md](../USER_STORIES.md).
+
 Sources: the area files above, read against the code they cite. Test coverage of whole journeys comes from `supabase/tests/ios/split_bill.py`, `supabase/tests/phase8/manual_checklist.md` and `docs/TWO_DEVICE_TEST.md`.
 
 ## 1. People and what they need

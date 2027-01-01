@@ -22,7 +22,7 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 1.1 | Create an event "Two-device test" with an address. Post a text message in its chat. | Event and message show. | |
-| 1.2 | Add a bill: type 3 lines (for example `Pizza 24`, `Beer 12`, `Salad 9`). Lock it so people can claim. | Bill shows on the event's Money page. | |
+| 1.2 | Add a bill: type 3 lines (for example `Pizza 24`, `Beer 12`, `Salad 9`). Send it so people can claim. Don't lock it yet. | Bill shows on the event's Money page. | |
 | 1.3 | Copy the invite link. Send it to device B in a chat app (not email). | | |
 
 ## 2. Guest joins (device B, signed out)
@@ -49,10 +49,10 @@ Tick each row with a ✓ or write what went wrong. A row that fails is a bug: op
 | # | Do | Expect | ✓ |
 |---|---|---|---|
 | 4.1 | B opens the event's Money row, then the bill. | The same lines A typed. | |
-| 4.2 | B ticks the pizza and confirms. | B sees "You owe A $…". A sees B's claim. | |
+| 4.2 | B ticks the pizza and confirms. A sees the claim, then taps **Lock the split**. | B sees what they owe A. Nothing is owed before the lock. | |
 | 4.3 | B taps "I've paid". | A sees "awaiting confirmation". The share is **not** settled yet. | |
-| 4.4 | A taps "Not received". | Back to owing on both. | |
-| 4.5 | B reports paid again. A confirms. | Settled on both. B can't confirm their own claim (no button). | |
+| 4.4 | A opens Money, taps **Check**, then **Not yet**. | Back to owing on both. | |
+| 4.5 | B reports paid again. A taps **Check**, then **Yes, it's in**. | Settled on both. B can't confirm their own claim (no button). | |
 
 ## 5. Codes, links and sessions
 

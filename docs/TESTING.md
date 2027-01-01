@@ -20,7 +20,7 @@ Use the lowest level that can catch the bug.
 | A shared component or money screen | Component test (Jest with `jest-expo` and React Native Testing Library) | Only the person owed sees "Got it" → `tests/components/ConfirmPayments.test.tsx` |
 | A whole journey in a browser | Web end-to-end test (Playwright, `tests/e2e/`) | A signed-out invite never sends the address → `tests/e2e/signed-out.spec.ts` |
 | A flow that needs the iPhone | Simulator script (`supabase/tests/ios/split_bill.py`; more in #199) | |
-| Real email, two phones, real bank app | Manual checklist (`docs/TWO_DEVICE_TEST.md`, `supabase/tests/phase8/manual_checklist.md`) | |
+| Real email, two phones, real bank app | Manual: step by step in `docs/USER_STORIES.md`, then the checklists (`docs/TWO_DEVICE_TEST.md`, `supabase/tests/phase8/manual_checklist.md`) | |
 
 The database is the security boundary, so an app test never replaces an `rls_check.py` check.
 

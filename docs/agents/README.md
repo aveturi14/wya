@@ -1,6 +1,6 @@
 # Handover: start here
 
-> **Updated 1 January 2027.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
+> **Updated 2 January 2027.** Where wya stands and how to start. The ordered list of work is [epic #105](https://github.com/aveturi14/wya/issues/105); this page doesn't repeat it.
 
 ## Where things stand
 
@@ -12,7 +12,7 @@
 - **The marketing site** was rebuilt on 27 December (`website/`).
 - **CI** runs typecheck, lint, unit, component, web and database tests on every pull request, and all of them must pass before a merge. It also scans for secrets and vulnerable packages.
 - **Crash reports are built but switched off** until someone makes the Sentry account (#56).
-- **Nobody has tried the finished app** on a real iPhone on purpose, with a real emailed code, or with VoiceOver. That's the biggest unknown (#362).
+- **Nobody has tried the finished app** on a real iPhone on purpose, with a real emailed code, or with VoiceOver. That's the biggest unknown (#362). What to tap and what should happen: [USER_STORIES.md](../USER_STORIES.md).
 - **The App Store side hasn't started:** the Apple Developer account and App Store Connect steps are still open (#167).
 
 ## If you've been away
@@ -38,7 +38,7 @@ What changed since October, so old habits don't trip you:
 
 2. **Fix your `.env`.** Compare it with `.env.example`. Ask the owner privately for the publishable key and the test password.
 3. **Run it:** `npm run web`, and sign in as `host@wya.test`. Don't use `npm run dev` until you've read what it does to staging ([README](../../README.md#run-it)).
-4. **Use staging on your phone** for ten minutes: make an event, open its invite in a private window, answer it.
+4. **Use staging on your phone** for ten minutes: follow US-4 and US-7 in [USER_STORIES.md](../USER_STORIES.md).
 5. **Read [#105](https://github.com/aveturi14/wya/issues/105)**, then [#148](https://github.com/aveturi14/wya/issues/148), the decisions that need both of you.
 6. **Start your agent** with this, for one job at a time:
 
