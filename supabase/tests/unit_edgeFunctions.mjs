@@ -242,11 +242,13 @@ test("ACC-E13 ACC-E14 ACC-E15 ACC-E16 delete-account: the database's refusal is 
   }
 });
 
-test("ACC-H4 delete-account: reads and deletes as the caller, and removes only paths in the caller's folder", async () => {
+test("ACC-H4 delete-account: reads as the caller (photos and chat with the service key), and removes only paths in the caller's folder", async () => {
   routes = account();
   assert.deepEqual(await remove(), { status: 200, body: { deleted: true } });
-  // The service key only ever removes files
-  for (const c of calls) assert.equal(c.auth, c.key.startsWith('DELETE ') ? 'Bearer service-key' : 'Bearer my-token', c.key);
+  // The service key only removes files and reads the caller's own photo and chat rows, which someone
+  // removed from them can't see (#562)
+  const byService = (key) => key.startsWith('DELETE ') || key === 'GET /rest/v1/photos' || key === 'GET /rest/v1/chat_messages';
+  for (const c of calls) assert.equal(c.auth, byService(c.key) ? 'Bearer service-key' : 'Bearer my-token', c.key);
   for (const [table, column] of [['photos', 'user_id'], ['chat_messages', 'user_id'], ['receipts', 'payer_id']]) {
     assert.match(calls.find((c) => c.key === `GET /rest/v1/${table}`).query, new RegExp(`${column}=eq\\.${UID}`), table);
   }

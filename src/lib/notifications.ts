@@ -11,6 +11,8 @@ export type Notification = {
     | 'excuse_submitted' | 'excuse_resolved' | 'debt_waived' | 'maybe_reminder' | 'maybe_expired'
     // Album (Phase 4): one per person per event, updated while unread
     | 'photos_added'
+    // The host removed you from chat or photos (#562)
+    | 'event_blocked'
     // Invite approval (Phase 8.1)
     | 'join_requested' | 'join_approved'
     // Bill splitting (Phase 8.3): opens the pay page
@@ -42,6 +44,7 @@ export type Notification = {
     cutoff?: string;
     count?: number;
     uploaders?: string[];
+    place?: 'chat' | 'photos';
     obligation_id?: string;
     kind?: 'pledge' | 'split' | 'collect';
     description?: string | null;
@@ -193,6 +196,8 @@ export function describe(n: Notification, theme: Theme) {
         icon: 'images' as const, color: c.secondary, onColor: c.onSecondary,
       };
     }
+    case 'event_blocked':
+      return { text: `${who} turned off ${n.data.place} for you on ${title}`, icon: 'eye-off' as const, ...heads };
     case 'maybe_expired':
       return { text: `You didn't decide on ${title} in time, so you're marked as not going`, icon: 'time' as const, color: c.surfaceAlt, onColor: c.textSecondary };
     // Old rows of a retired type, or one newer than this app

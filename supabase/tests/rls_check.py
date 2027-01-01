@@ -994,6 +994,202 @@ if ei:
     check("you can delete your own chat image", status == 200 and len(body or []) == 1, (status, body))
 
 # ---------------------------------------------------------------------------
+# #562: the host removes someone from chat or photos, and can let them back
+print("Removed from chat or photos")
+
+
+def block(token, event_id, user_id, place, on=True):
+    return rpc("set_event_block", {"p_event": event_id, "p_user": user_id, "p_place": place, "p_blocked": on}, token)
+
+
+def blocks(token, event_id):
+    status, rows = rpc("get_event_blocks", {"p_event": event_id}, token)
+    return sorted((r["user_id"], r["place"]) for r in rows) if status == 200 else ("error", status, rows)
+
+
+def refused_with(result, code, hint=None):
+    status, body = result
+    return status >= 400 and isinstance(body, dict) and body.get("code") == code and (hint is None or body.get("hint") == hint)
+
+
+def chat_of(token, event_id):
+    status, rows = get("chat_messages", token, f"event_id=eq.{event_id}&select=id,content,kind")
+    return rows if status == 200 else ("error", status, rows)
+
+
+def sign_album(path, token):
+    return request("POST", f"/storage/v1/object/sign/album/{path}", token, {"expiresIn": 60})[0]
+
+
+def delete_files(token, paths):
+    return request("DELETE", "/storage/v1/object/album", token, {"prefixes": paths})
+
+
+def my_albums(token):
+    status, rows = rpc("get_my_albums", {}, token)
+    return [r["event_id"] for r in rows] if status == 200 else ("error", status, rows)
+
+
+bl, code_bl = make_event("Block test", start_in_hours=48, mode="none")
+temp_events.append(bl)
+check("temp event for blocks", bl)
+if bl:
+    rpc("accept_invite", {"p_code": code_bl}, guest)
+    rpc("accept_invite", {"p_code": code_bl}, joiner)
+    rsvp(bl, GUEST_ID, guest, "yes")
+    rsvp(bl, JOINER_ID, joiner, "yes")
+
+    check("a guest can't remove anyone from chat", refused_with(block(guest, bl, JOINER_ID, "chat"), "42501"))
+    check("a stranger can't either", refused_with(block(stranger, bl, GUEST_ID, "chat"), "42501"))
+    status, body = request("POST", "/rest/v1/events?select=id", stranger,
+                           {"host_id": STRANGER_ID, "title": "Block test: theirs", "date": iso(48), "address": "x"},
+                           {"Prefer": "return=representation"})
+    theirs = body[0]["id"] if status == 201 else None
+    check("test setup: a second host with their own event", theirs, (status, body))
+    check("a host of another event can't remove someone from this one", refused_with(block(stranger, bl, GUEST_ID, "photos"), "42501"))
+    if theirs:
+        request("DELETE", f"/rest/v1/events?id=eq.{theirs}", stranger)
+    status, body = block(None, bl, GUEST_ID, "chat")
+    check("logged-out visitors can't call set_event_block", denied(status), (status, body))
+    status, body = rpc("get_event_blocks", {"p_event": bl})
+    check("logged-out visitors can't call get_event_blocks", denied(status), (status, body))
+    check("the host can't remove themselves", refused_with(block(host, bl, HOST_ID, "chat"), "22023", "not_a_guest"))
+    check("someone who isn't on the event can't be removed", refused_with(block(host, bl, STRANGER_ID, "chat"), "22023", "not_a_guest"))
+    check("only chat and photos can be taken away", refused_with(block(host, bl, GUEST_ID, "money"), "22023"))
+    status, body = request("POST", "/rest/v1/event_blocks", host, {"event_id": bl, "user_id": GUEST_ID, "place": "chat"})
+    check("not even the host writes the table directly", denied(status), (status, body))
+    status, body = get("event_blocks", guest)
+    check("nobody reads the table directly", denied(status), (status, body))
+
+    status, body = post_message(bl, GUEST_ID, guest, content="before")
+    check("test setup: the guest says something first", status == 201, (status, body))
+    status, poll = rpc("create_poll", {"p_event_id": bl, "p_question": "Pizza?", "p_options": ["yes", "no"]}, guest)
+    check("test setup: the guest starts a poll", status == 200, (status, poll))
+    status, item = rpc("add_plan_item", {"p_event_id": bl, "p_title": "Dinner", "p_duration_minutes": 60, "p_fixed_start": None}, guest)
+    check("test setup: the guest adds to the plan", status == 200, (status, item))
+    pid, status, body = add_photo(bl, GUEST_ID, guest)
+    check("test setup: the guest adds a photo", status == 200, (status, body))
+    host_pid, status, body = add_photo(bl, HOST_ID, host)
+    check("test setup: the host adds a photo", status == 200, (status, body))
+    own_files = [f"{bl}/{GUEST_ID}/{pid}.jpg", f"{bl}/{GUEST_ID}/{pid}_thumb.jpg"]
+    host_file = f"{bl}/{HOST_ID}/{host_pid}.jpg"
+
+    # Chat
+    status, body = block(host, bl, GUEST_ID, "chat")
+    check("the host can remove a guest from chat", status in (200, 204), (status, body))
+    status, body = block(host, bl, GUEST_ID, "chat")
+    check("...and doing it again is fine", status in (200, 204), (status, body))
+    _, rows = get("notifications", guest, f"type=eq.event_blocked&event_id=eq.{bl}&select=data")
+    check("the guest is told once, who and what",
+          isinstance(rows, list) and len(rows) == 1 and rows[0]["data"]["place"] == "chat"
+          and rows[0]["data"]["actor_name"] and rows[0]["data"]["title"] == "Block test", rows)
+    check("the host sees the block", blocks(host, bl) == [(GUEST_ID, "chat")], blocks(host, bl))
+    check("the removed guest sees their own", blocks(guest, bl) == [(GUEST_ID, "chat")], blocks(guest, bl))
+    check("another guest doesn't", blocks(joiner, bl) == [], blocks(joiner, bl))
+    check("a stranger doesn't", blocks(stranger, bl) == [], blocks(stranger, bl))
+    check("removed from chat: reads no messages", chat_of(guest, bl) == [], chat_of(guest, bl))
+    status, body = post_message(bl, GUEST_ID, guest, content="after")
+    check("...can't send one", refused_with((status, body), "42501"), (status, body))
+    chat_file = f"chat/{GUEST_ID}/{uuid.uuid4()}.jpg"
+    upload_chat(chat_file, guest)
+    status, body = post_message(bl, GUEST_ID, guest, image_path=chat_file)
+    check("...nor a picture", refused_with((status, body), "42501"), (status, body))
+    request("DELETE", "/storage/v1/object/event-images", guest, {"prefixes": [chat_file]})
+    check("...can't start a poll", refused_with(rpc("create_poll", {"p_event_id": bl, "p_question": "?", "p_options": ["a", "b"]}, guest), "42501"))
+    check("...or vote in one", refused_with(rpc("vote_poll", {"p_message_id": poll, "p_option_ids": []}, guest), "42501"))
+    status, rows = rpc("get_poll_results", {"p_message_id": poll}, guest)
+    check("...or see its results", status == 200 and rows == [], (status, rows))
+    check("...or close their own", refused_with(rpc("close_poll", {"p_message_id": poll}, guest), "42501"))
+    check("...can't add to the plan", refused_with(rpc("add_plan_item", {"p_event_id": bl, "p_title": "x", "p_duration_minutes": 30, "p_fixed_start": None}, guest), "42501"))
+    check("...or remove from it", refused_with(rpc("remove_plan_item", {"p_item_id": item}, guest), "42501"))
+    check("...or post it", refused_with(rpc("post_plan", {"p_event_id": bl}, guest), "42501"))
+    said = chat_of(host, bl)
+    check("what they posted stays for everyone else", len(said) == 2 and len(chat_of(joiner, bl)) == 2, said)
+    check("the other guest can still send", post_message(bl, JOINER_ID, joiner, content="hi")[0] == 201)
+
+    # The rest of the event, money included, is theirs still
+    status, rows = rpc("get_event_addresses", {"p_event_ids": [bl]}, guest)
+    check("removed from chat: still gets the address", status == 200 and len(rows) == 1, (status, rows))
+    status, rows = rpc("get_guest_list", {"p_event_id": bl}, guest)
+    check("...and who's going", status == 200 and len(rows) >= 2, (status, rows))
+    status, split = rpc("create_split", {"p_event_id": bl, "p_description": "Ice", "p_total_cents": 1000,
+                                         "p_participants": [GUEST_ID, HOST_ID], "p_shares": None}, host)
+    check("the host can still split a bill with them", status == 200, (status, split))
+    _, rows = get("obligations", guest, f"split_id=eq.{split}&select=id,status")
+    owed = rows[0] if isinstance(rows, list) and rows else {}
+    check("...they see what they owe", owed.get("status") == "owed", rows)
+    status, dues = rpc("get_my_dues", {}, guest)
+    check("...on Money too", status == 200 and any(d.get("obligation_id", d.get("id")) == owed.get("id") for d in dues), (status, dues))
+    status, body = rpc("claim_paid", {"p_obligation_id": owed.get("id")}, guest)
+    check("...and can report paying it", status in (200, 204), (status, body))
+    rpc("confirm_received", {"p_obligation_id": owed.get("id")}, host)
+    # Asking to be paid needs a PayID (#47)
+    _, had_payid = get("payment_methods", guest, f"user_id=eq.{GUEST_ID}&select=value")
+    rpc("set_payid", {"p_value": "gary-block@wya.test"}, guest)
+    before = len(chat_of(host, bl))
+    status, mine_split = rpc("create_split", {"p_event_id": bl, "p_description": "Cups", "p_total_cents": 500,
+                                              "p_participants": [GUEST_ID, JOINER_ID], "p_shares": None}, guest)
+    check("a split by someone removed from chat works, with no card in the chat",
+          status == 200 and len(chat_of(host, bl)) == before, (status, mine_split, before, len(chat_of(host, bl))))
+    if had_payid:
+        rpc("set_payid", {"p_value": had_payid[0]["value"]}, guest)
+    else:
+        request("DELETE", f"/rest/v1/payment_methods?user_id=eq.{GUEST_ID}", guest)
+
+    # Photos are separate
+    check("removed from chat only: still sees the album", len(photos_in(bl, guest) or []) == 2, photos_in(bl, guest))
+    status, body = block(host, bl, GUEST_ID, "chat", False)
+    check("the host can let them back into chat", status in (200, 204) and blocks(host, bl) == [], (status, body))
+    check("let back: reads again", len(chat_of(guest, bl)) >= 3, chat_of(guest, bl))
+    check("...and writes", post_message(bl, GUEST_ID, guest, content="back")[0] == 201)
+    _, rows = get("notifications", guest, f"type=eq.event_blocked&event_id=eq.{bl}&select=id")
+    check("letting back tells nobody", len(rows) == 1, rows)
+
+    status, body = block(host, bl, GUEST_ID, "photos")
+    check("the host can remove a guest from photos", status in (200, 204), (status, body))
+    check("removed from photos: no photo rows", photos_in(bl, guest) == [], photos_in(bl, guest))
+    check("...not the album", rpc("get_album", {"p_event_id": bl}, guest)[0] >= 400)
+    check("...not in their Photos tab", bl not in my_albums(guest), my_albums(guest))
+    check("...no link to the host's file", sign_album(host_file, guest) >= 400)
+    check("...nor to their own", sign_album(own_files[0], guest) >= 400)
+    status, _ = request("GET", f"/storage/v1/object/authenticated/album/{own_files[0]}", guest)
+    check("...nor a direct download", status >= 400, status)
+    check("...can't upload", upload(f"{bl}/{GUEST_ID}/{uuid.uuid4()}.jpg", guest) >= 400)
+    check("...can't register a photo", refused_with(rpc("add_photo", {"p_event_id": bl, "p_photo_id": str(uuid.uuid4()), "p_width": 10, "p_height": 10}, guest), "42501"))
+    check("...can't delete what they added", refused_with(rpc("delete_photo", {"p_photo_id": pid}, guest), "42501"))
+    status, body = delete_files(guest, own_files)
+    check("...or its files", status >= 400 or body == [], (status, body))
+    check("their photo stays for the host and other guests",
+          len(photos_in(bl, host)) == 2 and len(photos_in(bl, joiner)) == 2 and sign_album(own_files[0], joiner) == 200)
+    check("they can still chat", post_message(bl, GUEST_ID, guest, content="still here")[0] == 201)
+    _, rows = get("notifications", guest, f"type=eq.photos_added&event_id=eq.{bl}&read_at=is.null&select=id")
+    for r in rows:
+        patch("notifications", f"id=eq.{r['id']}", {"read_at": iso(0)}, guest)
+    add_photo(bl, JOINER_ID, joiner)
+    _, rows = get("notifications", guest, f"type=eq.photos_added&event_id=eq.{bl}&read_at=is.null&select=id")
+    check("...and aren't told about new photos", rows == [], rows)
+
+    status, body = block(host, bl, GUEST_ID, "photos", False)
+    check("let back into photos: sees the album again",
+          status in (200, 204) and len(photos_in(bl, guest)) == 3 and sign_album(own_files[0], guest) == 200 and bl in my_albums(guest),
+          (status, body, photos_in(bl, guest)))
+
+    block(host, bl, GUEST_ID, "photos")
+    status, body = rpc("delete_photo", {"p_photo_id": pid}, host)
+    check("the host can still delete a removed person's photo", status == 200, (status, body))
+    status, body = delete_files(host, own_files)
+    check("...and its files", status == 200 and len(body) == 2, (status, body))
+
+    block(host, bl, GUEST_ID, "chat")
+    rpc("remove_guest", {"p_event_id": bl, "p_user_id": GUEST_ID}, host)
+    check("removed from the event too: the blocks stay", blocks(host, bl) == [(GUEST_ID, "chat"), (GUEST_ID, "photos")], blocks(host, bl))
+    check("...and they no longer see them", blocks(guest, bl) == [], blocks(guest, bl))
+    check("...and the host can still lift one", block(host, bl, GUEST_ID, "chat", False)[0] in (200, 204)
+          and blocks(host, bl) == [(GUEST_ID, "photos")], blocks(host, bl))
+    for i in range(0, len(album_files), 100):
+        delete_files(host, album_files[i:i + 100])
+
+# ---------------------------------------------------------------------------
 # #538: the real Storage API, which checks an upsert differently. The rest is fair_use_limits.sql
 print("File limits")
 mine = []

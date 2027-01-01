@@ -35,6 +35,13 @@ test('SYS-H9 photo messages handle one photo and multiple uploaders without leak
   assert.equal(describe(note('photos_added', { count: 2, uploaders: ['a', 'b', 'c'] }), theme).text, 'Someone and 2 others added 2 photos to an event');
 });
 
+test('SYS-H13 someone removed from chat or photos is told who and which', () => {
+  assert.equal(describe(note('event_blocked', { actor_name: 'Hana Host', title: 'Rooftop dinner', place: 'chat' }), theme).text,
+    'Hana turned off chat for you on Rooftop dinner');
+  assert.match(describe(note('event_blocked', { place: 'photos' }), theme).text, /turned off photos for you/);
+  assert.equal(notificationHref(note('event_blocked', { place: 'chat' })), '/event/event-test');
+});
+
 test('SYS-H10 / SYS-H12 receipt and money descriptions show exact amounts and fallback names', () => {
   assert.equal(describe(note('receipt_to_claim', { total_cents: 1001 }), theme).text, 'Someone shared the bill for an event ($10.01). Pick what you had');
   assert.equal(describe(note('split_owed', { actor_name: 'Ava Guest', amount_cents: 0, description: 'Dinner', title: 'Picnic' }), theme).text, 'You owe Ava $0 for Dinner at Picnic');

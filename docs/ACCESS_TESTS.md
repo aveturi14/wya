@@ -22,6 +22,7 @@ AM names a check `<role>: <what>`. The roles are `host`, `member`, `declined`, `
 | Phone numbers | `<role>: can't select phone numbers` | RLS "can't read anyone's phone number" |
 | Chat | `<role>: can read the chat`, `<role>: can write in the chat`, `<role>: reads no chat`, `<role>: can't write in the chat` | 8.01 "…or post in its chat" |
 | Photos (rows and files) | `<role>: sees the album`, `<role>: can't open the album`, `<role>: no photo rows`, `<role>: album file: no signed link` / `no direct download` / `folder lists nothing`, `<role>: can't upload to the album` | RLS "a stranger can't download it directly" |
+| Removed from chat or photos | none | RLS "the host can remove a guest from chat", "a host of another event can't remove someone from this one", "removed from chat: reads no messages", "removed from photos: no photo rows", "...they see what they owe" |
 | Mark candidate times | `<role>: can mark a time`, `<role>: can't mark a time`, "withdrawn: still can't mark a time after taking a request back" | 8.07 "a declined guest can still mark a time" |
 | Invite link | `<role>: gets the invite link`, `<role>: no invite link`, `<role>: can't make a one-person link`, "member: no invite link once the host turns it off" | RLS "declined: no invite code" |
 | Edit, delete, remove people | `<role>: can't edit the event`, `<role>: update_event is refused`, `<role>: delete_event is refused`, `<role>: remove_guest is refused` (also `approve_join`, `decline_join`, `set_invite_limits`), "host: can edit the event" | RLS "a guest can't remove anyone" |
