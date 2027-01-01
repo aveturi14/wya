@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"obligations": {
                   Row: {
-                    "amount_cents": number,"collection_id": string | null,"confirmed_at": string | null,"created_at": string,"currency": string,"event_id": string,"excuse": string | null,"excuse_declined": boolean,"excuse_prompted_at": string | null,"former_collection_id": string | null,"guest_id": string,"host_id": string,"id": string,"kind": string,"paid_at": string | null,"paid_via": string | null,"reason": string,"reference": string,"refund_requested_at": string | null,"refunded_at": string | null,"resolved_at": string | null,"split_id": string | null,"status": string
+                    "amount_cents": number,"collection_id": string | null,"confirmed_at": string | null,"created_at": string,"currency": string,"event_id": string,"excuse": string | null,"excuse_declined": boolean,"excuse_prompted_at": string | null,"former_collection_id": string | null,"guest_id": string,"host_id": string,"id": string,"kind": string,"paid_at": string | null,"paid_via": string | null,"reason": string,"reference": string,"refund_refused_at": string | null,"refund_requested_at": string | null,"refunded_at": string | null,"resolved_at": string | null,"split_id": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id": string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id": string,"host_id": string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason": string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
+                    "amount_cents": number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id": string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id": string,"host_id": string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason": string,"reference"?: string,"refund_refused_at"?: string | null,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id"?: string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id"?: string,"host_id"?: string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason"?: string,"reference"?: string,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
+                    "amount_cents"?: number,"collection_id"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id"?: string,"excuse"?: string | null,"excuse_declined"?: boolean,"excuse_prompted_at"?: string | null,"former_collection_id"?: string | null,"guest_id"?: string,"host_id"?: string,"id"?: string,"kind"?: string,"paid_at"?: string | null,"paid_via"?: string | null,"reason"?: string,"reference"?: string,"refund_refused_at"?: string | null,"refund_requested_at"?: string | null,"refunded_at"?: string | null,"resolved_at"?: string | null,"split_id"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
@@ -963,7 +963,7 @@ isOneToOne: false
                            },
 "get_my_obligations":
 { Args: Record<PropertyKey, never>; Returns: {
-              "amount_cents": number,"collection_id": string,"confirmed_at": string,"created_at": string,"currency": string,"description": string,"event_date": string,"event_id": string,"event_theme": string,"event_title": string,"excuse": string,"excuse_declined": boolean,"id": string,"kind": string,"other_name": string,"other_user_id": string,"paid_at": string,"paid_via": string,"reason": string,"reference": string,"refund_requested_at": string,"refunded_at": string,"role": string,"split_id": string,"status": string
+              "amount_cents": number,"collection_id": string,"confirmed_at": string,"created_at": string,"currency": string,"description": string,"event_date": string,"event_id": string,"event_theme": string,"event_title": string,"excuse": string,"excuse_declined": boolean,"id": string,"kind": string,"other_name": string,"other_user_id": string,"paid_at": string,"paid_via": string,"reason": string,"reference": string,"refund_refused_at": string,"refund_requested_at": string,"refunded_at": string,"role": string,"split_id": string,"status": string
             }[]
                            },
 "get_my_open_receipts":
@@ -1077,6 +1077,9 @@ isOneToOne: false
                            },
 "record_attendance":
 { Args: { "p_absent": (string)[],"p_event_id": string }; Returns: undefined
+                           },
+"refuse_refund":
+{ Args: { "p_obligation_id": string }; Returns: undefined
                            },
 "release_pledges":
 { Args: { "p_event_id": string }; Returns: number

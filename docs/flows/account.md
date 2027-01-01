@@ -230,7 +230,7 @@ flowchart TD
 | ACC-E12 | Function can't read paths | 500, nothing deleted | `unit_edgeFunctions.mjs` ("ACC-E12 …") |
 | ACC-E13 | Delete while hosting an upcoming event | Refused | `delete_account.py` ("refused while hosting an upcoming event"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
 | ACC-E14 | Delete with an open collection | Refused | `delete_account.py` ("refused while organising an open collection"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
-| ACC-E15 | Delete with refunds due | Refused | `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …", passes the refusal on; the database rule is untested) |
+| ACC-E15 | Delete with refunds due | Refused | `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …", passes the refusal on); `delete_account.py` ("refused while someone waits for a refund", "...and so can the person who said no") |
 | ACC-E16 | Delete while owing, or payment unconfirmed | Refused | `delete_account.py` ("refused while they owe money", "…still refused while the payment is unconfirmed"); `unit_edgeFunctions.mjs` ("ACC-E13 ACC-E14 ACC-E15 ACC-E16 …") |
 | ACC-E17 | File removal fails after delete | Logged, files left | `unit_edgeFunctions.mjs` ("ACC-E17 …") |
 | ACC-E18 | Queued email | Not sent (the sender is off) | `email_queue.py` (queue rules); `unit_sendEmails.mjs` ("off unless the switch and every setting are there") |

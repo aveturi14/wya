@@ -189,7 +189,7 @@ rpc("claim_paid", {"p_obligation_id": share}, jo)
 assert rpc("confirm_received", {"p_obligation_id": share}, host)[0] in (200, 204)
 assert rpc("cancel_collection", {"p_id": cid}, host)[0] in (200, 204)
 assert rpc("mark_refunded", {"p_obligation_id": share}, host)[0] in (200, 204)
-ok, detail = kept(e_again, share, jo, ["reported", "disputed", "reported", "confirmed"])
+ok, detail = kept(e_again, share, jo, ["reported", "disputed", "reported", "confirmed", "refunded"])
 check("disputed, then paid, cancelled and refunded: the event stays", ok, detail)
 check("...because of the dispute", block(e_again) == "disputed", block(e_again))
 

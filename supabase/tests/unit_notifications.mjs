@@ -15,6 +15,7 @@ const note = (type, data = {}) => ({ type, event_id: 'event-test', data });
 test('PAY-H10 notification destinations prefer collection, confirmation, pay, receipt, then event', () => {
   for (const [type, data, href] of [
     ['collect_paid', { collection_id: 'c' }, '/collect/c'],
+    ['collect_refund_refused', { collection_id: 'c', obligation_id: 'o' }, '/collect/c'],
     ['payment_claimed', { kind: 'collect', collection_id: 'c' }, '/collect/c'],
     ['payment_claimed', { obligation_id: 'o' }, '/(tabs)/money'],
     ['split_owed', { obligation_id: 'o' }, '/pay/o'],
@@ -46,6 +47,8 @@ test('COL-H13 collection messages distinguish funding, refunds, expiry and waiti
   assert.doesNotMatch(describe(note('collect_expired'), theme).text, /sorts it out/);
   assert.match(describe(note('collect_expired', { refunds_due: 1 }), theme).text, /sorts it out with the organiser$/);
   assert.match(describe(note('collect_cancelled'), theme).text, /Anyone who paid sorts it out with them$/);
+  assert.equal(describe(note('collect_refund_refused', { actor_name: 'Hana Host', amount_cents: 6000, collection_title: 'Lift passes' }), theme).text,
+    'Hana said no to refunding your $60 for Lift passes');
   assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 1 }), theme).text, /1 payment is waiting/);
   assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 2 }), theme).text, /2 payments are waiting/);
 });

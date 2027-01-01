@@ -1440,6 +1440,8 @@ if cd_event:
     # A paid share being refunded is no longer owed to the organiser: it drops out of both lists
     rpc("claim_paid", {"p_obligation_id": cd_debt}, guest)
     check("a reported collect share still counts", len(collect_dues(guest)) == 1, collect_dues(guest))
+    status, body = request("PATCH", f"/rest/v1/obligations?id=eq.{cd_debt}", host, {"refund_refused_at": iso(0)})
+    check("not even the person owed can write a refusal directly", denied(status), (status, body))
     status, body = rpc("cancel_collection", {"p_id": cd_coll}, host)
     check("cancelling flags the paid share for a refund", status in (200, 204), (status, body))
     check("a share with a refund asked for is out of Gary's dues", collect_dues(guest) == [], collect_dues(guest))
@@ -1456,7 +1458,8 @@ ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 # #96: a link or a forwarded email alone never authorizes a money action; it takes a session
 print("Money actions need a signed-in person")
 for fn, args in (("claim_paid", {"p_obligation_id": ZERO_UUID}), ("confirm_received", {"p_obligation_id": ZERO_UUID}),
-                 ("dispute_payment", {"p_obligation_id": ZERO_UUID}), ("confirm_receipt_share", {"p_receipt_id": ZERO_UUID, "p_expected_cents": 100})):
+                 ("dispute_payment", {"p_obligation_id": ZERO_UUID}), ("refuse_refund", {"p_obligation_id": ZERO_UUID}),
+                 ("mark_refunded", {"p_obligation_id": ZERO_UUID}), ("confirm_receipt_share", {"p_receipt_id": ZERO_UUID, "p_expected_cents": 100})):
     status, body = rpc(fn, args)
     check(f"logged-out visitors can't call {fn}", denied(status), (status, body))
 

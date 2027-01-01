@@ -25,7 +25,7 @@ export type Notification = {
     | 'receipt_to_claim' | 'receipt_ready' | 'receipt_reopened'
     // Collect before you book (stage 1.1): open the collection
     | 'collect_started' | 'collect_paid' | 'collect_confirmed' | 'collect_funded' | 'collect_unfunded' | 'collect_booked'
-    | 'collect_expired' | 'collect_cancelled' | 'collect_refund_requested' | 'collect_refunded' | 'collect_reminder'
+    | 'collect_expired' | 'collect_cancelled' | 'collect_refund_requested' | 'collect_refunded' | 'collect_refund_refused' | 'collect_reminder'
     // Collection links (stage 1.1b): asking to join through the link
     | 'collect_requested' | 'collect_approved' | 'collect_declined';
   event_id: string | null;
@@ -157,6 +157,8 @@ export function describe(n: Notification, theme: Theme) {
       return { text: `${who} left ${n.data.collection_title ?? title} and asked for their ${amount} back`, icon: 'return-down-back' as const, ...heads };
     case 'collect_refunded':
       return { text: `${who} refunded your ${amount} for ${n.data.collection_title ?? title}`, icon: 'return-down-back' as const, ...good };
+    case 'collect_refund_refused':
+      return { text: `${who} said no to refunding your ${amount} for ${n.data.collection_title ?? title}`, icon: 'alert' as const, ...bad };
     case 'collect_requested':
       return { text: `${who} wants in on ${n.data.collection_title ?? title} (${amount})`, icon: 'hand-left' as const, ...heads };
     case 'collect_approved':

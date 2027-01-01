@@ -105,7 +105,7 @@ test('send-emails: a sent email is marked sent, over TLS on port 465, reading th
 });
 
 test('send-emails: every queued type has its own words, and missing names still read well', async () => {
-  const types = ['rsvp_reminder', 'event_updated', 'event_cancelled', 'split_owed', 'payment_disputed', 'payment_claimed', 'collect_paid', 'collect_reminder'];
+  const types = ['rsvp_reminder', 'event_updated', 'event_cancelled', 'split_owed', 'payment_disputed', 'payment_claimed', 'collect_paid', 'collect_reminder', 'collect_refund_refused'];
   queue = types.map((type, n) => row(n, { type, event_title: null, actor_name: null }));
   await run();
   assert.equal(mails.length, types.length);

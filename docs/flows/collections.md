@@ -4,7 +4,7 @@ Collecting money before a booking (stage 1.1 and 1.1b): an organiser sets an amo
 
 Sources: `src/components/money/AskSheet.tsx` (`collect`), `src/components/money/AskPeople.tsx`, `src/components/collect/CollectCard.tsx` (`CollectCard`, `CollectProgress`, `statusChip`), `src/components/collect/PayIdCard.tsx`, `src/app/collect/[id].tsx` (`run`, `join`, `leave`, organiser `tools`, `linkTools`, requests, `personActions`), `src/app/c/[code].tsx` (`CollectLinkScreen`: `ask`, auto-ask on `?go=1`, `report`), `src/components/LinkParts.tsx` (the sender's line, the photo and the laptop's columns), `src/components/EmailCodeSignIn.tsx` (the sign-in sheet), `src/lib/collections.ts` (`createCollection`, `collectAction`, `shareCollection`, `useCollection`, `useMyCollections`), `src/app/event/[id].tsx` (`fetchCollection`, Collect money row), `src/components/event/EventChat.tsx` (collect card), `src/app/(tabs)/create.tsx` (Just collecting money?), `src/app/(tabs)/home.tsx` (Needs you, Collecting), `src/lib/notifications.ts`. Database: `notify_collection`, `check_collection_funding`, `leave_collection`, `mark_booked`, `go_ahead_anyway`, `cancel_collection`, `extend_deadline`, `mark_refunded`, `process_collection_deadlines` and its 15-minute cron job, `get_collect_stats` (first version) (`20261021000000_collections.sql`), `create_collection`, `create_standalone_collection`, `join_collection`, `approve_request`, `decline_request`, `withdraw_request`, `set_collection_link`, `report_collection`, `get_collection`, `get_my_collections`, `get_collect_stats`, `can_see_collection` (`20261022000000_collection_links.sql`), `request_to_join`, `get_collection_preview` (`20261227000000_link_preview_deposit_photo.sql`), `add_collect_share`, `make_collection_guest` (`20261210000200_collection_full_event.sql`), `dispute_payment` (`20261210071359_confirmed_payments_final.sql`), `claim_paid`, `confirm_received` (`20261207000000_payid_confirmation.sql`), `is_event_guest` (`20261017000100_invite_hardening.sql`: any RSVP except `requested`).
 
-Legend: [README](README.md#how-to-read-these). The diagrams show what the code does today. **Agreed, not built yet** ([#98](https://github.com/aveturi14/wya/issues/98)): the organiser can refuse a refund request, and can say "Not received" after one if they never confirmed the payment. This changes COL-E32 and COL-E33. The pictures are in [19-refuse-a-refund.html](../redesign/pages/19-refuse-a-refund.html).
+Legend: [README](README.md#how-to-read-these). The diagrams show what the code does today. **Refusing a refund is half built** ([#98](https://github.com/aveturi14/wya/issues/98)): the database does it (#553), but no screen offers it yet, so those paths are marked "database only". The pictures are in [19-refuse-a-refund.html](../redesign/pages/19-refuse-a-refund.html).
 
 **What the code doesn't do:** there's no collection step when creating an event (the event form has none, and `create_event` makes no collection): a collection is always added later from the event page. A standalone collection's hidden event (`kind 'collection'`) can never become a real event, and nothing makes an event for an existing collection.
 
@@ -155,12 +155,16 @@ flowchart TD
   in1 -->|"Leave, then confirm, collection open"| lv[["leave_collection"]]:::sys
   disp -->|"Leave, collection open"| lv
   lv -->|"not paid yet"| gone(("Out; owes nothing; share deleted, or kept as history if ever reported; funding rechecked; RSVP stays going"))
-  in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button; the share stays owed, with no reminders"]:::err
+  in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button; the share stays owed, with no reminders. The database allows leaving until it is booked"]:::err
   says -->|"Ask for a refund, open, funded or booked"| lv2[["leave_collection"]]:::sys
   conf -->|"Ask for a refund"| lv2
   lv2 -->|"ok"| rr["refund_requested: amount refund due from X; organiser told; funding rechecked"]
   rr -.->|"was funded, now short"| COLH15["COL-H15: Back to open; organiser told collect_unfunded; not after Go ahead anyway"]
   rr -->|"organiser: Refunded"| rf(("refunded"))
+  rr -.->|"database only: refuse_refund"| COLH23["COL-H23: Still in and counted; state stays confirmed, with a refused flag; told collect_refund_refused"]
+  COLH23 -.->|"organiser: mark_refunded later"| rf
+  COLH23 -->|"asks again"| COLE39["COL-E39: refund_refused: once per payment"]:::err
+  rr -.->|"database only: Not received, if never confirmed"| disp
   st -->|"collection expired or cancelled"| closedS["Unpaid share removed; a paid one shows amount refund due from X"]
 
   COLE18["COL-E18: The organiser decides on refunds, outside wya; the app says to ask them, #98"]
@@ -183,7 +187,10 @@ flowchart TD
   dp -->|"already refunded"| COLE19["COL-E19: already_refunded"]:::err
   dp -->|"unconfirmed report"| unfund[["Share becomes disputed; participant told payment_disputed; funding rechecked without clearing confirmed payments"]]:::sys
   dp -->|"already confirmed"| final["Refused: This payment has already been confirmed; share and funding unchanged (PAY-E7)"]:::err
-  dp -.->|"through the API on a share flagged for refund"| COLE33["COL-E33: Refused: refund_requested; nothing changes"]:::err
+  dp -.->|"database only: a refund request on a payment never confirmed"| unfund
+  dp -.->|"through the API on a share due back after a cancel or expiry"| COLE33["COL-E33: Refused: refund_requested; nothing changes"]:::err
+  rows -.->|"database only: No refund"| rfr[["refuse_refund: confirms the payment if needed; participant told; funding rechecked, with no second collect_funded"]]:::sys
+  rfr -->|"nobody asked, already refused, already refunded, or cancelled or expired"| COLE40["COL-E40: not_requested, already_refused, already_refunded or refund_due"]:::err
   rows -->|"refund_requested, or any paid share after expiry or cancel: Refunded, then confirm"| mr[["mark_refunded"]]:::sys
   mr -->|"nothing to refund: open and nobody asked"| COLE20["COL-E20: not_refundable"]:::err
   mr -->|"already refunded"| same(("No change"))
@@ -345,7 +352,7 @@ flowchart TD
 | COL-E15 | Ask again after being declined | `declined` | `test_s1_1b` ("…and can't ask again with this link") |
 | COL-E16 | Over 30 requests an hour | `rate_limited` | none |
 | COL-E17 | Report fails | Message | `test_s1_1b` ("…signed-out visitors can't report") |
-| COL-E18 | Refund after booking | Between the guest and the organiser, outside wya; the app says so where people agree to a cost (#98, #477) | none |
+| COL-E18 | Refund after booking | Between the guest and the organiser, outside wya; the app says so where people agree to a cost (#98, #477) | `test_s1_1c` ("a request on a booked collection can be refused") |
 | COL-E19 | Not received on a refunded share | `already_refunded` | none |
 | COL-E20 | Refund with nothing to refund | `not_refundable` | `test_s1_1` ("nothing to refund while it's open and nobody asked") |
 | COL-E21 | Let in or decline someone no longer asking | `no_request` | none |
@@ -361,7 +368,7 @@ flowchart TD
 | COL-H12 | Start a new collection after the last one was booked, expired or cancelled | Allowed; the event page shows only the latest; a cancelled one isn't shown | none |
 | COL-H13 | Collect card's one next step for each role and state | As drawn in section 9 | none |
 | COL-H14 | Home lists collections in Needs you and Collecting | Organiser tasks, ones you could join, ones you're in or asked to join | `test_s1_1` ("get_my_collections lists what Gary joined") for the data; none for the screen |
-| COL-H15 | A refund request or "Not received" drops a funded collection below the minimum | Back to open; organiser told `collect_unfunded`; not after Go ahead anyway | none |
+| COL-H15 | A refund request or "Not received" drops a funded collection below the minimum | Back to open; organiser told `collect_unfunded`; not after Go ahead anyway. Funded again tells only people who haven't been told | `test_s1_1c` ("Gary asks for a refund, and it's no longer funded", "...without telling anyone 'funded' a second time") |
 | COL-H16 | Someone else changes the collection while it's open on screen | Page, card and link page update without a reload | `tests/e2e/collect.spec.ts` (link page updates live, #295); page and card: none |
 | COL-H17 | An event guest who hadn't answered, said maybe or declined joins | RSVP moved to going, then the debt | none (`test_s1_1b` "…as going" covers a stranger let in) |
 | COL-H18 | The event host, not the organiser, asks through the link and is let in | Gets a share; no RSVP row is made for the host | none |
@@ -372,8 +379,8 @@ flowchart TD
 | COL-E29 | Deadline passed, job not run yet | Joins and requests refused; the page says "This collection isn't taking people any more."; organiser can still extend | `test_s1_1` ("joins after the deadline are refused") for the refusal; `CollectPage.test.tsx` ("COL-E29 …") for the screen |
 | COL-E30 | Signed-out visitor opens a full collection's link | "It's full.", no "I'm in"; a phone keeps "I already have an account", which asks nothing | `CollectLink.test.tsx` ("COL-E30 …") |
 | COL-E31 | Approved, then left before paying, or the collection closed unpaid | The link shows "I'm in" again (or "It's full.", or closed); the page says why, or "Open the link again to ask again." | `CollectLink.test.tsx` ("COL-E31 …"); `CollectPage.test.tsx` ("COL-E31 …") |
-| COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders | none |
-| COL-E33 | "Not received" through the API on a share flagged for refund | Refused: `refund_requested` (`already_refunded` once refunded); nothing changes (#471). To change: allowed if the payment was never confirmed (agreed 2026-12-31, #98) | `test_s1_1` ("'Not received' is refused on a share flagged for refund", "…and nothing changes", "'Not received' is refused on a refunded share") |
+| COL-E32 | In but unpaid when the collection is funded or booked | No Leave button; still owes; no reminders. The database allows leaving until it's booked, then refuses (`booked`) | `test_s1_1c` ("Gary leaves while it's funded but not booked", "once it's booked, someone who hasn't paid can't leave") |
+| COL-E33 | "Not received" through the API on a share due back after a cancel or expiry | Refused: `refund_requested` (`already_refunded` once refunded); nothing changes (#471). While the collection is live and the payment was never confirmed, it closes the request and they owe again (#553, `test_s1_1c`) | `test_s1_1` ("'Not received' is refused on a share flagged for refund", "…and nothing changes", "'Not received' is refused on a refunded share") |
 | COL-E34 | A person reads the collection stats | Refused: service role only | `test_s1_1` ("only the service role can read the stats"); `test_s1_1b` ("the stats are still service role only") |
 | COL-E35 | Withdraw a request that's no longer waiting | Nothing happens, no error | none |
 | COL-E36 | The collect card can't load | "Collecting money" with the reason | none |
@@ -382,3 +389,6 @@ flowchart TD
 | COL-H21 | Any open link, whoever is looking | The safety note is there in full | `CollectLink.test.tsx` ("…: its words, and the whole safety note") |
 | COL-H22 | Anyone but the organiser opens the collection page | The money terms (`moneyTerms`) show once under who organises it; the organiser sees who holds the money instead (#98) | `CollectPage.test.tsx` ("COL-H22 …") |
 | COL-E38 | A demo account (#150) and a real person's collection, or the other way round | "This isn't open to your account"; no request or share is made | `rls_check.py` ("Demo accounts") |
+| COL-H23 | The organiser refuses a refund (database only, #553) | Still in and counted; the payment is confirmed; the person is told; can still be refunded later; cancelling clears it | `test_s1_1c` ("Hannah says no", "...he counts again, so it's funded", "refusing a payment nobody confirmed also confirms it", "cancelling after a no clears it: the money is due back") |
+| COL-E39 | Asking again after a no | Refused: `refund_refused` | `test_s1_1c` ("Gary can ask only once per payment") |
+| COL-E40 | Refusing with nothing to refuse | `not_requested`, `already_refused`, `already_refunded`, or `refund_due` after a cancel or expiry | `test_s1_1c` ("nothing to refuse when nobody asked", "a second no is refused (already_refused)", "a refunded one can't be refused (already_refunded)", "...and it can't be refused") |
