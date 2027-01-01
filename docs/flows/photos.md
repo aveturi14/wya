@@ -109,7 +109,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: can_view_photos (20261207000300), can_add_photos (20261019000000), delete_photo, storage policies on album
+  %% src: can_view_photos (20261207000300), can_add_photos (20261019000000), delete_photo, storage policies on album; event_blocks (20270103000100)
   R(["Opens an event's Photos tab"]) --> who{"Who am I here?"}
   who -->|"signed out"| login(("Login first: auth.md"))
   who -->|"stranger"| nf(("Event not found: event.md EVT-E1"))
@@ -123,6 +123,7 @@ flowchart TD
   when -->|"upcoming or under 30 days after the start"| open["Album open for adding"]
   when -->|"30 days or more after the start"| closed["Closed: view and save only"]
   when -->|"event deleted"| gone(("Album and files removed with it: event.md section 4"))
+  view & add -->|"host removes them from photos"| PHOE24["PHO-E24: Can't see, add or delete photos there; told who did it; their photos stay"]:::err
   add -->|"later says Can't go or is removed"| PHOE18["PHO-E18: Their photos stay in the album; they can't open it to delete them; the host still can"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -194,5 +195,6 @@ flowchart TD
 | PHO-E21 | File removal fails after `delete_photo` | Photo gone; files may stay | none |
 | PHO-E22 | Album not yet open ("Opens …") | Unreachable today: `opens_at` is when the event was made | Not applicable |
 | PHO-E23 | Guest views someone else\'s photo | No More button; only the uploader or host can delete | `tests/components/media/album.test.tsx` |
+| PHO-E24 | The host removes someone from photos (#562) | No rows, files, album in the Photos tab, adding, deleting or "photos added" notes. Their photos stay and the host can delete them. The host can let them back | `rls_check.py` ("removed from photos: no photo rows", "…can't delete what they added", "let back into photos: sees the album again") |
 | PHO-H9 | Save all | Every photo saved in turn | `tests/components/media/album.test.tsx` |
 | PHO-H10 | Pull the photo down in the viewer | A short pull settles back, a long one closes | `tests/components/media/album.test.tsx` (the threshold only) |
