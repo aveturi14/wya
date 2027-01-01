@@ -205,7 +205,7 @@ flowchart TD
   who -->|"Can't go"| locked
   who -->|"asking to join"| lockedR["Lock screen with the same copy, though they can't answer yet: CHAT-E24"]
   locked -->|"answers I'm in or Maybe"| going
-  going & maybe -->|"host removes them from chat"| CHATE41["CHAT-E41: reads and writes nothing; told who did it; their messages stay"]:::err
+  going & maybe -->|"host removes them from chat"| CHATE46["CHAT-E46: reads and writes nothing; told who did it; their messages stay"]:::err
   full & going & maybe --> cards["Cards: poll, split, collection, older bill cards: section 8"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
