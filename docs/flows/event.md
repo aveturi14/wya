@@ -21,7 +21,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 | Going (`yes`) | Yes | Status line with Change | Yes | Yes | Yes | View and add | Going and Maybe, no notes | If the host allows re-sharing | No (bills only) | No ("Event not found" on Manage and edit) |
 | Maybe | Yes | Status line with Change | Yes | Yes | Yes | View only | Going and Maybe | If allowed | No | No |
 | Invited (not answered) | Yes | Three buttons: I'm in, Maybe, Can't go | Yes | Locked: "Chat is for people who are coming" | Yes | View only | Going and Maybe | If allowed (#236) | No | No |
-| Declined (`no`) | Yes | Status line with Change | No: "Address is for people who are coming", venue name only | Locked | Yes (8.18: bills are for everyone) | No tab (EVT-E2) | Going and Maybe | Never | No | No |
+| Declined (`no`) | Yes | Status line with Change | No: "Address is for people who are coming", venue name only | Locked | Only what they paid or owe (#518) | No tab (EVT-E2) | Going and Maybe | Never | No | No |
 
 | Event state | What changes on the page |
 |---|---|
@@ -53,7 +53,7 @@ flowchart TD
   role -->|"status yes"| going["Going: status line, address, chat, money, add photos"]
   role -->|"status maybe"| maybe["Maybe: status line, address, chat, money, view photos"]
   role -->|"status invited"| invited["Invited: answer buttons, address, money, view photos; chat locked"]
-  role -->|"status no"| declined["Declined: status line, who's going, money; no address, chat, photos or invite"]
+  role -->|"status no"| declined["Declined: status line, who's going, money with only what they paid or owe; no address, chat, photos or invite"]
 
   %% src: get_event_addresses excludes requested and no
   going & maybe & invited --> addr[["get_event_addresses returns the address: Directions button"]]:::sys
@@ -272,7 +272,7 @@ flowchart TD
 
 - **Directions:** web opens Google Maps in a new tab; iPhone offers Apple Maps plus Google Maps or Waze when installed (`Linking.canOpenURL`); Android hands a `geo:` link to the system (not a focus, #141).
 - **Layout:** at 1024 px and wider the event is two columns, at most 1160 px: the event on the left, and Details, Chat, Money or Photos on the right, picked in the top bar (`EventTopBar`; edit and Manage keep the normal bar). Phones are one column with a floating back arrow bottom left, and Chat, Money and Photos are full pages that slide up over it.
-- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees Money and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
+- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), and Can't go, so a declined guest isn't asked to claim a bill and can't see or claim from it (#518). They keep a bill they paid, and any debt they already had; see [bills.md](bills.md).
 - **Confirmations** use `confirmAction` (`src/lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
 - **Share invite** (in the ••• menu, guests only; the host uses Invite): iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
 

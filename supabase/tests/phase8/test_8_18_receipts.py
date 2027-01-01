@@ -54,7 +54,8 @@ def photo_access(h):
     h.rsvp(event, h.JOINER, "yes")
     h.rsvp(event, h.STRANGER, "no")
     folder = f"{event}/{h.id(h.GUEST)}"
-    others = [("the host", host), ("a going guest", going), ("a declined guest", declined)]
+    shared_with = [("the host", host), ("a going guest", going)]
+    others = shared_with + [("a declined guest", declined)]  # never sees it (#518)
 
     def sees(token, name):
         status, _ = h.request("GET", f"/storage/v1/object/authenticated/receipts/{folder}/{name}", token)
@@ -69,9 +70,11 @@ def photo_access(h):
             h.check(f"{when}: {who} can't read or list it", got == (False, False), got)
 
     def everyone(name, when):
-        for who, token in [("the payer", payer)] + others:
+        for who, token in [("the payer", payer)] + shared_with:
             got = sees(token, name)
             h.check(f"{when}: {who} reads and lists the photo", got == (True, True), got)
+        got = sees(declined, name)
+        h.check(f"{when}: a declined guest can't read or list it", got == (False, False), got)
 
     def bill_seen(token, rid):
         return [bool(h.get("receipts", token, f"id=eq.{rid}&select=id")[1]),
@@ -81,8 +84,8 @@ def photo_access(h):
     def bill(rid, when, seen):
         h.check(f"{when}: the payer sees the bill", bill_seen(payer, rid) == [True] * 3, bill_seen(payer, rid))
         for who, token in others:
-            got = bill_seen(token, rid)
-            h.check(f"{when}: {who} {'sees' if seen else 'gets nothing of'} the bill", got == [seen] * 3, got)
+            got, want = bill_seen(token, rid), seen and token != declined
+            h.check(f"{when}: {who} {'sees' if want else 'gets nothing of'} the bill", got == [want] * 3, got)
 
     def new_bill(name):
         upload(h, f"{folder}/{name}", payer)
@@ -117,6 +120,71 @@ def photo_access(h):
     h.check("the payer can delete their photo", got == [f"{folder}/unsent.jpg"] and sees(payer, "unsent.jpg") == (False, False), got)
 
 
+def declined_off_bills(h):
+    """Someone who said Can't go isn't asked, and can't see a bill or claim from it (#518, SYS-E15)."""
+    payer, unanswered, declined = h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
+    event, code = h.make_event("receipt declined", 72)
+    if not h.check("host can create a temp event for declined guests and bills", event, h.last_error):
+        return
+    h.join(code, h.GUEST, h.JOINER, h.STRANGER)
+    h.rsvp(event, h.GUEST, "yes")
+    h.rsvp(event, h.STRANGER, "no")
+    status, body = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Sneaky"}, declined)
+    h.check("a declined guest can't start a bill", h.refused(status, body), (status, body))
+    _, rid = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Declined"}, payer)
+    h.rpc("save_receipt_draft", draft(rid, [{"name": "Chips", "amount_cents": 1000}], 1000, source="manual"), payer)
+    status, body = h.rpc("send_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the bill is sent with a declined guest on the event", status in (200, 204), (status, body))
+    _, r = h.rpc("get_receipt", {"p_receipt_id": rid}, payer)
+    claim = {"p_receipt_id": rid, "p_item_ids": [l["id"] for l in (r or {}).get("lines", [])]}
+
+    def places(token):
+        """Is the bill on Home, in Money, and does its page open?"""
+        _, home = h.rpc("get_my_open_receipts", {}, token)
+        _, money = h.rpc("get_my_dues", {"p_event_id": event}, token)
+        _, page = h.rpc("get_receipt", {"p_receipt_id": rid}, token)
+        return [any(b["receipt_id"] == rid for b in home), any(b.get("receipt_id") == rid for b in money), bool(page)]
+
+    h.check("the host and someone who hasn't answered are still asked",
+            h.notifications(h.HOST, "receipt_to_claim", event) == 1 and h.notifications(h.JOINER, "receipt_to_claim", event) == 1)
+    h.check("…and someone who hasn't answered sees it on Home, in Money and its page", places(unanswered) == [True] * 3, places(unanswered))
+    h.check("a declined guest isn't asked to claim the bill", h.notifications(h.STRANGER, "receipt_to_claim", event) == 0)
+    h.check("…and sees it nowhere: Home, Money or its page", places(declined) == [False] * 3, places(declined))
+    status, body = h.rpc("set_receipt_claims", claim, declined)
+    h.check("…and can't claim from it", h.refused(status, body), (status, body))
+
+    # Changing the answer moves them on and off the bill
+    h.rsvp(event, h.STRANGER, "maybe")
+    status, body = h.rpc("set_receipt_claims", claim, declined)
+    h.check("changing to Maybe lets them claim", status in (200, 204) and places(declined) == [True] * 3, (status, body, places(declined)))
+    h.rsvp(event, h.STRANGER, "no")
+    _, r = h.rpc("get_receipt", {"p_receipt_id": rid}, payer)
+    h.check("changing back to Can't go takes their ticks off, so the bill isn't stuck",
+            [l["claimers"] for l in (r or {}).get("lines", [])] == [[]] and places(declined) == [False] * 3, r)
+
+    # Owing money outlives the answer
+    h.rsvp(event, h.STRANGER, "maybe")
+    h.rpc("set_receipt_claims", claim, declined)
+    h.rpc("confirm_receipt_share", {"p_receipt_id": rid, "p_expected_cents": 1000}, declined)
+    status, split = h.rpc("lock_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the payer locks the bill", status == 200, (status, split))
+    h.rsvp(event, h.STRANGER, "no")
+    _, debts = h.get("obligations", declined, f"split_id=eq.{split}&select=amount_cents,status")
+    h.check("saying Can't go after that doesn't clear what they owe", debts == [{"amount_cents": 1000, "status": "owed"}], debts)
+    h.check("…and they can still open that bill and see it in Money", places(declined)[1:] == [True, True], places(declined))
+
+    # The person who paid can finish their own bill after saying Can't go
+    _, mine = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Cake"}, payer)
+    h.rpc("save_receipt_draft", draft(mine, [{"name": "Cake", "amount_cents": 2000}], 2000, source="manual"), payer)
+    h.rpc("send_receipt", {"p_receipt_id": mine}, payer)
+    h.rsvp(event, h.GUEST, "no")
+    _, r = h.rpc("get_receipt", {"p_receipt_id": mine}, payer)
+    cake = {"p_receipt_id": mine, "p_item_ids": [l["id"] for l in (r or {}).get("lines", [])]}
+    status, body = h.rpc("set_receipt_claims", cake, payer)
+    locked, split = h.rpc("lock_receipt", {"p_receipt_id": mine}, payer)
+    h.check("a payer who says Can't go can still finish their bill", status in (200, 204) and locked == 200, (status, body, locked, split))
+
+
 def run(h):
     host, guest, joiner, stranger = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
     hannah, gary, jo = h.id(h.HOST), h.id(h.GUEST), h.id(h.JOINER)
@@ -128,6 +196,7 @@ def run(h):
         h.check("test setup: Gary gets a PayID", status in (200, 204), (status, body))
         h.on_cleanup(lambda: h.rpc("remove_payid", {}, guest))
     photo_access(h)
+    declined_off_bills(h)
 
     event, code = h.make_event("receipt", 72)
     if not h.check("host can create a temp event", event, h.last_error):

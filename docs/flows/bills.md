@@ -4,7 +4,7 @@ Splitting a bill item by item (8.18): the payer starts a bill from a photo or by
 
 Sources: `src/components/receipts/BillsTab.tsx`, `src/components/event/MoneyTab.tsx` (the `bills:<id>` Realtime channel), `src/components/money/AskSheet.tsx`, `src/components/money/useStartReceipt.ts`, `src/components/money/AskPeople.tsx`, `src/app/event/[id].tsx` (`onBills`), `src/app/receipt/[id].tsx` (`load`, `runScan`, `fillDemo`, `typeItIn`, `send`, `toggle`, `setUnits`, `saveClaims`, `confirm`, `payerCall`, `saveLine`, the `receipt:<id>` Realtime channel), `src/components/receipts/DraftEditor.tsx` (`draftCheck`, paste box), `src/components/receipts/ClaimView.tsx` (`ClaimList`, `ClaimedBar`, `ShareCard`, `PeopleStatus`), `src/components/chat/ReceiptCard.tsx` (`ReceiptSummary`), `src/components/chat/SplitPeople.tsx`, `src/lib/receipts.ts` (`getReceipt`, `uploadReceiptPhoto`, `receiptPhotoUrl`, `saveDraft`, `parseCents`), `src/lib/receiptRows.ts`, `modules/receipt-ocr` (Apple Vision), `src/lib/billText.ts`, `src/lib/demoReceipt.ts`, `src/lib/notifications.ts`, `src/app/(tabs)/home.tsx` (Needs you). Database: tables, `can_see_receipt`, the `receipts` storage bucket and policies, `receipt_for_payer`, `save_receipt_draft`, `edit_receipt_item`, `recalc_receipt`, `lock_receipt`, `unlock_receipt`, `cancel_receipt`, `get_my_open_receipts` (`20261017001000_receipts.sql`), `create_receipt`, `create_split_core` (`20261019000100_wallet.sql`), `create_bill` (`20261207000400_atomic_create.sql`), `send_receipt`, `confirm_receipt_share`, `is_going`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `set_receipt_claims`, `receipt_shares`, `receipt_line_status`, `receipt_blockers`, `get_receipt` (`20261019000200_claim_units.sql`), `require_payid` triggers on `receipts` and `split_bills` (`20261208000000_payid_required.sql`), `notify_obligation_change` (`20261019000100_wallet.sql`).
 
-"On the bill" means `private.is_going`: the host, or any guest whose RSVP isn't `requested` and who isn't marked absent. That includes Maybe, invited and Can't go.
+"On the bill" means `private.is_going`: the host, or any guest whose RSVP isn't `requested` and who isn't marked absent or out (Can't go). That includes Maybe and invited. Two exceptions (#518): whoever paid stays on the event's bills until theirs is cancelled, and whoever owes on a locked bill can still open that one.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -160,8 +160,8 @@ flowchart TD
   W(["Event page"]) --> role{"Who am I?"}
   role -->|"signed out or stranger"| none(("No event page: event.md; get_receipt returns nothing"))
   role -->|"host or Going"| on["Money with one button, Ask for money; can start, claim, confirm; told when a bill is sent"]
-  role -->|"Maybe, invited, Can't go"| other["BILL-H12: Money without the button; can claim and confirm; the database would still let them start one"]
-  role -->|"asking to join, or marked absent"| BILLE29["BILL-E29: No Money tab; /split or /bill opens the sheet with nothing to do; every bill RPC refuses"]:::err
+  role -->|"Maybe, invited"| other["BILL-H12: Money without the button; can claim and confirm; the database would still let them start one"]
+  role -->|"asking to join, marked absent, or Can't go"| BILLE29["BILL-E29: No bills: no Money tab, or an empty one for Can't go; /split or /bill opens the sheet with nothing to do; every bill RPC refuses, except for a bill they paid or owe on"]:::err
   on & other --> rec{"Which bill?"}
   rec -->|"my draft"| mine["Draft, only you can see it: section 2"]
   rec -->|"someone else's draft"| hidden["Not listed; opening it says Bill not found"]
@@ -255,7 +255,7 @@ flowchart TD
 | BILL-H9 | Payer cancels a bill | Cancelled; owed shares waived | `test_8_18` ("the payer cancels it") for a claiming bill; none for a locked one |
 | BILL-H10 | The event's Money page and Needs you list the bills | One card per ask with one action each | `test_8_18` ("Jo sees the sent bill (the Bills tab lists it)", "Jo sees the new bill under Needs you"); `Bills.test.tsx` |
 | BILL-H11 | Notes on send, all confirmed, lock, reopen | Each opens the receipt or pay page | `test_8_18` ("Hannah and Jo are asked to pick what they had", "Gary hears everyone's confirmed", "Jo is told she owes"); none for `receipt_reopened` |
-| BILL-H12 | A guest going starts a bill; Maybe, invited and Can't go are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
+| BILL-H12 | A guest going starts a bill; Maybe and invited are not offered it | Draft; no buttons for the others | e2e `money-bills.spec.ts`; `AskSheet.test.tsx` |
 | BILL-H13 | Anyone but the payer opens a sent or locked bill | The money terms (`moneyTerms`) at the end, naming the payer (#98) | `billFixes.test.tsx` ("BILL-H13 …") |
 | BILL-E1 | Photo upload fails | Message | none (`test_8_18` "strangers can't upload to the event" covers the storage refusal only) |
 | BILL-E2 | Not on the bill starts one | 42501 | `test_8_18` ("strangers can't start a bill on the event") |
@@ -279,7 +279,7 @@ flowchart TD
 | BILL-E26 | Lock with blockers | `receipt_not_ready` | `test_8_18` ("can't lock before everyone confirms", "with 1 wine unclaimed, locking says so") |
 | BILL-E27 | Reopen after someone paid | `receipt_paid` | `test_8_18` ("can't reopen once someone has paid"), passing since 2026-12-08 |
 | BILL-E28 | Reopen after paid succeeds on wya-dev | Not seen since 2026-12-08 | same as above |
-| BILL-E29 | Asking to join or marked absent | No Money tab; RPCs refuse | e2e `money-bills.spec.ts` (asking to join) |
+| BILL-E29 | Asking to join, marked absent, or Can't go | No bills; RPCs refuse. Can't go also takes their ticks off a bill still being claimed, but never clears a debt (#518) | e2e `money-bills.spec.ts` (asking to join, Can't go); `test_8_18_receipts.py` ("…and sees it nowhere: Home, Money or its page", "saying Can't go after that doesn't clear what they owe") |
 | BILL-E30 | Money tab fails to load | "Couldn't load the bills", Try again | none |
 | BILL-E31 | Receipt page fails to load | "Couldn't load this bill", Try again | none |
 | BILL-E32 | Only the payer is on the event | Send disabled, "Nobody else is going yet" | none |

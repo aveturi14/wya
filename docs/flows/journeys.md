@@ -304,7 +304,7 @@ flowchart TD
   web --> typed
   draft -->|"lines don't match the subtotal"| e15["BILL-E15: send stays off"]:::err
   draft -->|"no PayID saved"| e16["BILL-E16: add a PayID first"]:::err
-  draft -->|"Send"| sent[["BILL-H1, SYS-H12: everyone else on the bill told"]]:::sys
+  draft -->|"Send"| sent[["BILL-H1, SYS-H12: everyone else on the bill told, except who said Can't go"]]:::sys
   sent --> claim["BILL-H1, BILL-H2: each person ticks what they had, then confirms"]
   claim -->|"claims nothing"| h3["BILL-H3, BILL-E24"]
   claim -->|"payer edits a price"| h7["BILL-H7: only the changed share loses Confirmed"]
@@ -323,10 +323,10 @@ flowchart TD
   start -.->|"payer cancels"| can["BILL-H9, BILL-E41: cancelled"]
 ```
 
-1. Anyone on the bill (host or any guest who isn't asking to join and isn't marked absent) starts one (BILL-E2, BILL-E29).
+1. Anyone on the bill (host or any guest who isn't asking to join, marked absent or out) starts one (BILL-E2, BILL-E29).
 2. **iPhone** reads the photo on the phone (BILL-H4). On the **web** there is no scan: the payer types or pastes the bill (BILL-E18, BILL-H5).
 3. The payer checks every line; Send stays off until the lines add up (BILL-E15) and the payer has a PayID (BILL-E16).
-4. Everyone else claims units, then confirms their share (BILL-H1, BILL-H2). Maybe, unanswered and declined guests can claim too, but aren't offered starting one (BILL-H12).
+4. Everyone else claims units, then confirms their share (BILL-H1, BILL-H2). Maybe and unanswered guests can claim too, but aren't offered starting one (BILL-H12). Declined guests are off the bill (BILL-E29).
 5. The payer locks once nothing blocks (BILL-E26) and one debt per person is made. Reopening works only while nobody has paid (BILL-H8, BILL-E27).
 6. Each debtor sees the payer's PayID (PAY-H4), pays outside wya and taps I've paid (PAY-H1). The payer confirms (PAY-H11) or says not received (PAY-H2). A payer with no PayID can still be reported to (PAY-E2) and can't send the bill in the first place (BILL-E16).
 7. The payer who never saved a PayID is the one blocked, not the debtor: they hit BILL-E16 before anyone claims anything.

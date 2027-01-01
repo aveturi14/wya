@@ -105,7 +105,7 @@ flowchart TD
   conf0 -->|"yes"| chk["Name says they paid amount, Check"]
   chk -->|"Check"| money(("Money tab: only I confirm it (rule 9)"))
 
-  N --> bill{"get_my_open_receipts: a bill in claiming, not mine, I'm on the event and haven't confirmed my current share?"}
+  N --> bill{"get_my_open_receipts: a bill in claiming, not mine, I'm on the event's bills (not if I said Can't go) and haven't confirmed my current share?"}
   bill -->|"nothing ticked yet"| pick["What did you have? Pick"]
   bill -->|"ticked, share not confirmed"| conf["Confirm your share"]
   pick & conf -->|"tap"| rc(("Bill: see bills.md"))
