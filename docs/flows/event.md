@@ -179,7 +179,8 @@ flowchart TD
   hview -->|"nobody has joined"| he["EVT-E26: Nobody has opened your invite yet. Share the link"]:::err
   hview -->|"All filter and people asking"| ask["Asked to join: Let in or Decline, see invite.md section 3"]
   hview -->|"Remind N, the Waiting and Maybe count"| rem
-  hview -->|"Remove on a row, then confirm"| rg[["remove_guest"]]:::sys
+  hview -->|"•••, Remove from event, then confirm"| rg[["remove_guest"]]:::sys
+  hview & gview -->|"•••: report, hide, and for the host chat or photos"| safe(("chat.md section 10"))
   hview -->|"Remove, then cancel"| hview
   hview -->|"Remove on a no-account row, then confirm"| rd[["Deletes the link_declines row"]]:::sys
   rd -->|"error"| EVTE40["EVT-E40: Could not remove answer"]:::err

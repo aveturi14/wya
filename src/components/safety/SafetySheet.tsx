@@ -82,7 +82,7 @@ export default function SafetySheet({ safety, target, visible, onClose, onRemove
   );
   const placeRow = (place: Place) => blocked.includes(place)
     ? row('arrow-undo-outline', `Let ${name} back into ${place}`, undefined, () => then(letBack(safety, target, place)))
-    : row('exit-outline', kind === 'person' ? `Remove from ${place}` : `Remove ${name} from ${place}`, 'For everyone', () => then(removeFrom(safety, target, place)), true);
+    : row('remove-circle-outline', kind === 'person' ? `Remove from ${place}` : `Remove ${name} from ${place}`, 'For everyone', () => then(removeFrom(safety, target, place)), true);
 
   let title = kind === 'person' ? name : `${name}’s ${kind}`;
   let subtitle: string | undefined = blocked.length ? `Removed from ${blocked.join(' and ')}` : undefined;
@@ -108,7 +108,7 @@ export default function SafetySheet({ safety, target, visible, onClose, onRemove
       {stage === 'menu' && (
         <ListGroup tone="alt">
           {safety.reported(kind, target.id)
-            ? row('checkmark', 'You’ve reported this', 'The wya team has it')
+            ? row('checkmark-circle', 'You’ve reported this', 'The wya team has it')
             : row('flag-outline', `Report ${thing}`, undefined, () => setStage('report'))}
           {hidden
             ? row('eye-outline', `Stop hiding ${name}`, 'You’ll see their messages and photos again, in every event', () => then(stopHiding(safety, target)))
@@ -158,7 +158,7 @@ export default function SafetySheet({ safety, target, visible, onClose, onRemove
       {stage === 'done' && (
         <>
           <EmptyState
-            icon="checkmark"
+            icon="checkmark-circle"
             title="Report sent"
             body={kind === 'person'
               ? 'The wya team reviews it within 24 hours.'

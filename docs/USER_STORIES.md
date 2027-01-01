@@ -38,6 +38,7 @@ Later stories use the event and people from earlier ones, so a full pass goes to
 | [F. Money after the event](#f-money-after-the-event) | US-20 to US-23 | Hannah, Gary, Jo |
 | [G. Every day](#g-every-day) | US-24 and US-25 | Anyone |
 | [H. Your account](#h-your-account) | US-26 to US-28 | A throwaway account for US-28 |
+| [I. Keeping it safe](#i-keeping-it-safe) | US-29 to US-31 | Hannah, Gary, Jo, Sam |
 
 ---
 
@@ -205,7 +206,7 @@ Once an event starts, nobody can back out. Once it's over, only someone who neve
 | 3 | As Sam, open Home | "Asked to join" and "Waiting to be let in" | |
 | 4 | As Hannah, open the event | "Sam Stranger asked to join", with **Decline** and **Let in** | |
 | 5 | Tap **Let in** | The card goes. Sam can open the event and answer | |
-| 6 | **Who's coming** → remove Sam | Sam can't open the event, and the link doesn't let them back in | |
+| 6 | **Who's coming** → **•••** on Sam → **Remove from event** | Sam can't open the event, and the link doesn't let them back in | |
 
 Turn **Approve new people** off again afterwards. **Screen parts:** `JoinRequests`, `GuestSheet`. **Paths:** INV-H4, INV-H5, EVT-H4.
 
@@ -527,13 +528,64 @@ On an iPhone, check that the question in step 7 appears on top of the sheet. It 
 
 ---
 
+## I. Keeping it safe
+
+### US-29. Report something
+
+**As** a guest, **I want** to report a message, photo or person, **so that** the wya team can look at it.
+
+**Start:** Hannah and Gary, both in on the US-4 event, with a message and a photo from each.
+
+| # | Do | See | ✓ |
+|---|---|---|---|
+| 1 | As Gary, open **Chat** and tap **•••** beside Hannah's message, then **Report message** | Types to pick from. It says only the wya team sees this, because Hannah hosts. **Send report** waits for a type | |
+| 2 | Pick a type, add a note, **Send report**, **Done** | "Report sent". The message becomes "You reported a message" with **Show** | |
+| 3 | Tap **Show**, then **•••** again | The message is back with **Hide**. The menu says "You've reported this" | |
+| 4 | Open Hannah's photo → **•••** → **Report photo** and send it | Its tile says "You reported it" | |
+| 5 | Turn the network off and report a person from **Who's going** | It says the report hasn't been sent. What you picked stays, with **Try again** | |
+
+**Screen parts:** `SafetySheet`, `CoveredLine`, `PhotoViewer`. **Paths:** CHAT-H22, CHAT-H23, CHAT-E47.
+
+### US-30. Hide someone
+
+**As** a guest, **I want** to stop seeing one person's messages and photos, **so that** I can stay in the plan.
+
+**Start:** as US-29, with Jo in too.
+
+| # | Do | See | ✓ |
+|---|---|---|---|
+| 1 | As Gary, **•••** beside Jo's message → **Hide Jo** → **Hide** | Each of Jo's messages becomes a line with **Show**. Jo isn't told | |
+| 2 | Open **Photos** | Jo's tiles say "From Jo", with **Show** | |
+| 3 | Open **Who's going** | Jo is marked "Hidden" | |
+| 4 | **You** → **Hidden people** → **Stop hiding** | Jo's messages and photos are back, with no question asked | |
+
+**Screen parts:** `SafetySheet`, `account.tsx`. **Paths:** CHAT-H24, CHAT-H25, CHAT-E48.
+
+### US-31. The host removes someone from chat or photos
+
+**As** a host, **I want** to turn off chat or photos for one person, **so that** the rest of us can carry on.
+
+**Start:** Hannah hosting, Sam in, with a message from Sam.
+
+| # | Do | See | ✓ |
+|---|---|---|---|
+| 1 | As Hannah, **•••** beside Sam's message → **Remove Sam from chat** → **Remove** | Sam's messages stay. **Who's coming** says "Removed from chat" under Sam | |
+| 2 | As Sam, open the event | The Chat row says "Off for you", and Chat says Hannah turned it off. The rest of the event works | |
+| 3 | As Hannah, do the same for photos from **Who's coming** → **•••** | Sam sees "Photos are off for you" | |
+| 4 | As Hannah, **•••** on Sam → **Let Sam back into chat** and into photos | No question asked. Both work again for Sam | |
+
+**Screen parts:** `SafetySheet`, `GuestSheet`, `EventRows`, `EventChat`, `AlbumTab`. **Paths:** CHAT-H26, CHAT-E46, CHAT-E49.
+
+---
+
 ## Not testable yet
 
 Don't report these as bugs.
 
 | Story | Waiting for |
 |---|---|
-| Report a message, photo or person, and hide someone | [#400](https://github.com/aveturi14/wya/issues/400): drawn, not built |
+| The wya team blocks an account, and gets each report by email | [#400](https://github.com/aveturi14/wya/issues/400): screens for the rest are US-29 to US-31 |
+| A chat message with a word from the list is refused | [#563](https://github.com/aveturi14/wya/issues/563): the screen is built, the word list isn't merged |
 | Get a reminder by email | [#100](https://github.com/aveturi14/wya/issues/100): built, switched off until the Gmail credential is added ([#167](https://github.com/aveturi14/wya/issues/167)) |
 | The team hears about a crash | [#56](https://github.com/aveturi14/wya/issues/56): built, waiting for the Sentry account |
 

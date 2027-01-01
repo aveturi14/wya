@@ -80,7 +80,7 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
   const asking = guests.filter((g) => g.status === 'requested');
 
   const more = (guest: Guest) => onMore && guest.user_id !== safety?.userId && (
-    <IconButton icon="ellipsis-horizontal" label={`More for ${guest.full_name ?? 'Unknown'}`} onPress={() => onMore(guest)} />
+    <IconButton icon="ellipsis-horizontal" tone="plain" label={`More for ${guest.full_name ?? 'Unknown'}`} onPress={() => onMore(guest)} />
   );
   // Your own row says so; the host's says what they turned off
   const about = (guest: Guest) => {
@@ -88,13 +88,14 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
     if (off.length) return `Removed from ${off.join(' and ')}`;
     return quoted(guest.additional_details) ?? (!isHost && guest.user_id === safety?.userId ? 'You' : undefined);
   };
-  const hiddenChip = (guest: Guest) => safety?.isHidden(guest.user_id) && <Chip label="Hidden" />;
+  const hiddenChip = (guest: Guest) => safety?.isHidden(guest.user_id) && <Chip label="Hidden" style={styles.chip} />;
   const hostRow = host && (
     <ListGroup tone={isHost ? 'alt' : 'surface'}>
       <ListRow
         leading={<Avatar name={host.full_name} url={host.avatar_url} seed={host.user_id} size={36} />}
         title={host.full_name ?? 'Unknown'}
-        trailing={<View style={styles.actions}>{hiddenChip(host)}<Chip label="host" />{more(host)}</View>}
+        titleLines={0}
+        trailing={<View style={styles.actions}>{hiddenChip(host)}<Chip label="host" style={styles.chip} />{more(host)}</View>}
       />
     </ListGroup>
   );
@@ -162,6 +163,7 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
                         <Chip label="no account" />
                       </View>
                     ) : name}
+                    titleLines={0}
                     subtitle={about(guest)}
                     subtitleLines={2}
                     trailing={
@@ -187,6 +189,7 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
 const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  chip: { alignSelf: 'center' },
   anonTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   anonName: { ...t.type.value, fontStyle: 'italic', color: t.colors.textSecondary, flexShrink: 1 },
 }));

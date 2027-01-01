@@ -85,7 +85,7 @@ export default function PhotoViewer({ photos: all, safety, isCovered, urls, star
     const who = { userId: photo.user_id, name: photo.uploader_name ?? 'A guest' };
     items.push(
       safety.reported('photo', photo.id)
-        ? { icon: 'checkmark', label: 'You’ve reported this' }
+        ? { icon: 'checkmark-circle', label: 'You’ve reported this' }
         : { icon: 'flag-outline', label: 'Report photo', run: () => setReport({ open: true, target: { kind: 'photo', id: photo.id, start: 'report', ...who } }) },
       safety.isHidden(who.userId)
         ? { icon: 'eye-outline', label: `Stop hiding ${who.name}`, run: () => stopHiding(safety, who) }
@@ -94,7 +94,7 @@ export default function PhotoViewer({ photos: all, safety, isCovered, urls, star
     if (safety.isHost) {
       items.push(safety.blockedFrom(who.userId).includes('photos')
         ? { icon: 'arrow-undo-outline', label: `Let ${who.name} back into photos`, run: () => letBack(safety, who, 'photos') }
-        : { icon: 'exit-outline', label: `Remove ${who.name} from photos`, danger: true, run: () => removeFrom(safety, who, 'photos') });
+        : { icon: 'remove-circle-outline', label: `Remove ${who.name} from photos`, danger: true, run: () => removeFrom(safety, who, 'photos') });
     }
   }
   if (photo && canDelete(photo)) items.push({ icon: 'trash-outline', label: 'Delete photo', danger: true, run: () => run('delete', () => onDelete(photo)) });

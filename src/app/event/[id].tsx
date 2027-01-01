@@ -267,6 +267,7 @@ export default function EventScreen() {
               money={obligationsLoaded ? moneyLine(obligations, id) : undefined}
               version={`${focusTick}:${tab}:${safety.revision}`}
               off={safety.off}
+              ready={safety.loaded}
               // Coming back from a page, the arrow is there again
               onOpen={(page) => { setHidden(false); setTab(page); }}
             />

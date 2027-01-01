@@ -239,7 +239,7 @@ flowchart TD
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
 ```
 
-## 9. Report and hide (database only, no screens yet: #561)
+## 9. Report and hide: the database (#561)
 
 ```mermaid
 flowchart TD
@@ -256,6 +256,29 @@ flowchart TD
   share -->|"no, or it's me"| CHATE45["CHAT-E45: cant_hide"]:::err
   share -->|"yes"| hidden[["CHAT-H21: On my list only; they can't tell. Every event. unhide_person undoes it"]]:::sys
   hidden & saved --> list["Messages and photos stay readable; Chats skips them for the latest line and unread count"]
+
+  classDef err fill:#fde2e1,stroke:#c0392b,color:#000
+  classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
+```
+
+## 10. Report, hide and remove: the screens (#565)
+
+```mermaid
+flowchart TD
+  %% src: src/hooks/useSafety.ts; src/components/safety/; EventChat, AlbumTab, PhotoViewer, GuestSheet
+  D(["••• on someone else's message, photo or name"]) --> menu{"What?"}
+  menu -->|"Report"| pick["CHAT-H22: pick a type, add a note, Send report"]
+  pick -->|"fails"| CHATE47["CHAT-E47: why, what was picked stays, Try again"]:::err
+  pick -->|"message or photo"| cov["Done; a line or tile stays where it was, with Show (then Hide)"]
+  pick -->|"person"| offer["CHAT-H23: Done, or Hide them for me"]
+  menu -->|"Hide, then confirm"| hid["CHAT-H24: their messages and photos are covered in every event, with Show; Hidden on the list"]
+  offer --> hid
+  hid --> you["CHAT-H25: You, Hidden people: Stop hiding, no question"]
+  menu -->|"host: Remove from chat or photos, then confirm"| rm["CHAT-H26: they see Off for you; the host can let them back, no question"]
+  hid & rm -->|"fails"| CHATE48["CHAT-E48: Couldn't hide or remove them; nothing changed"]:::err
+  rm -->|"they were typing when it happened"| CHATE49["CHAT-E49: Could not send; the chat then says it is off"]:::err
+
+  S(["Send"]) -->|"blocked_word"| CHATE50["CHAT-E50: Not sent, under the chat; the words stay in the box"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -335,3 +358,12 @@ flowchart TD
 | CHAT-E44 | More than 20 reports in an hour | `rate_limited` | `rls_check.py` ("reports are limited to 20 an hour") |
 | CHAT-E45 | Hide yourself, or someone you share no event with | `cant_hide` | `rls_check.py` ("you can't hide someone you share nothing with") |
 | CHAT-E46 | The host removes someone from chat (#562) | No messages, polls or plan changes, and their bills post no card. Everything else stays. One note says who did it. The host can let them back | `rls_check.py` ("removed from chat: reads no messages", "…can't send one", "…they see what they owe", "the host can let them back into chat") |
+| CHAT-H22 | Report a message or photo from its ••• | Sent; covered with Show and Hide | `Safety.test.tsx`; `tests/e2e/chats.spec.ts` |
+| CHAT-H23 | Report a person from the guest list | Sent; offered to hide them | `Safety.test.tsx` |
+| CHAT-H24 | Hide a person | Asks first; covered in chat, album and list | `Safety.test.tsx`; `chats.spec.ts` |
+| CHAT-H25 | Hidden people under You | Stop hiding, no question | `account.test.tsx`; `chats.spec.ts` |
+| CHAT-H26 | The host removes someone from chat or photos, and lets them back | Asks first, not on the way back; they see "Off for you" | `Safety.test.tsx` |
+| CHAT-E47 | A report fails | The reason; type and note kept | `Safety.test.tsx` |
+| CHAT-E48 | Hide or remove fails | "Nothing changed" | `Safety.test.tsx` (hide, offline) |
+| CHAT-E49 | Removed while the chat is open | Their next send fails and the chat then says it's off; not live | none |
+| CHAT-E50 | A word the filter refuses | A line under the chat; the text stays | `useEventChat.test.tsx` |

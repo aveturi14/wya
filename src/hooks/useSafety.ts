@@ -26,13 +26,14 @@ export function useSafety(eventId?: string, { isHost = false, hostId, hostName =
   const [people, setPeople] = useState<HiddenPerson[]>([]);
   const [reports, setReports] = useState<Set<string>>(new Set());
   const [blocks, setBlocks] = useState<{ user_id: string; place: Place }[]>([]);
-  // Nothing hidden may flash up before the list is here
+  // Nothing hidden may flash up: other people's content waits until both lists have loaded once
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
   const [revision, setRevision] = useState(0);
 
   const load = useCallback(async () => {
     if (!userId) return;
-    // A failed read keeps what we had
+    // A failed read keeps what we had. Blocks don't gate anything: the database enforces those itself
     const [hidden, mine, off] = await Promise.all([
       supabase.rpc('get_hidden_people'),
       eventId ? supabase.rpc('get_my_reports', { p_event: eventId }) : null,
@@ -41,7 +42,9 @@ export function useSafety(eventId?: string, { isHost = false, hostId, hostName =
     if (Array.isArray(hidden?.data)) setPeople(hidden.data);
     if (Array.isArray(mine?.data)) setReports(new Set(mine.data.map((r) => `${r.kind}:${r.target_id}`)));
     if (Array.isArray(off?.data)) setBlocks(off.data as { user_id: string; place: Place }[]);
-    setLoaded(true);
+    const failed = hidden?.error ?? mine?.error;
+    if (failed) setFailure(failed);
+    else setLoaded(true);
   }, [userId, eventId]);
 
   useEffect(() => { load(); }, [load, version]);
@@ -63,6 +66,8 @@ export function useSafety(eventId?: string, { isHost = false, hostId, hostName =
 
   return {
     eventId, userId, isHost, hostId, hostName, people, loaded, revision, blockedFrom,
+    // Only a first load that failed: after one good load the last lists still cover
+    error: loaded ? null : failure,
     off: { chat: mine.includes('chat'), photos: mine.includes('photos') },
     isHidden: (who: string | null | undefined) => people.some((p) => p.user_id === who),
     reported: (kind: ReportKind, id: string) => reports.has(`${kind}:${id}`),

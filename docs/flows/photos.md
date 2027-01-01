@@ -39,6 +39,8 @@ flowchart TD
   grid -->|"tap"| viewer["Black viewer: swipe, who and when, Save"]
   grid -->|"Save all, shown from two photos"| all[["Saves each photo in turn"]]:::sys
   viewer -->|"Close, or a long pull down (M16)"| grid
+  viewer -->|"••• on someone else's photo: report, hide, and for the host remove"| safe(("chat.md section 10"))
+  ga -->|"the host turned photos off for me"| off["Photos are off for you"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000

@@ -51,13 +51,15 @@ export default function AlbumTab({ eventId, album, urls, reload, error, safety }
     return <EmptyState icon="images-outline" title="Photos are off for you" body={`${safety.hostName} turned off photos for you on this event. You still have the rest of it. Ask ${safety.hostName} if that seems wrong.`} />;
   }
 
-  if (!album && error) {
+  // Without the hidden and reported lists the photos can't be shown either
+  const failure = (!album && error) || safety?.error;
+  if (failure) {
     return (
       <EmptyState
         icon="cloud-offline-outline"
         title="Couldn't load the photos"
-        body={friendlyError(error)}
-        action={<Button title="Try again" icon="refresh" variant="soft" onPress={reload} />}
+        body={friendlyError(failure)}
+        action={<Button title="Try again" icon="refresh" variant="soft" onPress={() => { reload(); safety?.reload(); }} />}
       />
     );
   }

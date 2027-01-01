@@ -6,6 +6,7 @@ import CoveredLine from '@/components/safety/CoveredLine';
 import SafetySheet, { SafetyTarget } from '@/components/safety/SafetySheet';
 import SplitCard from '@/components/chat/SplitCard';
 import { Avatar } from '@/components/ui/Avatar';
+import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import { IconSquare } from '@/components/ui/ListRow';
@@ -16,6 +17,7 @@ import type { Safety } from '@/hooks/useSafety';
 import { useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Command, CommandName } from '@/lib/commands';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage, ChatMessageKind } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -98,10 +100,12 @@ export default function EventChat({
   // Removed from chat by the host (R6b)
   const off = !!safety?.off.chat;
   const chatting = canChat && !off;
+  // Other people's messages wait for the hidden and reported lists
   const waiting = !!safety && !safety.loaded;
+  const failed = chatting && !!safety?.error;
 
   // Every image in the chat, oldest first, so the viewer can swipe through them all
-  const images = messages.flatMap((m) => (m.image_path && !covered(m) ? [chatImageUrl(m.image_path)] : []));
+  const images = messages.flatMap((m) => (m.image_path && !waiting && !covered(m) ? [chatImageUrl(m.image_path)] : []));
   const openImage = (path: string) => setViewer(images.indexOf(chatImageUrl(path)));
   const bottom = useTabBarOffset();
   const attach = (
@@ -114,7 +118,17 @@ export default function EventChat({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {chatting ? (
+      {failed ? (
+        <ScrollView contentContainerStyle={{ paddingBottom: Space.xxxl }}>
+          {header}
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Couldn't load this chat"
+            body={friendlyError(safety!.error)}
+            action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={safety!.reload} />}
+          />
+        </ScrollView>
+      ) : chatting ? (
         <FlatList
           ref={listRef}
           data={waiting ? [] : messages}
@@ -168,7 +182,7 @@ export default function EventChat({
         </ScrollView>
       )}
 
-      {suggestions.length > 0 && (
+      {suggestions.length > 0 && !failed && (
         <View style={styles.slash}>
           <Text style={[theme.type.label, styles.slashLabel]}>Things you can type</Text>
           {suggestions.map((cmd) => (
@@ -183,7 +197,7 @@ export default function EventChat({
         </View>
       )}
 
-      {chatting && adding && suggestions.length === 0 && (
+      {chatting && !failed && adding && suggestions.length === 0 && (
         <View style={styles.slash}>
           {([
             ['Photo', 'image-outline', onPickImage],
@@ -198,14 +212,14 @@ export default function EventChat({
         </View>
       )}
 
-      {!chatting && !!leading && <View style={[styles.compose, { paddingBottom: bottom }]}>{leading}</View>}
-      {chatting && notSent && (
+      {(!chatting || failed) && !!leading && <View style={[styles.compose, { paddingBottom: bottom }]}>{leading}</View>}
+      {chatting && !failed && notSent && (
         <View style={styles.notSent} accessibilityRole="alert">
           <Ionicons name="information-circle-outline" size={18} color={theme.colors.text} />
           <Text style={[theme.type.caption, { color: theme.colors.text, flex: 1 }]}>Not sent. It has a word that isn’t allowed in chat. Change it and send again.</Text>
         </View>
       )}
-      {chatting && (
+      {chatting && !failed && (
         <View style={[styles.compose, !!leading && { paddingBottom: bottom }]}>
           {leading ?? attach}
           <TextInput

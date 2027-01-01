@@ -148,6 +148,79 @@ describe('hiding', () => {
   });
 });
 
+describe('when the lists cannot load', () => {
+  const gary = [{ user_id: 'u-gary', full_name: 'Gary Guest', avatar_url: null }];
+
+  test.each(['get_hidden_people', 'get_my_reports'])('a first load that fails (%s) shows no messages, and Try again covers them', async (fn) => {
+    hidden = gary;
+    refuse[fn] = { message: 'TypeError: Failed to fetch' };
+    render(<Chat />);
+    expect(await screen.findByText("Couldn't load this chat")).toBeTruthy();
+    expect(screen.queryByText('Who is bringing ice?')).toBeNull();
+    expect(screen.queryByLabelText('Message')).toBeNull();
+    delete refuse[fn];
+    await act(async () => { fireEvent.press(screen.getByText('Try again')); });
+    expect(screen.getByText('A message from Gary Guest is hidden')).toBeTruthy();
+    expect(screen.queryByText('Who is bringing ice?')).toBeNull();
+  });
+
+  test('nothing of theirs shows while the lists are still on their way', () => {
+    mockRpc.mockReturnValue(new Promise(() => {}));
+    render(<Chat />);
+    expect(screen.queryByText('Who is bringing ice?')).toBeNull();
+    expect(screen.queryByText('No messages yet. Say hi 👋')).toBeNull();
+  });
+
+  test('a later failure keeps the cover', async () => {
+    hidden = gary;
+    render(<Chat />);
+    expect(await screen.findByText('A message from Gary Guest is hidden')).toBeTruthy();
+    refuse.get_hidden_people = { message: 'Failed to fetch' };
+    // Reporting makes every copy read again
+    await openMenuAfterShow();
+    await act(async () => { fireEvent.press(screen.getByLabelText('Report message')); });
+    fireEvent.press(screen.getByLabelText('Spam'));
+    await act(async () => { fireEvent.press(button('Send report')); });
+    expect(screen.getByText('You reported a message')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load this chat")).toBeNull();
+    expect(screen.queryByText('Who is bringing ice?')).toBeNull();
+    // Still hidden too, not only reported
+    fireEvent.press(screen.getByText('Done'));
+    fireEvent.press(screen.getByLabelText('Show: You reported a message'));
+    await openMenu();
+    expect(screen.getByLabelText(/^Stop hiding/)).toBeTruthy();
+  });
+
+  async function openMenuAfterShow() {
+    fireEvent.press(screen.getByLabelText('Show: A message from Gary Guest is hidden'));
+    await openMenu();
+  }
+
+  test('a failed block read locks nobody out', async () => {
+    refuse.get_event_blocks = { message: 'Failed to fetch' };
+    render(<Chat />);
+    expect(await screen.findByText('Who is bringing ice?')).toBeTruthy();
+    expect(screen.getByLabelText('Message')).toBeTruthy();
+  });
+
+  test('the album shows its own error with Try again', async () => {
+    refuse.get_my_reports = { message: 'Failed to fetch' };
+    render(<Photos />);
+    expect(await screen.findByText("Couldn't load the photos")).toBeTruthy();
+    expect(screen.queryByTestId('photo-grid')).toBeNull();
+    delete refuse.get_my_reports;
+    await act(async () => { fireEvent.press(screen.getByText('Try again')); });
+    expect(screen.getByTestId('photo-grid')).toBeTruthy();
+  });
+
+  test('the event page leaves the latest message out until then', async () => {
+    mockRpc.mockResolvedValue({ data: [{ event_id: 'e1', last_message: 'Rude words', last_sender_id: 'u-gary', last_sender_name: 'Gary' }] });
+    render(<EventRows eventId="e1" canChat onBills={false} seesPhotos={false} version="1" onOpen={jest.fn()} ready={false} />);
+    await act(async () => {});
+    expect(screen.queryByText('Gary: Rude words')).toBeNull();
+  });
+});
+
 describe('the host', () => {
   test('removes someone from chat after asking, and lets them back without asking', async () => {
     render(<Chat isHost />);

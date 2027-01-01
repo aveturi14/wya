@@ -58,6 +58,8 @@ src/lib/album.ts               album types, shrink + upload (full 2560px + 720px
 src/lib/savePhoto(.native).ts  Save: browser download on web, photo library on phones (expo-media-library)
 src/components/album/          AlbumTab (Photos tab), PhotoGrid, PhotoViewer (full-screen, swipe)
 src/hooks/useAlbum.ts          get_album + signed links; live inserts/deletes while the tab is open
+src/hooks/useSafety.ts         hidden people, my reports and who's removed from chat or photos, with report, hide and remove (#565)
+src/components/safety/         SafetySheet (••• menu and report), CoveredLine (hidden or reported message), actions (hide and remove, with their questions)
 src/components/ui/ListSection  collapsible list card that scrolls inside itself, with a full-screen mode (guest lists, Who came?, Pledges)
 supabase/migrations/       schema source of truth (apply in order)
 supabase/seed.sql          dev-only seed data + test accounts (password is in the file's header comment)

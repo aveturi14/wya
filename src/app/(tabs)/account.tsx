@@ -222,6 +222,9 @@ export default function AccountScreen() {
               );
             })}
           </ListGroup>
+        ) : !safety.loaded ? (
+          // An empty list that hasn't loaded isn't "nobody"
+          !!safety.error && <Text style={theme.type.bodySecondary}>{friendlyError(safety.error)}</Text>
         ) : (
           <Text style={theme.type.bodySecondary}>You haven’t hidden anyone. To hide someone, tap ••• on their message, photo or name.</Text>
         )}
