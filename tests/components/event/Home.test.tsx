@@ -373,6 +373,23 @@ describe('Needs you on Home', () => {
     expect(screen.queryByText('Collecting')).toBeNull();
   });
 
+  test.each([
+    [1, 'Gus asked for $40 back'],
+    [3, '3 people asked for money back'],
+  ])('COL-H14 %i refund request(s): one row that opens the answer, ahead of payments to confirm', async (n, title) => {
+    mockCollections = [{ id: 'c1', title: 'Gig tickets', role: 'organiser', status: 'open', requests: 0, to_confirm: 1, refunds_due: n, refund_requests: n, refund_requester_name: 'Gus Grey', per_person_cents: 4000 }];
+    await open();
+    fireEvent.press(screen.getByLabelText(`Answer: ${title}`));
+    expect(mockPush).toHaveBeenCalledWith('/collect/c1?answer=1');
+    expect(screen.queryByText('1 payment to confirm')).toBeNull();
+  });
+
+  test('a refund due after a cancel still says Refund, not Answer', async () => {
+    mockCollections = [{ id: 'c1', title: 'Gig tickets', role: 'organiser', status: 'cancelled', requests: 0, to_confirm: 0, refunds_due: 1, refund_requests: 0, refund_requester_name: null, per_person_cents: 4000 }];
+    await open();
+    expect(screen.getByLabelText('Refund: Refund 1 person')).toBeTruthy();
+  });
+
   test('debts share one row, so an invite is not hidden behind them (HOME-H3)', async () => {
     mockObligations = [1, 2, 3, 4].map((i) => debt({ id: `o${i}`, amount_cents: 100 * i }));
     rsvps = [rsvp(ev({ id: 'inv', title: 'Pub quiz' }), 'invited')];

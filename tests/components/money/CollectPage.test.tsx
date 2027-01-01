@@ -8,6 +8,7 @@ jest.mock('@/components/nav/AppTabBar', () => ({ WithTopBar: ({ children }: { ch
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), canGoBack: () => true }), useLocalSearchParams: () => ({ id: 'c1' }), useFocusEffect: jest.fn() }));
+jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: [] }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 let mockCollection: object;
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useCollection: () => ({ collection: mockCollection, error: null, loaded: true, reload: jest.fn() }) }));

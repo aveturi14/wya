@@ -154,7 +154,7 @@ export function describe(n: Notification, theme: Theme) {
     case 'collect_cancelled':
       return { text: `${who} cancelled ${n.data.collection_title ?? title}. Anyone who paid sorts it out with them`, icon: 'close-circle' as const, ...bad };
     case 'collect_refund_requested':
-      return { text: `${who} left ${n.data.collection_title ?? title} and asked for their ${amount} back`, icon: 'return-down-back' as const, ...heads };
+      return { text: `${who} asked for their ${amount} back for ${n.data.collection_title ?? title}`, icon: 'return-down-back' as const, ...heads };
     case 'collect_refunded':
       return { text: `${who} refunded your ${amount} for ${n.data.collection_title ?? title}`, icon: 'return-down-back' as const, ...good };
     case 'collect_refund_refused':

@@ -34,6 +34,9 @@ jest.mock('expo-router', () => ({
 let mockDues: { dues: Due[] | null; error: unknown; reload: jest.Mock } = { dues: [], error: null, reload: jest.fn() };
 jest.mock('@/lib/dues', () => ({ ...jest.requireActual('@/lib/dues'), useDues: () => mockDues }));
 
+let mockCollections: object[] = [];
+jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useMyCollections: () => ({ collections: mockCollections }) }));
+
 const set = (dues: Due[] | null, error: unknown = null) => { mockDues = { dues, error, reload: jest.fn() }; };
 const cents = (text: string) => Math.round(Number(text.replace(/[^0-9.]/g, '')) * 100);
 
@@ -46,7 +49,7 @@ const sample = () => [
   due({ key: 'mia-old', other_id: MIA, other_name: 'Mia Moss', direction: 'owed', state: 'paid', amount_cents: 1250, obligation_id: 'o-mia2', description: 'Pizza', event_title: 'Board games night', paid_at: '2026-11-29T09:00:00Z', created_at: '2026-11-28T09:00:00Z' }),
 ];
 
-beforeEach(() => { jest.clearAllMocks(); mockWide = false; mockId = GARY; Platform.OS = 'ios'; });
+beforeEach(() => { jest.clearAllMocks(); mockCollections = []; mockWide = false; mockId = GARY; Platform.OS = 'ios'; });
 
 test('PAY-E8 a failed first load says so with Try again, not "all square"', () => {
   set(null, { message: 'Failed to fetch' });
@@ -69,6 +72,17 @@ test('nothing between you and anyone: zero totals and all square', () => {
   render(<MoneyScreen />);
   expect(screen.getAllByText('$0.00')).toHaveLength(2);
   expect(screen.getByText("You're all square")).toBeTruthy();
+});
+
+test('MON-H4 a refund someone asked for needs you, even when everything else is square, and counts in neither total', () => {
+  const ask = { id: 'c7', title: 'Lift passes', role: 'organiser', refund_requests: 1, refund_requester_name: 'Gus Grey', per_person_cents: 6000 };
+  mockCollections = [ask, { ...ask, id: 'c8', role: 'member' }, { ...ask, id: 'c9', refund_requests: 0 }];
+  set([]);
+  render(<MoneyScreen />);
+  expect(screen.getAllByText('$0.00')).toHaveLength(2);
+  expect(screen.getByText("You're all square")).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Gus asked for $60 back. Lift passes. Answer')); // the only one
+  expect(mockPush).toHaveBeenCalledWith('/collect/c7?answer=1');
 });
 
 test('MON-H1 with money one way per person, the totals match the rows, each with words for its direction', () => {

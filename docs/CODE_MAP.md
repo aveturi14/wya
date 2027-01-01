@@ -32,9 +32,9 @@ src/components/EmailCodeSignIn the sign-in pop-up of the invite and the money li
 src/components/invite/         J2: InviteView (answer first), SaveAnswerSheet (name, email, code), PopSticker; J3: DeclineSheet (G5) and Declined (G6); src/components/auth/useEmailCode is the shared email-code logic
 src/components/home/           NextUp, EventRow, AlbumsRow, rise (M9 entrances); src/hooks/useMyAlbums is the one get_my_albums + signing hook (Home and Photos)
 src/app/pay/[id].tsx           pay page for a debt: sign-in required; PayID, confirmed by the person being paid
-src/app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, refunds, books; requests (Let in / Decline) and the share link (1.1b)
+src/app/collect/[id].tsx       a collection (stage 1.1): progress, people and states; join/pay/leave; organiser confirms, answers refunds, books; requests (Let in / Decline) and the share link (1.1b)
 src/app/c/[code].tsx           a collection's link (1.1b; laid out again in #435 with the event photo): the booking page, signed out too; I'm in = a request; Report
-src/components/collect/        CollectCard (+ CollectProgress; event page and chat), PayIdCard
+src/components/collect/        CollectCard (+ CollectProgress; event page and chat), PayIdCard, AnswerRefundSheet (#98)
 src/components/money/          J10: AskSheet is the one "Ask for money" sheet (before = a collection; after = a receipt or an even split; /split, /bill and Manage open it filled in), AskPeople, useStartReceipt; also the Money tab's lists (J8)
 src/lib/collections.ts         collection types, RPC wrappers, useCollection (live), useMyCollections (Needs you)
 src/lib/links.ts               webUrl(), whatsappUrl(), smsUrl(); src/lib/inviteHandOff.ts is the one WhatsApp / Text / Copy link hand-off

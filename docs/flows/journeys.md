@@ -196,7 +196,7 @@ flowchart TD
 2. **Funded then booked.** When enough payments are confirmed the collection is funded and everyone is told; the organiser marks it booked (COL-H2). Booked can't be cancelled (COL-E25), and refunds after booking are undecided (COL-E18).
 3. **Not funded by the deadline.** The organiser has three choices before the deadline: go ahead anyway with at least one confirmed payment (COL-E23 is the refusal), extend it (COL-H19, COL-E24), or cancel. If nobody acts, the collection expires on its own (COL-H6, COL-E29 if the job hasn't run yet). Cancel and expiry remove unpaid shares and ask refunds for paid ones (COL-H6, COL-E31).
 4. **Full.** Past the maximum people a join is refused (COL-E11); an event at its guest limit refuses before any debt is made (COL-E12).
-5. **A member leaves.** Before paying the share is deleted (COL-H7); after paying a refund is requested and the organiser marks it refunded (COL-H8). Rejoining after asking for a refund is refused (COL-E9). A refund ask can drop a funded collection back to open (COL-H15).
+5. **A member leaves.** Before paying the share is deleted (COL-H7); after paying a refund is requested and the organiser marks it refunded (COL-H8) or says no (COL-H23). Rejoining after asking for a refund is refused (COL-E9). A refund ask can drop a funded collection back to open (COL-H15).
 
 ### JRN-5. Guest from an invite link (signed-out web)
 

@@ -21,6 +21,8 @@ jest.mock('expo-router', () => ({
 let mockState: { obligations: object[]; loaded: boolean; error?: unknown } = { obligations: [], loaded: true };
 const mockReload = jest.fn();
 jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ ...mockState, reload: mockReload }) }));
+let mockRefund: { collection: object | null; error: unknown; reload: jest.Mock } = { collection: null, error: null, reload: jest.fn() };
+jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), useCollection: () => mockRefund }));
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/alert', () => ({ showAlert: jest.fn(), confirmAction: jest.fn(async () => true) }));
@@ -127,6 +129,36 @@ test.each([
   expect(screen.getByText(title)).toBeTruthy();
   expect(screen.getByText(body)).toBeTruthy();
   expect(screen.queryByLabelText('Settled')).toBeNull();
+});
+
+describe('PAY-E9 a refund asked for on a collect share (#98)', () => {
+  const asked = (over = {}) => debt({ kind: 'collect', collection_id: 'c1', status: 'paid', confirmed_at: '2026-12-11T00:00:00Z', refund_requested_at: '2026-12-12T00:00:00Z', ...over });
+  const refund = (collection: object | null, error: unknown = null) => { mockRefund = { collection, error, reload: jest.fn() }; };
+
+  test.each([
+    ['open', {}, 'Refund asked', "You asked Hannah to send it back. wya doesn't hold it, so talk to Hannah."],
+    ['cancelled', {}, 'Refund due', 'Hannah sends it back, not wya. Talk to Hannah.'],
+    ['expired', {}, 'Refund due', 'Hannah sends it back, not wya. Talk to Hannah.'],
+    ['open', { refund_refused_at: '2026-12-13T00:00:00Z' }, 'No refund', 'Hannah said no. Your $30 stays with Hannah. Questions? Talk to Hannah.'],
+    ['open', { refund_refused_at: '2026-12-13T00:00:00Z', refunded_at: '2026-12-14T00:00:00Z' }, 'Refunded', 'Hannah sent your $30.00 back.'],
+  ])('%s %j: %s, never Settled', (status, over, title, body) => {
+    refund({ status });
+    show([asked(over)]);
+    expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByText(body)).toBeTruthy();
+    expect(screen.queryByText('Settled')).toBeNull();
+  });
+
+  test('says nothing until it knows whether it was asked for or is due, and offers a retry if that fails', () => {
+    refund(null);
+    const loading = show([asked()]);
+    expect(screen.queryByText(/^(Refund|Settled)/)).toBeNull();
+    loading.unmount();
+    refund(null, { message: 'offline' });
+    show([asked()]);
+    fireEvent.press(screen.getByText('Try again'));
+    expect(mockRefund.reload).toHaveBeenCalled();
+  });
 });
 
 describe('the drawn check (M13)', () => {

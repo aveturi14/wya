@@ -12,6 +12,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
+import { fellThrough, useCollection } from '@/lib/collections';
 import { moneyTerms } from '@/lib/moneyTerms';
 import { billMoney, firstName } from '@/lib/receipts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -31,15 +32,18 @@ export default function PayScreen() {
   const router = useRouter();
   const { obligations, loaded, error, reload } = useObligations();
   const debt = obligations.find((o) => o.id === id && o.role === 'guest');
+  // Asked for, or due back after a cancel or a missed deadline: only the collection knows which
+  const askedBack = !!debt?.refund_requested_at && !debt.refunded_at && !debt.refund_refused_at;
+  const refund = useCollection(askedBack ? debt.collection_id ?? undefined : undefined);
   const who = debt ? otherName(debt) : 'them';
   usePageTitle(debt ? `Pay ${who} ${billMoney(debt.amount_cents)}` : 'Pay');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'));
 
   const payable = debt && (debt.status === 'owed' || debt.status === 'disputed' || debt.status === 'excuse_pending');
   let body;
-  if (error) {
-    body = <EmptyState icon="cloud-offline-outline" title="Couldn't load this payment" body="Check your connection and try again." action={<Button title="Try again" onPress={reload} />} />;
-  } else if (!loaded) {
+  if (error || (askedBack && !refund.collection && refund.error)) {
+    body = <EmptyState icon="cloud-offline-outline" title="Couldn't load this payment" body="Check your connection and try again." action={<Button title="Try again" onPress={() => { reload(); refund.reload(); }} />} />;
+  } else if (!loaded || (askedBack && !refund.collection)) {
     body = <View style={styles.loading}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></View>;
   } else if (!debt) {
     body = (
@@ -51,7 +55,7 @@ export default function PayScreen() {
       />
     );
   } else if (!payable) {
-    body = <PayStatus obligation={debt} />;
+    body = <PayStatus obligation={debt} refundDue={!!refund.collection && fellThrough(refund.collection.status)} />;
   } else if (debt.kind === 'collect') {
     body = <PayIdCard key={debt.id} obligation={debt} onChange={reload} />;
   } else {
