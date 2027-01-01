@@ -809,13 +809,23 @@ if e_over and e_on:
     status, body = patch("rsvps", f"event_id=eq.{e_over}&user_id=eq.{GUEST_ID}", {"status": "yes", "additional_details": "Left my hat"}, guest)
     check("…and a note can still be saved", status == 200 and answer_of(e_over).get("additional_details") == "Left my hat", (status, body))
 
-    rsvp(e_on, GUEST_ID, guest, "yes")
-    status, body = rsvp(e_on, GUEST_ID, guest, "no")
-    check("5 hours in, with no end time, an answer can still change", status == 200 and answer_of(e_on).get("status") == "no", (status, body))
+    # Started, not over: nobody backs out of sharing the cost, but they can still say they came
+    def backs_out(change):
+        status, body = rsvp(e_on, GUEST_ID, guest, change)
+        return status >= 400 and isinstance(body, dict) and body.get("hint") == "event_started", (status, body)
+
+    status, body = rsvp(e_on, GUEST_ID, guest, "maybe")
+    check("5 hours in, with no end time, someone can still answer", status == 200 and answer_of(e_on).get("status") == "maybe", (status, body))
+    check("once it has started, Maybe can't become Can't go (event_started)", *backs_out("no"))
+    status, body = rsvp(e_on, GUEST_ID, guest, "yes")
+    check("…but Maybe can become Going", status == 200 and answer_of(e_on).get("status") == "yes", (status, body))
+    for change in ("no", "maybe"):
+        check(f"…and Going can't become {change}", *backs_out(change))
+    check("…so they're still Going, and on any split", answer_of(e_on).get("status") == "yes", answer_of(e_on))
     status, body = patch("events", f"id=eq.{e_on}", {"end_date": iso(-1)}, host)
     check("test setup: the event ended an hour ago", status == 200, (status, body))
-    status, body = rsvp(e_on, GUEST_ID, guest, "yes")
-    check("once its end time has passed, it can't", status >= 400 and isinstance(body, dict) and body.get("hint") == "event_over", (status, body))
+    status, body = rsvp(e_on, GUEST_ID, guest, "no")
+    check("once its end time has passed, no answer changes", status >= 400 and isinstance(body, dict) and body.get("hint") == "event_over", (status, body))
 
 ea, code_a = make_event("Album test: started", start_in_hours=-1, mode="none")
 eb, code_b = make_event("Album test: upcoming", start_in_hours=48, mode="none")

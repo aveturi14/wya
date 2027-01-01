@@ -255,12 +255,12 @@ describe('answering (EVT-E4, EVT-E24, EVT-H8)', () => {
     await waitFor(() => expect(updates).toContainEqual({ status: 'maybe', additional_details: 'Very late' }));
   });
 
-  test('changing the answer after the start is allowed until the event is over (EVT-E24)', async () => {
-    asGuest('yes', makeEvent({ date: new Date(Date.now() - 3 * hour).toISOString() }));
+  test('after the start someone who said Maybe can still say they came (EVT-E24)', async () => {
+    asGuest('maybe', makeEvent({ date: new Date(Date.now() - 3 * hour).toISOString() }));
     await open();
     fireEvent.press(screen.getByText('Change'));
-    fireEvent.press(screen.getByText("Can't go"));
-    await waitFor(() => expect(updates).toContainEqual(expect.objectContaining({ status: 'no' })));
+    fireEvent.press(screen.getByText("I'm in"));
+    await waitFor(() => expect(updates).toContainEqual(expect.objectContaining({ status: 'yes' })));
     expect(mockShowAlert).not.toHaveBeenCalled();
   });
 

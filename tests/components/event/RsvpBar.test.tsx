@@ -68,6 +68,21 @@ describe('once the event is over (EVT-E24, #519)', () => {
   });
 });
 
+describe('once the event has started (EVT-E24, #519)', () => {
+  const on = makeEvent({ date: inHours(-1) });
+  test("someone Going can't change it, so they can't back out of sharing the cost", () => {
+    setup({ event: on, rsvp: makeRsvp({ status: 'yes' }) });
+    expect(screen.getByText("You're in")).toBeTruthy();
+    expect(screen.queryByText('Change')).toBeNull();
+  });
+  test.each(['maybe', 'no'] as const)('someone who said %s can still say they came', (status) => {
+    const onAnswer = setup({ event: on, rsvp: makeRsvp({ status }) });
+    fireEvent.press(screen.getByText('Change'));
+    fireEvent.press(screen.getByText("I'm in"));
+    expect(onAnswer).toHaveBeenCalledWith('yes');
+  });
+});
+
 describe('seats', () => {
   test.each([
     [0, "It's full. You can still say Maybe."],

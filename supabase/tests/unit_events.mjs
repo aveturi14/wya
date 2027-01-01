@@ -7,10 +7,10 @@ let response = { data: [] };
 let contacts = { data: [] };
 globalThis.wyaEventClient = { rpc: async (...args) => { calls.push(args); return args[0] === 'get_event_contacts' ? contacts : response; } };
 const hooks = registerHooks({ resolve(specifier, context, next) {
-  const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined' : null;
+  const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined, RsvpStatus = undefined' : null;
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
-const { EVENT_COLUMNS, isEventOver, withAddresses } = await import('../../src/lib/events.ts');
+const { EVENT_COLUMNS, isAnswerFixed, isEventOver, withAddresses } = await import('../../src/lib/events.ts');
 hooks.deregister();
 
 test('EVT-H1 public event projection never includes address or a wildcard', () => {
@@ -48,4 +48,13 @@ test('EVT-E24 an event is over at its end, or 6 hours after the start, and never
   assert.equal(isEventOver(ends, at('2026-12-11T12:00:01Z')), true);
   assert.equal(isEventOver({ ...event, end_date: '2026-12-12T10:00:00Z' }, at('2026-12-11T20:00:00Z')), false);
   assert.equal(isEventOver({ ...event, kind: 'open' }, at('2027-12-11T10:00:00Z')), false);
+});
+
+test('EVT-E24 Going is fixed from the start, and every answer once the event is over', () => {
+  const event = { kind: 'fixed', date: '2026-12-11T10:00:00Z', end_date: null };
+  const fixed = (iso, e = event) => ['yes', 'maybe', 'no', 'invited', 'requested', null].filter((s) => isAnswerFixed(e, s, Date.parse(iso)));
+  assert.deepEqual(fixed('2026-12-11T09:59:59Z'), []);
+  assert.deepEqual(fixed('2026-12-11T10:00:00Z'), ['yes']);
+  assert.deepEqual(fixed('2026-12-11T16:00:01Z'), ['yes', 'maybe', 'no']);
+  assert.deepEqual(fixed('2027-12-11T10:00:00Z', { ...event, kind: 'open' }), []);
 });

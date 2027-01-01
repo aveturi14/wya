@@ -73,7 +73,7 @@ flowchart TD
 6. On the day Going guests open Directions (EVT-H9).
 7. Going guests and Hannah add photos (PHO-H1); Maybe and unanswered guests can only look (PHO-E13).
 8. Whoever paid starts a bill and the group claims lines (BILL-H1, see JRN-7). Locking makes debts. Each debtor pays by PayID outside wya; Hannah confirms (PAY-H1) or says not received (PAY-H2).
-9. Once the event is over, answers can't change (EVT-E24). Hannah can delete the event only when no debt is owed, reported or confirmed (EVT-E14, EVT-H6).
+9. Once the event starts nobody can back out, and once it's over no answer changes (EVT-E24). Hannah can delete the event only when no debt is owed, reported or confirmed (EVT-E14, EVT-H6).
 
 ### JRN-2. Host: an open event (Find a time), then the same tail
 
@@ -358,7 +358,7 @@ flowchart TD
   x2 -->|"cancel the bills and collections first"| x5["BILL-H9, COL-E25, COL-H6: then delete works"]
 ```
 
-1. **Going, then can't go, after paying into a collection.** Changing the answer is allowed until the event is over (EVT-H2, EVT-E24). No path in the area files couples the RSVP to a collection share, and no trigger does either, so the share stays. The person gets their money back only by leaving the collection (COL-H8). See "Gaps".
+1. **Going, then can't go, after paying into a collection.** Saying Can't go is allowed until the event starts (EVT-H2, EVT-E24). No path in the area files couples the RSVP to a collection share, and no trigger does either, so the share stays. The person gets their money back only by leaving the collection (COL-H8). See "Gaps".
 2. **The host edits the time.** Guests who aren't declined or still asking are told (EVT-H5, SYS-H4, SYS-E7). Other edits send no time notice (SYS-E6).
 3. **The host deletes an event that has money on it.** The screen counts first and refuses (EVT-E14). If money appears in between, the database refuses (EVT-E15). Waived or cancelled debts no longer block it (BILL-H9, PAY-H13). On `wya-dev` only, a `@wya.test` host in test mode is exempt (EVT-E17).
 

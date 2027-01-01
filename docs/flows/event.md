@@ -28,7 +28,7 @@ Any signed-in account counts the same, including a code-only guest with no passw
 | Fixed | The poster gives the date, start and end; time changes notify guests |
 | Open (Time TBD) | The poster says "Time TBD"; the find-a-time card for the host and anyone with an RSVP row ([create.md](create.md)); moving the date sends no note |
 | Upcoming | Everything above |
-| Past | An answer can't change once it's over, but someone who never answered still can (EVT-E24); album adding closes 30 days after the start ([photos.md](photos.md)); Manage, edit and delete still allowed; deleting with Going guests counts as called off late (EVT-E23) |
+| Past | Once it starts, Going stays and Maybe can only become Going; once it's over no answer changes, but someone who never answered still can (EVT-E24); album adding closes 30 days after the start ([photos.md](photos.md)); Manage, edit and delete still allowed; deleting with Going guests counts as called off late (EVT-E23) |
 | Full (`max_guests` reached) | Guests not Going see "It's full. You can still say Maybe"; I'm in refused (EVT-E3); the host's counts show "Full at N"; the invite link says full ([INV-E5](invite.md)) |
 | Has money (owed, reported, confirmed or disputed debts) | The page looks the same; Delete is refused (EVT-E14, EVT-E15) |
 | Has a collection | A Pay row with the venue (the organiser sees the collection card), unless cancelled ([collections.md](collections.md)); asking happens on the Money page |
@@ -116,7 +116,7 @@ flowchart TD
   %% src: src/components/event/RsvpBar.tsx, src/hooks/useEventPage.ts answer
   G(["Guest with an RSVP row"]) --> line{"Answered already?"}
   line -->|"yes"| st["Status line: You're in, a maybe, or can't make it"]
-  st -->|"Change, gone once the event is over (EVT-E24)"| pick
+  st -->|"Change, gone from the start if Going, and for everyone once it's over (EVT-E24)"| pick
   line -->|"no, invited"| pick{"I'm in, Maybe or Can't go"}
   pick --> upd
   st -->|"EVT-H8: Add or edit a note for the host, then Save note: same status, new note"| upd
@@ -146,9 +146,9 @@ flowchart TD
 
   EVTE6["EVT-E6: Guest moving own RSVP to another event or back to invited"]:::err
   upd -.->|"API only"| EVTE6
-  %% src: rsvp_event_over; isEventOver in src/lib/events.ts
-  EVTE24["EVT-E24: This event is over, so your answer can't change. A first answer and a note still save"]:::err
-  upd -->|"changing an answer once the event is over"| EVTE24
+  %% src: rsvp_answer_closes; isAnswerFixed in src/lib/events.ts
+  EVTE24["EVT-E24: This event has started, so you can't back out now; or, This event is over, so your answer can't change. A first answer and a note still save"]:::err
+  upd -->|"backing out once it has started, or any change once it's over"| EVTE24
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -310,7 +310,7 @@ flowchart TD
 | EVT-E20 | Removed guest opens the event | "Event not found" | `rls_check.py` ("removed guest loses access to the event") |
 | EVT-E21 | `remove_guest` fails another way | "Could not remove guest" | `EventPage.test.tsx` |
 | EVT-E23 | Host deletes a past event that had Going guests | Counted as called off late. Kept (agreed 2026-12-31) | none (`test_8_05` covers within 48 h, 3 days ahead, and nobody going) |
-| EVT-E24 | Guest changes answer once the event is over (its end, or 6 hours after the start; never while the time is open) | No Change on the page; the database refuses it with `event_over` and the host isn't told. Someone who never answered still can, once; a note still saves. Joining a collection still makes them Going (ROLE-D2) (#519) | `rls_check.py` ("…but can't change it to no (event_over)", "someone who never answered can answer once after the event"); `test_s1_1_collections.py` ("a declined guest who joins it after the event becomes Going"); `RsvpBar.test.tsx`; `unit_events.mjs` |
+| EVT-E24 | Guest backs out once the event has started, or changes an answer once it's over (its end, or 6 hours after the start; never while the time is open) | From the start, Going can't change and Maybe can only become Going, so nobody backs out of sharing the cost (`event_started`). Once over, nothing changes (`event_over`). No Change on the page for a fixed answer, and the host isn't told. Someone who never answered still can, once; a note still saves. Joining a collection still makes them Going (ROLE-D2) (#519) | `rls_check.py` ("…and Going can't become no", "…but can't change it to no (event_over)", "someone who never answered can answer once after the event"); `test_s1_1_collections.py` ("a declined guest who joins it after the event becomes Going"); `RsvpBar.test.tsx`; `unit_events.mjs` |
 | EVT-E25 | Invited or declined guest opens Chat | "Chat is for people who are coming" | `rls_check.py` ("can't read the chat before answering Going/Maybe", "an invited (unanswered) guest doesn't get the chat") |
 | EVT-E26 | Guest list empty | Empty text for host or guest | none |
 | EVT-E27 | Undo stopping direct invites, from ••• | `unmute_host`; the host can invite them again | `EventPage.test.tsx` |

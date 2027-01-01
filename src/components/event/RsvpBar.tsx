@@ -3,7 +3,7 @@ import StatusLine from '@/components/ui/StatusLine';
 import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { isEventOver } from '@/lib/events';
+import { isAnswerFixed } from '@/lib/events';
 import { Event, Rsvp, RsvpStatus } from '@/lib/types';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -14,8 +14,8 @@ const TO_ANSWER = { yes: 'going', maybe: 'maybe', no: 'not_going' } as const;
 
 /**
  * A guest's answer (B3): the three buttons until you answer, then one status line with
- * Change, which brings the buttons back (M5). Once the event is over an answer stays as it is
- * (EVT-E24). Drawing only: saving is the page's job.
+ * Change, which brings the buttons back (M5). I'm in stays from the start, and every answer once
+ * the event is over (EVT-E24). Drawing only: saving is the page's job.
  */
 export default function RsvpBar({ event, rsvp, spotsLeft, stacked, onAnswer }: {
   event: Event;
@@ -29,7 +29,7 @@ export default function RsvpBar({ event, rsvp, spotsLeft, stacked, onAnswer }: {
   // Only a change you make animates; arriving on the page doesn't
   const [touched, setTouched] = useState(false);
   const answered = rsvp.status === 'yes' || rsvp.status === 'maybe' || rsvp.status === 'no';
-  const fixed = answered && isEventOver(event);
+  const fixed = isAnswerFixed(event, rsvp.status);
   const asking = !answered || (changing && !fixed);
 
   const answer = async (a: Answer) => {
