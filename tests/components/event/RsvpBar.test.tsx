@@ -1,7 +1,9 @@
 // A guest's answer: three buttons, then one status line with Change (#318). EVT-H2..H8, EVT-E1..E3.
 import RsvpBar from '@/components/event/RsvpBar';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { makeEvent, makeRsvp } from '@/tests/components/support/fixtures';
+import { inHours, makeEvent, makeRsvp } from '@/tests/components/support/fixtures';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 type Props = Partial<React.ComponentProps<typeof RsvpBar>>;
 const setup = (props: Props = {}) => {
@@ -45,6 +47,40 @@ test('a refused answer leaves the buttons up to try again', async () => {
   fireEvent.press(screen.getByText("I'm in"));
   await waitFor(() => expect(onAnswer).toHaveBeenCalled());
   expect(screen.queryByText('Change')).toBeNull();
+});
+
+describe('once the event is over (EVT-E24, #519)', () => {
+  const over = makeEvent({ date: inHours(-48) });
+  test.each([['yes', "You're in"], ['maybe', "You're a maybe"], ['no', "You can't make it"]])('an answer of %s stays, with no Change', (status, words) => {
+    setup({ event: over, rsvp: makeRsvp({ status: status as 'yes' }), spotsLeft: 0 });
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.queryByText('Change')).toBeNull();
+    expect(screen.queryByText(/You can still say Maybe/)).toBeNull();
+  });
+  test('someone who never answered still can', () => {
+    const onAnswer = setup({ event: over });
+    fireEvent.press(screen.getByText("I'm in"));
+    expect(onAnswer).toHaveBeenCalledWith('yes');
+  });
+  test('an open event with no time set can still be changed', () => {
+    setup({ event: makeEvent({ date: inHours(-48), kind: 'open' }), rsvp: makeRsvp({ status: 'yes' }) });
+    expect(screen.getByText('Change')).toBeTruthy();
+  });
+});
+
+describe('once the event has started (EVT-E24, #519)', () => {
+  const on = makeEvent({ date: inHours(-1) });
+  test("someone Going can't change it, so they can't back out of sharing the cost", () => {
+    setup({ event: on, rsvp: makeRsvp({ status: 'yes' }) });
+    expect(screen.getByText("You're in")).toBeTruthy();
+    expect(screen.queryByText('Change')).toBeNull();
+  });
+  test.each(['maybe', 'no'] as const)('someone who said %s can still say they came', (status) => {
+    const onAnswer = setup({ event: on, rsvp: makeRsvp({ status }) });
+    fireEvent.press(screen.getByText('Change'));
+    fireEvent.press(screen.getByText("I'm in"));
+    expect(onAnswer).toHaveBeenCalledWith('yes');
+  });
 });
 
 describe('seats', () => {

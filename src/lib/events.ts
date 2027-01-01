@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { Event } from '@/lib/types';
+import { Event, RsvpStatus } from '@/lib/types';
 
 /**
  * Every events column the app may select directly. `address` isn't one of them:
@@ -14,6 +14,17 @@ import { Event } from '@/lib/types';
 // One literal (not concatenated) so supabase-js can still type the selected rows
 export const EVENT_COLUMNS =
   'id, host_id, title, description, date, end_date, venue_name, dress_code, notes, cover_image, venue_images, created_at, allow_guest_invites, theme, deposit_mode, deposit_cents, cutoff_hours, max_guests, kind, poster_line, stickers' as const;
+
+const CLOSES_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/** Over: past its end, or 6 hours after the start without one. Never while the time is still open. Same rule as the database (rsvp_answer_closes). */
+export const isEventOver = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, now = Date.now()) =>
+  e.kind !== 'open' && now > (e.end_date ? new Date(e.end_date).getTime() : new Date(e.date).getTime() + CLOSES_AFTER_MS);
+
+/** An answer that can't change: any once the event is over, and Going from the start, so nobody backs out of sharing the cost (EVT-E24). */
+export const isAnswerFixed = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, status: RsvpStatus, now = Date.now()) =>
+  status === 'yes' ? isEventOver(e, now) || (e.kind !== 'open' && now >= new Date(e.date).getTime())
+    : (status === 'maybe' || status === 'no') && isEventOver(e, now);
 
 /** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
 export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {

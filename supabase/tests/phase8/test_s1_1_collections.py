@@ -57,6 +57,19 @@ def run(h):
     if not h.check("test setup: Hannah has a PayID (seed)", hannah_payid, rows):
         return
 
+    # Joining after the event still makes a declined guest Going, though they can't change the answer themselves (ROLE-D2, #519)
+    after, after_code = h.make_event("collect after", -48)
+    if h.check("host can create a past event to collect on", after, h.last_error):
+        h.join(after_code, h.JOINER)
+        h.rsvp(after, h.JOINER, "no")
+        status, late = create(host, after)
+        h.check("Hannah can collect after the event", status == 200 and isinstance(late, str), (status, late))
+        status, body = h.rpc("join_collection", {"p_id": late}, joiner)
+        _, rows = h.get("rsvps", joiner, f"event_id=eq.{after}&user_id=eq.{jo}&select=status")
+        h.check("a declined guest who joins it after the event becomes Going",
+                status == 200 and rows and rows[0]["status"] == "yes", (status, body, rows))
+        h.rpc("cancel_collection", {"p_id": late}, host)
+
     event, code = h.make_event("collect", 72)
     if not h.check("host can create a temp event", event, h.last_error):
         return

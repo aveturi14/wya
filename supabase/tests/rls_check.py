@@ -783,6 +783,50 @@ def photos_in(event_id, token):
     return rows if status == 200 else None
 
 
+# Answers close once the event is over (#519, EVT-E24)
+def answer_of(event_id):
+    _, rows = get("rsvps", guest, f"event_id=eq.{event_id}&user_id=eq.{GUEST_ID}&select=status,additional_details")
+    return rows[0] if isinstance(rows, list) and rows else {}
+
+def told(event_id):
+    _, rows = get("notifications", host, f"type=eq.rsvp&event_id=eq.{event_id}&select=id")
+    return len(rows) if isinstance(rows, list) else rows
+
+e_over, code_over = make_event("Answers test: over", start_in_hours=-48, mode="none")
+e_on, code_on = make_event("Answers test: still on", start_in_hours=-5, mode="none")
+temp_events.extend([e_over, e_on])
+check("temp events for late answers", e_over and e_on)
+if e_over and e_on:
+    for code in (code_over, code_on):
+        rpc("accept_invite", {"p_code": code}, guest)
+    status, body = rsvp(e_over, GUEST_ID, guest, "yes")
+    check("someone who never answered can answer once after the event", status == 200 and answer_of(e_over).get("status") == "yes", (status, body))
+    before = told(e_over)
+    for late in ("no", "maybe"):
+        status, body = rsvp(e_over, GUEST_ID, guest, late)
+        check(f"…but can't change it to {late} (event_over)", status >= 400 and isinstance(body, dict) and body.get("hint") == "event_over", (status, body))
+    check("…so the answer stays and the host isn't told again", answer_of(e_over).get("status") == "yes" and told(e_over) == before == 1, (answer_of(e_over), before, told(e_over)))
+    status, body = patch("rsvps", f"event_id=eq.{e_over}&user_id=eq.{GUEST_ID}", {"status": "yes", "additional_details": "Left my hat"}, guest)
+    check("…and a note can still be saved", status == 200 and answer_of(e_over).get("additional_details") == "Left my hat", (status, body))
+
+    # Started, not over: nobody backs out of sharing the cost, but they can still say they came
+    def backs_out(change):
+        status, body = rsvp(e_on, GUEST_ID, guest, change)
+        return status >= 400 and isinstance(body, dict) and body.get("hint") == "event_started", (status, body)
+
+    status, body = rsvp(e_on, GUEST_ID, guest, "maybe")
+    check("5 hours in, with no end time, someone can still answer", status == 200 and answer_of(e_on).get("status") == "maybe", (status, body))
+    check("once it has started, Maybe can't become Can't go (event_started)", *backs_out("no"))
+    status, body = rsvp(e_on, GUEST_ID, guest, "yes")
+    check("…but Maybe can become Going", status == 200 and answer_of(e_on).get("status") == "yes", (status, body))
+    for change in ("no", "maybe"):
+        check(f"…and Going can't become {change}", *backs_out(change))
+    check("…so they're still Going, and on any split", answer_of(e_on).get("status") == "yes", answer_of(e_on))
+    status, body = patch("events", f"id=eq.{e_on}", {"end_date": iso(-1)}, host)
+    check("test setup: the event ended an hour ago", status == 200, (status, body))
+    status, body = rsvp(e_on, GUEST_ID, guest, "no")
+    check("once its end time has passed, no answer changes", status >= 400 and isinstance(body, dict) and body.get("hint") == "event_over", (status, body))
+
 ea, code_a = make_event("Album test: started", start_in_hours=-1, mode="none")
 eb, code_b = make_event("Album test: upcoming", start_in_hours=48, mode="none")
 ec, code_c = make_event("Album test: long ago", start_in_hours=-24 * 31, mode="none")
