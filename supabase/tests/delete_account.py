@@ -89,12 +89,21 @@ status, body = delete_me(token)
 check("...still refused while the payment is unconfirmed", status == 400 and "has_debts" in str(body), (status, body))
 rpc("confirm_received", debt, friend)
 
+# Reports and hidden people (#561)
+for who, other in ((token, friend_id), (friend, uid)):
+    status, body = rpc("hide_person", {"p_user": other}, who)
+    assert status in (200, 204), (status, body)
+status, body = rpc("report_item", {"p_kind": "person", "p_target": friend_id, "p_event": event, "p_type": "spam"}, token)
+assert status in (200, 204), (status, body)
+
 status, mine = rpc("export_my_data", {}, token)
 check("export has their email, RSVP and debt", status == 200 and mine["email"] == email and len(mine["rsvps"]) == 1
       and len(mine["debts"]) == 1, (status, mine))
 
 more = ["collections_organised", "collection_requests", "poll_votes", "slot_votes", "circles", "host_mutes", "bills_paid_for", "receipts_scanned"]
 check("export also covers collections, votes, circles, mutes, bills and receipts", all(k in mine for k in more), [k for k in more if k not in mine])
+check("export has who they hid and what they reported", [r["hidden_id"] for r in mine["hidden_people"]] == [friend_id]
+      and [r["target_id"] for r in mine["reports_made"]] == [friend_id], mine)
 
 rpc("set_payid", {"p_value": f"{uid[:8]}@wya.test"}, token)
 status, mine_open = rpc("create_standalone_collection", {"p_title": "temp", "p_per_person_cents": 1000,
@@ -129,6 +138,8 @@ assert status == 200, (status, body)
 
 status, body = delete_me(token)
 check("deletes the account", status == 200, (status, body))
+status, hidden_rows = rpc("get_hidden_people", {}, friend)
+check("...who leaves other people's hidden lists, with a report made", status == 200 and hidden_rows == [], (status, hidden_rows))
 status, rows = call(f"/rest/v1/rsvps?event_id=eq.{friend_open}&user_id=eq.{uid}&select=status", token=friend)
 check("their answer to an event with no set time is gone", status == 200 and rows == [], (status, rows))
 # Auth must still read the deleted user: an 'infinity' ban made this 500 and the app's sign-out hang (#311)
