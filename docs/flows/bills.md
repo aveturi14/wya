@@ -188,12 +188,12 @@ flowchart TD
   ld -->|"Realtime: receipts, claims, confirmations change"| ld
 
   %% src: src/app/(tabs)/home.tsx; get_my_open_receipts
-  H(["Home, Needs you"]) --> open[["get_my_open_receipts: claiming bills I'm on, not mine, not confirmed at my current share"]]:::sys
+  H(["Home, Needs you"]) --> open[["get_my_open_receipts: claiming bills I'm on, not mine, not confirmed at my current share; not if I said Can't go, unless I picked something"]]:::sys
   open -->|"Pick or Confirm"| rp
 
   %% src: send_receipt, confirm_receipt_share, notify_obligation_change, unlock_receipt; src/lib/notifications.ts
   N(["Activity"]) --> types{"BILL-H11: which note?"}
-  types -->|"receipt_to_claim on send, to everyone on the bill but the payer"| rp
+  types -->|"receipt_to_claim on send, to everyone on the bill but the payer and anyone who said Can't go"| rp
   types -->|"receipt_ready, to the payer, once a round, when a confirm clears the last blocker"| rp
   types -->|"receipt_reopened, to claimers"| rp
   types -->|"split_owed on lock"| payS

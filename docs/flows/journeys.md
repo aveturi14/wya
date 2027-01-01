@@ -304,7 +304,7 @@ flowchart TD
   web --> typed
   draft -->|"lines don't match the subtotal"| e15["BILL-E15: send stays off"]:::err
   draft -->|"no PayID saved"| e16["BILL-E16: add a PayID first"]:::err
-  draft -->|"Send"| sent[["BILL-H1, SYS-H12: everyone else on the bill told"]]:::sys
+  draft -->|"Send"| sent[["BILL-H1, SYS-H12: everyone else on the bill told, except who said Can't go"]]:::sys
   sent --> claim["BILL-H1, BILL-H2: each person ticks what they had, then confirms"]
   claim -->|"claims nothing"| h3["BILL-H3, BILL-E24"]
   claim -->|"payer edits a price"| h7["BILL-H7: only the changed share loses Confirmed"]

@@ -271,7 +271,7 @@ flowchart TD
 
 - **Directions:** web opens Google Maps in a new tab; iPhone offers Apple Maps plus Google Maps or Waze when installed (`Linking.canOpenURL`); Android hands a `geo:` link to the system (not a focus, #141).
 - **Layout:** at 1024 px and wider the event is two columns, at most 1160 px: the event on the left, and Details, Chat, Money or Photos on the right, picked in the top bar (`EventTopBar`; edit and Manage keep the normal bar). Phones are one column with a floating back arrow bottom left, and Chat, Money and Photos are full pages that slide up over it.
-- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees Money and is asked to claim. That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
+- **Bills for declined guests:** `private.is_going` counts every RSVP except `requested` (and anyone marked absent), so a guest who said Can't go still sees Money and can claim, but isn't asked to (#518). That is the 8.18 "bills for everyone" rule; see [bills.md](bills.md).
 - **Confirmations** use `confirmAction` (`src/lib/alert.ts`), which works on both; `Alert.alert` is only used for the iPhone maps chooser.
 - **Share invite** (in the ••• menu, guests only; the host uses Invite): iPhone opens the system share sheet; the web uses `navigator.share` or a copy prompt ([invite.md](invite.md) section 4).
 

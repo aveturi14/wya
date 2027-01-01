@@ -117,6 +117,41 @@ def photo_access(h):
     h.check("the payer can delete their photo", got == [f"{folder}/unsent.jpg"] and sees(payer, "unsent.jpg") == (False, False), got)
 
 
+def declined_not_asked(h):
+    """People who said Can't go aren't asked to claim a bill, but can still pick items (#518, SYS-E15)."""
+    payer, unanswered, declined = h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
+    event, code = h.make_event("receipt declined", 72)
+    if not h.check("host can create a temp event for declined guests and bills", event, h.last_error):
+        return
+    h.join(code, h.GUEST, h.JOINER, h.STRANGER)
+    h.rsvp(event, h.GUEST, "yes")
+    h.rsvp(event, h.STRANGER, "no")
+    _, rid = h.rpc("create_receipt", {"p_event_id": event, "p_description": "Declined"}, payer)
+    h.rpc("save_receipt_draft", draft(rid, [{"name": "Chips", "amount_cents": 1000}], 1000, source="manual"), payer)
+    status, body = h.rpc("send_receipt", {"p_receipt_id": rid}, payer)
+    h.check("the bill is sent with a declined guest on the event", status in (200, 204), (status, body))
+
+    def on_home(token):
+        status, rows = h.rpc("get_my_open_receipts", {}, token)
+        return any(b["receipt_id"] == rid for b in rows) if status == 200 and isinstance(rows, list) else (status, rows)
+
+    h.check("the host and someone who hasn't answered are still asked",
+            h.notifications(h.HOST, "receipt_to_claim", event) == 1 and h.notifications(h.JOINER, "receipt_to_claim", event) == 1)
+    h.check("…and someone who hasn't answered has it under Needs you", on_home(unanswered) is True, on_home(unanswered))
+    h.check("a declined guest isn't asked to claim the bill", h.notifications(h.STRANGER, "receipt_to_claim", event) == 0)
+    h.check("…and it isn't under their Needs you", on_home(declined) is False, on_home(declined))
+
+    # They turned up after all
+    _, r = h.rpc("get_receipt", {"p_receipt_id": rid}, declined)
+    lines = [l["id"] for l in (r or {}).get("lines", [])]
+    h.check("a declined guest can still open the bill", len(lines) == 1, r)
+    status, body = h.rpc("set_receipt_claims", {"p_receipt_id": rid, "p_item_ids": lines}, declined)
+    h.check("…and pick items", status in (200, 204), (status, body))
+    h.check("once they've picked, Needs you reminds them to confirm", on_home(declined) is True, on_home(declined))
+    status, body = h.rpc("confirm_receipt_share", {"p_receipt_id": rid, "p_expected_cents": 1000}, declined)
+    h.check("…until they confirm", status in (200, 204) and on_home(declined) is False, (status, body, on_home(declined)))
+
+
 def run(h):
     host, guest, joiner, stranger = h.login(h.HOST), h.login(h.GUEST), h.login(h.JOINER), h.login(h.STRANGER)
     hannah, gary, jo = h.id(h.HOST), h.id(h.GUEST), h.id(h.JOINER)
@@ -128,6 +163,7 @@ def run(h):
         h.check("test setup: Gary gets a PayID", status in (200, 204), (status, body))
         h.on_cleanup(lambda: h.rpc("remove_payid", {}, guest))
     photo_access(h)
+    declined_not_asked(h)
 
     event, code = h.make_event("receipt", 72)
     if not h.check("host can create a temp event", event, h.last_error):

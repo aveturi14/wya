@@ -90,8 +90,8 @@ flowchart TD
   k -->|"person owed confirms a split payment"| SYSE14["SYS-E14: Nothing tells the debtor; collections send collect_confirmed"]:::err
 
   %% src: send_receipt, bill_people = host plus rsvps not requested and not marked absent
-  B(["Payer sends a bill"]) --> rtc[["SYS-H12: receipt_to_claim to the host and every guest on the event, not the payer"]]:::sys
-  rtc -->|"guests who declined or haven't answered"| SYSE15["SYS-E15: Told too"]:::err
+  B(["Payer sends a bill"]) --> rtc[["SYS-H12: receipt_to_claim to the host and every guest who hasn't said Can't go, not the payer"]]:::sys
+  rtc -->|"declined guests"| SYSE15["SYS-E15: Not told; they can still open the bill and pick items"]:::err
   %% src: confirm_receipt_share, ready_notified_at
   C(["Last person confirms their share"]) --> ready[["receipt_ready to the payer, once per round"]]:::sys
   %% src: unlock_receipt
@@ -287,7 +287,7 @@ flowchart TD
 | `payment_claimed` | `notify_obligation_change` (status to paid, split) | Person owed | |
 | `payment_disputed` | `notify_obligation_change` (status to disputed) | Debtor | |
 | `debt_waived` | `notify_obligation_change` (status to waived) | Debtor | |
-| `receipt_to_claim` | `send_receipt` | `bill_people`: host and guests not requested or marked absent | The payer |
+| `receipt_to_claim` | `send_receipt` | `bill_people`: host and guests not requested or marked absent | The payer, and anyone who said Can't go |
 | `receipt_ready` | `confirm_receipt_share` | Payer, once per round | |
 | `receipt_reopened` | `unlock_receipt` | People who ticked something | The payer |
 | `collect_started` | `create_collection` | Host and guests not `no` or `requested` | The organiser; standalone collections |
@@ -326,7 +326,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-H9 | Photo added | One bundled `photos_added` for host and Going | `rls_check.py` ("the host gets one bundled notification that counts all 30") |
 | SYS-H10 | Split debt created | `split_owed` to the debtor | `test_8_03_splits.py` ("Jo is told in Activity"); `test_8_18_receipts.py` ("Jo is told she owes") |
 | SYS-H11 | Split payment reported | `payment_claimed` to the person owed | `email_queue.py` ("Jo's report gives the payer one task to confirm", via the queue) |
-| SYS-H12 | Bill sent | `receipt_to_claim` to everyone but the payer | `test_8_18_receipts.py` ("Hannah and Jo are asked to pick what they had") |
+| SYS-H12 | Bill sent | `receipt_to_claim` to everyone but the payer and anyone who said Can't go | `test_8_18_receipts.py` ("Hannah and Jo are asked to pick what they had") |
 | SYS-H13 | Collection started on an event | `collect_started` | `test_s1_1_collections.py` ("Gary is told a collection started") |
 | SYS-H14 | Collection deadline near, share unpaid | One `collect_reminder` | `test_s1_1_collections.py` ("…but people who haven't paid get a reminder") |
 | SYS-H15 | Email-worthy item | One outbox row; claimed once | `email_queue.py` ("Jo gets one 'you owe' email", "running the job again sends nothing more", "'you owe' carries the event and the debt"); `unit_sendEmails.mjs` ("every emailed type links where Activity goes") |
@@ -349,7 +349,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-E12 | Maybe or invited when photos are added | Not told | `rls_check.py` ("guests who aren't going aren't notified") |
 | SYS-E13 | Collection share created | No item | none |
 | SYS-E14 | Split payment confirmed | Debtor not told | none |
-| SYS-E15 | Bill sent on an event with declined or unanswered guests | They get `receipt_to_claim`. To change: declined guests aren't told, but can still open the bill (agreed 2026-12-31, #518) | none |
+| SYS-E15 | Bill sent on an event with declined or unanswered guests | Unanswered guests are told. Declined guests aren't, and it isn't in their Needs you unless they pick something; they can still open the bill (#518) | `test_8_18_receipts.py` ("a declined guest isn't asked to claim the bill", "a declined guest can still open the bill") |
 | SYS-E16 | Bill reopened | Old `split_owed` items deleted, `receipt_reopened` sent | none |
 | SYS-E17 | Standalone collection started | Nobody told | none |
 | SYS-E18 | Collection still open at its deadline | Expired, everyone told | `test_s1_1_collections.py` ("…and everyone is told") |
