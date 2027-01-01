@@ -11,6 +11,7 @@ const mockSignOut = jest.fn(async () => ({}));
 const mockUnsubscribe = jest.fn();
 const mockProfileRow = jest.fn();
 jest.mock('@/lib/supabase', () => ({
+  onBlocked: () => () => {},
   supabase: {
     auth: {
       getSession: () => mockGetSession(),

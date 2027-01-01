@@ -1,4 +1,5 @@
 import AskName from '@/components/auth/AskName';
+import BlockedScreen from '@/components/auth/BlockedScreen';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import DialogHost from '@/components/ui/DialogHost';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
@@ -71,6 +72,7 @@ function ThemedRoot() {
         <UnreadProvider>
           <RootLayoutNav />
           <AskName />
+          <BlockedScreen />
           <DialogHost />
         </UnreadProvider>
       </AuthProvider>

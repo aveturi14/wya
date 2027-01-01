@@ -1507,6 +1507,46 @@ for fn, args in (("claim_paid", {"p_obligation_id": ZERO_UUID}), ("confirm_recei
     status, body = rpc(fn, args)
     check(f"logged-out visitors can't call {fn}", denied(status), (status, body))
 
+# ---------------------------------------------------------------------------
+# #564: the wya team blocks an account from the SQL Editor. Needs psql, so local stack only
+if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+    print("Blocking an account from all of wya")
+
+    def sql(statement):
+        done = subprocess.run(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", statement],
+                              capture_output=True, text=True)
+        return done.returncode == 0, (done.stdout + done.stderr).strip()
+
+    for role in ("anon", "authenticated"):
+        for fn in ("private.block_account(uuid)", "private.unblock_account(uuid)"):
+            got = sql(f"select has_function_privilege('{role}', '{fn}', 'execute')")
+            check(f"{role} can't run {fn.split('(')[0]}", got == (True, "f"), got)
+    token = login("stranger@wya.test")
+    credentials = {"email": "stranger@wya.test", "password": PASSWORD}
+    try:
+        done = sql(f"select private.block_account('{STRANGER_ID}')")
+        check("the team can block an account", done[0], done)
+        status, body = get("profiles", token, "select=id")
+        check("a token issued before the block reads nothing", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        status, body = rpc("get_my_phone", {}, token)
+        check("...and calls nothing", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
+        check("a blocked account can't sign in", status == 400 and body.get("error_code") == "user_banned", (status, body))
+        got = sql(f"select count(*) from auth.sessions where user_id = '{STRANGER_ID}'")
+        check("its sessions are ended", got == (True, "0"), got)
+        status, body = get("profiles", login("guest@wya.test"), "select=id")
+        check("everyone else carries on", status == 200 and body, (status, body))
+        status, body = rpc("get_invite_preview", {"p_code": "seedinvite"})
+        check("and so do signed-out visitors", status == 200 and body, (status, body))
+    finally:
+        done = sql(f"select private.unblock_account('{STRANGER_ID}')")
+    check("the team can unblock it", done[0], done)
+    status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
+    check("an unblocked account signs in again", status == 200, (status, body))
+    got = sql(f"begin; update auth.users set email = 'deleted-x@deleted.invalid' where id = '{STRANGER_ID}'; "
+              f"select private.unblock_account('{STRANGER_ID}'); rollback")
+    check("unblocking never lifts a deleted account's ban", not got[0] and "No account to unblock" in got[1], got)
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed")
