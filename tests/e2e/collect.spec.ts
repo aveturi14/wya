@@ -128,6 +128,46 @@ test('a person let in pays the organiser by PayID; the organiser confirms, then 
   await expect(visible(sidPage, /Olive got your \$30/).first()).toBeVisible();
 });
 
+// COL-H24, COL-H23, COL-H14, PAY-E9: a refund asked for on the screen, answered from Home, and seen by the person who asked
+test('someone asks for their money back; the organiser says no from Home, and they see the answer', async ({ browser }) => {
+  const hana = await newPerson('Hana Host');
+  const gus = await newPerson('Gus Guest');
+  await rpc(hana, 'set_payid', { p_value: hana.email });
+  const eventId = await newEvent(hana, `E2E ski ${Date.now()}`, [gus]);
+  const collectionId = await rpc<string>(hana, 'create_collection', {
+    p_event_id: eventId, p_title: 'Lift passes', p_per_person_cents: 6000, p_min_people: 1, p_deadline: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    p_max_people: null, p_target_cents: null, p_merchant_note: null,
+  });
+  const share = await rpc<string>(gus, 'join_collection', { p_id: collectionId });
+  await rpc(gus, 'claim_paid', { p_obligation_id: share });
+
+  const gusPage = await (await browser.newContext()).newPage();
+  await signInAs(gusPage, gus);
+  await gusPage.goto(`/collect/${collectionId}`);
+  const ask = button(gusPage, 'Ask for a refund');
+  await ask.click();
+  await ask.last().click(); // the dialog's button, drawn over the page
+  await expect(visible(gusPage, 'You asked Hana for your $60 back.')).toBeVisible();
+
+  const org = await (await browser.newContext()).newPage();
+  await signInAs(org, hana);
+  await visible(org, 'Gus asked for $60 back').click(); // the whole row is the button
+  await expect(visible(org, 'Gus asked for $60.00 back')).toBeVisible(); // the sheet, opened by itself
+  await expect(button(org, 'Not received')).toBeVisible(); // Hana never confirmed it
+  await button(org, 'No refund').click();
+  await expect(visible(org, /This also marks Gus's \$60 as arrived/)).toBeVisible(); // over the sheet, not behind it
+  const refused = org.waitForResponse((r) => r.url().includes('/rpc/refuse_refund'));
+  await button(org, 'No refund').last().click();
+  expect((await refused).ok()).toBe(true);
+  await expect(visible(org, 'Paid · confirmed · no refund')).toBeVisible();
+  await expect(visible(org, 'Gus asked for $60.00 back')).toHaveCount(0);
+
+  await expect(visible(gusPage, 'Hana said no refund.')).toBeVisible(); // live, without a reload
+  await expect(button(gusPage, 'Ask for a refund')).toHaveCount(0);
+  await gusPage.goto(`/pay/${share}`);
+  await expect(visible(gusPage, 'No refund')).toBeVisible();
+});
+
 // COL-E26: no PayID yet, so "Ask for money" asks for one first
 test('Ask for money on an event asks the host to add a PayID first', async ({ browser }) => {
   const hana = await newPerson('Hana Host');

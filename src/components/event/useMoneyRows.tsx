@@ -3,7 +3,7 @@ import Button from '@/components/ui/Button';
 import ListRow from '@/components/ui/ListRow';
 import { Space } from '@/constants/theme';
 import { showAlert } from '@/lib/alert';
-import { Collection, collectAction, firstName, formatDeadline, useCollection } from '@/lib/collections';
+import { Collection, collectAction, firstName, formatDeadline, shareLine, useCollection } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney, isAwaiting, isOpen, Obligation } from '@/lib/pledges';
@@ -66,17 +66,9 @@ export function useMoneyRows({ collection, version }: {
 
   const current = live && c && c.id === live && !c.is_organiser ? c : null;
   if (current) {
-    const org = firstName(current.organiser_name);
     const amount = formatMoney(current.per_person_cents);
     const owes = !!current.my_obligation_id && (current.my_state === 'in' || current.my_state === 'disputed');
-    const state = current.my_state ? {
-      in: null,
-      disputed: `${org} hasn't received your ${amount}`,
-      says_paid: `You've paid. ${org} hasn't confirmed it yet`,
-      confirmed: `${org} got your ${amount}`,
-      refund_requested: `${amount} refund due from ${org}`,
-      refunded: `${org} refunded your ${amount}`,
-    }[current.my_state] : current.status === 'expired' ? "Didn't fill up" : null;
+    const state = current.my_state ? shareLine(current) : current.status === 'expired' ? "Didn't fill up" : null;
     const line = state ?? `${amount} each${current.status === 'open' ? ` · by ${formatDeadline(current.deadline)}` : ''}`;
     const action = owes ? pay(current.per_person_cents, () => router.push(`/pay/${current.my_obligation_id}`))
       : current.can_join ? pay(current.per_person_cents, () => join(current), busy) : null;

@@ -172,6 +172,8 @@ stateDiagram-v2
   says --> refundask : member, leave_collection, or cancel or expiry
   confirmed --> refundask : member, leave_collection, or cancel or expiry
   refundask --> refunded : organiser, mark_refunded
+  refundask --> confirmed : organiser, refuse_refund (kept as refused, can still be refunded)
+  refundask --> disputed : organiser, dispute_payment, if never confirmed
   confirmed --> confirmed : dispute_payment refuses, payment_confirmed
 ```
 
@@ -318,7 +320,7 @@ Columns: **Out** signed out with the link, **Str** signed-in stranger (no reques
 | Withdraw a request | no | no | no | no | no | no | yes | no | `withdraw_request` |
 | Let in or decline requests | no | no | yes | no | no | no | no | no | `approve_request`, `decline_request` (`collection_for_organiser`) |
 | Report I've paid | no | no | no | no | no | own share | no | no | `claim_paid` |
-| Confirm, "Not received", mark refunded | no | no | yes | no | no | no | no | no | `confirm_received`, `dispute_payment`, `mark_refunded` |
+| Confirm, "Not received", refuse a refund, mark refunded | no | no | yes | no | no | no | no | no | `confirm_received`, `dispute_payment`, `refuse_refund`, `mark_refunded` |
 | Leave | no | no | no | no | no | yes (unpaid share closed, paid share asks for a refund) | no | no | `leave_collection` |
 | Book, go ahead anyway, extend, cancel, change the link | no | no | yes | no | no | no | no | no | `mark_booked`, `go_ahead_anyway`, `extend_deadline`, `cancel_collection`, `set_collection_link` |
 | See the link code | no | no | yes | no | no | no | no | no | `get_collection` (`link_code` organiser only) |

@@ -34,6 +34,7 @@ export type Obligation = {
   confirmed_at?: string | null;
   refund_requested_at?: string | null;
   refunded_at?: string | null;
+  refund_refused_at?: string | null;
 };
 
 export const isOpen = (o: Pick<Obligation, 'status'>) => OPEN_STATUSES.includes(o.status);

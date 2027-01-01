@@ -32,6 +32,8 @@ flowchart TD
   ld2 -->|"rows"| grp[["Grouped by person; open and awaiting amounts netted per person; bills being split stay out as estimates"]]:::sys
   grp -->|"open and awaiting amounts added up by direction, not netted"| tot["MON-H1: You owe and Owed to you totals, in Geist Mono"]
   grp -->|"something to do"| need{"Needs you"}
+  ask[["get_my_collections: refunds asked for"]]:::sys --> need
+  need -->|"Gus asked for $60 back: Answer"| col3(("MON-H4: /collect/id, the answer open"))
   need -->|"I owe, owed or disputed"| r3["Pay X: opens /pay/id"]
   need -->|"X says they paid me, split or bill"| cp(("Did X pay you? sheet: section 3"))
   need -->|"X says they paid me, a collection"| colp(("/collect/id: collections.md"))
@@ -60,7 +62,8 @@ flowchart TD
   st -->|"paid, refunded"| s1["Refunded"]
   st -->|"paid, confirmed"| s2["Confirmed"]
   st -->|"paid, not confirmed"| s3["Waiting for X. It counts once X confirms"]
-  st -->|"paid, refund asked, not sent yet"| PAYE9["PAY-E9: Still Confirmed or Waiting for X; nothing says a refund is on its way"]:::err
+  st -->|"paid, refund asked, not sent yet"| PAYE9["PAY-E9: Refund asked, or Refund due after a cancel or a missed deadline"]
+  st -->|"paid, refund refused"| s5["No refund"]
   st -->|"waived"| s4["Nothing owed. X let you off"]
   st -->|"owed or disputed"| kind{"Kind"}
   kind -->|"collect"| card(("PayID card: section 2"))
@@ -217,7 +220,7 @@ flowchart TD
 | PAY-E8 | Money fails to load the first time | "Couldn't load your money" with Try again; a failed reload keeps what's shown | `tests/components/money/MoneyTab.test.tsx`, `tests/components/lib/dues.test.tsx` |
 | PAY-H8 | The person being paid opens Money | "owes you" rows; reported payments under Needs you with Check (a collection's opens its page) | `test_8_18_receipts.py` ("Gary's dues: Hannah and Jo owe him $37.40 and $39.60") for the data; `tests/components/money/MoneyTab.test.tsx` |
 | PAY-H9 | Open an item on a person's page | The receipt for a bill, the collection, the pay page, or the Did X pay you? sheet | `test_8_18_receipts.py` ("Jo's dues: she owes Gary $39.60 for the bill, with her 2 items and $3.60 of extras") for the data; `tests/components/money/MoneyTab.test.tsx` (opens the receipt) |
-| PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | Shows Confirmed or Waiting, not that a refund is due. The pay page now gets the refund fields, `refund_refused_at` included; showing them is the screens half of #98 | none |
+| PAY-E9 | Debtor opens the pay page for a collect share after asking for a refund | "Refund asked", "Refund due" after a cancel or a missed deadline, or "No refund"; never Settled | `PayScreen.test.tsx` ("PAY-E9 …") |
 | PAY-H10 | Every entry point and Activity item about a debt | Opens the pay page, Money, the collection or the event as drawn | none |
 | PAY-H11 | Payee confirms a split or bill payment | Confirmed; the payer isn't notified | none |
 | PAY-H12 | Signed-out visitor or stranger tries a money action or asks for a PayID | Refused | `rls_check.py` ("logged-out visitors can't call claim_paid", "…confirm_received", "…dispute_payment", "nobody else gets the PayID"); `test_s1_1_collections.py` ("Jo can't read Gary's payment instructions") |
@@ -229,4 +232,5 @@ flowchart TD
 | MON-H1 | Totals and people rows | Each person netted, with you owe / owes you in words; the two totals count each direction in full (money both ways with one person is in both), collections included | `tests/components/money/people.test.tsx`, `MoneyTab.test.tsx` ("money both ways with one person counts in full in each total") |
 | MON-H2 | One person on a phone | Big amount in words, open and settled items with event and reason, short history; Remind only while they owe you, share sheet or copied on the web | `tests/components/money/MoneyTab.test.tsx`, `people.test.tsx` |
 | MON-H3 | Money on a laptop | People left, the selected person right, without leaving the page | `tests/components/money/MoneyTab.test.tsx` |
+| MON-H4 | Someone asks for their money back | A row under Needs you with Answer, even when everything else is square; in neither total | `tests/components/money/MoneyTab.test.tsx` ("MON-H4 …") |
 | MON-E1 | A person's page with nothing between you | "Nothing between you", Back to Money | `tests/components/money/MoneyTab.test.tsx` |

@@ -112,11 +112,12 @@ flowchart TD
 
   N --> col{"get_my_collections: what I am in it"}
   col -->|"organiser, requests waiting"| c1["N people want in, Review"]
+  col -->|"organiser, someone asked for a refund"| c6["Name asked for amount back, or N people asked for money back, Answer"]
   col -->|"organiser, payments reported"| c2["N payments to confirm, Confirm"]
-  col -->|"organiser, refunds due"| c3["Refund N people, Refund"]
+  col -->|"organiser, refunds due after a cancel or expiry"| c3["Refund N people, Refund"]
   col -->|"organiser, funded"| c4["Title is funded, Book"]
   col -->|"on the event, not in it, collection open"| c5["Name is collecting amount each, See"]
-  c1 & c2 & c3 & c4 & c5 -->|"tap"| cp(("Collection: see collections.md"))
+  c1 & c2 & c3 & c4 & c5 & c6 -->|"tap"| cp(("Collection: see collections.md"))
 
   N --> inv{"Upcoming event where my RSVP is invited?"}
   inv -->|"yes"| a["Are you coming? Answer"]

@@ -40,6 +40,8 @@ export type CollectPerson = {
   amount_cents: number;
   // Only for the organiser (every share) and for your own
   obligation_id: string | null;
+  // The organiser said no to a refund. Only the two of them see it; the state stays 'confirmed'
+  refund_refused: boolean;
   joined_at: string;
   paid_at: string | null;
   confirmed_at: string | null;
@@ -87,6 +89,9 @@ export type Collection = {
   my_request: RequestState | null;
   my_obligation_id: string | null;
   my_state: ShareState | null;
+  my_refund_refused: boolean;
+  // You asked for it back and it turned out not to have arrived: you can leave until it's booked
+  my_refund_closed: boolean;
   my_reference: string | null;
 };
 
@@ -111,6 +116,9 @@ export type MyCollection = {
   confirmed_cents: number;
   to_confirm: number;
   refunds_due: number;
+  // The organiser only: the refunds still to answer, and who asked first
+  refund_requests: number;
+  refund_requester_name: string | null;
   // The organiser only: people waiting to be let in
   requests: number;
 };
@@ -146,7 +154,29 @@ export type CollectionPreview =
   };
 
 export const isLive = (s: CollectionStatus) => s === 'open' || s === 'funded';
+/** Cancelled, or past its deadline: whoever paid is due their money back, so there's nothing to ask for or refuse. */
+export const fellThrough = (s: CollectionStatus) => s === 'cancelled' || s === 'expired';
 export const firstName = (name: string | null | undefined, fallback = 'Someone') => name?.split(' ')[0] || fallback;
+
+/** "Gus asked for $60 back": refunds waiting for the organiser's answer. */
+export const refundAskLine = (c: Pick<MyCollection, 'refund_requests' | 'refund_requester_name' | 'per_person_cents'>) =>
+  c.refund_requests === 1 ? `${firstName(c.refund_requester_name)} asked for ${formatMoney(c.per_person_cents)} back` : `${c.refund_requests} people asked for money back`;
+
+/** Where your own share stands, in one line. Null while there's nothing to say but the amount. */
+export function shareLine(c: Collection) {
+  const org = firstName(c.organiser_name);
+  const amount = formatMoney(c.per_person_cents);
+  if (!c.my_state) return null;
+  if (c.my_refund_refused) return `${org} said no refund. You're still in`;
+  return {
+    in: null,
+    disputed: `${org} hasn't received your ${amount}`,
+    says_paid: `You've paid. ${org} hasn't confirmed it yet`,
+    confirmed: `${org} got your ${amount}`,
+    refund_requested: fellThrough(c.status) ? `${amount} refund due from ${org}` : `You asked ${org} for your ${amount} back`,
+    refunded: `${org} refunded your ${amount}`,
+  }[c.my_state];
+}
 
 // "by Thu 6pm", or "by 6pm today"
 export function formatDeadline(iso: string) {
@@ -195,7 +225,7 @@ export async function shareCollection(c: Pick<Collection, 'title' | 'per_person_
   }
 }
 
-export type CollectFn = 'join_collection' | 'leave_collection' | 'confirm_received' | 'dispute_payment' | 'mark_refunded'
+export type CollectFn = 'join_collection' | 'leave_collection' | 'confirm_received' | 'dispute_payment' | 'mark_refunded' | 'refuse_refund'
     | 'go_ahead_anyway' | 'mark_booked' | 'extend_deadline' | 'cancel_collection' | 'claim_paid'
     | 'request_to_join' | 'withdraw_request' | 'approve_request' | 'decline_request' | 'set_collection_link' | 'report_collection';
 /** Calls one of the collection RPCs; throws the database error (its message is written for people). */

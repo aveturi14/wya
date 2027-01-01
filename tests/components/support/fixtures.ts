@@ -58,7 +58,7 @@ export function collection(over: Partial<Collection> = {}): Collection {
     status: 'open', funded_at: null, booked_at: null, closed_at: null, go_ahead_short: false, created_at: CREATED,
     is_organiser: false, can_join: false,
     counts: { joined: 0, claimed: 0, confirmed: 0, claimed_cents: 0, confirmed_cents: 0, to_confirm: 0, refunds_due: 0, requests: 0 },
-    people: [], requests: [], my_request: null, my_obligation_id: null, my_state: null, my_reference: null,
+    people: [], requests: [], my_request: null, my_obligation_id: null, my_state: null, my_refund_refused: false, my_refund_closed: false, my_reference: null,
     ...over,
   };
 }

@@ -17,7 +17,7 @@ import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
-import { firstName as first, useMyCollections } from '@/lib/collections';
+import { firstName as first, refundAskLine, useMyCollections } from '@/lib/collections';
 import { formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
 import { formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
@@ -121,12 +121,16 @@ export default function HomeScreen() {
       subtitle: `${b.event_title} · ${first(b.payer_name)}'s bill`,
       about: b.event_title,
     })),
-    // Collections (stage 1.1): payments to confirm and refunds to send (organiser), open ones you could join
+    // Collections (stage 1.1): payments to confirm, refunds to answer or send (organiser), open ones you could join
     ...collections.flatMap((c): NeedsYouItem[] => {
       const open = () => router.push(`/collect/${c.id}`);
       if (c.role === 'organiser' && c.requests > 0) {
         return [{ key: `collect:${c.id}`, kind: 'collect', action: 'Review', onPress: open, about: c.title,
           title: `${c.requests} ${c.requests === 1 ? 'person wants' : 'people want'} in`, subtitle: `${c.title} · ${formatMoney(c.per_person_cents)} each` }];
+      }
+      if (c.role === 'organiser' && c.refund_requests > 0) {
+        return [{ key: `collect:${c.id}`, kind: 'collect', action: 'Answer', onPress: () => router.push(`/collect/${c.id}?answer=1`), about: c.title,
+          title: refundAskLine(c), subtitle: c.title }];
       }
       if (c.role === 'organiser' && c.to_confirm > 0) {
         return [{ key: `collect:${c.id}`, kind: 'collect', action: 'Confirm', onPress: open, about: c.title,

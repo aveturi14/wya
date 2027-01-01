@@ -4,7 +4,7 @@ import Card from '@/components/ui/Card';
 import Money from '@/components/ui/Money';
 import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { Obligation } from '@/lib/pledges';
+import { formatMoney, Obligation } from '@/lib/pledges';
 import { billMoney } from '@/lib/receipts';
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode } from 'react';
@@ -13,13 +13,17 @@ import { Text, View } from 'react-native';
 /**
  * Where a debt stands once there's nothing left to pay (the payer's side of M3/M13):
  * settled (the person owed confirmed it: a drawn check, no confetti), waiting for them,
- * refunded, or let off. Money stays plain, so no event colour.
+ * refunded, asked for back, or let off. Money stays plain, so no event colour.
  */
-export default function PayStatus({ obligation }: { obligation: Obligation }) {
+export default function PayStatus({ obligation, refundDue = false }: {
+  obligation: Obligation;
+  refundDue?: boolean; // the collection was cancelled or missed its deadline, so nobody had to ask
+}) {
   const { theme } = useTheme();
   const styles = useStyles();
   const who = otherName(obligation);
   const amount = billMoney(obligation.amount_cents);
+  const short = formatMoney(obligation.amount_cents);
 
   let title: string;
   let body: string;
@@ -31,6 +35,14 @@ export default function PayStatus({ obligation }: { obligation: Obligation }) {
   } else if (obligation.refunded_at) {
     title = 'Refunded';
     body = `${who} sent your ${amount} back.`;
+    mark = <Glyph name="return-down-back-outline" />;
+  } else if (obligation.refund_refused_at) {
+    title = 'No refund';
+    body = `${who} said no. Your ${short} stays with ${who}. Questions? Talk to ${who}.`;
+    mark = <Glyph name="information-circle-outline" />; // not the refund arrow: nothing is coming back
+  } else if (obligation.refund_requested_at) {
+    title = refundDue ? 'Refund due' : 'Refund asked';
+    body = refundDue ? `${who} sends it back, not wya. Talk to ${who}.` : `You asked ${who} to send it back. wya doesn't hold it, so talk to ${who}.`;
     mark = <Glyph name="return-down-back-outline" />;
   } else if (obligation.confirmed_at || obligation.paid_via === 'wallet') {
     title = 'Settled';

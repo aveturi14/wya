@@ -47,6 +47,8 @@ test('COL-H13 collection messages distinguish funding, refunds, expiry and waiti
   assert.doesNotMatch(describe(note('collect_expired'), theme).text, /sorts it out/);
   assert.match(describe(note('collect_expired', { refunds_due: 1 }), theme).text, /sorts it out with the organiser$/);
   assert.match(describe(note('collect_cancelled'), theme).text, /Anyone who paid sorts it out with them$/);
+  assert.equal(describe(note('collect_refund_requested', { actor_name: 'Gus Guest', amount_cents: 6000, collection_title: 'Lift passes' }), theme).text,
+    'Gus asked for their $60 back for Lift passes');
   assert.equal(describe(note('collect_refund_refused', { actor_name: 'Hana Host', amount_cents: 6000, collection_title: 'Lift passes' }), theme).text,
     'Hana said no to refunding your $60 for Lift passes');
   assert.match(describe(note('collect_reminder', { slot: 'confirm', waiting: 1 }), theme).text, /1 payment is waiting/);

@@ -12,6 +12,7 @@ import { Space } from '@/constants/theme';
 import { useLayout } from '@/hooks/useLayout';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTheme } from '@/hooks/useTheme';
+import { useMyCollections } from '@/lib/collections';
 import { useDues } from '@/lib/dues';
 import { friendlyError } from '@/lib/errors';
 import { useRouter } from 'expo-router';
@@ -29,6 +30,8 @@ export default function MoneyScreen() {
   const { isWide } = useLayout();
   const router = useRouter();
   const { dues, error, reload } = useDues();
+  const { collections } = useMyCollections();
+  const asks = collections.filter((c) => c.role === 'organiser' && c.refund_requests > 0);
   const [selected, setSelected] = useState<string | null>(null);
   const [ask, setAsk] = useState<AskPrefill | null>(null);
   usePageTitle('Money');
@@ -43,11 +46,12 @@ export default function MoneyScreen() {
   } else if (dues == null) {
     body = <View style={{ paddingVertical: Space.xxl, alignItems: 'center' }}><ActivityIndicator color={theme.colors.textSecondary} /></View>;
   } else if (people.length === 0) {
-    body = <EmptyState icon="checkmark-circle-outline" title="You're all square" body="When you split a bill or chip in for something, who owes who shows up here." />;
+    // A refund someone asked for is in neither total, so it can be all that's here
+    body = <><MoneyNeeds needs={[]} asks={asks} /><EmptyState icon="checkmark-circle-outline" title="You're all square" body="When you split a bill or chip in for something, who owes who shows up here." /></>;
   } else {
     body = (
       <>
-        <MoneyNeeds needs={needsYou(dues)} onChange={reload} />
+        <MoneyNeeds needs={needsYou(dues)} asks={asks} onChange={reload} />
         <View style={{ gap: Space.sm }}>
           <Text style={theme.type.label} accessibilityRole="header">People</Text>
           <PeopleList people={people} selectedId={isWide ? person?.id : null} onSelect={(p) => (isWide ? setSelected(p.id) : router.push(`/money/${p.id}`))} />

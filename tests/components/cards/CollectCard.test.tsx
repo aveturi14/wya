@@ -52,7 +52,7 @@ describe('CollectCard: a guest', () => {
     ['disputed', "Hannah hasn't received your $60", 'Pay Hannah $60'],
     ['says_paid', "You've paid. Hannah hasn't confirmed it yet", null],
     ['confirmed', 'Hannah got your $60', null],
-    ['refund_requested', '$60 refund due from Hannah', null],
+    ['refund_requested', 'You asked Hannah for your $60 back', null],
     ['refunded', 'Hannah refunded your $60', null],
   ] as const)('share %s: "%s", button %s', (state, line, button) => {
     show({ my_state: state, my_obligation_id: 'o-mine' });
@@ -175,7 +175,7 @@ describe('CollectProgress', () => {
 // E2: on the event's Money tab the organiser sees each person
 test('J10 the organiser sees who paid, who says so and who has not, with one action each', () => {
   const p = (user_id: string, name: string, state: 'confirmed' | 'says_paid' | 'in') =>
-    ({ user_id, name, state, avatar_url: null, amount_cents: 6000, obligation_id: `o-${user_id}`, joined_at: '', paid_at: null, confirmed_at: null });
+    ({ user_id, name, state, avatar_url: null, amount_cents: 6000, obligation_id: `o-${user_id}`, joined_at: '', refund_refused: false, paid_at: null, confirmed_at: null });
   mockState = { collection: collection({ is_organiser: true, counts: counts({ to_confirm: 1 }), people: [p('m', 'Mia Moss', 'confirmed'), p('g', 'Gus Grey', 'says_paid'), p('a', 'Alex Ash', 'in')] }), error: null };
   render(<CollectCard collectionId="c1" detail />);
   expect(screen.getByText('Mia paid')).toBeTruthy();

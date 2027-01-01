@@ -6,7 +6,7 @@ import PressableScale from '@/components/ui/PressableScale';
 import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
-import { Collection, collectAction, CollectionStatus, firstName, formatDeadline, useCollection } from '@/lib/collections';
+import { Collection, collectAction, CollectionStatus, fellThrough, firstName, formatDeadline, refundAskLine, shareLine, useCollection } from '@/lib/collections';
 import { friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/pledges';
@@ -106,10 +106,14 @@ export default function CollectCard({ collectionId, version = 0, detail }: {
   };
 
   const rows = detail && c.is_organiser ? c.people.filter((p) => !p.state.startsWith('refund')) : [];
+  const asked = fellThrough(c.status) ? [] : c.people.filter((p) => p.state === 'refund_requested');
   let action = null;
   if (c.is_organiser) {
     if (c.counts.requests > 0) action = <Button title={`${c.counts.requests} ${c.counts.requests === 1 ? 'person wants' : 'people want'} in`} icon="hand-left-outline" onPress={open} />;
-    else if (c.counts.to_confirm > 0 && !rows.length) action = <Button title={`Confirm ${c.counts.to_confirm} ${c.counts.to_confirm === 1 ? 'payment' : 'payments'}`} icon="checkmark-done" onPress={open} />;
+    else if (asked.length > 0) {
+      action = <Button title={refundAskLine({ refund_requests: asked.length, refund_requester_name: asked[0].name, per_person_cents: c.per_person_cents })}
+        icon="return-down-back-outline" variant="soft" onPress={() => router.push(`/collect/${c.id}?answer=1`)} />;
+    } else if (c.counts.to_confirm > 0 && !rows.length) action = <Button title={`Confirm ${c.counts.to_confirm} ${c.counts.to_confirm === 1 ? 'payment' : 'payments'}`} icon="checkmark-done" onPress={open} />;
     else if (c.counts.refunds_due > 0) action = <Button title={`Refund ${c.counts.refunds_due} ${c.counts.refunds_due === 1 ? 'person' : 'people'}`} variant="soft" onPress={open} />;
     else if (c.status === 'funded') action = <Button title="Mark as booked" icon="checkmark-circle-outline" onPress={open} />;
   } else if (c.can_join) {
@@ -119,14 +123,7 @@ export default function CollectCard({ collectionId, version = 0, detail }: {
     action = <Button title={`Pay ${firstName(c.organiser_name)} ${amount}`} icon="card-outline" onPress={() => router.push(`/pay/${c.my_obligation_id}`)} />;
   }
 
-  const mine = !c.is_organiser && c.my_state ? {
-    in: `Your share is ${amount}`,
-    disputed: `${firstName(c.organiser_name)} hasn't received your ${amount}`,
-    says_paid: `You've paid. ${firstName(c.organiser_name)} hasn't confirmed it yet`,
-    confirmed: `${firstName(c.organiser_name)} got your ${amount}`,
-    refund_requested: `${amount} refund due from ${firstName(c.organiser_name)}`,
-    refunded: `${firstName(c.organiser_name)} refunded your ${amount}`,
-  }[c.my_state] : null;
+  const mine = !c.is_organiser && c.my_state ? shareLine(c) ?? `Your share is ${amount}` : null;
 
   return (
     <Card style={styles.card}>

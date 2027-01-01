@@ -4,7 +4,7 @@
 
 ## Where things stand
 
-- **Every screen for the first release is built and merged**, on phone and laptop, except two pieces that are drawn but not built: reporting and blocking (#400), and refusing a refund (#98). `AbhiramYanamandra` approved both sets of pictures; `aveturi14` still has to say yes on each issue. The build notes are in the last comment on each.
+- **Every screen for the first release is built and merged**, on phone and laptop, except reporting and blocking (#400), which is drawn but not built. `AbhiramYanamandra` approved the pictures; `aveturi14` still has to say yes on the issue. The build notes are in its last comment.
 - **Emails are built but switched off** until the wya Gmail's app password is added (#167): reminders (`send-emails`, #100) and wya's own limits on sign-in emails (`auth-email`, #541). Sign-in codes work today, sent by Supabase through the wya Gmail.
 - **Fair-use limits** for uploads and chat messages are on in staging, and reach production with the next tag (#538). What everything allows and costs: [BUDGET.md](../BUDGET.md).
 - **Staging** ([wya--staging.expo.app](https://wya--staging.expo.app)) runs `main`, and its database has every migration.

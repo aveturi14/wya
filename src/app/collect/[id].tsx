@@ -1,3 +1,4 @@
+import AnswerRefundSheet, { RefundAnswer } from '@/components/collect/AnswerRefundSheet';
 import { CollectProgress, statusChip } from '@/components/collect/CollectCard';
 import { WithTopBar } from '@/components/nav/AppTabBar';
 import { Avatar } from '@/components/ui/Avatar';
@@ -15,9 +16,9 @@ import { Fonts, Radius, Space } from '@/constants/theme';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { confirmAction, showAlert } from '@/lib/alert';
-import { Collection, collectAction, CollectFn, collectionLink, CollectPerson, firstName, formatDeadline, shareCollection, ShareState, useCollection } from '@/lib/collections';
+import { Collection, collectAction, CollectFn, collectionLink, CollectPerson, fellThrough, firstName, formatDeadline, shareCollection, ShareState, useCollection } from '@/lib/collections';
 import type { RpcArgs } from '@/lib/types';
-import { friendlyError } from '@/lib/errors';
+import { errorHint, friendlyError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { moneyTerms } from '@/lib/moneyTerms';
 import { formatMoney } from '@/lib/pledges';
@@ -27,13 +28,13 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 // What each share's state is called. "Says paid" is never shown as paid (rule 3).
-function stateLabel(s: ShareState, org: string) {
+function stateLabel(s: ShareState, org: string, due: boolean) {
   return {
     in: 'In, not paid yet',
     says_paid: `Says they've paid · ${org === 'You' ? 'check your bank' : `${org} to confirm`}`,
     confirmed: 'Paid · confirmed',
     disputed: 'Not received',
-    refund_requested: 'Refund due',
+    refund_requested: due ? 'Refund due' : 'Asked for a refund',
     refunded: 'Refunded',
   }[s];
 }
@@ -41,19 +42,24 @@ function stateLabel(s: ShareState, org: string) {
 /**
  * https://wya.expo.app/collect/<id>: one collection (stage 1.1). Everyone sees the
  * progress, the deadline and who's in. Participants join, pay (the pay page, PayID
- * only), leave or ask for a refund; the organiser confirms each payment, marks
- * refunds, and books once it's funded. Signed-out visitors sign in and come back.
+ * only), leave or ask for a refund; the organiser confirms each payment, answers
+ * refunds (?answer=1 opens the one waiting), and books once it's funded. Signed-out visitors sign in and come back.
  * Links (1.1b): the organiser shares the link and lets in each person who asks;
  * someone who asked sees that they're waiting.
  */
 export default function CollectScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
   const { collection: c, error, loaded, reload } = useCollection(id);
   const [busy, setBusy] = useState<string | null>(null);
   const [extending, setExtending] = useState<Date | null>(null);
+  // Whose refund is being answered. Coming from Answer on Home or Money, the only one waiting opens by itself
+  const [answering, setAnswering] = useState<string | null>(null);
+  const [direct, setDirect] = useState(answer === '1');
+  const asked = c?.is_organiser && !fellThrough(c.status) ? c.people.filter((p) => p.state === 'refund_requested') : [];
+  const asker = asked.find((p) => p.obligation_id === answering) ?? (direct && asked.length === 1 ? asked[0] : null);
   usePageTitle(c ? c.title : 'Collect money');
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(c?.can_open_event ? `/event/${c.event_id}` : '/(tabs)/home'));
 
@@ -67,6 +73,35 @@ export default function CollectScreen() {
     } catch (e) {
       showAlert('Something went wrong', friendlyError(e));
     }
+    setBusy(null);
+  };
+
+  const closeAnswer = () => { setAnswering(null); setDirect(false); };
+  const answerRefund = async (fn: RefundAnswer, p: CollectPerson) => {
+    if (busy || !p.obligation_id) return;
+    const name = firstName(p.name);
+    const amount = formatMoney(p.amount_cents);
+    if (fn === 'refuse_refund') {
+      const arrived = p.confirmed_at
+        ? `${name} stays in and their ${amount} counts again.`
+        : `This also marks ${name}'s ${amount} as arrived, which can't be undone. ${name} stays in.`;
+      if (!(await confirmAction(`No refund for ${name}?`, `${arrived} wya tells them you said no. You can still send it back later.`, 'No refund'))) return;
+    }
+    if (fn === 'dispute_payment'
+      && !(await confirmAction('Not received?', `${name} is told it hasn't arrived. Their refund request is closed, because there's nothing to send back.`, 'Not received'))) return;
+    setBusy(fn);
+    try {
+      await collectAction(fn, { p_obligation_id: p.obligation_id });
+      haptics.success();
+      closeAnswer();
+    } catch (e) {
+      // Answered on another device: say what the answer was. The reload below brings the list up to date
+      const hint = errorHint(e);
+      if (hint === 'already_refused') showAlert('Already answered', `You've said no refund to ${name}. The list is up to date now.`);
+      else if (hint === 'already_refunded') showAlert('Already refunded', `You've already marked ${name} as refunded.`);
+      else showAlert("Couldn't save that", friendlyError(e));
+    }
+    await reload();
     setBusy(null);
   };
 
@@ -85,7 +120,7 @@ export default function CollectScreen() {
       />
     );
   } else {
-    body = <Body c={c} busy={busy} run={run} onExtend={() => setExtending(new Date(new Date(c.deadline).getTime() + 24 * 3600_000))} />;
+    body = <Body c={c} busy={busy} run={run} onAnswer={setAnswering} onExtend={() => setExtending(new Date(new Date(c.deadline).getTime() + 24 * 3600_000))} />;
   }
 
   const page = (
@@ -94,6 +129,7 @@ export default function CollectScreen() {
         <View style={{ alignSelf: 'flex-start' }}><IconButton icon="chevron-back" label="Back" onPress={goBack} /></View>
         {body}
       </View>
+      {c?.is_organiser && <AnswerRefundSheet person={asker} collection={c} busy={busy as RefundAnswer | null} onAnswer={answerRefund} onClose={closeAnswer} />}
       {c && (
         <Sheet
           visible={!!extending}
@@ -129,7 +165,7 @@ export default function CollectScreen() {
 
 type Run = <F extends CollectFn>(key: string, fn: F, args: RpcArgs<F>, after?: (data: unknown) => void) => Promise<void>;
 
-function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; run: Run; onExtend: () => void }) {
+function Body({ c, busy, run, onAnswer, onExtend }: { c: Collection; busy: string | null; run: Run; onAnswer: (obligationId: string) => void; onExtend: () => void }) {
   const { theme } = useTheme();
   const styles = useStyles();
   const router = useRouter();
@@ -163,6 +199,17 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
     );
     if (ok) run('leave', 'leave_collection', { p_id: c.id });
   };
+
+  const due = fellThrough(c.status);
+  const asked = c.people.filter((p) => p.state === 'refund_requested');
+  // What to do next about a refund, under where it stands
+  const refundNote = (() => {
+    if (c.my_refund_refused) return `Your ${amount} stays with ${org} and you're still in. Questions? Talk to ${org}.`;
+    if (c.my_state === 'refund_requested') return due ? null : `Waiting for ${org}. Questions? Talk to ${org}.`;
+    if (c.my_state === 'disputed' && c.my_refund_closed) return `Check your bank, then talk to ${org}.`;
+    if (c.my_state === 'refunded') return `Check your bank. Not there? Talk to ${org}.`;
+    return null;
+  })();
 
   const join = () => run('join', 'join_collection', { p_id: c.id }, (obligationId) => router.push(`/pay/${obligationId as string}`));
 
@@ -199,22 +246,25 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
       ) : (
         <>
           <Text style={theme.type.value}>
-            {{
+            {c.my_refund_refused ? `${org} said no refund.` : {
               in: `You're in for ${amount}`,
-              disputed: `${org} hasn't received your ${amount}. Check the transfer went through.`,
+              disputed: c.my_refund_closed
+                ? `${org} says your ${amount} didn't arrive, so there's nothing to send back.`
+                : `${org} hasn't received your ${amount}. Check the transfer went through.`,
               says_paid: `You've paid. ${org} hasn't confirmed it yet.`,
               confirmed: `${org} got your ${amount}. ✓`,
-              refund_requested: `${amount} refund due from ${org}.`,
+              refund_requested: due ? `${amount} refund due from ${org}.` : `You asked ${org} for your ${amount} back.`,
               refunded: `${org} refunded your ${amount}.`,
             }[c.my_state]}
           </Text>
+          {refundNote && <Text style={theme.type.caption}>{refundNote}</Text>}
           {(c.my_state === 'in' || c.my_state === 'disputed') && c.my_obligation_id && (
             <Button title={`Pay ${org} ${amount}`} icon="card-outline" onPress={() => router.push(`/pay/${c.my_obligation_id}`)} />
           )}
-          {(c.my_state === 'in' || c.my_state === 'disputed') && c.status === 'open' && (
+          {(c.my_state === 'in' || c.my_state === 'disputed') && (c.status === 'open' || (c.status === 'funded' && c.my_refund_closed)) && (
             <Button title="Leave" variant="ghost" size="sm" loading={busy === 'leave'} onPress={leave} style={{ alignSelf: 'flex-start' }} />
           )}
-          {(c.my_state === 'says_paid' || c.my_state === 'confirmed') && (c.status === 'open' || c.status === 'funded' || c.status === 'booked') && (
+          {(c.my_state === 'says_paid' || c.my_state === 'confirmed') && !c.my_refund_refused && (c.status === 'open' || c.status === 'funded' || c.status === 'booked') && (
             <Button title="Ask for a refund" variant="ghost" size="sm" loading={busy === 'leave'} onPress={leave} style={{ alignSelf: 'flex-start' }} />
           )}
         </>
@@ -228,7 +278,10 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
       {c.status === 'funded' && (
         <Button title="Mark as booked" icon="checkmark-circle-outline" loading={busy === 'book'}
           onPress={async () => {
-            if (await confirmAction('Mark as booked?', 'Everyone in is told it\'s booked.', 'Mark as booked')) run('book', 'mark_booked', { p_id: c.id });
+            const waiting = asked.length === 0 ? '' : asked.length === 1
+              ? ` ${firstName(asked[0].name)}'s refund request is still waiting for you.`
+              : ` ${asked.length} refund requests are still waiting for you.`;
+            if (await confirmAction('Mark as booked?', `Everyone in is told it's booked.${waiting}`, 'Mark as booked')) run('book', 'mark_booked', { p_id: c.id });
           }} />
       )}
       {c.status === 'open' && c.counts.confirmed > 0 && !metMinimum && (
@@ -243,7 +296,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
       <Button title="Cancel" variant="danger" loading={busy === 'cancel'}
         onPress={async () => {
           const ok = await confirmAction('Cancel this collection?',
-            "Anyone who hasn't paid is let off. You'll be asked to refund anyone who has.", 'Cancel collection', true);
+            `Anyone who hasn't paid is let off. You'll be asked to refund anyone who has${c.people.some((p) => p.refund_refused) ? ', including people you said no to' : ''}.`, 'Cancel collection', true);
           if (ok) run('cancel', 'cancel_collection', { p_id: c.id });
         }} />
     </View>
@@ -321,11 +374,15 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
         </View>
       );
     }
-    if (p.state === 'refund_requested') {
+    if (p.state === 'refund_requested' && !due) {
+      return <Button title="Answer" size="sm" variant="soft" accessibilityLabel={`Answer ${name}'s refund request`} onPress={() => onAnswer(ob)} />;
+    }
+    // Due back after a cancel or a missed deadline, or sent after saying no
+    if (p.state === 'refund_requested' || p.refund_refused) {
       return (
-        <Button title="Refunded" size="sm" variant="soft" loading={busy === `refund:${ob}`}
+        <Button title="Mark refunded" size="sm" variant="soft" loading={busy === `refund:${ob}`}
           onPress={async () => {
-            if (await confirmAction(`Refunded ${name}?`, `Only tap this once you've sent ${formatMoney(p.amount_cents)} back to ${name}.`, 'Refunded')) {
+            if (await confirmAction(`Refunded ${name}?`, `Only tap this once you've sent ${formatMoney(p.amount_cents)} back to ${name}.`, 'Mark refunded')) {
               run(`refund:${ob}`, 'mark_refunded', { p_obligation_id: ob });
             }
           }} />
@@ -374,7 +431,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
 
       {/* Everyone listed, including shares on their way back. Someone who only asked to join gets totals and no names */}
       {(c.people.length > 0 || c.counts.joined === 0) && <View style={{ gap: Space.sm }}>
-        <Text style={theme.type.label}>{c.status === 'open' || c.status === 'funded' ? "Who's in" : 'People'} · {c.people.length}</Text>
+        <Text style={theme.type.label}>{(c.status === 'open' || c.status === 'funded') && !c.people.some((p) => p.state.startsWith('refund')) ? "Who's in" : 'People'} · {c.people.length}</Text>
         {c.people.length === 0 ? (
           <Text style={theme.type.bodySecondary}>Nobody yet. {c.is_organiser ? 'Share the link in your group chat.' : ''}</Text>
         ) : (
@@ -385,7 +442,7 @@ function Body({ c, busy, run, onExtend }: { c: Collection; busy: string | null; 
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text style={theme.type.value} numberOfLines={1}>{p.name ?? 'Someone'}</Text>
                   <Text style={[theme.type.caption, { color: stateColor(p.state) }]} numberOfLines={2}>
-                    {stateLabel(p.state, c.is_organiser ? 'You' : org)}
+                    {stateLabel(p.state, c.is_organiser ? 'You' : org, due)}{p.refund_refused ? ' · no refund' : ''}
                     {p.state === 'says_paid' && p.paid_at ? ` · ${format(new Date(p.paid_at), 'EEE h:mm a')}` : ''}
                   </Text>
                 </View>
