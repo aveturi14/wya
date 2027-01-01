@@ -101,7 +101,11 @@ select private.unblock_account('<user id>');  -- they sign in again
 
 Nothing of theirs is deleted: events, debts and payment history stay. A blocked person can't delete their own account, so do that for them if they ask. The dashboard's "Ban user" refuses the same things but leaves their sessions.
 
-`hooks.refuse_blocked` runs before every database request (`pgrst.db_pre_request` on `authenticator`). PostgREST has one such slot: add to that function rather than replacing it.
+The ban is also checked by row-level security (Storage, and every table Realtime sends; a new one needs the "Blocked accounts get nothing" policy) and by `hooks.refuse_blocked` before every database request (`pgrst.db_pre_request` on `authenticator`). PostgREST has one such slot: add to that function rather than replacing it. **Switch that check off**, if it ever breaks the API:
+
+```sql
+alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';
+```
 
 ## Tests
 

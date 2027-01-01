@@ -1521,30 +1521,75 @@ if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("12
         for fn in ("private.block_account(uuid)", "private.unblock_account(uuid)"):
             got = sql(f"select has_function_privilege('{role}', '{fn}', 'execute')")
             check(f"{role} can't run {fn.split('(')[0]}", got == (True, "f"), got)
-    token = login("stranger@wya.test")
-    credentials = {"email": "stranger@wya.test", "password": PASSWORD}
+    # The guest has chat, RSVPs and notifications, so a refusal means something
+    token = login("guest@wya.test")
+    credentials = {"email": "guest@wya.test", "password": PASSWORD}
+    published = "select schemaname || '.' || tablename from pg_publication_tables where pubname = 'supabase_realtime' "
+    got = sql(published + "and not exists (select 1 from pg_policies p where p.schemaname = pg_publication_tables.schemaname "
+              "and p.tablename = pg_publication_tables.tablename and p.permissive = 'RESTRICTIVE' "
+              "and p.policyname = 'Blocked accounts get nothing')")
+    check("every table Realtime sends refuses a blocked account", got == (True, ""), got)
+
+    def seen():
+        # Straight to row-level security, as Realtime asks it: no PostgREST, so no pre-request
+        claims = json.dumps({"sub": GUEST_ID, "role": "authenticated"})
+        return sql(f"begin; set local role authenticated; select set_config('request.jwt.claims', '{claims}', true); "
+                   "select count(*) > 0 from public.chat_messages; rollback")
+
+    def files():
+        status, body = request("POST", "/storage/v1/object/list/avatars", token, {"prefix": GUEST_ID})
+        return [f["name"] for f in body] if status == 200 else (status, body)
+
+    def remove(path):
+        return request("DELETE", "/storage/v1/object/avatars", token, {"prefixes": [path]})
+
+    kept, late = f"{GUEST_ID}/block-{uuid.uuid4()}.jpg", f"{GUEST_ID}/block-{uuid.uuid4()}.jpg"
+    check("before the block, the guest uploads", upload_bytes("avatars", kept, token, JPEG, "image/jpeg") == 200)
+    check("...and reads chat under row-level security", seen()[1].endswith("t"), seen())
     try:
-        done = sql(f"select private.block_account('{STRANGER_ID}')")
+        done = sql(f"select private.block_account('{GUEST_ID}')")
         check("the team can block an account", done[0], done)
         status, body = get("profiles", token, "select=id")
-        check("a token issued before the block reads nothing", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        check("a token issued before the block reads no table", status == 403 and body.get("hint") == "account_blocked", (status, body))
         status, body = rpc("get_my_phone", {}, token)
-        check("...and calls nothing", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        check("...and calls no function", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        check("...and uploads nothing", upload_bytes("avatars", late, token, JPEG, "image/jpeg") >= 400)
+        check("...and reads no file", files() == [], files())
+        status, body = request("POST", f"/storage/v1/object/sign/avatars/{kept}", token, {"expiresIn": 60})
+        check("...and signs no file link", status >= 400, (status, body))
+        status, body = remove(kept)
+        check("...and deletes nothing", status >= 400 or body == [], (status, body))
+        got = seen()
+        check("...and Realtime's question, may they see this row, is no", got[1].endswith("f"), got)
         status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
         check("a blocked account can't sign in", status == 400 and body.get("error_code") == "user_banned", (status, body))
-        got = sql(f"select count(*) from auth.sessions where user_id = '{STRANGER_ID}'")
+        got = sql(f"select count(*) from auth.sessions where user_id = '{GUEST_ID}'")
         check("its sessions are ended", got == (True, "0"), got)
-        status, body = get("profiles", login("guest@wya.test"), "select=id")
+        status, body = get("profiles", login("host@wya.test"), "select=id")
         check("everyone else carries on", status == 200 and body, (status, body))
         status, body = rpc("get_invite_preview", {"p_code": "seedinvite"})
         check("and so do signed-out visitors", status == 200 and body, (status, body))
+        if os.environ.get("WYA_SUPABASE_SERVICE_KEY"):
+            key = os.environ["WYA_SUPABASE_SERVICE_KEY"]
+            status, body = request("GET", "/rest/v1/profiles?select=id&limit=1", key, headers={"apikey": key})
+            check("and the server's own key", status == 200 and body, (status, body))
     finally:
-        done = sql(f"select private.unblock_account('{STRANGER_ID}')")
+        done = sql(f"select private.unblock_account('{GUEST_ID}')")
     check("the team can unblock it", done[0], done)
+    status, body = get("profiles", token, "select=id")
+    check("unblocked, the same token reads again", status == 200 and body, (status, body))
+    status, body = rpc("get_my_phone", {}, token)
+    check("...calls functions", status == 200, (status, body))
+    check("...uploads", upload_bytes("avatars", late, token, JPEG, "image/jpeg") == 200)
+    check("...reads its files", kept.split("/")[1] in files(), files())
+    check("...is seen by row-level security", seen()[1].endswith("t"), seen())
+    for path in (kept, late):
+        status, body = remove(path)
+        check("...and deletes", status == 200 and len(body) == 1, (status, body))
     status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
     check("an unblocked account signs in again", status == 200, (status, body))
-    got = sql(f"begin; update auth.users set email = 'deleted-x@deleted.invalid' where id = '{STRANGER_ID}'; "
-              f"select private.unblock_account('{STRANGER_ID}'); rollback")
+    got = sql(f"begin; update auth.users set email = 'deleted-x@deleted.invalid' where id = '{GUEST_ID}'; "
+              f"select private.unblock_account('{GUEST_ID}'); rollback")
     check("unblocking never lifts a deleted account's ban", not got[0] and "No account to unblock" in got[1], got)
 
 print()
