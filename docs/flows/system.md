@@ -91,7 +91,7 @@ flowchart TD
 
   %% src: send_receipt, bill_people = host plus rsvps not requested and not marked absent
   B(["Payer sends a bill"]) --> rtc[["SYS-H12: receipt_to_claim to the host and every guest who hasn't said Can't go, not the payer"]]:::sys
-  rtc -->|"declined guests"| SYSE15["SYS-E15: Not told; they can still open the bill and pick items"]:::err
+  rtc -->|"declined guests"| SYSE15["SYS-E15: Not told, and the bill is hidden from them (BILL-E29)"]:::err
   %% src: confirm_receipt_share, ready_notified_at
   C(["Last person confirms their share"]) --> ready[["receipt_ready to the payer, once per round"]]:::sys
   %% src: unlock_receipt
@@ -287,7 +287,7 @@ flowchart TD
 | `payment_claimed` | `notify_obligation_change` (status to paid, split) | Person owed | |
 | `payment_disputed` | `notify_obligation_change` (status to disputed) | Debtor | |
 | `debt_waived` | `notify_obligation_change` (status to waived) | Debtor | |
-| `receipt_to_claim` | `send_receipt` | `bill_people`: host and guests not requested or marked absent | The payer, and anyone who said Can't go |
+| `receipt_to_claim` | `send_receipt` | `bill_people`: host and guests not requested, marked absent or out | The payer |
 | `receipt_ready` | `confirm_receipt_share` | Payer, once per round | |
 | `receipt_reopened` | `unlock_receipt` | People who ticked something | The payer |
 | `collect_started` | `create_collection` | Host and guests not `no` or `requested` | The organiser; standalone collections |
@@ -349,7 +349,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-E12 | Maybe or invited when photos are added | Not told | `rls_check.py` ("guests who aren't going aren't notified") |
 | SYS-E13 | Collection share created | No item | none |
 | SYS-E14 | Split payment confirmed | Debtor not told | none |
-| SYS-E15 | Bill sent on an event with declined or unanswered guests | Unanswered guests are told. Declined guests aren't, and it isn't in their Needs you unless they pick something; they can still open the bill (#518) | `test_8_18_receipts.py` ("a declined guest isn't asked to claim the bill", "a declined guest can still open the bill") |
+| SYS-E15 | Bill sent on an event with declined or unanswered guests | Unanswered guests are told. Declined guests aren't, and can't see the bill or claim from it (#518) | `test_8_18_receipts.py` ("a declined guest isn't asked to claim the bill", "…and sees it nowhere: Home, Money or its page") |
 | SYS-E16 | Bill reopened | Old `split_owed` items deleted, `receipt_reopened` sent | none |
 | SYS-E17 | Standalone collection started | Nobody told | none |
 | SYS-E18 | Collection still open at its deadline | Expired, everyone told | `test_s1_1_collections.py` ("…and everyone is told") |

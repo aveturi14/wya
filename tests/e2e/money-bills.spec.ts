@@ -108,7 +108,7 @@ test('fixing a sent bill\'s line with no name says "Almost" and saves nothing (B
   expect(lines.lines.map((l) => l.name)).toEqual(['Pasta', 'Pizza']);
 });
 
-test('a guest who is going starts a bill from the Money tab (BILL-H12), a Maybe is not offered it; someone asking to join gets no Money tab and the RPCs refuse (BILL-E29)', async ({ browser }) => {
+test('a guest who is going starts a bill from the Money tab (BILL-H12), a Maybe is not offered it, someone who declined is refused; someone asking to join gets no Money tab and the RPCs refuse (BILL-E29)', async ({ browser }) => {
   const hana = await newPerson('Hana Host');
   const mia = await newPerson('Mia Maybe');
   const noah = await newPerson('Noah Cantgo');
@@ -121,7 +121,7 @@ test('a guest who is going starts a bill from the Money tab (BILL-H12), a Maybe 
   await api(`/rest/v1/rsvps?event_id=eq.${eventId}&user_id=eq.${noah.id}`, { as: noah, method: 'PATCH', body: { status: 'no' } });
 
   // BILL-H12 (decision 18): Gus, going, types a bill in from the event's Money tab and lands on the draft.
-  // Mia (Maybe) isn't offered it; the database still accepts her and Noah (Can't go)
+  // Mia (Maybe) isn't offered it. Noah (Can't go) is off the event's bills, so the database refuses him (#518)
   const gusPage = await open(browser, gus);
   await gusPage.goto(`/event/${eventId}?tab=bills`);
   await gusPage.getByRole('button', { name: /Ask for money$/ }).filter({ visible: true }).click();
@@ -131,7 +131,7 @@ test('a guest who is going starts a bill from the Money tab (BILL-H12), a Maybe 
   await miaPage.goto(`/event/${eventId}?tab=bills`);
   await expect(visible(miaPage, 'No bills yet')).toBeVisible();
   await expect(miaPage.getByRole('button', { name: /Ask for money$/ }).filter({ visible: true })).toHaveCount(0);
-  expect(await rpc<string>(noah, 'create_receipt', { p_event_id: eventId, p_description: 'Taxi' })).toBeTruthy();
+  await expect(rpc(noah, 'create_receipt', { p_event_id: eventId, p_description: 'Taxi' })).rejects.toThrow(/42501|Only people on this event/);
 
   // BILL-E29: Rita opened a link that needs approval, so she's only asking
   await rpc(hana, 'set_invite_limits', { p_event_id: eventId, p_expires_at: null, p_max_uses: null, p_requires_approval: true });

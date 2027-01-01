@@ -92,7 +92,7 @@ Debt records outlive membership: leaving or being removed never hides what someo
 | Confirm or "Not received" | No | Yes, while awaiting confirmation | No | No | No |
 | Let someone off | No | Yes | No | No | No |
 | Payment history (reported, confirmed, disputed, with who and when) | Yes | Yes | No | No | No |
-| Receipt photo and lines | If on the bill | Yes | Everyone on the event's guest list, once it is shared, declined people included | Once shared | No |
+| Receipt photo and lines | If on the bill | Yes | Everyone on the event's guest list, once it is shared, except people who declined (#518) | Once shared | No |
 
 Recipient confirmation is final: a confirmed payment cannot be disputed or waived (#233).
 
