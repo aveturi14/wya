@@ -341,7 +341,9 @@ Go straight on to US-17. **Screen parts:** `AskSheet`, `collect/[id].tsx`, `PayI
 | 9 | Hannah | **Mark as booked**, confirm | "Booked" for everyone | |
 | 10 | Hannah | On Gary's row, **Mark refunded**, confirm | Gary sees "Refunded" | |
 
-On an iPhone, check that the question in step 7 appears on top of the sheet. It hasn't been tried there. **Screen parts:** `AnswerRefundSheet`, `MoneyNeeds`, `PayStatus`. **Paths:** COL-H8, COL-H15, COL-H23, COL-H24, PAY-E9.
+**Also try:** a deposit with Need at least 2 and **At most** 2, and two people who have paid. While one of them waits for a refund answer, a third person on the event sees "It's full." Once Hannah taps **I've sent it back**, the third person can join.
+
+On an iPhone, check that the question in step 7 appears on top of the sheet. It hasn't been tried there. **Screen parts:** `AnswerRefundSheet`, `MoneyNeeds`, `PayStatus`. **Paths:** COL-H8, COL-H15, COL-H23, COL-H24, COL-E42, PAY-E9.
 
 ### US-18. Collect from people who aren't on an event
 
