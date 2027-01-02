@@ -71,6 +71,7 @@ flowchart TD
   jc -->|"already in"| pay
   jc -->|"closed or past the deadline"| COLE10["COL-E10: not_open, isn't taking people any more"]:::err
   jc -->|"max_people reached"| COLE11["COL-E11: full, It's full"]:::err
+  jc -->|"the last spot belongs to someone waiting for a refund"| COLE42["COL-E42: full, It's full"]:::err
   jc -->|"open, room left"| share{"My RSVP on the event"}
   share -->|"already going"| debt[["Collect debt made; funding rechecked"]]:::sys
   share -->|"invited, maybe or declined, event has room"| COLH17["COL-H17: RSVP moved to going first"]
@@ -158,7 +159,7 @@ flowchart TD
   in1 -.->|"collection funded or booked"| COLE32["COL-E32: No Leave button, unless Not received closed a refund request and it is only funded; the share stays owed, with no reminders"]:::err
   says -->|"Ask for a refund, open, funded or booked"| lv2[["leave_collection"]]:::sys
   conf -->|"Ask for a refund"| lv2
-  lv2 -->|"ok"| rr["refund_requested: You asked X for your amount back; organiser told; funding rechecked"]
+  lv2 -->|"ok"| rr["refund_requested: You asked X for your amount back; organiser told; funding rechecked; your spot is kept until X answers"]
   rr -.->|"was funded, now short"| COLH15["COL-H15: Back to open; organiser told collect_unfunded; not after Go ahead anyway"]
   rr -->|"organiser: I've sent it back"| rf(("refunded"))
   rr -->|"organiser: No refund"| COLH23["COL-H23: X said no refund; still in and counted; told collect_refund_refused"]
@@ -399,3 +400,4 @@ flowchart TD
 | COL-E40 | Refusing with nothing to refuse | `not_requested`, `already_refused`, `already_refunded`, or `refund_due` after a cancel or expiry | `test_s1_1c` ("nothing to refuse when nobody asked", "a second no is refused (already_refused)", "a refunded one can't be refused (already_refunded)", "...and it can't be refused") |
 | COL-H24 | The organiser answers a refund request | One Answer button per person; the sheet offers I've sent it back, No refund, and Not received if they never confirmed it. Answer on Home or Money opens it when only one person is waiting | `Refunds.test.tsx` ("COL-H24 …"); `tests/e2e/collect.spec.ts` |
 | COL-E41 | Answering a request that's already answered, or offline | "Already answered", "Already refunded" or "Couldn't save that"; the page reloads, and offline the sheet stays open | `Refunds.test.tsx` ("COL-E41 …") |
+| COL-E42 | Joining when the last spot belongs to someone waiting for a refund (#578) | `full`, until the organiser answers. Refunded frees the spot; "No refund" and "Not received" keep them in | `test_s1_1d` ("while Gary waits, Sam isn't offered the spot", "two are in, never three"); `CollectPage.test.tsx` ("COL-E42 …") |
