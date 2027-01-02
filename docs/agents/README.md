@@ -4,8 +4,9 @@
 
 ## Where things stand
 
-- **Every screen for the first release is built and merged**, on phone and laptop, except reporting and blocking (#400), which is drawn but not built. `AbhiramYanamandra` approved the pictures; `aveturi14` still has to say yes on the issue. The build notes are in its last comment.
-- **Emails are built but switched off** until the wya Gmail's app password is added (#167): reminders (`send-emails`, #100) and wya's own limits on sign-in emails (`auth-email`, #541). Sign-in codes work today, sent by Supabase through the wya Gmail.
+- **Every screen for the first release is built and merged**, on phone and laptop.
+- **Reporting and blocking is built** (#400). The app promises a review within 24 hours, so once people use wya, someone has to check for reports every day, even with report emails on (a failed one isn't retried forever). How, and how to block an account: [supabase/CLAUDE.md](../../supabase/CLAUDE.md#reports-400-review-within-24-hours).
+- **Emails are built but switched off** until the wya Gmail's app password is added (#167): reminders and the team's report emails (`send-emails`, #100), and wya's own limits on sign-in emails (`auth-email`, #541). Sign-in codes work today, sent by Supabase through the wya Gmail.
 - **Fair-use limits** for uploads and chat messages are on in staging, and reach production with the next tag (#538). What everything allows and costs: [BUDGET.md](../BUDGET.md).
 - **Staging** ([wya--staging.expo.app](https://wya--staging.expo.app)) runs `main`, and its database has every migration.
 - **Production** ([wya.expo.app](https://wya.expo.app)) still runs `v1.0.4`, from **before the redesign**. Every migration since then waits for the next `v*` tag.

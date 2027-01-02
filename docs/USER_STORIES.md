@@ -584,7 +584,8 @@ Don't report these as bugs.
 
 | Story | Waiting for |
 |---|---|
-| The wya team blocks an account, and gets each report by email | [#400](https://github.com/aveturi14/wya/issues/400): screens for the rest are US-29 to US-31 |
+| The wya team blocks an account | Nothing to tap: the team does it in the Supabase SQL Editor ([how](../supabase/CLAUDE.md#blocking-an-account-from-all-of-wya-564)) |
+| The wya team gets each report by email | [#100](https://github.com/aveturi14/wya/issues/100): built, switched off until the Gmail credential is added ([#167](https://github.com/aveturi14/wya/issues/167)) |
 | Get a reminder by email | [#100](https://github.com/aveturi14/wya/issues/100): built, switched off until the Gmail credential is added ([#167](https://github.com/aveturi14/wya/issues/167)) |
 | The team hears about a crash | [#56](https://github.com/aveturi14/wya/issues/56): built, waiting for the Sentry account |
 
