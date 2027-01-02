@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20. When the date changes</title>
+<meta name="claude:search" content="Design drawings for wya, an app for planning gatherings: what guests and hosts see when an event's date changes. Phone and laptop screens in light and dark, for Home, the event page, the host's view, Activity and email, with questions to settle.">
+<!-- #581, part of #98. Pictures only, nothing built. 1 CSS px = 1 pt; phones are 390 x 844, laptops 1280 x 800.
+     Styles are copied from page 19. Fonts and icons come from the repo and node_modules: run npm install first. -->
+<style>
+@font-face{font-family:G;font-weight:400;src:url(../../../node_modules/@expo-google-fonts/geist/400Regular/Geist_400Regular.ttf)}
+@font-face{font-family:G;font-weight:500;src:url(../../../node_modules/@expo-google-fonts/geist/500Medium/Geist_500Medium.ttf)}
+@font-face{font-family:G;font-weight:600;src:url(../../../node_modules/@expo-google-fonts/geist/600SemiBold/Geist_600SemiBold.ttf)}
+@font-face{font-family:G;font-weight:700;src:url(../../../node_modules/@expo-google-fonts/geist/700Bold/Geist_700Bold.ttf)}
+@font-face{font-family:GM;src:url(../../../node_modules/@expo-google-fonts/geist-mono/500Medium/GeistMono_500Medium.ttf)}
+@font-face{font-family:AX;font-weight:900;src:url(../../../assets/fonts/ArchivoExpanded-Black.ttf)}
+@font-face{font-family:ion;src:url(../../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:light dark}
+body{background:light-dark(#dcdce0,#26262b);color:light-dark(#0b0b0d,#f5f5f7);font:15px/1.5 G,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:32px 16px 80px}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.03em;margin:48px 0 6px}
+.lead{max-width:70ch;margin-top:8px}
+.rowx{display:flex;flex-wrap:wrap;gap:24px;margin-top:16px;align-items:flex-start}
+figure{max-width:100%}figcaption{font-size:14px;line-height:19px;margin-bottom:8px;max-width:390px}figcaption b{font-weight:700}
+.box{overflow:hidden}
+.box.d figcaption{max-width:700px}
+ul.sign{margin:8px 0 0 20px;max-width:80ch}
+table{border-collapse:collapse;margin-top:10px;font-size:14px}td,th{border:1px solid #8886;padding:6px 10px;text-align:left;vertical-align:top}
+
+/* the app's tokens, src/constants/theme.ts */
+.scr{--fs:1;--bg:#FAFAFA;--sf:#FFF;--alt:#F0F0F2;--sheet:#FFF;--tx:#0B0B0D;--t2:#55555D;--tm:#6A6A72;--bd:#ECECEE;--ol:#E3E3E6;--line:#C9C9CF;--pr:#0B0B0D;--on:#FFF;--dg:#C53030;--ov:rgba(11,11,13,.45);--sh:0 1px 2px rgba(0,0,0,.04),0 5px 19px -10px rgba(0,0,0,.11);
+ position:relative;overflow:hidden;background:var(--bg);color:var(--tx);border-radius:40px;display:flex;flex-direction:column;width:390px;height:844px;flex:none}
+.scr.dark{--bg:#0B0B0D;--sf:#151518;--alt:#1F1F23;--sheet:#18181C;--tx:#F5F5F7;--t2:#A1A1AA;--tm:#8A8A93;--bd:#232327;--ol:#2A2A2F;--line:#38383F;--pr:#F5F5F7;--on:#0B0B0D;--dg:#FF6B6B;--ov:rgba(0,0,0,.6);--sh:none}
+.scr.wide{width:1280px;height:800px;border-radius:18px}
+.i{font-family:ion;font-style:normal;line-height:1;font-weight:400}
+.t,.v,.h,.c,.m,.l,.ttl{font-size:calc(15px*var(--fs));line-height:1.47}
+.v{font-weight:500}.b{font-weight:600;letter-spacing:-.01em}.h{font-size:calc(20px*var(--fs));line-height:1.2;font-weight:700;letter-spacing:-.035em}
+.c{font-size:calc(13px*var(--fs));line-height:1.38;color:var(--t2)}.m{font-size:calc(12px*var(--fs));line-height:1.25;color:var(--t2)}
+.l{font-size:calc(12px*var(--fs));font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--t2)}
+.dg{color:var(--dg)}
+.status{height:47px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-weight:600}
+.status i{width:24px;height:11px;border-radius:4px;background:var(--tx)}
+.btn{min-height:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 18px;font-weight:600;font-size:calc(15px*var(--fs));background:var(--pr);color:var(--on);text-align:center}
+.btn.soft{background:var(--alt);color:var(--tx)}.btn.ghost{background:none;color:var(--t2)}.btn.sm{min-height:44px;padding:0 14px;font-size:calc(13px*var(--fs))}
+.btn.off{background:var(--alt);color:var(--tm)}.btn.dgr{background:none;border:1px solid var(--dg);color:var(--dg)}
+.card{background:var(--sf);border-radius:18px;box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.card.alt{background:var(--alt);box-shadow:none;border:0}
+.lr{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:56px}.lr+.lr{border-top:1px solid var(--bd)}
+.card.alt .lr+.lr{border-color:var(--ol)}
+.lr>.g{flex:1;min-width:0;overflow-wrap:anywhere}
+.sq{width:34px;height:34px;border-radius:10px;background:var(--alt);display:grid;place-items:center;font-size:16px;color:var(--t2);flex:none}
+.card.alt .sq{background:var(--sheet)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#0b0b0d;flex:none;font-size:14px}
+.av.s{width:22px;height:22px;font-size:9px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.ib.soft{background:var(--alt)}
+.chip{display:inline-block;border-radius:99px;background:var(--alt);padding:3px 10px;font-weight:600;font-size:calc(13px*var(--fs));color:var(--t2)}
+.card.alt .chip{background:var(--sheet)}
+/* pages */
+.body{flex:1;min-height:0;padding:0 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:48px 16px}
+.empty .ic{width:56px;height:56px;border-radius:18px;background:var(--alt);display:grid;place-items:center;font-size:26px;color:var(--t2)}
+/* sheet, src/components/ui/Sheet.tsx */
+.dim{position:absolute;inset:0;background:var(--ov);z-index:2}
+.sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;background:var(--sheet);border-radius:28px 28px 0 0;padding:10px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.sheet:before{content:"";width:38px;height:5px;border-radius:3px;background:var(--line);align-self:center;flex:none}
+.wide .sheet{left:400px;right:400px;bottom:auto;top:50%;transform:translateY(-50%);border-radius:28px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5)}
+.wide .sheet:before{display:none}.wide .sheet{padding:20px 16px 20px}
+.wide .sheet.dock{left:360px;right:360px;top:auto;bottom:0;transform:none;border-radius:28px 28px 0 0}
+.scr.large:not(.wide) .alert{left:24px;right:24px;top:250px}
+.tbar{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;margin:0 12px 24px;padding:6px 0;border-radius:99px;background:var(--sf);box-shadow:var(--sh);border:1px solid var(--bd);flex:none}
+.tbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--tm)}.tbar span.on{color:var(--tx)}
+.tbar b{width:46px;height:46px;border-radius:50%;background:var(--pr);color:var(--on);display:grid;place-items:center;font-size:24px;margin:auto}
+.you{width:560px;max-width:100%;margin:0 auto}
+/* dialog: native alert on a phone, DialogHost on a laptop */
+.alert{overflow-wrap:anywhere;position:absolute;z-index:3;left:60px;right:60px;top:300px;background:var(--sheet);border-radius:14px;text-align:center}
+.alert .txt{padding:18px 16px;display:grid;gap:6px}
+.alert .acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--ol)}
+.alert .acts span{min-height:46px;display:grid;place-items:center;padding:4px;font-weight:600;font-size:calc(15px*var(--fs))}
+.alert .acts span+span{border-left:1px solid var(--ol)}
+.wide .alert{left:430px;right:430px;top:290px;border-radius:22px;text-align:left;padding:24px;display:grid;gap:12px}
+.wide .alert .txt{padding:0;gap:12px}.wide .alert .acts{border:0;display:flex;justify-content:flex-end;gap:8px}
+.wide .alert .acts span{border:0;border-radius:99px;padding:0 18px;min-height:48px}.wide .alert .acts span:last-child{border:1px solid currentColor}
+/* laptop event page */
+.nav{height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 60px}
+.logo{font-weight:700;font-size:26px;letter-spacing:-.05em}.logo s{color:#FF2E7A;text-decoration:none}
+.tabs{display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--sf);box-shadow:var(--sh);border:1px solid var(--bd)}
+.tabs span{padding:10px 22px;border-radius:99px;font-weight:600;color:var(--t2)}.tabs span.on{background:var(--tx);color:var(--bg)}
+.pick{background:light-dark(#fff,#151518);border-radius:14px;padding:14px 16px;margin-top:14px;max-width:80ch}
+/* this page */
+.poster{font-family:AX;font-weight:900;font-size:34px;line-height:.95;text-transform:uppercase;letter-spacing:-.04em}
+.mono,.amt{font-family:GM;letter-spacing:-.02em}.amt{font-size:calc(15px*var(--fs));white-space:nowrap}.big{font-size:calc(26px*var(--fs));font-family:GM}
+.page{width:620px;max-width:100%;margin:0 auto}
+.track{height:8px;border-radius:9px;background:var(--alt);overflow:hidden}.track i{display:block;height:100%;background:var(--pr)}
+.split{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:8px;flex-wrap:wrap}.facts div{flex:1;min-width:90px;background:var(--alt);border-radius:12px;padding:10px}
+.pad{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.two2{display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px;padding:0 60px;align-items:start}
+.col2{display:flex;flex-direction:column;gap:12px}
+.scr.large:not(.wide) .alert{top:200px;left:28px;right:28px}
+.status-only{flex:none}
+
+/* page 20 */
+@font-face{font-family:IS;font-style:italic;src:url(../../../node_modules/@expo-google-fonts/instrument-serif/400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.serif{font-family:IS;font-style:italic;font-weight:400;font-size:1.15em;letter-spacing:-.01em}
+.scr{--lead:#FF7A3D;--ink:#16161A;--gn:#34C77B;--am:#F5B544}
+.btn.hot{background:var(--lead);color:var(--ink)}
+.ans{display:flex;gap:7px}.ans .btn{flex:1;padding:4px 8px;white-space:nowrap}.ans .btn:first-child{flex:1.35}
+.large .ans,.ans.st{flex-wrap:wrap}.large .ans .btn{flex:1 0 100%}.ans.st .btn:first-child{flex:1 0 100%}
+.line{display:flex;align-items:center;justify-content:space-between;background:var(--alt);border-radius:99px;padding:5px 5px 5px 16px;flex:none}
+.line .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}.line .btn{background:var(--sf);color:var(--tx);min-height:36px}
+.ask{padding:16px;display:flex;flex-direction:column;gap:12px}
+.move{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}.move .c{min-width:30px}
+.float{position:absolute;bottom:22px;width:52px;height:52px;border-radius:50%;background:var(--sf);border:1px solid var(--bd);box-shadow:0 4px 16px -4px rgba(0,0,0,.2);display:grid;place-items:center;font-size:20px}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.counts b{font:500 20px GM;display:block}
+.meter{height:6px;border-radius:9px;background:var(--alt);display:flex;overflow:hidden}.meter i{height:100%}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.tiles div{min-height:64px;border-radius:18px;background:var(--alt);display:grid;place-items:center;align-content:center;gap:5px;font-weight:600;font-size:13px}.tiles div:first-child{background:var(--lead);color:var(--ink)}
+.field{background:var(--sf);border:1px solid var(--ol);border-radius:12px;padding:12px 14px}
+.mail{padding:28px;background:var(--sf);display:flex;flex-direction:column;gap:14px;flex:1}
+.date{width:48px;height:48px;border-radius:12px;background:var(--alt);display:grid;place-items:center;align-content:center;line-height:1.1;font-weight:700;font-size:17px;flex:none}.date small{font-size:10px;text-transform:uppercase}
+.mv{flex-direction:column;align-items:stretch;gap:8px}.mv .ans .btn:first-child{flex:1}.mv .line{padding-block:4px}
+h3{margin-top:24px;font-size:16px}h2+p{max-width:75ch}
+.tw{overflow-x:auto}
+figcaption{max-width:390px}.box.d figcaption{max-width:700px}
+</style></head><body><main>
+<h1>When the date changes</h1>
+<p class="lead">Drawings for <b>#581</b>. Nothing is built. Hana moves Rooftop dinner from Fri 12 Feb to Sat 20 Feb. Gus had said he’s in. Every screen is shown on a phone and a laptop, light and dark. Names are made up.</p>
+<div id="out"></div>
+</main>
+<script>
+{
+const G={more:62158,back:61993,go:62011,add:61699,chat:61973,wallet:63014,img:62354,cal:61910,bell:62591,me:62636,invite:62631,horn:62543,cog:62828,mail:62516,pin:62405,check:61981};
+const ic=(n,s)=>`<i class="i" aria-hidden="true"${s?` style="font-size:${s}px"`:''}>${String.fromCodePoint(G[n])}</i>`;
+const FILL={G:'#3BB4F2',M:'#FF8A65',H:'#E040A0',P:'#1FB57A',S:'#C9A227',J:'#00A88F',B:'#F25F5C',L:'#9B8CFF',N:'#FF7A3D'};
+const av=(n,c='')=>`<div class="av ${c}" style="background:${FILL[n[0]]}" aria-hidden="true">${n[0]}</div>`;
+const row=(lead,title,sub,trail='')=>`<div class="lr">${lead}<div class="g"><div class="v b">${title}</div>${sub?`<div class="c">${sub}</div>`:''}</div>${trail}</div>`;
+const sq=n=>`<div class="sq">${ic(n)}</div>`;
+const small=(t,c='soft')=>`<span class="btn ${c} sm">${t}</span>`;
+const go=`<span style="color:var(--tm)">${ic('go',16)}</span>`;
+const card=x=>`<div class="card">${x}</div>`;
+const sheet=x=>`<div class="dim"></div><div class="sheet" role="dialog">${x}</div>`;
+const alertBox=(t,b,ok)=>`<div class="dim"></div><div class="alert" role="alertdialog"><div class="txt"><div class="h">${t}</div><div class="c">${b}</div></div><div class="acts"><span>Cancel</span><span>${ok}</span></div></div>`;
+const status=`<div class="status"><span>9:41</span><i></i></div>`;
+const tbar=on=>`<div class="tbar">${[['cal','Events'],['chat','Chats'],['add',''],['wallet','Money'],['me','You']].map(([i,t])=>t?`<span class="${t===on?'on':''}">${ic(i,22)}${t}</span>`:`<b>${ic(i,24)}</b>`).join('')}</div>`;
+const tabs=(list,on)=>`<div class="tabs">${list.map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</div>`;
+const nav=(on,who)=>`<div class="nav"><span class="logo">wya<s>.</s></span>${tabs(['Events','Chats','Money','Photos','Activity'],on)}<div style="display:flex;gap:10px;align-items:center"><span class="btn sm">New event</span>${av(who)}</div></div>`;
+const enav=who=>`<div class="nav"><div style="display:flex;gap:14px;align-items:center"><span class="logo">wya<s>.</s></span>${small(ic('back',14)+'Home')}</div>${tabs(['Details','Chat','Money','Photos'],'Details')}<div style="display:flex;gap:10px;align-items:center"><span class="ib soft">${ic('bell')}</span>${av(who)}</div></div>`;
+const LONG='Bartholomew’s very long thirtieth birthday weekend';
+const NEW='Sat 20 Feb · 7:00 PM',OLD='Fri 12 Feb · 7:00 PM';
+
+/* the question: the same words on the event page and in the pop-up */
+const ask=(o={},st)=>`<div><div class="h">The date changed</div><div class="c" style="margin-top:4px">${o.maybe?'You said maybe. Can you come on the new date?':'You said you’re in. Still coming?'}</div></div>
+ <div class="move"><span class="c">Now</span><span class="v b">${o.now||NEW}</span><span class="c">Was</span><span class="c">${o.was||OLD}</span></div>
+ <div class="ans${st?' st':''}"><div class="btn hot">${o.maybe?'I’m in':'Still in'}</div><div class="btn soft">${o.maybe?'Still maybe':'Maybe'}</div><div class="btn soft">Can’t go</div></div>
+ <div class="c">${o.maybe?'You stay a maybe until you answer.':'You stay in until you answer.'}</div>`;
+const line=(t,c)=>`<div class="line"><span class="v b"><span class="d" style="background:var(--${c})"></span>${t}</span><span class="btn sm">Change</span></div>`;
+
+const PAGE={
+ home(s,w){
+  const needs=`<div class="l">Needs you</div>`+card((s.two?row(sq('cal'),'Still coming? · 5','Rooftop dinner and 4 more changed date',small('Answer')):row(sq('cal'),'Rooftop dinner moved to Sat 20 Feb','7:00 PM · Was Fri 12 Feb',small('Answer')))+row(sq('mail'),'Are you coming?','Game night',small('Answer')));
+  const next=`<div class="split"><span class="l">Next up</span><span class="l">In 3 days</span></div><div class="card pad"><div class="poster" style="font-size:24px">Trivia night</div><div class="v b" style="font-size:13px">Tue 9 Feb · 7:00 PM · You’re in</div></div>`;
+  const d=(n,x)=>`<div class="date">${n}<small>${x}</small></div>`;
+  const soon=`<div class="l">Coming up</div>`+card(row(d(14,'Sun'),'Long lunch','Sun 14 Feb · 12:00 PM · Hosting',go)+row(d(20,'Sat'),'Rooftop dinner','Sat 20 Feb · 7:00 PM · New date',go));
+  const hi=`<div class="h" style="font-size:24px">Hey Gus, <span class="serif">your week</span></div>`;
+  return w?nav('Events','Gus')+`<div class="two2" style="grid-template-columns:minmax(0,1fr) 380px"><div class="col2">${hi}${next}${soon}${card(row('','All events','9 more coming · 14 past',go))}</div><div class="col2">${needs}</div></div>`
+   :status+`<div class="body" style="padding-top:8px">${hi}${needs}${next}${soon}</div>`+tbar('Events');
+ },
+ event(s,w){
+  const n=s.title||'Rooftop dinner';
+  const head=`<div><div class="poster" style="font-size:${s.title?28:38}px;overflow-wrap:anywhere">${n}</div><div class="v b" style="margin-top:8px">${s.now||NEW} · by Hana</div></div>`;
+  const mine=s.mine==='in'?line('You’re in','gn'):s.mine==='no'?line('You can’t make it','dg')+(s.paid?card(row(sq('wallet'),'You paid Hana $20.00','Deposit for the table. Saying you can’t go doesn’t ask for it back.',small('Open'))):''):s.mine==='plain'?line('You’re in','gn'):`<div class="card ask">${ask(s,w)}</div>`;
+  const g=s.mine==='no'?5:6;
+  const who=`<div class="card pad"><div class="split"><span class="v b">Who’s going</span><span class="c">See all ${ic('go',13)}</span></div><div style="display:flex;align-items:center">${['Priya','Mia','Sam','Jo','Ben'].map((x,i)=>`<span style="margin-left:${i?-6:0}px">${av(x,'s')}</span>`).join('')}<span class="c" style="margin-left:8px"><b style="color:var(--tx)">${g} going</b> · 2 maybe</span></div></div>`;
+  const rows=card(row(sq('chat'),'Chat','Hana: Sorry all, the roof is booked on the 12th',go)+row(sq('wallet'),'Money',s.paid?'You paid $20.00':'Nothing owed',go)+(s.mine==='no'?'':row(sq('img'),'Photos','None yet',go)));
+  const place=card(s.mine==='no'?row(sq('pin'),'Address is for people who are coming','Hana’s building'):row('','Hana’s building','7 Test Lane, Sydney',small('Directions')));
+  const from=`<div class="card pad"><div class="l">From Hana</div><div class="t">Dinner on the roof. Bring a jacket.</div></div>`;
+  return w?enav('Gus')+`<div class="two2"><div class="col2">${head}${mine}${who}</div><div class="col2">${place}${from}</div></div>`
+   :status+`<div class="body" style="padding-top:8px">${head}${mine}${who}${rows}${place}</div><span class="float" style="left:16px">${ic('back')}</span><span class="float" style="right:16px">${ic('more')}</span>`;
+ },
+ host(s,w){
+  const head=`<div><div class="serif" style="font-size:22px">you’re hosting</div><div class="poster" style="font-size:38px">Rooftop dinner</div><div class="v b" style="margin-top:8px">${NEW}</div></div>`;
+  const tiles=`<div class="tiles"><div>${ic('invite',20)}Invite</div><div>${ic('horn',20)}Remind</div><div>${ic('cog',20)}Manage</div></div>`;
+  const who=`<div class="card"><div class="pad"><div class="split"><span class="v b">Who’s coming</span><span class="c">See all ${ic('go',13)}</span></div><div class="counts">${[[6,'in'],[2,'maybe'],[1,'waiting'],[1,'can’t']].map(([a,b])=>`<span class="m"><b style="color:var(--tx)">${a}</b>${b}</span>`).join('')}</div><div class="meter"><i style="width:60%;background:var(--gn)"></i><i style="width:20%;background:var(--am)"></i><i style="width:10%;background:var(--tm)"></i></div></div>${row('','5 haven’t answered the new date','3 of 8 have',small('Remind 5')).replace('class="lr"','class="lr" style="border-top:1px solid var(--bd)"')}</div>`;
+  const rows=card(row(sq('chat'),'Chat','You: Sorry all, the roof is booked on the 12th',go)+row(sq('wallet'),'Money','Nothing owed',go)+row(sq('img'),'Photos','None yet',go));
+  const place=card(row('','Hana’s building','7 Test Lane, Sydney',small('Directions')));
+  return w?enav('Hana')+`<div class="two2"><div class="col2">${head}${tiles}${who}</div><div class="col2">${place}</div></div>`
+   :status+`<div class="body" style="padding-top:8px">${head}${tiles}${who}${rows}</div><span class="float" style="left:16px">${ic('back')}</span>`;
+ },
+ edit(s,w){
+  const f=(l,v)=>`<div><div class="c" style="margin-bottom:5px">${l}</div><div class="field v">${v}</div></div>`;
+  const form=`<div class="h" style="font-size:27px">Edit event</div>${f('Name','Rooftop dinner')}${f('Starts',NEW)}${f('Ends','Sat 20 Feb · 11:00 PM')}${f('Place','Hana’s building')}<div class="btn">Save changes</div>`;
+  return w?nav('Events','Hana')+`<div class="page col2">${form}</div>`:status+`<div class="body" style="padding-top:8px">${form}</div>`;
+ },
+ activity(s,w){
+  const list=`<div class="h" style="font-size:27px">Activity</div><div class="l">Today</div>`+card(s.many?MOVED.map(([n,now,was],i)=>row(sq('cal'),`${['Hana','Priya','Mia','Sam','Jo'][i]} moved ${n} to ${now.replace(' · ',', ')}`,`It was ${was} · ${9-i}:38 AM`,i?small('Answer'):'')).join(''):row(sq('cal'),'Hana moved Rooftop dinner to Sat 20 Feb, 7:00 PM','It was Fri 12 Feb, 7:00 PM · 9:38 AM',small('Answer'))+row(sq('check'),'Priya is going to Long lunch','8:12 AM'));
+  return w?nav('Activity','Gus')+`<div class="page col2">${list}</div>`:status+`<div class="body" style="padding-top:8px">${list}</div><span class="float" style="left:16px">${ic('back')}</span>`;
+ },
+ mail(s,w){
+  const m=`<div class="mail"><div class="h" style="font-size:22px">Rooftop dinner moved to Sat 20 Feb</div><div style="display:flex;gap:10px;align-items:center"><span class="logo" style="font-size:20px">wya<s>.</s></span><div><div class="c">to Gus</div></div></div><div class="t">Hana changed the date of Rooftop dinner.</div><div class="t"><b>Now:</b> Sat 20 Feb, 7:00 PM<br><b>Was:</b> Fri 12 Feb, 7:00 PM</div><div class="t">You said you’re in. If you can’t make the new date, tell Hana in wya:</div><div class="t" style="text-decoration:underline">Open Rooftop dinner</div><div class="c">You can turn these emails off under You in wya.</div></div>`;
+  return w?`<div style="padding:40px 200px;display:flex;flex:1">${m.replace('class="mail"','class="mail" style="border-radius:18px;flex:1"')}</div>`:status+m;
+ },
+};
+const st=(n,t)=>row(av(n),n,t);
+const people=sheet(`<div class="h">Who’s coming</div><div class="l">Hasn’t answered the new date · 5</div>${card(['Mia','Sam','Jo','Ben'].map(n=>st(n,'Said in, for the old date')).join('')+st('Noor','Said maybe, for the old date'))}<div class="btn">Remind 5</div>`);
+const MOVED=[['Rooftop dinner','Sat 20 Feb · 7:00 PM','Fri 12 Feb'],['Beach day','Sun 21 Feb · 10:00 AM','Sat 13 Feb'],['Mia’s birthday','Fri 26 Feb · 6:30 PM','Sat 27 Feb'],['Pottery class','Tue 2 Mar · 6:00 PM','Tue 23 Feb'],['Long weekend away','Fri 12 Mar · 9:00 AM','Fri 5 Mar']];
+const many=sheet(`<div><div class="h">Still coming?</div><div class="c" style="margin-top:4px">5 events changed date. You keep your answer until you change it.</div></div><div class="card">${MOVED.map(([n,now,was],i)=>`<div class="lr mv"><div class="g"><div class="v b">${n}</div><div class="c"><span style="color:var(--tx)">${now}</span> · Was ${was}</div></div>${i?`<div class="ans">${small('Still in')}${small('Maybe')}${small('Can’t go')}</div>`:line('You’re in','gn')}</div>`).join('')}</div>`);
+const E={k:'event'};
+const SCREENS=[
+['1. Home','It goes first in Needs you and stays there until Gus answers.',[
+ ['1a','One event moved. Answer opens the event page.',{k:'home'}],
+ ['1b','Five events moved: still one row, with a count, like invites today.',{k:'home',two:1}],
+ ['1c','Answer then opens a list, soonest first, to answer them all in one place. Gus has answered the first. Tapping a name opens that event.',{k:'home',two:1},many],
+]],
+['2. The event page: two ways to ask','<b>A, the card, was chosen</b> by AbhiramYanamandra on 2 January 2027. It sits where “You’re in” normally is, so nobody can miss it, and nothing blocks the page. B can’t be scrolled past, but it covers the chat and details people may want to check before answering.',[
+ ['2A','The question takes the place of “You’re in · Change”.',E],
+ ['2B','A pop-up the first time the page opens. Closing it leaves A behind.',E,sheet(ask())],
+ ['2c','Gus had said maybe.',{...E,maybe:1}],
+]],
+['3. After answering','Back to the normal page. The Home row goes away.',[
+ ['3a','Still in.',{...E,mine:'in'}],
+ ['3b','Can’t go, after paying a deposit. Getting the money back stays a separate step with Hana.',{...E,mine:'no',paid:1}],
+]],
+['4. Hana, the host','Hana knows what will happen before saving, then sees who hasn’t answered.',[
+ ['4a','Saving a new date asks first.',{k:'edit'},alertBox('Move it to Sat 20 Feb?','9 people get told. The 8 who said in or maybe are asked if they can still come. Nobody is taken off.','Move it')],
+ ['4b','Counts stay the same. One line says who’s left to answer.',{k:'host'}],
+ ['4c','Who hasn’t answered.',{k:'host'},people],
+]],
+['5. Activity and email','Both say the new date, and the old one.',[
+ ['5a','Activity. Today it only says “Hana changed the time”.',{k:'activity'}],
+ ['5b','Five moved on one day: a line each, and the button goes once you’ve answered.',{k:'activity',many:1}],
+ ['5c','Email. Needs the sending account first (#167).',{k:'mail'}],
+]],
+['6. Stress test','',[
+ ['6a','A long name with text at 1.3 times the size.',{...E,title:LONG},'',1.3],
+ ['6b','Moved twice before Gus answered: one question, from the date Gus said yes to.',{...E,now:'Sun 28 Feb · 6:30 PM'}],
+]],
+];
+const END=`<h2>To settle</h2><p>To build: 1a to 1c, 2A, 2c, 3a, 3b, 4a, 4b, 5a to 5c. The list of who hasn’t answered (4c) can wait. Settled once <code>aveturi14</code> agrees.</p><div class="tw"><table><tr><th>Question</th><th>My suggestion</th></tr>
+<tr><td>1. Ask in the page (A) or with a pop-up (B)?</td><td><b>Chosen: A.</b> The pop-up isn’t built.</td></tr>
+<tr><td>2. What if someone never answers?</td><td><b>They stay as they were.</b> Hana can see who they are and remind them.</td></tr>
+<tr><td>3. Does a small change count, such as 7:00 to 7:15?</td><td><b>Ask only if the day changes or the start moves by an hour or more.</b> Smaller changes get the Activity note and email, with no question.</td></tr>
+<tr><td>4. Tell people who already said they can’t go?</td><td><b>Yes, in Activity only.</b> The new date may suit them. Today they’re told nothing.</td></tr>
+<tr><td>5. Which time zone does the email use?</td><td><b>Hana’s.</b> wya doesn’t store a time zone for events, so the time needs saving as Hana typed it. The app keeps showing each person’s local time.</td></tr>
+<tr><td>6. Many changes at once?</td><td><b>One row on Home, then one list to answer.</b> Emails stay one per event, at most 3 an hour each (already the rule); the rest wait. One that’s been answered in the meantime isn’t sent.</td></tr>
+<tr><td>7. The same for postponing (#468)?</td><td><b>Yes.</b> Once a postponed event has its new time, it asks with this same card.</td></tr></table></div>`;
+const frame=(s,over='',fs,wide,dark)=>`<div class="scr${wide?' wide':''}${fs?' large':''}${dark?' dark':''}" style="color-scheme:${dark?'dark':'light'}${dark?';--dg:#FF6B6B':''}${fs?';--fs:'+fs:''}">${PAGE[s.k](s,wide)}${over}</div>`;
+const fig=([id,cap,s,over,fs],wide,dark)=>`<figure data-id="${id}"><figcaption>${dark?'&nbsp;':`<b>${id}</b> ${cap}`}</figcaption><div class="box${wide?' d':''}">${frame(s,over,fs,wide,dark)}</div></figure>`;
+const fit=()=>document.querySelectorAll('.box').forEach(b=>{const f=b.firstElementChild,w=f.classList.contains('wide');f.style.zoom=Math.min(w?.9:1,(Math.min(document.documentElement.clientWidth,1240)-32)/(w?1280:390))});
+document.getElementById('out').innerHTML=SCREENS.map(([h,p,l])=>`<h2>${h}</h2><p>${p}</p>`+l.map(x=>`<div class="rowx" style="margin-top:28px">${fig(x,0,0)}${fig(x,0,1)}</div><div class="rowx">${fig(['','On a laptop',...x.slice(2)],1,0)}${fig(x,1,1)}</div>`).join('')).join('')+END;
+fit();addEventListener('resize',fit);
+}
+</script></body></html>
