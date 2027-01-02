@@ -74,21 +74,20 @@ test('on a phone, a swipe up that starts on the calendar scrolls the page, and a
   await expect(calendar).toBeVisible();
   const month = (await calendar.getAttribute('aria-label'))!;
   const touch = await page.context().newCDPSession(page);
-  const swipe = async (xDistance: number, yDistance: number) => {
+  // A finger, move by move: the browser's own made-up scroll does nothing on CI's Linux
+  const swipe = async (dx: number, dy: number) => {
     const box = (await calendar.boundingBox())!;
-    await touch.send('Input.synthesizeScrollGesture', { x: box.x + box.width / 2, y: box.y + 60, xDistance, yDistance, gestureSourceType: 'touch', speed: 600 });
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   // Clear of the bottom bar, which would take the swipe
   await calendar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const before = (await calendar.boundingBox())!.y;
-  // A slow machine can drop a made-up swipe, so it gets another go. A calendar that blocks scrolling fails every time
-  await expect(async () => {
-    await swipe(0, -120);
-    expect((await calendar.boundingBox())!.y).toBeLessThan(before - 50);
-  }).toPass({ timeout: 15_000 });
+  await swipe(0, -120);
+  await expect.poll(async () => (await calendar.boundingBox())!.y).toBeLessThan(before - 50);
   await expect(calendar).toHaveAttribute('aria-label', month);
-  await expect(async () => {
-    await swipe(-120, 0);
-    await expect(calendar).not.toHaveAttribute('aria-label', month, { timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
+  await swipe(-120, 0);
+  await expect(calendar).not.toHaveAttribute('aria-label', month);
 });
