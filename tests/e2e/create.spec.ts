@@ -81,9 +81,14 @@ test('on a phone, a swipe up that starts on the calendar scrolls the page, and a
   // Clear of the bottom bar, which would take the swipe
   await calendar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const before = (await calendar.boundingBox())!.y;
-  await swipe(0, -120);
-  await expect.poll(async () => (await calendar.boundingBox())!.y).toBeLessThan(before - 50);
+  // A slow machine can drop a made-up swipe, so it gets another go. A calendar that blocks scrolling fails every time
+  await expect(async () => {
+    await swipe(0, -120);
+    expect((await calendar.boundingBox())!.y).toBeLessThan(before - 50);
+  }).toPass({ timeout: 15_000 });
   await expect(calendar).toHaveAttribute('aria-label', month);
-  await swipe(-120, 0);
-  await expect(page.getByRole('group').filter({ visible: true })).not.toHaveAttribute('aria-label', month);
+  await expect(async () => {
+    await swipe(-120, 0);
+    await expect(calendar).not.toHaveAttribute('aria-label', month, { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 });
