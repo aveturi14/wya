@@ -10,7 +10,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined, RsvpStatus = undefined' : null;
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
-const { EVENT_COLUMNS, isAnswerFixed, isEventOver, withAddresses } = await import('../../src/lib/events.ts');
+const { EVENT_COLUMNS, isAnswerFixed, isEventOver, isNewDate, withAddresses } = await import('../../src/lib/events.ts');
 hooks.deregister();
 
 test('EVT-H1 public event projection never includes address or a wildcard', () => {
@@ -57,4 +57,10 @@ test('EVT-E24 Going is fixed from the start, and every answer once the event is 
   assert.deepEqual(fixed('2026-12-11T10:00:00Z'), ['yes']);
   assert.deepEqual(fixed('2026-12-11T16:00:01Z'), ['yes', 'maybe', 'no']);
   assert.deepEqual(fixed('2027-12-11T10:00:00Z', { ...event, kind: 'open' }), []);
+});
+
+test('EVT-H15 a new date is another day, or a start an hour or more away', () => {
+  const from = new Date('2027-02-12T23:30:00');
+  for (const [to, asks] of [['2027-02-12T23:30:00', false], ['2027-02-12T22:31:00', false], ['2027-02-12T22:30:00', true],
+    ['2027-02-13T00:00:00', true], ['2028-02-12T23:30:00', true]]) assert.equal(isNewDate(from, new Date(to)), asks, to);
 });

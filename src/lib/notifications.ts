@@ -1,6 +1,6 @@
 import { Theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/pledges';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 export type Notification = {
   id: string;
@@ -107,7 +107,8 @@ export function describe(n: Notification, theme: Theme) {
       return { text: `${who} can't make it to ${title}`, icon: 'close' as const, ...bad };
     case 'event_updated': {
       const changes = n.data.changes ?? [];
-      if (n.data.date && n.data.old_date) {
+      // Checked first: a date format can't read throws, and would take the whole page down
+      if (n.data.date && n.data.old_date && isValid(new Date(n.data.date)) && isValid(new Date(n.data.old_date))) {
         const rest = changes.filter((x) => x !== 'time');
         return {
           text: `${who} moved ${title} to ${dayTime(n.data.date)}${rest.length ? ` and changed the ${rest.join(' and ')}` : ''}`,

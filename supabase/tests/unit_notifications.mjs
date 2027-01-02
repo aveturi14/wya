@@ -45,6 +45,9 @@ test('SYS-H4 a new date gives the new and old one; older notes and other changes
   const old = describe(note('event_updated', { actor_name: 'Hana Host', title: 'Rooftop dinner', changes: ['time'] }), theme);
   assert.equal(old.text, 'Hana changed the time of Rooftop dinner');
   assert.equal(old.was, undefined);
+  for (const bad of [{ date: 'infinity' }, { old_date: 'infinity' }]) {
+    assert.equal(describe(note('event_updated', { ...move, ...bad }), theme).text, 'Hana changed the time of Rooftop dinner', 'a date that cannot be read');
+  }
 });
 
 test('SYS-H13 someone removed from chat or photos is told who and which', () => {

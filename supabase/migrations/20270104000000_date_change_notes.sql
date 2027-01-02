@@ -106,10 +106,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
   end;
 $$;
 
--- "Sat 20 Feb, 7:00 PM" in the host's time zone; null without one
+-- "Sat 20 Feb, 7:00 PM" in the host's time zone; null without one, or for a date that can't be written out
+-- (the API takes any timestamp), so one odd event never stops everyone's emails
 create or replace function private.host_time(p_at text, p_zone text)
-returns text language sql stable set search_path = '' as $$
-  select to_char(p_at::timestamptz at time zone p_zone, 'Dy FMDD Mon, FMHH12:MI AM');
+returns text language plpgsql stable set search_path = '' as $$
+begin
+  return to_char(p_at::timestamptz at time zone p_zone, 'Dy FMDD Mon, FMHH12:MI AM');
+exception when data_exception then
+  return null;
+end;
 $$;
 revoke execute on function private.host_time(text, text) from public, anon, authenticated;
 
@@ -159,7 +164,7 @@ begin
          n.event_id, n.data->>'obligation_id', n.data->>'collection_id', n.data->>'kind',
          rep.id, rep.kind, rep.type, rep.serious, rep.reported_is_host,
          private.host_time(n.data->>'date', n.data->>'time_zone'), private.host_time(n.data->>'old_date', n.data->>'time_zone'),
-         coalesce(n.data->'changes', '[]'::jsonb) ? 'place',
+         n.data->'changes' ? 'place',
          (select r.status from public.rsvps r where r.event_id = n.event_id and r.user_id = n.user_id)
   from got g
   left join public.notifications n on n.id = g.notification_id

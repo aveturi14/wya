@@ -237,6 +237,12 @@ check("someone who can't go gets no email", kinds(rows, kim_email) == [], rows)
 move(date="2099-07-21T09:30:00Z")
 check("without a time zone the email gives no date", sorted(moved(claim())) == sorted([(jo_email, None, None, False, "yes"), (mo_email, None, None, False, "maybe")]))
 
+for odd in ("294276-12-31T20:00:00Z", "infinity"):  # a date that can't be written out mustn't stop everyone's emails
+    psql(f"update private.email_outbox set claimed_at = now() - interval '2 hours' where claimed_at is not null and user_id in ('{jo_id}', '{mo_id}')")
+    move(date=odd, time_zone="Pacific/Kiritimati")
+    status, rows = rpc("claim_emails", {"p_limit": 50}, key=SERVICE)
+    check(f"the queue still works after a date of {odd}", status == 200 and any(r["to_email"] == jo_email and r["type"] == "event_updated" for r in rows), (status, rows))
+
 # Auth can't list users made by hand like this, so they don't outlive the check
 psql("delete from auth.users where id in (%s)" % ",".join(f"'{i}'" for i in people.values()))
 
