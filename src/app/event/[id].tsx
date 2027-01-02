@@ -51,7 +51,7 @@ const tabFrom = (t?: string): Tab => (t === 'chat' || t === 'photos' || t === 'b
 export default function EventScreen() {
   const { id, tab: initialTab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const {
-    user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, answer,
+    user, event, host, rsvp, guests, newDate, loading, loadError, inviteCode, collection, focusTick, reload, answer,
     isHost, isGoing, canChat, nameOf,
   } = useEventPage(id);
   const userId = user?.id;
@@ -148,8 +148,9 @@ export default function EventScreen() {
   const mute = !isHost && rsvp && host ? { hostId: host.id, hostName: hostFirst } : undefined;
   const openMenu = share || mute || (canInvite && !isHost) ? () => setSheet('menu') : undefined;
 
-  const remind = async () => {
-    const { data, error } = await supabase.rpc('remind_unanswered', { p_event_id: id });
+  const remind = async (waiting?: string[]) => {
+    const { data, error } = await (waiting ? supabase.rpc('remind_new_date', { p_event_id: id, p_user_ids: waiting })
+      : supabase.rpc('remind_unanswered', { p_event_id: id }));
     if (error) {
       showAlert(error.hint === 'rate_limited' ? 'Already reminded' : 'Could not send reminders',
         error.hint === 'rate_limited' ? 'You can nudge people once every 12 hours.' : error.message);
@@ -179,7 +180,9 @@ export default function EventScreen() {
         maxGuests={event.max_guests}
         theme={event.theme}
         onInvite={() => setSheet('invite')}
-        onRemind={remind}
+        onRemind={() => remind()}
+        newDate={newDate}
+        onRemindNewDate={remind}
         onManage={() => router.push(`/event/manage/${id}`)}
         onGuests={() => setSheet('guests')}
       />
@@ -196,7 +199,7 @@ export default function EventScreen() {
 
   const extras = (
     <>
-      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} onRemind={remind} safety={safety} host={host ? { user_id: host.id, full_name: host.full_name, avatar_url: host.avatar_url, status: 'yes', additional_details: null } : undefined} />
+      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} onRemind={() => remind()} safety={safety} host={host ? { user_id: host.id, full_name: host.full_name, avatar_url: host.avatar_url, status: 'yes', additional_details: null } : undefined} />
       <EventMenu visible={sheet === 'menu'} onClose={() => setSheet(null)} mute={mute} onShare={share} onInvite={canInvite && !isHost ? () => setSheet('invite') : undefined} />
       {canInvite && (
         <InvitePeople eventId={id} existing={[event.host_id, ...guests.map((g) => g.user_id)]} visible={sheet === 'invite'} onClose={() => setSheet(null)} />

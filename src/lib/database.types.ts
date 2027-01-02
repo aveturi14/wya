@@ -631,14 +631,14 @@ isOneToOne: false
                   ]
                 },"rsvps": {
                   Row: {
-                    "additional_details": string | null,"answered_for": string | null,"attendance_marked_at": string | null,"attended": boolean | null,"checked_in_at": string | null,"created_at": string | null,"event_id": string,"id": string,"maybe_reminded_at": string | null,"nudged_at": string | null,"pledge_cents": number | null,"status": string,"user_id": string
+                    "additional_details": string | null,"answered_for": string | null,"attendance_marked_at": string | null,"attended": boolean | null,"checked_in_at": string | null,"created_at": string | null,"event_id": string,"id": string,"maybe_reminded_at": string | null,"nudged_at": string | null,"pledge_cents": number | null,"reanswered_for": string | null,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "additional_details"?: string | null,"answered_for"?: string | null,"attendance_marked_at"?: string | null,"attended"?: boolean | null,"checked_in_at"?: string | null,"created_at"?: string | null,"event_id": string,"id"?: string,"maybe_reminded_at"?: string | null,"nudged_at"?: string | null,"pledge_cents"?: number | null,"status": string,"user_id": string
+                    "additional_details"?: string | null,"answered_for"?: string | null,"attendance_marked_at"?: string | null,"attended"?: boolean | null,"checked_in_at"?: string | null,"created_at"?: string | null,"event_id": string,"id"?: string,"maybe_reminded_at"?: string | null,"nudged_at"?: string | null,"pledge_cents"?: number | null,"reanswered_for"?: string | null,"status": string,"user_id": string
                   }
                   Update: {
-                    "additional_details"?: string | null,"answered_for"?: string | null,"attendance_marked_at"?: string | null,"attended"?: boolean | null,"checked_in_at"?: string | null,"created_at"?: string | null,"event_id"?: string,"id"?: string,"maybe_reminded_at"?: string | null,"nudged_at"?: string | null,"pledge_cents"?: number | null,"status"?: string,"user_id"?: string
+                    "additional_details"?: string | null,"answered_for"?: string | null,"attendance_marked_at"?: string | null,"attended"?: boolean | null,"checked_in_at"?: string | null,"created_at"?: string | null,"event_id"?: string,"id"?: string,"maybe_reminded_at"?: string | null,"nudged_at"?: string | null,"pledge_cents"?: number | null,"reanswered_for"?: string | null,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1149,6 +1149,9 @@ isOneToOne: false
                            },
 "release_pledges":
 { Args: { "p_event_id": string }; Returns: number
+                           },
+"remind_new_date":
+{ Args: { "p_event_id": string,"p_user_ids": (string)[] }; Returns: number
                            },
 "remind_unanswered":
 { Args: { "p_event_id": string }; Returns: number

@@ -385,6 +385,31 @@ if temp_id:
     edit({"date": "2030-02-21T08:00:00Z"})
     say(guest, GUEST_ID, status="maybe", additional_details="Might be late")
     check("so is another answer, with a note or without", answered_for() == "")
+
+    # The host's count, and Remind (#581)
+    def reanswered(user):
+        return (get("rsvps", host, f"event_id=eq.{temp_id}&user_id=eq.{user}&select=reanswered_for")[1][0]["reanswered_for"] or "")[:10]
+    def remind(token, *users):
+        return rpc("remind_new_date", {"p_event_id": temp_id, "p_user_ids": list(users)}, token)
+    check("an answer to a new date remembers which date", reanswered(GUEST_ID) == "2030-02-21", reanswered(GUEST_ID))
+    check("...and someone who was never asked has none", reanswered(JOINER_ID) == "")
+    status, body = say(guest, GUEST_ID, reanswered_for=None)
+    check("...nobody can write it themselves", denied(status), (status, body))
+    sent = len(moves(guest))
+    status, body = remind(host, GUEST_ID, JOINER_ID)
+    check("nobody left to answer: nobody is reminded", status == 200 and body == 0 and len(moves(guest)) == sent, (status, body))
+    edit({"date": "2030-03-03T08:00:00Z"})
+    sent, sent_no = len(moves(guest)), len(moves(joiner))
+    status, body = remind(guest, GUEST_ID)
+    check("a guest can't remind people", denied(status) and len(moves(guest)) == sent, (status, body))
+    status, body = remind(None, GUEST_ID)
+    check("nor can someone signed out", denied(status), (status, body))
+    status, body = remind(host, GUEST_ID, JOINER_ID, STRANGER_ID)
+    check("the host reminds only who still has to answer", status == 200 and body == 1 and len(moves(guest)) == sent + 1 and len(moves(joiner)) == sent_no, (status, body))
+    note = moves(guest)[0]["data"]
+    check("...with both dates again, marked as a reminder", note.get("reminder") is True and note["date"].startswith("2030-03-03") and note["old_date"].startswith("2030-02-21"), note)
+    status, body = remind(host, GUEST_ID)
+    check("a second reminder within 12 hours is refused, and sends nothing", status >= 400 and "rate_limited" in str(body) and len(moves(guest)) == sent + 1, (status, body))
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, guest)
     check("a guest can't remove anyone", denied(status), (status, body))
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, host)

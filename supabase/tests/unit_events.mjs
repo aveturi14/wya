@@ -10,7 +10,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined, RsvpStatus = undefined' : null;
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
-const { askedFrom, EVENT_COLUMNS, isAnswerFixed, isEventOver, isNewDate, movedTo, withAddresses } = await import('../../src/lib/events.ts');
+const { askedFrom, EVENT_COLUMNS, isAnswerFixed, isEventOver, isNewDate, movedTo, newDateAnswers, withAddresses } = await import('../../src/lib/events.ts');
 hooks.deregister();
 
 test('EVT-H1 public event projection never includes address or a wildcard', () => {
@@ -83,4 +83,20 @@ test('EVT-H15 a move names the day, or the time if the day is the same', () => {
   const from = new Date('2027-02-12T19:00:00');
   assert.equal(movedTo(from, new Date('2027-02-20T19:00:00')), 'Sat 20 Feb');
   assert.equal(movedTo(from, new Date('2027-02-12T21:30:00')), '9:30 PM');
+});
+
+test('EVT-H17 the host sees who still has to answer the date it is on now', () => {
+  const now = Date.parse('2027-02-10T12:00:00');
+  const event = { kind: 'fixed', date: '2027-02-20T19:00:00' };
+  const [first, second] = ['2027-02-12T19:00:00', '2027-02-15T19:00:00'];
+  const row = (user_id, status, answered_for = null, reanswered_for = null) => ({ user_id, status, answered_for, reanswered_for });
+  const rows = [
+    row('a', 'yes', first), row('b', 'maybe', second, second), // b answered the second date, not this one
+    row('c', 'yes', null, event.date), row('d', 'no', null, event.date), // both answered
+    row('e', 'no', null, second), // left before this move, so never asked about it
+    row('f', 'yes'), row('g', 'invited'), // joined since, or never answered
+  ];
+  assert.deepEqual(newDateAnswers(event, rows, now), { waiting: ['a', 'b'], answered: 2 });
+  assert.deepEqual(newDateAnswers({ ...event, date: '2027-02-20T19:15:00' }, rows, now), { waiting: ['a', 'b'], answered: 2 }, 'a small change after');
+  assert.deepEqual(newDateAnswers(event, rows, Date.parse(event.date)).waiting, [], 'started');
 });

@@ -40,6 +40,8 @@ export type Notification = {
     // event_updated, when the start moved (#581)
     date?: string;
     old_date?: string;
+    // The same note again, because the host tapped Remind
+    reminder?: boolean;
     actor_name?: string | null;
     amount_cents?: number;
     reason?: 'no_show' | 'late_cancel';
@@ -111,7 +113,8 @@ export function describe(n: Notification, theme: Theme) {
       if (n.data.date && n.data.old_date && isValid(new Date(n.data.date)) && isValid(new Date(n.data.old_date))) {
         const rest = changes.filter((x) => x !== 'time');
         return {
-          text: `${who} moved ${title} to ${dayTime(n.data.date)}${rest.length ? ` and changed the ${rest.join(' and ')}` : ''}`,
+          text: n.data.reminder ? `${who} is waiting on your answer: ${title} moved to ${dayTime(n.data.date)}`
+            : `${who} moved ${title} to ${dayTime(n.data.date)}${rest.length ? ` and changed the ${rest.join(' and ')}` : ''}`,
           was: `It was ${dayTime(n.data.old_date)}`,
           icon: 'calendar' as const, ...info,
         };

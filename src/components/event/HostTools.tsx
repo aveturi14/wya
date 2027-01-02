@@ -18,12 +18,14 @@ const REQUEST_CARDS = 3; // more than this would push the tabs off the screen
 /**
  * The host's tools (H5): Invite · Remind · Manage, then who's coming at a glance.
  */
-export default function HostTools({ guests, maxGuests, theme: eventTheme, onInvite, onRemind, onManage, onGuests }: {
+export default function HostTools({ guests, maxGuests, theme: eventTheme, newDate, onInvite, onRemind, onRemindNewDate, onManage, onGuests }: {
   guests: Guest[];
   maxGuests: number | null;
   theme?: StoredTheme;
+  newDate?: { waiting: string[]; answered: number } | null;
   onInvite: () => void;
   onRemind: () => void;
+  onRemindNewDate: (waiting: string[]) => void;
   onManage: () => void;
   onGuests: () => void;
 }) {
@@ -33,6 +35,21 @@ export default function HostTools({ guests, maxGuests, theme: eventTheme, onInvi
   const n = (s: Guest['status']) => guests.filter((g) => g.status === s).length;
   const counts = { going: n('yes'), maybe: n('maybe'), waiting: n('invited'), notGoing: n('no') };
   const label = `Who's coming: ${counts.going} in, ${counts.maybe} maybe, ${counts.waiting} waiting, ${counts.notGoing} can't. Open the guest list`;
+
+  const waiting = newDate?.waiting.length ?? 0;
+  const who = (
+    <Card onPress={onGuests} raised={!waiting} style={{ gap: Space.sm }} accessibilityLabel={label}>
+      <View style={styles.head}>
+        <Text style={[theme.type.sectionHeading, { flexShrink: 1 }]}>{"Who's coming"}</Text>
+        <View style={styles.headEnd}>
+          {maxGuests != null && <Text style={theme.type.caption}>Full at {maxGuests}</Text>}
+          <Text style={theme.type.caption}>See all</Text>
+          <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
+        </View>
+      </View>
+      <AnswerCounts counts={counts} />
+    </Card>
+  );
 
   return (
     <View style={{ gap: Space.md }}>
@@ -44,17 +61,19 @@ export default function HostTools({ guests, maxGuests, theme: eventTheme, onInvi
           { label: 'Manage', icon: 'settings-outline', onPress: onManage },
         ]}
       />
-      <Card onPress={onGuests} style={{ gap: Space.sm }} accessibilityLabel={label}>
-        <View style={styles.head}>
-          <Text style={[theme.type.sectionHeading, { flexShrink: 1 }]}>{"Who's coming"}</Text>
-          <View style={styles.headEnd}>
-            {maxGuests != null && <Text style={theme.type.caption}>Full at {maxGuests}</Text>}
-            <Text style={theme.type.caption}>See all</Text>
-            <Ionicons name="chevron-forward" size={16} color={c.textMuted} />
+      {/* Its own button, so it sits beside the tappable counts and not inside them (#581) */}
+      {newDate && waiting > 0 ? (
+        <Card padded={false}>
+          {who}
+          <View style={styles.newDate}>
+            <View style={{ flex: 1 }}>
+              <Text style={theme.type.value}>{waiting === 1 ? "1 hasn't" : `${waiting} haven't`} answered the new date</Text>
+              <Text style={theme.type.caption}>{newDate.answered} of {newDate.answered + waiting} {newDate.answered === 1 ? 'has' : 'have'}</Text>
+            </View>
+            <Button title={`Remind ${waiting}`} variant="soft" size="sm" accessibilityLabel={`Remind ${waiting} about the new date`} onPress={() => onRemindNewDate(newDate.waiting)} />
           </View>
-        </View>
-        <AnswerCounts counts={counts} />
-      </Card>
+        </Card>
+      ) : who}
     </View>
   );
 }
@@ -93,6 +112,7 @@ export function JoinRequests({ guests, onApprove, onDecline, onMore }: {
 const useStyles = makeStyles((t) => ({
   head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: Space.sm, minHeight: TOUCH / 2 },
   headEnd: { flexDirection: 'row', alignItems: 'center', gap: Space.xs },
+  newDate: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingHorizontal: Space.lg, paddingVertical: Space.md, borderTopWidth: 1, borderTopColor: t.colors.border },
   request: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.md },
   asked: { ...t.type.value, flex: 1, minWidth: 0 },
   name: { fontFamily: t.type.sectionHeading.fontFamily },
