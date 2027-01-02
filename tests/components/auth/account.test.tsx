@@ -42,7 +42,8 @@ jest.mock('@/components/ui/TabScreen', () => ({ __esModule: true, default: ({ ch
 jest.mock('@/components/ChangeEmail', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/DeleteAccount', () => ({ __esModule: true, default: () => null }));
 let mockPayid: string | null = null;
-jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: mockPayid, reload: jest.fn() }) }));
+let mockPayidFailed = false;
+jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => null, useMyPayid: () => ({ payid: mockPayid, loaded: true, failed: mockPayidFailed, reload: jest.fn() }) }));
 const mockOpenURL = jest.fn();
 jest.mock('expo-linking', () => ({ openURL: (url: string) => mockOpenURL(url) }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
@@ -59,7 +60,7 @@ beforeEach(() => {
   [mockRpc, mockShowAlert, mockConfirm, mockSignOut, mockRefresh, mockPush].forEach((m) => m.mockClear());
   mockRpc.mockImplementation(async (name: string) => RPC[name]);
   mockUpdateUser.mockReset(); mockReauth.mockReset();
-  mockSaved = { error: null }; mockCalls = []; mockPayid = null;
+  mockSaved = { error: null }; mockCalls = []; mockPayid = null; mockPayidFailed = false;
   mockCircles = { data: [{ id: 'c1', name: 'Uni friends' }], error: null };
   mockMembers = { data: [1, 2, 3, 4].map(() => ({ circle_id: 'c1' })).concat({ circle_id: 'other' }), error: null };
   mockProfile = { full_name: 'Gary Guest', phone: '0400 000 000', avatar_url: null };
@@ -231,6 +232,14 @@ test('a saved PayID shows on the first row', () => {
   mockPayid = 'gary@wya.test';
   renderScreen();
   expect(screen.getByText('Edit')).toBeTruthy();
+});
+
+test('ACC-E25: a PayID that could not be read is not shown as missing', () => {
+  mockPayidFailed = true;
+  renderScreen();
+  expect(screen.getByText("Couldn't load. Check your connection.")).toBeTruthy();
+  expect(screen.queryByText(/Add one so people/)).toBeNull();
+  expect(screen.queryByText('Add')).toBeNull();
 });
 
 test('ACC-H15: Privacy and Support open the website pages', () => {

@@ -201,6 +201,14 @@ describe.each(['light', 'dark'] as const)('%s UI', (name) => {
     expect(screen.queryByText('?')).toBeNull();
   });
 
+  // #599: half an emoji shows as a broken symbol
+  test.each([
+    ['🎉 Party Pat', '🎉'], ['👨‍👩‍👧 Family', '👨‍👩‍👧'], ['🇦🇺 Aussie', '🇦🇺'], ['👍🏽 Sam', '👍🏽'], ['❤️ Jo', '❤️'], ['  éva', 'É'], ['   ', '?'], ['', '?'],
+  ])('Avatar shows the whole first character of %j', (person, initial) => {
+    render(<Avatar name={person} seed="synthetic-1" />, { wrapper: wrap });
+    expect(screen.getByText(initial)).toBeTruthy();
+  });
+
   test('AvatarStack handles no people, hidden labels and overflow grammar', () => {
     const people = [{ id: 'a', name: 'Ava Guest' }, { id: 'b', name: null }, { id: 'c', name: 'Cal Guest' }];
     const view = render(<AvatarStack people={[]} />, { wrapper: wrap });

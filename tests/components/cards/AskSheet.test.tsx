@@ -7,11 +7,12 @@ import type { ComponentProps } from 'react';
 let mockOcr: object | null = null;
 const mockCreate = jest.fn(); const mockReload = jest.fn(); const mockAlert = jest.fn(); const mockRpc = jest.fn(); const mockPush = jest.fn(); const mockPayidSetup = jest.fn();
 let mockPayid: string | null = '+61412345678';
+let mockPayidFailed = false;
 let mockEvents: object[] = [];
 let mockMyYes: object[] = [];
 jest.mock('@/modules/receipt-ocr', () => ({ __esModule: true, get default() { return mockOcr; } }));
 jest.mock('@/components/ui/Sheet', () => require('@/tests/components/support/sheet'));
-jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, reload: mockReload }) }));
+jest.mock('@/components/dues/GetPaidCard', () => ({ __esModule: true, default: () => require('react').createElement(require('react-native').Text, null, 'PayID setup card'), useMyPayid: () => ({ payid: mockPayid, loaded: true, failed: mockPayidFailed, reload: mockReload }) }));
 jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections'), createCollection: (...args: unknown[]) => mockCreate(...args) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -33,7 +34,7 @@ const guests = [guest('a', 'Ann Able'), guest('b', 'Bo Best'), guest('c', 'Cy Co
 
 beforeEach(() => {
   jest.useFakeTimers(); jest.setSystemTime(new Date('2026-12-11T00:00:00Z')); jest.clearAllMocks();
-  mockOcr = null; mockPayid = '+61412345678'; mockEvents = [dinner]; mockMyYes = [];
+  mockOcr = null; mockPayid = '+61412345678'; mockPayidFailed = false; mockEvents = [dinner]; mockMyYes = [];
   mockCreate.mockResolvedValue('collection-1');
   mockRpc.mockImplementation(async (fn: string) => ({ data: fn === 'get_guest_list' ? guests : 'new-id', error: null }));
 });
@@ -65,6 +66,13 @@ test('COL-E26 missing PayID replaces the form and rechecks when asked', async ()
   expect(mockReload).toHaveBeenCalledTimes(2);
   mockPayid = '+61412345678';
   view.rerender(<AskSheet visible onClose={onClose} />);
+  expect(screen.getByLabelText('For')).toBeTruthy();
+});
+
+test('ACC-E25 a PayID that could not be read does not ask you to add one', async () => {
+  mockPayid = null; mockPayidFailed = true;
+  await standalone();
+  expect(screen.queryByText('PayID setup card')).toBeNull();
   expect(screen.getByLabelText('For')).toBeTruthy();
 });
 

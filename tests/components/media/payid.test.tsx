@@ -67,9 +67,12 @@ test('ACC-E24 offline save and remove say so in plain words, not "Failed to fetc
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith('Could not remove', offline));
 });
 
-test('ACC-E25 failed PayID read shows the add form (current behaviour)', async () => {
-  mockSingle.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } }); render(<GetPaidCard />);
-  await screen.findByLabelText('Your PayID'); expect(mockAlert).not.toHaveBeenCalled();
+test('ACC-E25 a failed PayID read says so, offers no form to overwrite it with, and can retry', async () => {
+  mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } }); render(<GetPaidCard />);
+  await screen.findByText("Couldn't load your PayID. Check your connection and try again.");
+  expect(screen.queryByLabelText('Your PayID')).toBeNull(); expect(screen.queryByText('Save')).toBeNull();
+  mockSingle.mockResolvedValue({ data: { value: '+61412345678' }, error: null }); fireEvent.press(screen.getByText('Try again'));
+  expect(await screen.findByText('0412 345 678')).toBeTruthy();
 });
 
 test('PAY-H4 / COL-H2 / M3 payment card shows amount and reason, gets private instructions and copies the raw PayID or the reference', async () => {
