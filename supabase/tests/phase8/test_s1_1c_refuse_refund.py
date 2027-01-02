@@ -28,9 +28,9 @@ def run(h):
     for who in (h.GUEST, h.JOINER, h.STRANGER):
         h.rsvp(event, who, "yes")
 
-    def create(min_people):
+    def create(min_people, max_people=None):
         status, cid = h.rpc("create_collection", {"p_event_id": event, "p_title": "Lift passes", "p_per_person_cents": 6000,
-                                                  "p_min_people": min_people, "p_deadline": h.iso(48)}, host)
+                                                  "p_min_people": min_people, "p_max_people": max_people, "p_deadline": h.iso(48)}, host)
         h.check(f"test setup: a collection for {min_people}", status == 200, (status, cid))
         return cid
 
@@ -180,3 +180,33 @@ def run(h):
     status, body = h.rpc("leave_collection", {"p_id": c4}, guest)
     h.check("once it's booked, someone who hasn't paid can't leave", h.refused(status, body) and h.mentions(body, "booked")
             and share(g4).get("status") == "owed", (status, body))
+
+    # Someone takes the place of a person who was refunded: the same spot is never collected twice (#98) -----
+    c5 = create(2, max_people=2)
+    g5, j5 = pay(c5, guest), pay(c5, joiner)
+    h.check("two in, both confirmed: $120 for two spots", coll(c5).get("status") == "funded"
+            and coll(c5)["counts"]["confirmed_cents"] == 12000, coll(c5).get("counts"))
+    jo_before = share(j5)
+    h.rpc("leave_collection", {"p_id": c5}, guest)
+    status, body = act("mark_refunded", g5)
+    c = coll(c5)
+    h.check("Gary is refunded: his $60 stops counting, and it's open again", status in ok and c.get("status") == "open"
+            and c["counts"]["confirmed_cents"] == 6000 and c["counts"]["joined"] == 1, (status, body, c.get("counts")))
+    status, s5 = h.rpc("join_collection", {"p_id": c5}, stranger)
+    h.check("Sam takes the spot, with a share of his own", status == 200 and s5 not in (g5, j5), (status, s5))
+    c = coll(c5)
+    h.check("...Gary's old payment doesn't pay for it", c.get("status") == "open" and c["counts"]["confirmed_cents"] == 6000
+            and share(s5).get("status") == "owed", (c.get("counts"), share(s5)))
+    h.check("...only Sam owes", (in_dues(g5, guest), in_dues(s5, stranger)) == (False, True))
+    status, body = h.rpc("join_collection", {"p_id": c5}, guest)
+    h.check("...Gary can't come back onto the spot he was refunded for", h.refused(status, body) and h.mentions(body, "left"), (status, body))
+    gary_before = share(g5)
+    act("claim_paid", g5, guest)
+    h.check("...and tapping paid again changes nothing", share(g5) == gary_before and coll(c5)["counts"]["claimed"] == 1, share(g5))
+    act("claim_paid", s5, stranger)
+    act("confirm_received", s5)
+    c = coll(c5)
+    h.check("Sam pays: funded again, still $120 for two spots", c.get("status") == "funded" and c["counts"]["confirmed_cents"] == 12000
+            and (c["counts"]["joined"], c["counts"]["refunds_due"]) == (2, 0), c.get("counts"))
+    h.check("...Jo's payment never moved", share(j5) == jo_before, (jo_before, share(j5)))
+    h.check("...Gary's history still ends with his refund", history(g5) == ["reported", "confirmed", "refund_requested", "refunded"], history(g5))
