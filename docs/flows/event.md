@@ -308,7 +308,7 @@ flowchart TD
 | EVT-E5 | Mute or unmute fails | "Could not save" | `EventPage.test.tsx` |
 | EVT-E6 | Guest moves RSVP to another event or back to invited (API) | Refused | `rls_check.py` ("can't move their RSVP to another event", "can't set their status back to 'invited'") |
 | EVT-E9 | Guest tries to remove someone | 42501 | `rls_check.py` ("a guest can't remove anyone") |
-| EVT-E10 | Non-host opens Manage or edit | "Event not found" | `tests/components/event/Manage.test.tsx`; `rls_check.py` ("can't edit the host's event") |
+| EVT-E10 | Non-host opens Manage or edit, or a mistyped link to the event or Manage | "Event not found" with Go home | `tests/components/event/Manage.test.tsx`; `rls_check.py` ("can't edit the host's event") |
 | EVT-E11 | Photo upload fails on save | Nothing saved | `app_logic.mjs` ("event photos: partial upload failure removes only this attempt’s uploads") |
 | EVT-E12 | `update_event` by a non-host | 42501, nothing changes | `atomic_create.py` ("only the host can edit") |
 | EVT-E13 | Bad invite limit on save | Manage won't save it; `update_event` rolls the whole edit back | `Manage.test.tsx`; `atomic_create.py` ("a failed edit changes nothing") |
@@ -331,6 +331,7 @@ flowchart TD
 | EVT-H15 | Host saves another day, or a start an hour or more away | Asked first, with how many people get told and how many are asked again. Cancel saves nothing. A smaller change, or nobody to tell, saves straight away | `EditEvent.test.tsx` ("a new date"), `EventForm.test.tsx` ("saying no to the new date saves nothing…"); `tests/e2e/date-change.spec.ts` |
 | EVT-H16 | A guest who said in or maybe opens an event that has moved | A card in place of "You're in" gives both dates and asks again. They keep their answer until they give one; several moves ask once, from the date they answered for. Can't go, after paying a deposit, says that doesn't ask for it back | `RsvpBar.test.tsx`, `EventPage.test.tsx` ("can't go after paying"), `unit_events.mjs`, `rls_check.py` ("after a move, a Going answer is still for the old date"), `tests/e2e/date-change.spec.ts` |
 | EVT-H17 | The host opens an event whose date moved | A line under the counts says how many haven't answered the new date, and how many have. Remind tells only them, once in 12 hours. The line goes once everyone has answered, or the event starts | `HostTools.test.tsx` ("after a date change"), `EventPage.test.tsx` ("a new date: Remind"), `unit_events.mjs`, `rls_check.py` ("the host reminds only who still has to answer"), `tests/e2e/date-change.spec.ts` |
+| EVT-H18 | Host closes Edit event | Nothing changed, or just saved: it closes. Otherwise "Discard changes?", and Cancel keeps the form. On a phone the swipe back is off while there are changes | `EventForm.test.tsx` ("closing the edit page"), `EditEvent.test.tsx` ("swipe back"), `tests/e2e/event-pages.spec.ts` |
 | EVT-E40 | Removing a no-account answer fails | "Could not remove answer" | none |
 | EVT-E41 | Manage can't load | "Couldn't load this event" with Try again | none |
 | EVT-E42 | A Manage setting fails to save | "Could not save"; the saved value comes back | `Manage.test.tsx` |

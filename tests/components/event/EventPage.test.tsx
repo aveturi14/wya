@@ -125,6 +125,15 @@ describe('opening the page', () => {
     expect(await screen.findAllByText('Sunday dinner')).toBeTruthy();
   });
 
+  test('a mistyped link is "Event not found", with no Try again', async () => {
+    s.event = null;
+    s.eventError = { code: '22P02', message: 'invalid input syntax for type uuid: "notanid"' };
+    render(<EventScreen />);
+    expect(await screen.findByText('Event not found')).toBeTruthy();
+    expect(screen.getByText('Go home')).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+  });
+
   test('a guest sees the poster, the answer buttons, the address and who is going', async () => {
     asGuest('invited', makeEvent({ date: '2026-12-20T19:00:00' }));
     s.guests = [makeGuest('a', 'Ann Able', 'yes'), makeGuest('b', 'Bo Best', 'maybe')];
@@ -518,9 +527,9 @@ describe('the host reminds people (CHAT-E37)', () => {
     await open();
     fireEvent.press(screen.getByLabelText('Remind'));
   };
-  test('says how many got a nudge, including nobody', async () => {
+  test('says there was nobody to remind, not that 0 people got one', async () => {
     await remind({ data: 0 });
-    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Reminder sent', '0 people got a nudge in Activity.'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('No one to remind', 'Nobody is waiting to answer or on Maybe.'));
   });
   test('one person is singular', async () => {
     await remind({ data: 1 });
@@ -541,6 +550,9 @@ describe('the host reminds people (CHAT-E37)', () => {
     fireEvent.press(screen.getByText('Remind 1'));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Reminder sent', '1 person got a nudge in Activity.'));
     expect(mockRpc).toHaveBeenCalledWith('remind_new_date', { p_event_id: 'e1', p_user_ids: ['a'] });
+    mockRpc.mockImplementation(async (fn: string) => (fn === 'remind_new_date' ? { data: 0 } : reply(fn)));
+    fireEvent.press(screen.getByText('Remind 1'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenLastCalledWith('No one to remind', 'Nobody is left to ask about the new date.'));
   });
   test('another failure says "Could not send reminders"', async () => {
     await remind({ error: { message: 'down' } });

@@ -13,7 +13,7 @@ import { Fonts, Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { showAlert } from '@/lib/alert';
+import { confirmAction, showAlert } from '@/lib/alert';
 import { gradient } from '@/lib/gradient';
 import { deleteEventPhotos } from '@/lib/eventPhotos';
 import { discardRefusedEventPhotos, uploadEventPhotos, type EventPhoto as Photo } from '@/lib/eventPhotoUploads';
@@ -22,7 +22,7 @@ import { Event } from '@/lib/types';
 import { uploadImage } from '@/lib/upload';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 
 export type EventFormValues = Pick<
@@ -42,6 +42,8 @@ type Props = {
   submitLabel: string;
   initial?: Event & { invite_note?: string | null };
   onBack?: () => void;
+  // Editing: whether anything differs from what was opened, so the page can stop a swipe-back
+  onDirtyChange?: (dirty: boolean) => void;
   // Creating: the Cancel on step 1 (the + tab has nothing to go back to, so the page decides where it leaves to)
   onCancel?: () => void;
   // Editing: asked before anything is uploaded or saved; false stops the save
@@ -65,7 +67,7 @@ function defaultStart() {
 const STEPS = ['basics', 'style'] as const;
 type Part = (typeof STEPS)[number];
 
-export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onCancel, confirmDate, onSubmit }: Props) {
+export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onDirtyChange, onCancel, confirmDate, onSubmit }: Props) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const { isWide } = useLayout();
@@ -102,6 +104,17 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
   const [eventThemeName, setEventThemeName] = useState<EventThemeName>(
     (initial?.theme as EventThemeName) ?? EVENT_THEME_NAMES[Math.floor(Math.random() * EVENT_THEME_NAMES.length)],
   );
+
+  // Everything Save would send, against what the page opened with
+  const fields = JSON.stringify([title, description, inviteNote, date, endDate, venueName, address, dressCode, notes,
+    posterLine, stickers, contactNumbers, eventThemeName, cover?.url ?? null, venuePhotos.map((p) => p.url)]);
+  const [opened] = useState(fields);
+  const dirty = !!initial && fields !== opened;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  const close = async () => {
+    if (dirty && !(await confirmAction('Discard changes?', "What you changed won't be saved.", 'Discard', true))) return;
+    onBack?.();
+  };
 
   const pickImage = async (isVenue: boolean) => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: isVenue, quality: 0.8 });
@@ -196,7 +209,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
     haptics.select();
     setStep((n) => n + 1);
   };
-  const back = () => (creating && step > 0 ? setStep((n) => n - 1) : onBack?.());
+  const back = () => (creating && step > 0 ? setStep((n) => n - 1) : close());
   const lastStep = !creating || step === STEPS.length - 1;
 
   const addSticker = () => {

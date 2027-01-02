@@ -18,7 +18,7 @@ import { confirmAction, showAlert } from '@/lib/alert';
 import { deleteEvent } from '@/lib/album';
 import { CollectionStatus } from '@/lib/collections';
 import { deleteEventPhotos } from '@/lib/eventPhotos';
-import { friendlyError } from '@/lib/errors';
+import { friendlyError, isBadId } from '@/lib/errors';
 import { EVENT_COLUMNS } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
@@ -72,7 +72,7 @@ export default function ManageEventScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(`/event/${id}`));
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></View>;
-  if (loadError) return (
+  if (loadError && !isBadId(loadError)) return (
     <View style={styles.center}>
       <EmptyState icon="cloud-offline-outline" title="Couldn't load this event" body={friendlyError(loadError)} action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={load} />} />
     </View>
@@ -152,7 +152,8 @@ export default function ManageEventScreen() {
 
   return (
     <TabScreen withTabBar={false} contentContainerStyle={styles.content}>
-      <TitleBar title="Manage" onBack={goBack} />
+      {/* TitleBar brings its own side padding, and so does this page */}
+      <View style={styles.titleBar}><TitleBar title="Manage" onBack={goBack} /></View>
 
       <ListGroup>
         <ListRow
@@ -237,5 +238,6 @@ export default function ManageEventScreen() {
 const useStyles = makeStyles((t) => ({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Space.xl, backgroundColor: t.colors.background },
   content: { paddingHorizontal: Space.lg, paddingBottom: Space.xxxl, gap: Space.md },
+  titleBar: { marginHorizontal: -Space.lg },
   danger: { ...t.type.value, fontFamily: t.type.sectionHeading.fontFamily, color: t.colors.dangerText },
 }));

@@ -10,7 +10,7 @@ import { confirmAction } from '@/lib/alert';
 import { EVENT_COLUMNS, isNewDate, movedTo, withAddresses } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
@@ -22,6 +22,17 @@ export default function EditEventScreen() {
   const [event, setEvent] = useState<(Event & Pick<EventFormValues, 'invite_note'>) | null>(null);
   const [loading, setLoading] = useState(true);
   usePageTitle(event ? `Edit ${event.title}` : 'Edit event');
+
+  // A swipe-back would skip "Discard changes?", so it is off while there are some. The swipe
+  // belongs to the stack around /event when this is the first screen there, so set both.
+  const navigation = useNavigation();
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const swipe = (gestureEnabled: boolean) => [navigation, navigation.getParent()].forEach((n) => n?.setOptions({ gestureEnabled }));
+    swipe(false);
+    return () => swipe(true);
+  }, [navigation, dirty]);
 
   useEffect(() => {
     supabase.from('events').select(`${EVENT_COLUMNS}, invite_note`).eq('id', id).maybeSingle().then(async ({ data }) => {
@@ -83,6 +94,7 @@ export default function EditEventScreen() {
       submitLabel="Save changes"
       initial={event}
       onBack={goBack}
+      onDirtyChange={setDirty}
       confirmDate={confirmDate}
       onSubmit={save}
     />

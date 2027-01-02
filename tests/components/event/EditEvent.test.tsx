@@ -12,7 +12,9 @@ jest.mock('@/lib/supabase', () => ({ supabase: {
   rpc: (...a: unknown[]) => mockRpc(...a),
   from: (table: string) => require('@/tests/components/support/query').query({ data: table === 'events' ? mockEvent : null, error: null }),
 } }));
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ id: 'e1' }), useRouter: () => ({ canGoBack: () => true, back: jest.fn() }) }));
+const mockParent = { setOptions: jest.fn() };
+const mockNavigation = { setOptions: jest.fn(), getParent: () => mockParent };
+jest.mock('expo-router', () => ({ useNavigation: () => mockNavigation, useLocalSearchParams: () => ({ id: 'e1' }), useRouter: () => ({ canGoBack: () => true, back: jest.fn() }) }));
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u-hannah' } }) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: () => {} }));
 jest.mock('@/lib/eventPhotos', () => ({ deleteEventPhotos: jest.fn() }));
@@ -102,4 +104,20 @@ describe('a new date (#581)', () => {
     await act(async () => mockForm.onSubmit({ ...values, date: new Date('2027-02-20T19:00:00').toISOString() }, [], { releasePledges: false }));
     expect(sent().time_zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
+});
+
+test('swipe back is off only while there are unsaved changes', async () => {
+  const { address, contact_numbers, ...row } = makeEvent({ host_id: 'u-hannah' });
+  mockEvent = row;
+  mockRpc.mockResolvedValue({ data: [], error: null });
+  mockNavigation.setOptions.mockClear();
+  mockParent.setOptions.mockClear();
+  render(<EditEventScreen />);
+  await screen.findByText('Save');
+  expect(mockParent.setOptions).not.toHaveBeenCalled();
+  act(() => mockForm.onDirtyChange(true));
+  expect(mockNavigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+  expect(mockParent.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+  act(() => mockForm.onDirtyChange(false));
+  expect(mockParent.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
 });

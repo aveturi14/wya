@@ -32,5 +32,8 @@ export function friendlyError(error: unknown, fallback = 'Something went wrong. 
 /** True when the request never reached the server. */
 export const isOffline = (error: unknown) => OFFLINE.test((error as ErrorLike | null)?.message ?? '');
 
+/** A mistyped link: the database can't read the id, so there is nothing to find or try again. */
+export const isBadId = (error: unknown) => (error as ErrorLike | null)?.code === '22P02';
+
 /** The short code behind an error, for logs and for picking a title. */
 export const errorHint = (error: unknown) => (error as ErrorLike | null)?.hint ?? null;
