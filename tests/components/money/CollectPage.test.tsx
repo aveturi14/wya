@@ -29,6 +29,8 @@ test.each([
   ['COL-E29 deadline passed, job not run yet', { deadline: past }, CLOSED],
   ['COL-E29 past the deadline and full', { deadline: past, ...full }, CLOSED],
   ['COL-E11 full', full, "It's full."],
+  ['COL-E42 full, with someone waiting for a refund', { max_people: 4, people: [{ user_id: 'u9', name: 'Gary', state: 'refund_requested' }] }, "It's full."],
+  ['a refunded person frees their spot', { max_people: 4, people: [{ user_id: 'u9', name: 'Gary', state: 'refunded' }] }, "You're not in this one."],
   ['COL-E31 approved, no share any more', { my_request: 'approved' }, AGAIN],
   ['COL-E31 approved, full', { my_request: 'approved', ...full }, "It's full."],
   ['COL-E31 approved, closed', { my_request: 'approved', status: 'expired' }, "You're not in this one."],

@@ -217,7 +217,9 @@ function Body({ c, busy, run, onAnswer, onExtend }: { c: Collection; busy: strin
   const noWayIn = (() => {
     if (c.status !== 'open') return "You're not in this one.";
     if (new Date(c.deadline) <= new Date()) return "This collection isn't taking people any more.";
-    if (c.max_people != null && c.counts.joined >= c.max_people) return "It's full.";
+    // Someone waiting for a refund isn't counted as in, but keeps their spot until the organiser answers
+    const spotsTaken = c.counts.joined + c.people.filter((p) => p.state === 'refund_requested').length;
+    if (c.max_people != null && spotsTaken >= c.max_people) return "It's full.";
     // Let in once but has no share now: the link lets them ask again
     return c.my_request === 'approved' ? 'Open the link again to ask again.' : "You're not in this one.";
   })();
