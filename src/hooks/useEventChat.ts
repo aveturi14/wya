@@ -47,6 +47,8 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
   // Two taps can land before `sending` re-renders, so the guard is a ref
   const sendingRef = useRef(false);
   const [loadError, setLoadError] = useState<unknown>(null);
+  // The event whose messages have been read, or failed to: until then an empty list means nothing yet
+  const [readFor, setReadFor] = useState<string>();
   // Messages that arrived live while a read of them all was out
   const arrived = useRef(new Set<string>());
   // The "Ask for money" sheet, filled in by /split, /bill or the + menu; null when closed
@@ -74,6 +76,7 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
       .eq('event_id', id)
       .order('created_at', { ascending: false })
       .limit(1000);
+    setReadFor(id);
     if (!data) { setLoadError(error); return; }
     setLoadError(null);
     const rows = (data as ChatMessage[]).reverse();
@@ -223,5 +226,5 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
     }
   };
 
-  return { messages, loadError, reload: fetchMessages, draft, notSent, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
+  return { messages, loaded: readFor === id, loadError, reload: fetchMessages, draft, notSent, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
 }

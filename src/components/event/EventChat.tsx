@@ -48,7 +48,7 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 export default function EventChat({
   header, canChat, messages, myId, isHost, nameOf, listRef,
   pollVersions, focusTick, receiptTick,
-  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading, safety, notSent, loadError, onRetry,
+  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading, safety, notSent, loading, loadError, onRetry,
 }: {
   header: ReactElement | null;
   canChat: boolean;
@@ -72,6 +72,7 @@ export default function EventChat({
   leading?: ReactNode; // the phone's back arrow: it takes the + button's place and + moves into the box
   safety?: Safety; // report, hide and remove (#565)
   notSent?: boolean; // the word filter refused what's in the box
+  loading?: boolean; // the first read of the messages isn't back yet
   loadError?: unknown; // the messages couldn't be read
   onRetry?: () => void;
 }) {
@@ -206,7 +207,9 @@ export default function EventChat({
               </LiveIn>
             );
           }}
-          ListEmptyComponent={waiting ? null : <Text style={[theme.type.bodySecondary, styles.empty]}>No messages yet. Say hi 👋</Text>}
+          ListEmptyComponent={loading
+            ? <ActivityIndicator style={styles.empty} color={theme.colors.textSecondary} />
+            : waiting ? null : <Text style={[theme.type.bodySecondary, styles.empty]}>No messages yet. Say hi 👋</Text>}
         />
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: Space.xxxl }}>

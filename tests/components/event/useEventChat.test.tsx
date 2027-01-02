@@ -150,3 +150,18 @@ test('what you type while a poll is starting is kept (#597)', async () => {
   await act(async () => { answer({ error: null }); await sent; });
   expect(result.current.draft).toBe('next thought');
 });
+
+test.each([
+  ['finds nothing', { data: [] }],
+  ['fails', { data: null, error: { message: 'boom' } }],
+])('is not loaded until the first read %s, and not for the next event until its own (#597)', async (_, answer) => {
+  let back!: (r: object) => void;
+  mockList.mockReset().mockReturnValue(new Promise((r) => { back = r; }));
+  const { result, rerender } = renderHook((id: string) => useEventChat({ id, userId: 'u1', isHost: false, active: true }), { initialProps: 'e1' });
+  expect(result.current.loaded).toBe(false);
+  await act(async () => back(answer));
+  expect(result.current.loaded).toBe(true);
+  mockList.mockReturnValue(new Promise(() => {}));
+  rerender('e2');
+  expect(result.current.loaded).toBe(false);
+});
