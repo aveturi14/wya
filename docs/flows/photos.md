@@ -2,7 +2,7 @@
 
 Each event has a shared album. The Photos tab lists every album you can see; an event's Photos tab shows its album, where Going guests and the host add photos, and anyone who can see the album views and saves them.
 
-Sources: `src/app/(tabs)/photos.tsx` (`get_my_albums`), `src/components/album/AlbumTab.tsx` (`pick`, `upload`, delete and save handlers), `src/components/album/PhotoGrid.tsx`, `src/components/album/PhotoViewer.tsx`, `src/hooks/useAlbum.ts` (`get_album`, signed links, live inserts and deletes), `src/lib/album.ts` (`shrink` to 2560 px plus a 720 px thumb, `uploadPhotos`, `signPaths` with one-hour links, `deletePhoto`, `albumOpen`, `albumClosed`, `canDelete`), `src/lib/savePhoto.ts` (web) and `src/lib/savePhoto.native.ts` (iPhone). Database: `add_photo`, `delete_photo`, `album_limits` (30 per person, 300 per event) (`20261012000000_album.sql`), `get_album`, `can_add_photos` (`20261019000000_bills_everyone_album_anytime.sql`), `can_view_photos` (`20261207000300_declined_and_phone.sql`), `get_my_albums` (`20261022000000_collection_links.sql`), `notify_photo_added`, storage policies for the private `album` bucket.
+Sources: `src/app/(tabs)/photos.tsx` (`get_my_albums`), `src/components/album/AlbumTab.tsx` (`pick`, `upload`, delete and save handlers), `src/components/album/PhotoGrid.tsx`, `src/components/album/PhotoViewer.tsx`, `src/hooks/useAlbum.ts` (`get_album`, signed links, live inserts and deletes), `src/lib/album.ts` (`shrink` to 2560 px plus a 720 px thumb, `uploadPhotos`, `signPaths` with one-hour links, `deletePhoto`, `albumOpen`, `albumClosed`, `canDelete`), `src/lib/savePhoto.ts` (web) and `src/lib/savePhoto.native.ts` (iPhone). Database: `add_photo`, `delete_photo`, `album_limits` (30 per person, 300 per event) (`20261012000000_album.sql`), `get_album`, `can_add_photos` (`20261019000000_bills_everyone_album_anytime.sql`), `can_view_photos` (`20261207000300_declined_and_phone.sql`), `get_my_albums` (`20270103000500_album_thumbnails.sql`), `notify_photo_added`, storage policies for the private `album` bucket.
 
 Legend: [README](README.md#how-to-read-these).
 
@@ -15,7 +15,7 @@ flowchart TD
   you(["You"]) -->|"Albums"| T
   desk(["Desktop top bar"]) -->|"Photos"| T
   T(["Albums page (headed Photos on desktop), on every focus or pull to refresh"]) --> spin["Spinner on the first load"]
-  spin --> ma[["get_my_albums: events you host or have an RSVP on, not requested or no; hidden collection events left out"]]:::sys
+  spin --> ma[["get_my_albums: events you host or have an RSVP on, not requested or no; hidden collection events left out; thumbnails skip people you hid and photos you reported"]]:::sys
   ma -->|"listed only if it has photos, or started less than 30 days ago"| which{"Any albums?"}
   ma -->|"upcoming with no photos, or closed with none"| PHOE12["PHO-E12: Not listed, though you can already add photos on the event"]
   ma -->|"call fails, e.g. offline"| PHOE10["PHO-E10: Couldn't load your albums, with Try again"]:::err
@@ -198,3 +198,4 @@ flowchart TD
 | PHO-E24 | The host removes someone from photos (#562) | No rows, files, album in the Photos tab, adding, deleting or "photos added" notes. Their photos stay and the host can delete them. The host can let them back | `rls_check.py` ("removed from photos: no photo rows", "…can't delete what they added", "let back into photos: sees the album again") |
 | PHO-H9 | Save all | Every photo saved in turn | `tests/components/media/album.test.tsx` |
 | PHO-H10 | Pull the photo down in the viewer | A short pull settles back, a long one closes | `tests/components/media/album.test.tsx` (the threshold only) |
+| PHO-H11 | Albums after hiding someone or reporting a photo | Their thumbnails, or that one, are skipped; the count stays | `rls_check.py` ("a hidden person's thumbnails are gone", "a reported photo's thumbnail is gone") |
