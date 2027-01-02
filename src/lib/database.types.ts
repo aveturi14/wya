@@ -165,6 +165,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_blocks": {
+                  Row: {
+                    "created_at": string,"event_id": string,"place": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"place": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"place"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_blocks_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_invites": {
                   Row: {
                     "code": string,"created_at": string,"event_id": string,"expires_at": string | null,"max_uses": number | null,"requires_approval": boolean,"uses": number
@@ -831,7 +851,7 @@ isOneToOne: false
                            },
 "claim_emails":
 { Args: { "p_limit"?: number }; Returns: {
-              "actor_name": string,"collection_id": string,"event_id": string,"event_title": string,"obligation_id": string,"obligation_kind": string,"outbox_id": string,"to_email": string,"type": string
+              "about_host": boolean,"actor_name": string,"collection_id": string,"event_id": string,"event_title": string,"obligation_id": string,"obligation_kind": string,"outbox_id": string,"report_id": string,"report_kind": string,"report_type": string,"serious": boolean,"to_email": string,"type": string
             }[]
                            },
 "claim_paid":
@@ -938,6 +958,11 @@ isOneToOne: false
 "get_event_addresses":
 { Args: { "p_event_ids": (string)[] }; Returns: {
               "address": string,"event_id": string
+            }[]
+                           },
+"get_event_blocks":
+{ Args: { "p_event": string }; Returns: {
+              "place": string,"user_id": string
             }[]
                            },
 "get_event_contacts":
@@ -1178,6 +1203,9 @@ isOneToOne: false
                            },
 "set_email_reminders":
 { Args: { "p_on": boolean }; Returns: undefined
+                           },
+"set_event_block":
+{ Args: { "p_blocked": boolean,"p_event": string,"p_place": string,"p_user": string }; Returns: undefined
                            },
 "set_invite_limits":
 { Args: { "p_event_id": string,"p_expires_at": string,"p_max_uses": number,"p_requires_approval": boolean }; Returns: undefined

@@ -1,4 +1,5 @@
 // send-emails (#100): claims a batch from the email queue, sends each one, and marks it sent or failed.
+// A report (#566) goes to SMTP_USER itself, the wya team's inbox.
 // Who gets one, pause and stop, the hourly cap and retries are the database's (claim_emails, mark_email).
 //
 // POST with `x-wya-webhook-secret: <EMAIL_CRON_SECRET>`. The database calls it every 10 minutes
@@ -20,6 +21,8 @@ type Row = {
   outbox_id: string; to_email: string; type: string; event_title: string | null; actor_name: string | null;
   // missing from a database without 20261231000000_email_links.sql
   event_id?: string | null; obligation_id?: string | null; collection_id?: string | null; obligation_kind?: string | null;
+  // set on a report for the wya team (type "report", no to_email): 20270103000400_report_emails.sql
+  report_id?: string | null; report_kind?: string | null; report_type?: string | null; serious?: boolean | null; about_host?: boolean | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,6 +58,32 @@ const COPY: Record<string, (what: string, who: string) => [string, string]> = {
   // goes to either side: someone who owes, or someone with a payment to confirm
   collect_reminder: (what) => [`Money reminder: ${what}`, `There's a payment waiting on you for ${what}.`],
 };
+
+const REPORT_TYPES: Record<string, string> = {
+  spam: 'Spam', harassment: 'Harassment', nudity: 'Nudity', hate: 'Hate or threats', other: 'Something else',
+};
+
+/** To the team. Never the reported words, the note, a picture, a name or an address: those stay in the database. */
+function writeReport(row: Row, appUrl: string) {
+  const type = REPORT_TYPES[row.report_type ?? ''] ?? 'Unknown';
+  return {
+    subject: `${row.serious ? 'SERIOUS: ' : ''}wya report: ${type}`,
+    text: [
+      'A new report. Review it within 24 hours.',
+      '',
+      `Kind: ${row.report_kind}`,
+      `Type: ${type}`,
+      `Serious: ${row.serious ? 'yes' : 'no'}`,
+      `The host is the one reported: ${row.about_host ? "yes. Don't pass this to the host." : 'no'}`,
+      `Report id: ${row.report_id}`,
+      `From: ${appUrl}`,
+      '',
+      'Read it in that project\'s Supabase SQL Editor (more in supabase/CLAUDE.md):',
+      `select * from public.reports where id = '${row.report_id}';`,
+      '',
+    ].join('\n'),
+  };
+}
 
 function write(row: Row, appUrl: string) {
   const what = clean(row.event_title, 'your event');
@@ -92,7 +121,11 @@ export async function handler(req: Request, createTransport: CreateTransport): P
     let problem: string | undefined;
     try {
       // an address object, so the value is never read as a list of recipients
-      await transport.sendMail({ from: { name: 'wya', address: user }, to: { name: '', address: row.to_email }, ...write(row, appUrl) });
+      const team = row.type === 'report';
+      await transport.sendMail({
+        from: { name: 'wya', address: user }, to: { name: '', address: team ? user : row.to_email },
+        ...(team ? writeReport : write)(row, appUrl),
+      });
       sent++;
     } catch (e) {
       problem = codeOf(e);

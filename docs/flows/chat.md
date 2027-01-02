@@ -195,7 +195,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: src/app/event/[id].tsx canChat; private.can_chat; chat_messages select and insert policies
+  %% src: src/app/event/[id].tsx canChat; private.can_chat; chat_messages select and insert policies; event_blocks (20270103000100)
   R(["Opens an event's Chat tab"]) --> who{"Who am I?"}
   who -->|"signed out"| out(("Login, then back: auth.md"))
   who -->|"stranger"| stranger(("Event not found: event.md; the API returns no messages and refuses posts: CHAT-E25"))
@@ -206,6 +206,7 @@ flowchart TD
   who -->|"Can't go"| locked
   who -->|"asking to join"| lockedR["Lock screen with the same copy, though they can't answer yet: CHAT-E24"]
   locked -->|"answers I'm in or Maybe"| going
+  going & maybe -->|"host removes them from chat"| CHATE46["CHAT-E46: reads and writes nothing; told who did it; their messages stay"]:::err
   full & going & maybe --> cards["Cards: poll, split, collection, older bill cards: section 8"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -334,4 +335,5 @@ flowchart TD
 | CHAT-E43 | Report the same thing twice | `already_reported` | `rls_check.py` ("...only once") |
 | CHAT-E44 | More than 20 reports in an hour | `rate_limited` | `rls_check.py` ("reports are limited to 20 an hour") |
 | CHAT-E45 | Hide yourself, or someone you share no event with | `cant_hide` | `rls_check.py` ("you can't hide someone you share nothing with") |
+| CHAT-E46 | The host removes someone from chat (#562) | No messages, polls or plan changes, and their bills post no card. Everything else stays. One note says who did it. The host can let them back | `rls_check.py` ("removed from chat: reads no messages", "…can't send one", "…they see what they owe", "the host can let them back into chat") |
 | CHAT-E51 | A message or caption with a word on the short blocked list (#563): slurs and sexual-abuse terms, whole words, any case. Not bills, event names or wya's cards | Refused with `blocked_word`; the draft stays | `rls_check.py` ("Blocked words in chat") |

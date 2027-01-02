@@ -35,6 +35,7 @@ whatever the sign-in method._
 | Post a split in the chat (#457) | No | No | Going only | No | No | No | Yes |
 | Photos: see | No | No | Yes | No | No | No | Yes |
 | Photos: add (until 30 days after the event) | No | No | Going only | No | No | No | Yes |
+| Remove someone from chat or photos, and let them back (#562) | No | No | No | No | No | No | Yes |
 | Mark candidate times on an open event (#235) | No | No | Yes | Yes | No | No | Yes |
 | Invite link | No | No | If the host allows | No | No | No | Yes |
 | Edit or delete the event, remove people | No | No | No | No | No | No | Yes |
@@ -61,6 +62,7 @@ Known limits, accepted for the beta:
 
 Also true, and kept as they are (agreed 2026-12-29):
 
+- **Removed from chat or photos** by the host (#562): that person can't read or write that event's chat (messages, polls, the plan's changes), or see, add or delete its photos, whatever their column says. They keep everything else, money included. A bill they post makes no card in the chat. What they already posted stays. It lasts until the host lets them back, even if they leave the guest list and return.
 - **Invited but not answered** counts as Member: they see the event, address, guest list and photos, and can use the bills. They can't chat or add photos.
 - **Withdrawn** only happens to collection requests. Nobody can take back a request to join an event, or leave one; they say Can't go.
 - The event's plan can be read by every guest, declined included, though it only shows in the chat.

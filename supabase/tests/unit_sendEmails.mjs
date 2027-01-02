@@ -196,3 +196,22 @@ test('send-emails: the link is APP_URL plus the page, and home when an id is mis
   assert.deepEqual(mails.map((m) => m.text.match(/Open wya: (\S+)/)[1]),
     [`https://app.test/pay/${ID.debt}`, ...Array(6).fill('https://app.test')]);
 });
+
+test('send-emails: a report goes to the team\'s own inbox with ids and labels only, and serious ones are marked', async () => {
+  const report = (n, extra) => row(n, {
+    type: 'report', to_email: null, event_title: 'Picnic', actor_name: 'Sam', report_id: ID.debt, report_kind: 'message',
+    // what the queue never hands out; the email must not carry it even if it did
+    content: 'the reported words', note: 'the reporter note', image_path: 'chat/picture.jpg', ...extra,
+  });
+  queue = [report(1, { report_type: 'hate', serious: true, about_host: true }), report(2, { report_kind: 'person', report_type: 'spam', serious: false, about_host: false })];
+  assert.deepEqual(await run(), { status: 200, body: { sent: 2, failed: 0 } });
+  assert.deepEqual(mails.map((m) => [m.to.address, m.subject]),
+    [['sender@wya.test', 'SERIOUS: wya report: Hate or threats'], ['sender@wya.test', 'wya report: Spam']]);
+  assert.match(mails[0].text, /Kind: message\nType: Hate or threats\nSerious: yes\n/);
+  assert.match(mails[0].text, /The host is the one reported: yes\. Don't pass this to the host\./);
+  assert.match(mails[1].text, /Serious: no\nThe host is the one reported: no\n/);
+  assert.ok(mails[0].text.includes(`Report id: ${ID.debt}\nFrom: https://app.test\n`));
+  assert.ok(mails[0].text.includes(`select * from public.reports where id = '${ID.debt}';`));
+  for (const m of mails) assert.doesNotMatch(m.subject + m.text, /reported words|reporter note|picture|Picnic|Sam|@/);
+  assert.deepEqual(marks(), [{ p_id: 'id-1' }, { p_id: 'id-2' }]);
+});

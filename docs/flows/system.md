@@ -2,7 +2,7 @@
 
 Everything wya does without the person tapping: the triggers that write Activity items and who gets each one, the email queue, the scheduled jobs, the live updates on open pages, rate limits, the reserved ids of deleted events, and what deleting an account removes.
 
-Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_link_decline` (`20261222000100_notify_link_decline.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), the email timer (`20261231000100_email_timer.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `src/hooks/useUnread.tsx`, `src/hooks/useAlbum.ts`, `src/lib/collections.ts` (`useCollection`), `src/app/event/[id].tsx`, `src/app/receipt/[id].tsx`, `src/app/c/[code].tsx`, `src/lib/realtime.ts`, `supabase/functions/delete-account/index.ts`, `supabase/functions/send-emails/handler.ts`.
+Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_link_decline` (`20261222000100_notify_link_decline.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), the email timer (`20261231000100_email_timer.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `src/hooks/useUnread.tsx`, `src/hooks/useAlbum.ts`, `src/lib/collections.ts` (`useCollection`), `src/app/event/[id].tsx`, `src/app/receipt/[id].tsx`, `src/app/c/[code].tsx`, `src/lib/realtime.ts`, `supabase/functions/delete-account/index.ts`, `supabase/functions/send-emails/handler.ts`. Report emails and skipped test domains: `20270103000400_report_emails.sql`, which also has the newest `claim_emails`, `call_send_emails` and `email_health`.
 
 Legend: [README](README.md#how-to-read-these). What each item says and where tapping it goes is in `src/lib/notifications.ts` and [home.md](home.md) section 6. Pledge jobs and items (`process_pledge_deadlines`, `pledge_*`, `excuse_*`, `maybe_*`, `excuse_prompt`, `debt_waived` on pledges) are out of scope: pledges are off (`private.pledge_config`), though the `wya-pledge-deadlines` job is still scheduled. The wallet's `wallet_paid` is out of scope too.
 
@@ -146,6 +146,8 @@ flowchart TD
   ty -->|"yes"| opt{"email_reminders on? On by default"}
   opt -->|"off"| SYSE20["SYS-E20: Not queued"]:::err
   opt -->|"on"| q[["SYS-H15: One outbox row per notification"]]:::sys
+  %% src: trigger reports_enqueue_email (20270103000400_report_emails.sql)
+  R(["A report is made"]) --> rq[["SYS-H21: One outbox row per report, for the wya team: no opt-out, cap or age limit"]]:::sys
 
   %% src: claim_emails, service role only
   %% src: private.call_send_emails, cron wya-send-emails every 10 minutes
@@ -161,8 +163,11 @@ flowchart TD
   C(["claim_emails"]) --> who{"Called by the service role?"}
   who -->|"signed in or signed out"| SYSE21["SYS-E21: Refused"]:::err
   who -->|"yes"| skip[["Skip rows no longer due: older than 3 days, opted out since, RSVP answered, debt reported, confirmed, settled or cancelled, event change not time or place"]]:::sys
-  skip --> cap[["Hand out up to the limit: 3 per person per hour, 5 tries, a claimed row comes back after 10 minutes"]]:::sys
+  skip --> res[["SYS-E31: Skip reminders to reserved test domains"]]:::sys
+  res --> cap[["Hand out up to the limit: 3 per person per hour, 5 tries, a claimed row comes back after 10 minutes"]]:::sys
   cap --> out["Address, type, event title, other person's name, ids for the link; no amount, address or receipt"]
+  cap --> team["A report: kind, type, serious, whether the host is reported, report id; sent to the Gmail it sends from"]
+  team --> send
   out --> send{"send-emails sends it in plain text, with a link to the page Activity opens; home if cancelled or an id is missing"}
   send -->|"ok: mark_email"| sent(("Marked sent"))
   send -->|"fails: mark_email with a fixed code"| retry["Tried again after 10 minutes, up to 5 times"]
@@ -300,6 +305,7 @@ flowchart TD
 | `collect_refund_requested` | `leave_collection` | Organiser | |
 | `collect_refunded` | `mark_refunded` | Member | |
 | `collect_refund_refused` | `refuse_refund` | Member | |
+| `event_blocked` | `set_event_block` (removed, not let back) | The person removed from chat or photos | A repeat of the same removal; no email |
 | `collect_requested` | `request_to_join` | Organiser | |
 | `collect_approved`, `collect_declined` | `approve_request`, `decline_request` | The person who asked | |
 | `collect_reminder` | `process_collection_deadlines` | Unpaid members (24h, 2h); organiser (confirm) | |
@@ -335,6 +341,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-H18 | Account deleted | Personal data gone, history kept | `delete_account.py` ("deletes the account", "the friend still has the payment history") |
 | SYS-H19 | Can't go without an account | The host gets one item, `Name can't make it to title` (Someone with no name); nobody else does | `rls_check.py` ("the host gets exactly one Activity item per decline, with no actor") |
 | SYS-H20 | The email timer, set up, with an email waiting | One request to `send-emails` with its secret; none otherwise | `email_timer.py` ("with a waiting email it queues exactly one request", "with nothing waiting it makes none"); `unit_sendEmails.mjs` ("only the timer secret…") |
+| SYS-H21 | A report is made | One email to the wya team, without the words, note, pictures or names | `email_queue.py` ("one report queues one email", "running the job again sends no second one", "the hourly cap doesn't hold reports back"); `unit_sendEmails.mjs` ("a report goes to the team's own inbox…") |
 | SYS-E1 | Host's own RSVP row | Nothing | none |
 | SYS-E2 | Direct invite | Host not told `joined` | none |
 | SYS-E3 | Host lets someone in | `join_approved`, no `rsvp` | none |
@@ -365,3 +372,4 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-E28 | delete-account can't read the file paths | Nothing deleted | none |
 | SYS-E29 | Account deletion with upcoming events, open collections, refunds due or debts | Refused with the hint | `delete_account.py` ("refused while they owe money", "refused while hosting an upcoming event"); none for open collections or refunds due |
 | SYS-E30 | File removal fails after deletion | Logged, files stay | none |
+| SYS-E31 | Reminder to a reserved test domain | Marked skipped, never sent | `email_queue.py` ("reminders to reserved test domains are never handed out") |
