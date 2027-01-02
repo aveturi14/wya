@@ -585,7 +585,6 @@ Don't report these as bugs.
 | Story | Waiting for |
 |---|---|
 | The wya team blocks an account, and gets each report by email | [#400](https://github.com/aveturi14/wya/issues/400): screens for the rest are US-29 to US-31 |
-| A chat message with a word from the list is refused | [#563](https://github.com/aveturi14/wya/issues/563): the screen is built, the word list isn't merged |
 | Get a reminder by email | [#100](https://github.com/aveturi14/wya/issues/100): built, switched off until the Gmail credential is added ([#167](https://github.com/aveturi14/wya/issues/167)) |
 | The team hears about a crash | [#56](https://github.com/aveturi14/wya/issues/56): built, waiting for the Sentry account |
 
