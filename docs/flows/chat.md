@@ -25,6 +25,7 @@ flowchart TD
   ins -.->|"Realtime down, or quick double tap"| CHATE29["CHAT-E29: Own message shows only after reopening; Send isn't disabled for plain text, so a double tap posts twice"]:::err
   ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Could not send; the draft stays in the box to try again"]:::err
   CHATE1 -->|"Send again"| ins
+  ins -->|"a blocked word"| CHATE51["CHAT-E51: Refused with blocked_word; the draft stays"]:::err
   ins -->|"over 30 a minute on this event, or over 4,000 characters"| CHATE40["CHAT-E40: Could not send, with the reason; the draft stays"]:::err
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
@@ -367,3 +368,4 @@ flowchart TD
 | CHAT-E48 | Hide or remove fails | "Nothing changed" | `Safety.test.tsx` (hide, offline) |
 | CHAT-E49 | Removed while the chat is open | Their next send fails and the chat then says it's off; not live | none |
 | CHAT-E50 | A word the filter refuses | A line under the chat; the text stays | `useEventChat.test.tsx` |
+| CHAT-E51 | A message or caption with a word on the short blocked list (#563): slurs and sexual-abuse terms, whole words, any case. Not bills, event names or wya's cards | Refused with `blocked_word`; the draft stays | `rls_check.py` ("Blocked words in chat") |
