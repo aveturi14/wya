@@ -7,7 +7,7 @@ import PressableScale from './PressableScale';
 /**
  * Round icon button (the Activity bell, back, share) with an optional count badge
  * or dot. `tone`: chip (grey, the default) · glass (see-through, over a poster's glow) ·
- * dark (on photos and the receipt camera).
+ * dark (on photos and the receipt camera) · plain (no fill: the ••• on a list row).
  */
 export default function IconButton({ icon, onPress, label, badge, dot, size = TOUCH, tone = 'chip' }: {
   icon: keyof typeof Ionicons.glyphMap;
@@ -16,7 +16,7 @@ export default function IconButton({ icon, onPress, label, badge, dot, size = TO
   badge?: number;
   dot?: boolean;
   size?: number;
-  tone?: 'chip' | 'glass' | 'dark';
+  tone?: 'chip' | 'glass' | 'dark' | 'plain';
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -46,6 +46,7 @@ const useStyles = makeStyles((t) => ({
   chip: { backgroundColor: t.colors.surfaceAlt },
   glass: { backgroundColor: 'rgba(127, 127, 127, 0.22)' },
   dark: { backgroundColor: t.colors.scrimButton },
+  plain: {},
   hover: { opacity: 0.85 },
   badge: {
     position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,

@@ -159,6 +159,21 @@ test('ACC-H11: no groups yet', async () => {
   expect(await screen.findByText(/No groups yet/)).toBeTruthy();
 });
 
+test('CHAT-H25: Hidden people lists who you hid, and Stop hiding asks nothing', async () => {
+  let hidden = [{ user_id: 'u9', full_name: 'Gus Green', avatar_url: null }];
+  mockRpc.mockImplementation(async (name: string) => {
+    if (name === 'get_hidden_people') return { data: hidden, error: null };
+    if (name === 'unhide_person') { hidden = []; return { data: null, error: null }; }
+    return RPC[name];
+  });
+  renderScreen();
+  fireEvent.press(screen.getByText('Hidden people'));
+  fireEvent.press(await screen.findByLabelText('Stop hiding Gus Green'));
+  expect(await screen.findByText(/You haven’t hidden anyone/)).toBeTruthy();
+  expect(mockRpc).toHaveBeenCalledWith('unhide_person', { p_user: 'u9' });
+  expect(mockConfirm).not.toHaveBeenCalled();
+});
+
 test('ACC-H14: Activity opens the Activity page', () => {
   renderScreen();
   fireEvent.press(screen.getByText('Activity'));

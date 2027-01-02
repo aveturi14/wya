@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { friendlyError, errorHint } from '../../src/lib/errors.ts';
+import { friendlyError, errorHint, isOffline } from '../../src/lib/errors.ts';
 
 const offline = "Can't reach wya right now. Check your connection and try again.";
 const expired = 'Your sign-in has expired. Sign in again and try once more.';
@@ -49,4 +49,9 @@ test('empty errors use the chosen fallback and hints remain available for routin
   for (const error of [null, undefined, '', { message: '   ' }]) assert.equal(friendlyError(error, 'Try later'), 'Try later');
   assert.equal(errorHint({ hint: 'NEEDS_PAYID' }), 'NEEDS_PAYID');
   for (const error of [null, undefined, {}, { hint: null }]) assert.equal(errorHint(error), null);
+});
+
+test('isOffline: a dropped connection, not a refusal', () => {
+  assert.equal(isOffline(new Error('Failed to fetch')), true);
+  assert.equal(isOffline({ message: 'cant_report', hint: 'cant_report' }), false);
 });

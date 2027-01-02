@@ -5,6 +5,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Space } from '@/constants/theme';
 import { useEventChat } from '@/hooks/useEventChat';
 import { useEventPage } from '@/hooks/useEventPage';
+import { useSafety } from '@/hooks/useSafety';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { friendlyError } from '@/lib/errors';
 import { useRouter } from 'expo-router';
@@ -24,12 +25,14 @@ export default function ChatPane({ eventId, active, drafts, onMessages }: {
   const router = useRouter();
   const { theme } = useTheme();
   const styles = useStyles();
-  const { user, event, guests, loading, loadError, focusTick, reload, isHost, isGoing, canChat, nameOf } = useEventPage(eventId);
+  const { user, event, host, guests, loading, loadError, focusTick, reload, isHost, isGoing, canChat, nameOf } = useEventPage(eventId);
   const openEvent = () => router.push({ pathname: '/event/[id]', params: { id: eventId } });
-  const chat = useEventChat({ id: eventId, userId: user?.id, isHost, active: active && canChat, drafts });
+  const safety = useSafety(eventId, { isHost, hostId: event?.host_id, hostName: host?.full_name?.split(' ')[0] ?? 'The host', version: focusTick });
+  const chat = useEventChat({ id: eventId, userId: user?.id, isHost, active: active && canChat && !safety.off.chat, drafts, onRefused: safety.reload });
 
   const latest = chat.messages[chat.messages.length - 1]?.id;
-  useEffect(() => { if (latest) onMessages(); }, [latest, onMessages]);
+  // Hiding or reporting changes the list's preview too
+  useEffect(() => { if (latest || safety.revision) onMessages(); }, [latest, safety.revision, onMessages]);
 
   if (loading) return <ActivityIndicator style={styles.wait} color={theme.colors.textSecondary} size="large" />;
   if (!event) return loadError ? (
@@ -51,7 +54,7 @@ export default function ChatPane({ eventId, active, drafts, onMessages }: {
         </View>
         <Button title="Open event" variant="soft" size="sm" onPress={() => openEvent()} />
       </View>
-      <ChatTab chat={chat} event={event} userId={user?.id} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
+      <ChatTab safety={safety} chat={chat} event={event} userId={user?.id} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} />
     </>
   );
 }

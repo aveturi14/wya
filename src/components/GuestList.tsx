@@ -5,6 +5,7 @@ import Chip, { ChipRow } from '@/components/ui/Chip';
 import IconButton from '@/components/ui/IconButton';
 import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { Motion } from '@/constants/motion';
+import type { Safety } from '@/hooks/useSafety';
 import { Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useEffect, useState } from 'react';
@@ -36,13 +37,17 @@ const quoted = (note: string | null) => (note ? `"${note}"` : undefined);
  * said no without an account are marked, not hidden: in italics, with a "no account"
  * tag, and "Someone" without a name.
  */
-export default function GuestList({ guests, isHost, onRemove, onApprove, onDecline }: {
+export default function GuestList({ guests, isHost, onRemove, onApprove, onDecline, safety, host, onMore }: {
   guests: Guest[];
   isHost: boolean;
   onRemove?: (guest: Guest) => void;
   // Host: people asking to join through a link that needs approval
   onApprove?: (guest: Guest) => void;
   onDecline?: (guest: Guest) => void;
+  // Report, hide and remove (#565): ••• on everyone but you
+  safety?: Safety;
+  host?: Guest; // on the list with their own ••• (they have no RSVP row)
+  onMore?: (guest: Guest) => void;
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -74,11 +79,35 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
   const count = (s: Guest['status']) => guests.filter((g) => g.status === s).length;
   const asking = guests.filter((g) => g.status === 'requested');
 
+  const more = (guest: Guest) => onMore && guest.user_id !== safety?.userId && (
+    <IconButton icon="ellipsis-horizontal" tone="plain" label={`More for ${guest.full_name ?? 'Unknown'}`} onPress={() => onMore(guest)} />
+  );
+  // Your own row says so; the host's says what they turned off
+  const about = (guest: Guest) => {
+    const off = isHost ? safety?.blockedFrom(guest.user_id) ?? [] : [];
+    if (off.length) return `Removed from ${off.join(' and ')}`;
+    return quoted(guest.additional_details) ?? (!isHost && guest.user_id === safety?.userId ? 'You' : undefined);
+  };
+  const hiddenChip = (guest: Guest) => safety?.isHidden(guest.user_id) && <Chip label="Hidden" style={styles.chip} />;
+  const hostRow = host && (
+    <ListGroup tone={isHost ? 'alt' : 'surface'}>
+      <ListRow
+        leading={<Avatar name={host.full_name} url={host.avatar_url} seed={host.user_id} size={36} />}
+        title={host.full_name ?? 'Unknown'}
+        titleLines={0}
+        trailing={<View style={styles.actions}>{hiddenChip(host)}<Chip label="host" style={styles.chip} />{more(host)}</View>}
+      />
+    </ListGroup>
+  );
+
   if (guests.length === 0) {
     return (
-      <Text style={theme.type.bodySecondary}>
-        {isHost ? 'Nobody has opened your invite yet. Share the link to get the party started.' : "Nobody's said they're going yet. Be the first."}
-      </Text>
+      <View style={{ gap: Space.md }}>
+        {hostRow}
+        <Text style={theme.type.bodySecondary}>
+          {isHost ? 'Nobody has opened your invite yet. Share the link to get the party started.' : "Nobody's said they're going yet. Be the first."}
+        </Text>
+      </View>
     );
   }
 
@@ -113,6 +142,8 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
         </View>
       )}
 
+      {filter === 'all' && hostRow}
+
       {groups.map((g) => {
         const list = guests.filter((x) => x.status === g.status);
         // Guests only ever receive Going/Maybe rows, so empty groups simply don't show
@@ -132,14 +163,16 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
                         <Chip label="no account" />
                       </View>
                     ) : name}
-                    subtitle={quoted(guest.additional_details)}
+                    titleLines={0}
+                    subtitle={about(guest)}
                     subtitleLines={2}
                     trailing={
                       <View style={styles.actions}>
+                        {hiddenChip(guest)}
                         {g.dot && <View style={[styles.dot, { backgroundColor: g.dot }]} />}
-                        {isHost && onRemove && (
-                          <IconButton icon={guest.no_account ? 'close' : 'person-remove-outline'} label={`Remove ${guest.full_name ?? (guest.no_account ? 'Someone' : 'guest')}`} size={32} onPress={() => onRemove(guest)} />
-                        )}
+                        {guest.no_account
+                          ? isHost && onRemove && <IconButton icon="close" label={`Remove ${guest.full_name ?? 'Someone'}`} size={32} onPress={() => onRemove(guest)} />
+                          : more(guest)}
                       </View>
                     }
                   />,
@@ -156,6 +189,7 @@ export default function GuestList({ guests, isHost, onRemove, onApprove, onDecli
 const useStyles = makeStyles((t) => ({
   actions: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  chip: { alignSelf: 'center' },
   anonTitle: { flexDirection: 'row', alignItems: 'center', gap: Space.sm },
   anonName: { ...t.type.value, fontStyle: 'italic', color: t.colors.textSecondary, flexShrink: 1 },
 }));

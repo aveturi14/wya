@@ -357,7 +357,7 @@ describe('the guest list sheet', () => {
     asHost(); s.guests = guests;
     await open();
     openList();
-    expect(await screen.findByLabelText('Remove Ann Able')).toBeTruthy();
+    expect(await screen.findByLabelText('More for Ann Able')).toBeTruthy();
     expect(screen.getByText('Asked to join')).toBeTruthy();
   });
 
@@ -373,7 +373,8 @@ describe('the guest list sheet', () => {
     asHost(); s.guests = guests; mockConfirm.mockResolvedValue(true);
     await open();
     openList();
-    fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
+    fireEvent.press(await screen.findByLabelText('More for Ann Able'));
+    fireEvent.press(screen.getByLabelText(/^Remove from event/));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('remove_guest', { p_event_id: 'e1', p_user_id: 'a' }));
   });
 
@@ -394,7 +395,8 @@ describe('the guest list sheet', () => {
     mockRpc.mockImplementation(async (fn: string) => (fn === 'remove_guest' ? { error: { message: 'not_host' } } : { data: fn === 'get_guest_list' ? guests : 'code1' }));
     await open();
     openList();
-    fireEvent.press(await screen.findByLabelText('Remove Ann Able'));
+    fireEvent.press(await screen.findByLabelText('More for Ann Able'));
+    fireEvent.press(screen.getByLabelText(/^Remove from event/));
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Could not remove guest', 'not_host'));
   });
 

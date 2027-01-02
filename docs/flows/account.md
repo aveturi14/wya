@@ -264,5 +264,6 @@ flowchart TD
 | ACC-H13 | Set a password from You | 8+ characters, then a code emailed by `reauthenticate`; saved with `updateUser` and the code; shorter refused without a request | `account.test.tsx` ("ACC-H13: …") |
 | ACC-E41 | Wrong code when setting a password | Message; sheet stays open | `account.test.tsx` ("ACC-E41: …") |
 | ACC-H14 | Activity row | Opens Activity | `account.test.tsx` ("ACC-H14: …") |
+| ACC-H16 | Hidden people row | Who you hid, with Stop hiding; see chat.md CHAT-H25 | `account.test.tsx` ("CHAT-H25: …") |
 | ACC-H15 | Privacy and Support rows | The website page opens | `account.test.tsx` ("ACC-H15: …") |
 | ACC-E40 | Email reminders save fails | Message; the switch flips back | `account.test.tsx` ("ACC-H12: … (ACC-E40)") |

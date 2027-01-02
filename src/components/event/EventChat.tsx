@@ -2,17 +2,22 @@ import LiveIn, { useFirstIds } from '@/components/chat/LiveIn';
 import PollCard from '@/components/chat/PollCard';
 import ReceiptCard from '@/components/chat/ReceiptCard';
 import CollectCard from '@/components/collect/CollectCard';
+import CoveredLine from '@/components/safety/CoveredLine';
+import SafetySheet, { SafetyTarget } from '@/components/safety/SafetySheet';
 import SplitCard from '@/components/chat/SplitCard';
 import { Avatar } from '@/components/ui/Avatar';
+import Button from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import ImageLightbox from '@/components/ui/ImageLightbox';
 import { IconSquare } from '@/components/ui/ListRow';
 import Logo from '@/components/ui/Logo';
 import PressableScale from '@/components/ui/PressableScale';
 import { Fonts, Radius, Space } from '@/constants/theme';
+import type { Safety } from '@/hooks/useSafety';
 import { useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Command, CommandName } from '@/lib/commands';
+import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage, ChatMessageKind } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,7 +48,7 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 export default function EventChat({
   header, canChat, messages, myId, isHost, nameOf, listRef,
   pollVersions, focusTick, receiptTick,
-  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading,
+  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading, safety, notSent,
 }: {
   header: ReactElement | null;
   canChat: boolean;
@@ -65,6 +70,8 @@ export default function EventChat({
   onUseCommand: (name: CommandName) => void;
   onAsk?: () => void; // only for the host and people going
   leading?: ReactNode; // the phone's back arrow: it takes the + button's place and + moves into the box
+  safety?: Safety; // report, hide and remove (#565)
+  notSent?: boolean; // the word filter refused what's in the box
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -75,8 +82,30 @@ export default function EventChat({
   // On phones the chat scrolls under the header; scrolling mid-layout is unreliable, so wait a frame
   const scrollToEnd = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
 
+  // What you opened with "Show", keyed with why it was covered, so a new report covers it again
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<{ target: SafetyTarget; open: boolean } | null>(null);
+  const whyCovered = (m: ChatMessage) =>
+    safety?.reported('message', m.id) ? 'reported' : safety?.isHidden(m.user_id) ? 'hidden' : null;
+  const covered = (m: ChatMessage) => !!whyCovered(m) && !revealed.has(`${m.id}:${whyCovered(m)}`);
+  const reveal = (key: string, show: boolean) => setRevealed((prev) => {
+    const next = new Set(prev);
+    if (show) next.add(key); else next.delete(key);
+    return next;
+  });
+  const openMenu = (m: ChatMessage) => setMenu({
+    open: true,
+    target: { kind: 'message', id: m.id, userId: m.user_id!, name: m.profile?.full_name ?? 'Unknown', time: format(new Date(m.created_at), 'h:mm a'), text: m.content ?? undefined },
+  });
+  // Removed from chat by the host (R6b)
+  const off = !!safety?.off.chat;
+  const chatting = canChat && !off;
+  // Other people's messages wait for the hidden and reported lists
+  const waiting = !!safety && !safety.loaded;
+  const failed = chatting && !!safety?.error;
+
   // Every image in the chat, oldest first, so the viewer can swipe through them all
-  const images = messages.flatMap((m) => (m.image_path ? [chatImageUrl(m.image_path)] : []));
+  const images = messages.flatMap((m) => (m.image_path && !waiting && !covered(m) ? [chatImageUrl(m.image_path)] : []));
   const openImage = (path: string) => setViewer(images.indexOf(chatImageUrl(path)));
   const bottom = useTabBarOffset();
   const attach = (
@@ -89,10 +118,20 @@ export default function EventChat({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {canChat ? (
+      {failed ? (
+        <ScrollView contentContainerStyle={{ paddingBottom: Space.xxxl }}>
+          {header}
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Couldn't load this chat"
+            body={friendlyError(safety!.error)}
+            action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={safety!.reload} />}
+          />
+        </ScrollView>
+      ) : chatting ? (
         <FlatList
           ref={listRef}
-          data={messages}
+          data={waiting ? [] : messages}
           keyExtractor={(m) => m.id}
           ListHeaderComponent={header}
           contentContainerStyle={styles.list}
@@ -101,11 +140,15 @@ export default function EventChat({
           onLayout={scrollToEnd}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
-          extraData={[pollVersions, focusTick, receiptTick, first]}
+          extraData={[pollVersions, focusTick, receiptTick, first, revealed, safety]}
           renderItem={({ item, index }) => {
             const prev = messages[index - 1];
             const dayBreak = !prev || !isSameDay(new Date(prev.created_at), new Date(item.created_at));
-            const body = item.kind === 'poll'
+            const why = whyCovered(item);
+            const key = `${item.id}:${why}`;
+            const body = covered(item)
+              ? <CoveredLine words={why === 'reported' ? 'You reported a message' : `A message from ${item.profile?.full_name ?? 'someone'} is hidden`} action="Show" onPress={() => reveal(key, true)} />
+              : item.kind === 'poll'
               ? <PollCard message={item} myId={myId} isHost={isHost} nameOf={nameOf} version={pollVersions[item.id] ?? 0} />
               : item.kind === 'split'
                 ? <SplitCard message={item} myId={myId} version={focusTick} />
@@ -113,24 +156,33 @@ export default function EventChat({
                     ? <ReceiptCard message={item} myId={myId} version={receiptTick + focusTick} />
                     : item.kind === 'collect' && item.data?.collection_id
                       ? <View style={styles.cardRow}><CollectCard key={item.data.status} collectionId={item.data.collection_id} version={focusTick} /></View>
-                      : <ChatBubble message={item} isMe={item.user_id === myId} showName={prev?.user_id !== item.user_id || dayBreak} onImagePress={openImage} />;
+                      : <ChatBubble
+                          message={item}
+                          isMe={item.user_id === myId}
+                          showName={prev?.user_id !== item.user_id || dayBreak || (!!prev && covered(prev))}
+                          onImagePress={openImage}
+                          onMore={safety && item.user_id && item.user_id !== myId && (item.kind === 'text' || item.kind === 'image') ? () => openMenu(item) : undefined}
+                        />;
             return (
               <LiveIn fresh={!!first && !first.has(item.id)}>
                 {dayBreak && <Text style={styles.day}>{isToday(new Date(item.created_at)) ? 'Today' : format(new Date(item.created_at), 'EEEE d MMM')}</Text>}
                 {body}
+                {why === 'reported' && !covered(item) && <CoveredLine words="You reported this" action="Hide" onPress={() => reveal(key, false)} />}
               </LiveIn>
             );
           }}
-          ListEmptyComponent={<Text style={[theme.type.bodySecondary, styles.empty]}>No messages yet. Say hi 👋</Text>}
+          ListEmptyComponent={waiting ? null : <Text style={[theme.type.bodySecondary, styles.empty]}>No messages yet. Say hi 👋</Text>}
         />
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: Space.xxxl }}>
           {header}
-          <EmptyState icon="lock-closed-outline" title="Chat is for people who are coming" body={'Say "I\'m in" or "Maybe" to join the conversation.'} />
+          {off
+            ? <EmptyState icon="chatbubble-outline" title="Chat is off for you" body={`${safety!.hostName} turned off chat for you on this event. You still have the rest of it. Ask ${safety!.hostName} if that seems wrong.`} />
+            : <EmptyState icon="lock-closed-outline" title="Chat is for people who are coming" body={'Say "I\'m in" or "Maybe" to join the conversation.'} />}
         </ScrollView>
       )}
 
-      {suggestions.length > 0 && (
+      {suggestions.length > 0 && !failed && (
         <View style={styles.slash}>
           <Text style={[theme.type.label, styles.slashLabel]}>Things you can type</Text>
           {suggestions.map((cmd) => (
@@ -145,7 +197,7 @@ export default function EventChat({
         </View>
       )}
 
-      {canChat && adding && suggestions.length === 0 && (
+      {chatting && !failed && adding && suggestions.length === 0 && (
         <View style={styles.slash}>
           {([
             ['Photo', 'image-outline', onPickImage],
@@ -160,12 +212,18 @@ export default function EventChat({
         </View>
       )}
 
-      {!canChat && !!leading && <View style={[styles.compose, { paddingBottom: bottom }]}>{leading}</View>}
-      {canChat && (
+      {(!chatting || failed) && !!leading && <View style={[styles.compose, { paddingBottom: bottom }]}>{leading}</View>}
+      {chatting && !failed && notSent && (
+        <View style={styles.notSent} accessibilityRole="alert">
+          <Ionicons name="information-circle-outline" size={18} color={theme.colors.text} />
+          <Text style={[theme.type.caption, { color: theme.colors.text, flex: 1 }]}>Not sent. It has a word that isn’t allowed in chat. Change it and send again.</Text>
+        </View>
+      )}
+      {chatting && !failed && (
         <View style={[styles.compose, !!leading && { paddingBottom: bottom }]}>
           {leading ?? attach}
           <TextInput
-            style={[styles.input, !!leading && { paddingRight: 48 }, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }]}
+            style={[styles.input, !!leading && { paddingRight: 48 }, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }, notSent && styles.inputRefused]}
             value={draft}
             onChangeText={onDraftChange}
             placeholder="Message"
@@ -182,16 +240,20 @@ export default function EventChat({
           </PressableScale>
         </View>
       )}
+      {menu && safety && (
+        <SafetySheet key={menu.target.id} safety={safety} target={menu.target} visible={menu.open} onClose={() => setMenu({ ...menu, open: false })} />
+      )}
       <ImageLightbox images={images} startIndex={viewer} onClose={() => setViewer(null)} />
     </KeyboardAvoidingView>
   );
 }
 
-function ChatBubble({ message, isMe, showName, onImagePress }: {
+function ChatBubble({ message, isMe, showName, onImagePress, onMore }: {
   message: ChatMessage;
   isMe: boolean;
   showName: boolean;
   onImagePress: (path: string) => void;
+  onMore?: () => void; // ••• on other people's messages
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -230,7 +292,7 @@ function ChatBubble({ message, isMe, showName, onImagePress }: {
       {!isMe && (showName
         ? <Avatar name={message.profile?.full_name ?? null} url={message.profile?.avatar_url} seed={message.user_id ?? message.id} size={22} />
         : <View style={{ width: 22 }} />)}
-      <View style={{ maxWidth: '78%', gap: 2, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+      <View style={{ maxWidth: '78%', flexShrink: 1, gap: 2, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
         {!isMe && showName && <Text style={[styles.name, { marginLeft: 4 }]}>{message.profile?.full_name?.split(' ')[0] ?? 'Unknown'}</Text>}
         {message.image_path ? (
           <View style={{ gap: 4 }}>
@@ -246,6 +308,11 @@ function ChatBubble({ message, isMe, showName, onImagePress }: {
           </View>
         )}
       </View>
+      {onMore && (
+        <PressableScale onPress={onMore} style={styles.more} accessibilityLabel={`More for ${message.profile?.full_name ?? 'Unknown'}’s message`}>
+          <Ionicons name="ellipsis-horizontal" size={18} color={c.textSecondary} />
+        </PressableScale>
+      )}
     </View>
   );
 }
@@ -263,6 +330,9 @@ const useStyles = makeStyles((t) => ({
   them: { backgroundColor: t.colors.surface, borderBottomLeftRadius: 6, ...t.shadow(1) },
   name: { fontFamily: Fonts.bodySemiBold, fontSize: 12, color: t.colors.textSecondary },
   time: { ...t.type.micro, alignSelf: 'flex-end', color: t.colors.textMuted },
+  more: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginLeft: -Space.xs },
+  notSent: { flexDirection: 'row', alignItems: 'center', gap: Space.sm, paddingHorizontal: Space.lg, paddingTop: Space.xs },
+  inputRefused: { borderWidth: 1.5, borderColor: t.colors.text },
   image: { width: 210, height: 210, borderRadius: Radius.md },
   botMark: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surfaceAlt },
   slash: {

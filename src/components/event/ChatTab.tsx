@@ -1,12 +1,13 @@
 import EventChat from '@/components/event/EventChat';
 import AskSheet from '@/components/money/AskSheet';
 import type { useEventChat } from '@/hooks/useEventChat';
+import type { Safety } from '@/hooks/useSafety';
 import { suggestCommands } from '@/lib/commands';
 import { Event } from '@/lib/types';
 import { ReactNode } from 'react';
 
 /** The Chat tab: the messages and composer, and "Ask for money" for /split, /bill and the + menu. */
-export default function ChatTab({ chat, event, userId, isHost, isGoing, canChat, nameOf, focusTick, leading }: {
+export default function ChatTab({ chat, event, userId, isHost, isGoing, canChat, nameOf, focusTick, leading, safety }: {
   chat: ReturnType<typeof useEventChat>;
   event: Event;
   userId?: string;
@@ -16,12 +17,15 @@ export default function ChatTab({ chat, event, userId, isHost, isGoing, canChat,
   nameOf: (userId: string | null) => string | null;
   focusTick: number;
   leading?: ReactNode; // phones: the back arrow beside the message box
+  safety: Safety;
 }) {
   return (
     <>
       <EventChat
         header={null}
         leading={leading}
+        safety={safety}
+        notSent={chat.notSent}
         canChat={canChat}
         messages={chat.messages}
         myId={userId}

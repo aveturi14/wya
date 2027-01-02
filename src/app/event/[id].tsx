@@ -28,6 +28,7 @@ import { useEventChat } from '@/hooks/useEventChat';
 import { useEventPage } from '@/hooks/useEventPage';
 import { useLayout } from '@/hooks/useLayout';
 import { useObligations } from '@/hooks/useObligations';
+import { useSafety } from '@/hooks/useSafety';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { barHiddenAfter, TOP_BAR_SPACE, useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
@@ -82,7 +83,8 @@ export default function EventScreen() {
   const seesPhotos = isHost || (!!rsvp && rsvp.status !== 'no' && rsvp.status !== 'requested');
   const tab: Tab = (chosenTab === 'bills' && !onBills) || (chosenTab === 'photos' && !seesPhotos) ? 'details' : chosenTab;
 
-  const chat = useEventChat({ id, userId, isHost, active: tab === 'chat' && canChat });
+  const safety = useSafety(id, { isHost, hostId: event?.host_id, hostName: host?.full_name?.split(' ')[0] ?? 'The host', version: `${focusTick}:${tab}` });
+  const chat = useEventChat({ id, userId, isHost, active: tab === 'chat' && canChat && !safety.off.chat, onRefused: safety.reload });
   const money = useMoneyRows({ collection, version: focusTick });
 
   // iOS swipe-back would drop you out of the event from inside one of its pages. The swipe
@@ -191,7 +193,7 @@ export default function EventScreen() {
 
   const extras = (
     <>
-      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} onRemind={remind} />
+      <GuestSheet eventId={id} visible={sheet === 'guests'} onClose={() => setSheet(null)} guests={guests} isHost={isHost} subtitle={`${going.length} going · ${maybeCount} maybe`} onChanged={reload} onRemind={remind} safety={safety} host={host ? { user_id: host.id, full_name: host.full_name, avatar_url: host.avatar_url, status: 'yes', additional_details: null } : undefined} />
       <EventMenu visible={sheet === 'menu'} onClose={() => setSheet(null)} mute={mute} onShare={share} onInvite={canInvite && !isHost ? () => setSheet('invite') : undefined} />
       {canInvite && (
         <InvitePeople eventId={id} existing={[event.host_id, ...guests.map((g) => g.user_id)]} visible={sheet === 'invite'} onClose={() => setSheet(null)} />
@@ -226,12 +228,12 @@ export default function EventScreen() {
   // `leading` is the phone's back arrow.
   const inside = (leading?: ReactNode) => (
     tab === 'chat' ? (
-      <ChatTab chat={chat} event={event} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} leading={leading} />
+      <ChatTab chat={chat} event={event} userId={userId} isHost={isHost} isGoing={isGoing} canChat={canChat} nameOf={nameOf} focusTick={focusTick} leading={leading} safety={safety} />
     ) : tab === 'bills' ? (
       <MoneyTab eventId={id} userId={userId} canStart={isHost || isGoing} obligations={obligations} onPaid={reloadObligations} focusTick={focusTick} leading={leading} />
     ) : (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.pad, styles.photos]}>
-        <PhotosTab eventId={id} />
+        <PhotosTab eventId={id} safety={safety} />
       </ScrollView>
     )
   );
@@ -263,7 +265,9 @@ export default function EventScreen() {
               onBills={onBills}
               seesPhotos={seesPhotos}
               money={obligationsLoaded ? moneyLine(obligations, id) : undefined}
-              version={`${focusTick}:${tab}`}
+              version={`${focusTick}:${tab}:${safety.revision}`}
+              off={safety.off}
+              ready={safety.loaded}
               // Coming back from a page, the arrow is there again
               onOpen={(page) => { setHidden(false); setTab(page); }}
             />

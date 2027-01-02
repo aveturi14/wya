@@ -4,6 +4,7 @@ import { friendlyError } from '@/lib/errors';
 import { Radius, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
+import type { Safety } from '@/hooks/useSafety';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Album, albumClosed, albumOpen, canDelete, deletePhoto, Photo, SignedUrls, uploadPhotos, UploadResult } from '@/lib/album';
 import { confirmAction, showAlert } from '@/lib/alert';
@@ -19,13 +20,14 @@ import PhotoViewer from './PhotoViewer';
 const when = (iso: string) => format(new Date(iso), 'EEE d MMM, h:mm a');
 
 /** The event's Photos tab: what you can do, Add photos with progress, the grid and the viewer. */
-export default function AlbumTab({ eventId, album, urls, reload, error }: {
+export default function AlbumTab({ eventId, album, urls, reload, error, safety }: {
   eventId: string;
   album: Album | null;
   urls: SignedUrls;
   reload: () => void;
   // Why the album didn't load, if it didn't
   error?: string | null;
+  safety?: Safety; // report, hide and remove (#565)
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -35,18 +37,33 @@ export default function AlbumTab({ eventId, album, urls, reload, error }: {
   const [failed, setFailed] = useState<UploadResult['failed']>([]);
   const [viewing, setViewing] = useState<number | null>(null);
   const [savingAll, setSavingAll] = useState(false);
+  // Opened with "Show", keyed with why, so a new report covers it again
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const whyCovered = (p: Photo) =>
+    safety?.reported('photo', p.id) ? 'You reported it' : safety?.isHidden(p.user_id) ? `From ${p.uploader_name ?? 'a guest'}` : null;
+  const covered = (p: Photo) => {
+    const why = whyCovered(p);
+    return why && !revealed.has(`${p.id}:${why}`) ? why : null;
+  };
 
-  if (!album && error) {
+  // Removed from photos by the host (R6c)
+  if (safety?.off.photos) {
+    return <EmptyState icon="images-outline" title="Photos are off for you" body={`${safety.hostName} turned off photos for you on this event. You still have the rest of it. Ask ${safety.hostName} if that seems wrong.`} />;
+  }
+
+  // Without the hidden and reported lists the photos can't be shown either
+  const failure = (!album && error) || safety?.error;
+  if (failure) {
     return (
       <EmptyState
         icon="cloud-offline-outline"
         title="Couldn't load the photos"
-        body={friendlyError(error)}
-        action={<Button title="Try again" icon="refresh" variant="soft" onPress={reload} />}
+        body={friendlyError(failure)}
+        action={<Button title="Try again" icon="refresh" variant="soft" onPress={() => { reload(); safety?.reload(); }} />}
       />
     );
   }
-  if (!album || !user) return <ActivityIndicator style={{ marginTop: Space.xxl }} color={theme.colors.textSecondary} />;
+  if (!album || !user || (safety && !safety.loaded)) return <ActivityIndicator style={{ marginTop: Space.xxl }} color={theme.colors.textSecondary} />;
 
   const left = Math.max(0, Math.min(album.per_person - album.my_count, album.per_event - album.photos.length));
   const count = album.photos.length;
@@ -73,7 +90,7 @@ export default function AlbumTab({ eventId, album, urls, reload, error }: {
   const saveAll = async () => {
     setSavingAll(true);
     try {
-      for (const p of album.photos) await savePhoto(urls[p.path], fileName(p));
+      for (const p of album.photos.filter((x) => !covered(x))) await savePhoto(urls[p.path], fileName(p));
       if (Platform.OS !== 'web') { haptics.success(); showAlert('Saved', 'The photos are in your library.'); }
     } catch (e) { showAlert('Could not save', friendlyError(e)); }
     setSavingAll(false);
@@ -136,11 +153,21 @@ export default function AlbumTab({ eventId, album, urls, reload, error }: {
             : undefined}
         />
       ) : (
-        <PhotoGrid photos={album.photos} urls={urls} columns={isWide ? 5 : 3} onOpen={setViewing} />
+        <PhotoGrid
+          photos={album.photos}
+          urls={urls}
+          columns={isWide ? 5 : 3}
+          covered={covered}
+          onShow={(p) => setRevealed((prev) => new Set(prev).add(`${p.id}:${whyCovered(p)}`))}
+          // The viewer holds only what isn't covered
+          onOpen={(i) => setViewing(album.photos.filter((p) => !covered(p)).indexOf(album.photos[i]))}
+        />
       )}
 
       <PhotoViewer
         photos={album.photos}
+        safety={safety}
+        isCovered={(p) => !!covered(p)}
         urls={urls}
         startIndex={viewing}
         onClose={() => setViewing(null)}
