@@ -334,6 +334,27 @@ if temp_id:
     check("a stranger can't read the poster columns", status == 200 and rows == [], (status, rows))
     status, rows = get("notifications", joiner, f"event_id=eq.{temp_id}&type=eq.event_updated&select=data")
     check("guests are notified when the time changes", status == 200 and rows and "time" in rows[0]["data"]["changes"], (status, rows))
+    def moves(token):
+        return get("notifications", token, f"event_id=eq.{temp_id}&type=eq.event_updated&select=data&order=created_at.desc")[1]
+    check("...with the old and the new start", rows and rows[0]["data"]["date"].startswith("2030-01-02T19:00") and rows[0]["data"]["old_date"].startswith("2030-01-01T19:00"), rows)
+    check("...and no time zone when the app didn't send one", rows and rows[0]["data"]["time_zone"] is None, rows)
+    patch("rsvps", f"event_id=eq.{temp_id}&user_id=eq.{JOINER_ID}", {"status": "no"}, joiner)
+    link = {"expires_at": None, "max_uses": None, "requires_approval": False}
+    def edit(event):
+        return rpc("update_event", {"p_event_id": temp_id, "p_event": event, "p_link": link}, host)
+    before = len(moves(joiner))
+    status, body = edit({"venue_name": "Elsewhere"})
+    check("someone who can't go isn't told about a new place", status in (200, 204) and len(moves(joiner)) == before, (status, body))
+    status, body = edit({"end_date": "2030-01-02T23:00:00Z"})
+    check("...or a new end", status in (200, 204) and len(moves(joiner)) == before, (status, body))
+    check("a new end alone carries no new start", "date" not in moves(guest)[0]["data"], moves(guest)[0])
+    status, body = edit({"date": "2030-01-09T08:00:00Z", "venue_name": "Somewhere new", "time_zone": "Australia/Sydney"})
+    mine = moves(joiner)
+    check("someone who can't go is told the new date, and only that", status in (200, 204) and len(mine) == before + 1 and mine[0]["data"]["changes"] == ["time"], (status, body, mine[:1]))
+    check("...and everyone else hears about the place too", moves(guest)[0]["data"]["changes"] == ["time", "place"], moves(guest)[0])
+    check("the note keeps the host's time zone", moves(guest)[0]["data"]["time_zone"] == "Australia/Sydney", moves(guest)[0])
+    status, body = edit({"date": "2030-01-10T08:00:00Z", "time_zone": "Mars/Base"})
+    check("a made-up time zone is ignored, and the date still saves", status in (200, 204) and moves(guest)[0]["data"]["time_zone"] is None, (status, body, moves(guest)[0]))
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, guest)
     check("a guest can't remove anyone", denied(status), (status, body))
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, host)

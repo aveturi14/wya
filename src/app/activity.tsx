@@ -96,7 +96,7 @@ export default function ActivityScreen() {
                 <Text style={styles.rowTitle}>
                   <Emphasis text={d.text} words={[n.data.actor_name?.split(' ')[0], n.data.title]} />
                 </Text>
-                <Text style={theme.type.caption} numberOfLines={1}>{name ? `${name} · ` : ''}{when(n.created_at)}</Text>
+                <Text style={theme.type.caption} numberOfLines={1}>{'was' in d ? `${d.was} · ` : name ? `${name} · ` : ''}{when(n.created_at)}</Text>
               </View>
               {unread && <View style={styles.dot} accessibilityLabel="Unread" />}
             </>

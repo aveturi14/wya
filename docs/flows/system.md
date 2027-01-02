@@ -2,7 +2,7 @@
 
 Everything wya does without the person tapping: the triggers that write Activity items and who gets each one, the email queue, the scheduled jobs, the live updates on open pages, rate limits, the reserved ids of deleted events, and what deleting an account removes.
 
-Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_link_decline` (`20261222000100_notify_link_decline.sql`), `notify_event_change` (`20261017000700_open_events.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), the email timer (`20261231000100_email_timer.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `src/hooks/useUnread.tsx`, `src/hooks/useAlbum.ts`, `src/lib/collections.ts` (`useCollection`), `src/app/event/[id].tsx`, `src/app/receipt/[id].tsx`, `src/app/c/[code].tsx`, `src/lib/realtime.ts`, `supabase/functions/delete-account/index.ts`, `supabase/functions/send-emails/handler.ts`. Report emails and skipped test domains: `20270103000400_report_emails.sql`, which also has the newest `claim_emails`, `call_send_emails` and `email_health`.
+Sources (database, newest definition of each): `notify_rsvp_change` (`20261017000800_agent_actions.sql`), `notify_link_decline` (`20261222000100_notify_link_decline.sql`), `notify_event_change` (`20270104000000_date_change_notes.sql`), `approve_join`, `decline_join` (`20261017000100_invite_hardening.sql`), `remove_guest` (`20261010000300_guest_list.sql`), `lock_event` (`20261210074040_serialize_event_time_lock.sql`), `approve_action` (`20261207000300_declined_and_phone.sql`), `process_nudges`, `remind_unanswered` (`20261017000600_nudges.sql`), `notify_photo_added` (`20261012000000_album.sql`), `notify_obligation_change`, `notify_collection`, `process_collection_deadlines`, `check_collection_funding` (`20261021000000_collections.sql`), `confirm_received` (`20261207000000_payid_confirmation.sql`), `make_collection_guest` (`20261210000200_collection_full_event.sql`), `send_receipt`, `confirm_receipt_share`, `bill_people` (`20261019000000_bills_everyone_album_anytime.sql`), `unlock_receipt` (`20261017001000_receipts.sql`), the notifications type list (`20261022000000_collection_links.sql`), the email queue (`20261209000400_email_queue.sql`), the email timer (`20261231000100_email_timer.sql`), `hit_rate_limit` and the rate-limit cleanup job (`20261017000000_phase8_foundations.sql`), the reserved ids (`20261210071230_event_delete_before_files.sql`), `delete_my_account` (`20261210000100_delete_waiting_requests.sql`), the Realtime publication (each table's own migration). App: `src/hooks/useUnread.tsx`, `src/hooks/useAlbum.ts`, `src/lib/collections.ts` (`useCollection`), `src/app/event/[id].tsx`, `src/app/receipt/[id].tsx`, `src/app/c/[code].tsx`, `src/lib/realtime.ts`, `supabase/functions/delete-account/index.ts`, `supabase/functions/send-emails/handler.ts`. Report emails and skipped test domains: `20270103000400_report_emails.sql`, which also has the newest `call_send_emails` and `email_health`. The newest `claim_emails` and `email_due`: `20270104000000_date_change_notes.sql`.
 
 Legend: [README](README.md#how-to-read-these). What each item says and where tapping it goes is in `src/lib/notifications.ts` and [home.md](home.md) section 6. Pledge jobs and items (`process_pledge_deadlines`, `pledge_*`, `excuse_*`, `maybe_*`, `excuse_prompt`, `debt_waived` on pledges) are out of scope: pledges are off (`private.pledge_config`), though the `wya-pledge-deadlines` job is still scheduled. The wallet's `wallet_paid` is out of scope too.
 
@@ -32,13 +32,14 @@ flowchart TD
 
   %% src: notify_event_change, triggers on_event_update_notify and on_event_delete_notify (before delete)
   E(["Host edits or deletes an event"]) --> what{"What changed?"}
-  what -->|"time of a fixed event, place, or name"| upd[["SYS-H4: event_updated, listing time, place or name"]]:::sys
+  what -->|"time of a fixed event, place, or name"| upd[["SYS-H4: event_updated, listing time, place or name; a new start carries the new and old date"]]:::sys
   what -->|"anything else, or an open event's earliest time"| SYSE6["SYS-E6: Nothing sent"]:::err
   what -->|"deleted"| can[["SYS-H5: event_cancelled; the row keeps the title and loses the event id"]]:::sys
   L(["Host locks an open event's time: lock_event"]) --> lk[["SYS-H6: event_locked with the start time; the date change itself sends nothing"]]:::sys
   upd & can & lk --> who{"Recipients: every rsvps row"}
   who -->|"invited, maybe, yes"| told(("Told"))
-  who -->|"no or requested"| SYSE7["SYS-E7: Left out"]:::err
+  who -->|"no, and the start moved"| told
+  who -->|"no otherwise, or requested"| SYSE7["SYS-E7: Left out"]:::err
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
   classDef sys fill:#eef1fb,stroke:#5560a0,color:#000
@@ -162,10 +163,10 @@ flowchart TD
   on -->|"yes"| C
   C(["claim_emails"]) --> who{"Called by the service role?"}
   who -->|"signed in or signed out"| SYSE21["SYS-E21: Refused"]:::err
-  who -->|"yes"| skip[["Skip rows no longer due: older than 3 days, opted out since, RSVP answered, debt reported, confirmed, settled or cancelled, event change not time or place"]]:::sys
+  who -->|"yes"| skip[["Skip rows no longer due: older than 3 days, opted out since, RSVP answered, debt reported, confirmed, settled or cancelled, event change not time or place, for someone who can't go, or followed by a newer date"]]:::sys
   skip --> res[["SYS-E31: Skip reminders to reserved test domains"]]:::sys
   res --> cap[["Hand out up to the limit: 3 per person per hour, 5 tries, a claimed row comes back after 10 minutes"]]:::sys
-  cap --> out["Address, type, event title, other person's name, ids for the link; no amount, address or receipt"]
+  cap --> out["Address, type, event title, other person's name, ids for the link, a move's two dates; no amount, address or receipt"]
   cap --> team["A report: kind, type, serious, whether the host is reported, report id; sent to the Gmail it sends from"]
   team --> send
   out --> send{"send-emails sends it in plain text, with a link to the page Activity opens; home if cancelled or an id is missing"}
@@ -283,7 +284,7 @@ flowchart TD
 | `join_approved` | `approve_join` | The person let in | |
 | `rsvp` | `notify_rsvp_change` (status to yes, maybe or no); `notify_link_decline` (Can't go without an account) | Host | Changes to invited or requested; the decline's note |
 | `direct_invite` | `approve_action` (invite people) | Each person invited | Already on, removed, muted the inviter, never shared an event |
-| `event_updated` | `notify_event_change` (time of a fixed event, place, name) | Every rsvps row | `no`, `requested`, the host |
+| `event_updated` | `notify_event_change` (time of a fixed event, place, name) | Every rsvps row; `no` only when the start moves, in Activity only | `requested`, the host |
 | `event_cancelled` | `notify_event_change` (before delete) | Every rsvps row | `no`, `requested` |
 | `event_locked` | `lock_event` | Every rsvps row | `no`, `requested` |
 | `rsvp_reminder` | `process_nudges` (invited, within 24 h); `remind_unanswered` (invited and Maybe) | Those guests | Going, declined, requested |
@@ -324,7 +325,7 @@ None: everything here runs in the database, an Edge Function or Realtime. The ap
 | SYS-H1 | Guest joins | Host gets `joined` | `rls_check.py` ("host is notified when a guest joins") |
 | SYS-H2 | Someone asks to join | Host gets `join_requested` | `test_8_01_invite_hardening.py` ("the host is told someone asked to join") |
 | SYS-H3 | Guest answers | Host gets `rsvp` | `rls_check.py` ("host is notified when a guest changes their RSVP") |
-| SYS-H4 | Host changes the time | Guests get `event_updated` with time | `rls_check.py` ("guests are notified when the time changes") |
+| SYS-H4 | Host changes the time | Guests get `event_updated` with the new and old start; people who can't go too. The email gives both in the host's time zone, one email for several moves | `rls_check.py` ("guests are notified when the time changes", "someone who can't go is told the new date, and only that"); `email_queue.py` ("two moves send one email…"); `unit_sendEmails.mjs`, `unit_notifications.mjs`, `Activity.test.tsx` |
 | SYS-H5 | Host deletes the event | Guests get `event_cancelled`, event id cleared | `rls_check.py` ("guests are notified when an event is cancelled") |
 | SYS-H6 | Host locks an open event | `event_locked` to guests | `test_8_07_open_events.py` ("everyone is told it's on"); `lock_event_concurrency.py` (a refused lock notifies nobody) |
 | SYS-H7 | Invited guest, event within 24 hours | One `rsvp_reminder` | `test_8_06_nudges.py` ("running it again doesn't remind twice") |

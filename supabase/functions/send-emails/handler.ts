@@ -23,6 +23,8 @@ type Row = {
   event_id?: string | null; obligation_id?: string | null; collection_id?: string | null; obligation_kind?: string | null;
   // set on a report for the wya team (type "report", no to_email): 20270103000400_report_emails.sql
   report_id?: string | null; report_kind?: string | null; report_type?: string | null; serious?: boolean | null; about_host?: boolean | null;
+  // set when the start moved, as the host sees it ("Sat 20 Feb, 7:00 PM"): 20270104000000_date_change_notes.sql
+  moved_to?: string | null; moved_from?: string | null; place_changed?: boolean | null; answer?: string | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -85,10 +87,24 @@ function writeReport(row: Row, appUrl: string) {
   };
 }
 
+/** [subject, lines] for a new date (#581). The subject gives the day, or the time too if the day is the same. */
+function moved(row: Row, what: string, who: string): [string, string] {
+  const [to, from] = [row.moved_to!, row.moved_from!];
+  const day = (at: string) => at.split(',')[0];
+  const answer = row.answer === 'yes' ? `You said you're in. If you can't make the new date, tell ${who} in wya.`
+    : `${row.answer === 'maybe' ? 'You said maybe.' : "You haven't answered yet."} Can you come on the new date? Tell ${who} in wya.`;
+  return [
+    `${what} moved to ${day(to) === day(from) ? to : day(to)}`,
+    `${who} changed the date of ${what}.\n\nNow: ${to}\nWas: ${from}\n${row.place_changed ? 'The place changed too.\n' : ''}\n${answer}`,
+  ];
+}
+
 function write(row: Row, appUrl: string) {
   const what = clean(row.event_title, 'your event');
   const who = clean(row.actor_name, 'Someone');
-  const [subject, line] = (COPY[row.type] ?? ((w) => [`News about ${w}`, `There's something new about ${w}.`]))(what, who);
+  const [subject, line] = row.type === 'event_updated' && row.moved_to && row.moved_from
+    ? moved(row, what, who)
+    : (COPY[row.type] ?? ((w) => [`News about ${w}`, `There's something new about ${w}.`]))(what, who);
   const link = appUrl.replace(/\/+$/, '') + linkPath(row);
   return { subject, text: `${line}\n\nOpen wya: ${link}\n\nYou can turn these emails off under You in wya.\n` };
 }

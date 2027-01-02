@@ -44,6 +44,8 @@ type Props = {
   onBack?: () => void;
   // Creating: the Cancel on step 1 (the + tab has nothing to go back to, so the page decides where it leaves to)
   onCancel?: () => void;
+  // Editing: asked before anything is uploaded or saved; false stops the save
+  confirmDate?: (date: Date) => Promise<boolean>;
   // Receives the saved values and photos that were removed (to clean up from storage after saving)
   // releasePledges: saving an old pledge event releases everyone, since fines are off (#98)
   // slots: candidate times for a "Find a time" event (8.7), added after it's created
@@ -63,7 +65,7 @@ function defaultStart() {
 const STEPS = ['basics', 'style'] as const;
 type Part = (typeof STEPS)[number];
 
-export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onCancel, onSubmit }: Props) {
+export default function EventForm({ heading, subheading, submitLabel, initial, onBack, onCancel, confirmDate, onSubmit }: Props) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const { isWide } = useLayout();
@@ -127,6 +129,7 @@ export default function EventForm({ heading, subheading, submitLabel, initial, o
       if (problem) { showAlert(problem[0], problem[1]); return; }
     }
     setSaving(true);
+    if (confirmDate && !(await confirmDate(date))) { setSaving(false); return; }
     let coverUrl: string | null = null;
     let venueUrls: string[] = [];
     let uploaded: string[] = [];

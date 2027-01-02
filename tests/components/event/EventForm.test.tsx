@@ -322,6 +322,16 @@ describe('editing', () => {
     expect(mockShowAlert.mock.calls[0][1]).not.toMatch(/TypeError|Failed to fetch/);
   });
 
+  test('saying no to the new date saves nothing and leaves the form open (#581)', async () => {
+    const confirmDate = jest.fn(async () => false);
+    const onSubmit = setup({ initial, confirmDate });
+    save();
+    await waitFor(() => expect(confirmDate).toHaveBeenCalledWith(new Date(initial.date)));
+    expect(onSubmit).not.toHaveBeenCalled();
+    confirmDate.mockResolvedValue(true);
+    await waitFor(() => { save(); expect(onSubmit).toHaveBeenCalledTimes(1); });
+  });
+
   test('tapping Save twice while it is saving submits once (CRT-E25)', async () => {
     let finish: () => void = () => {};
     const onSubmit = setup({ initial });

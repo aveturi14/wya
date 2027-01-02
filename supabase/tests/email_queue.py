@@ -98,8 +98,8 @@ sid, debt = split("Dinner")
 first = claim()
 check("Jo gets one 'you owe' email", kinds(first, jo_email) == ["split_owed"], first)
 COLUMNS = {"outbox_id", "to_email", "type", "event_title", "actor_name", "event_id", "obligation_id", "collection_id", "obligation_kind",
-           "report_id", "report_kind", "report_type", "serious", "about_host"}
-check("it carries only the address, type, event title, the other person's name and ids for the link",
+           "report_id", "report_kind", "report_type", "serious", "about_host", "moved_to", "moved_from", "place_changed", "answer"}
+check("it carries only the address, type, event title, the other person's name, ids for the link and a move's two dates",
       all(set(r) == COLUMNS for r in first) and "secret street" not in json.dumps(first), first)
 
 
@@ -210,6 +210,32 @@ check("reminders to reserved test domains are never handed out", sorted(r["to_em
 ids_of = ",".join(f"'{people[tag + a]}'" for a in SKIPPED)
 check("...they're marked skipped, so nothing waits or counts as failing",
       psql(f"select count(*) filter (where skipped_at is not null and attempts = 0) from private.email_outbox where user_id in ({ids_of})") == str(len(SKIPPED)))
+
+# A new date (#581) ------------------------------------------------------------------------------------------
+def move(**changes):
+    status, body = rpc("update_event", {"p_event_id": event, "p_event": changes,
+                                        "p_link": {"expires_at": None, "max_uses": None, "requires_approval": False}}, payer)
+    assert status in (200, 204), (status, body)
+
+
+def moved(rows):
+    return [(r["to_email"], r["moved_to"], r["moved_from"], r["place_changed"], r["answer"]) for r in rows if r["type"] == "event_updated"]
+
+
+psql(f"update private.email_outbox set claimed_at = now() - interval '2 hours' where claimed_at is not null and user_id in ('{jo_id}', '{kim_id}', '{mo_id}')")
+psql(f"update private.email_outbox set skipped_at = now() where sent_at is null and user_id in ('{jo_id}', '{kim_id}', '{mo_id}')")
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{kim_id}", {"status": "no"}, kim, method="PATCH")
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{mo_id}", {"status": "maybe"}, mo, method="PATCH")
+claim()
+move(date="2099-02-12T08:00:00Z", time_zone="Australia/Sydney")
+move(date="2099-07-20T09:30:00Z", venue_name="y", time_zone="Australia/Sydney")
+rows = claim()
+NOW, WAS = "Mon 20 Jul, 7:30 PM", "Thu 12 Feb, 7:00 PM"  # summer time in February, not in July
+check("two moves send one email, with both dates as the host sees them, and each person's answer",
+      sorted(moved(rows)) == sorted([(jo_email, NOW, WAS, True, "yes"), (mo_email, NOW, WAS, True, "maybe")]), rows)
+check("someone who can't go gets no email", kinds(rows, kim_email) == [], rows)
+move(date="2099-07-21T09:30:00Z")
+check("without a time zone the email gives no date", sorted(moved(claim())) == sorted([(jo_email, None, None, False, "yes"), (mo_email, None, None, False, "maybe")]))
 
 # Auth can't list users made by hand like this, so they don't outlive the check
 psql("delete from auth.users where id in (%s)" % ",".join(f"'{i}'" for i in people.values()))

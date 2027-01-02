@@ -215,11 +215,15 @@ flowchart TD
   M -->|"details row, or an old /event/edit/id link"| E["Edit page: the details form from create.md"]
   E -->|"not the host, or deleted"| EVTE10
   E -->|"Back"| M
-  E -->|"Save changes"| up[["Uploads new photos, then update_event with the event and the link settings as saved"]]:::sys
+  E -->|"Save changes"| nd{"Another day, or an hour or more, with someone to tell?"}
+  nd -->|"yes"| mv{"EVT-H15: Move it to Sat 20 Feb?"}
+  mv -->|"Cancel"| E
+  mv -->|"Move it"| up
+  nd -->|"no"| up[["Uploads new photos, then update_event with the event and the link settings as saved"]]:::sys
   up -->|"photo upload fails"| EVTE11["EVT-E11: Photo upload failed, nothing saved"]:::err
   up -->|"0 rows updated: not the host"| EVTE12["EVT-E12: 42501 Only the host can edit this event"]:::err
   up -->|"any other refusal"| EVTE28["EVT-E28: Error alert; new uploads removed, old photos kept"]:::err
-  up -->|"ok"| notif[["notify_event_change: time on a fixed event, place or name changed tells everyone not no or requested"]]:::sys
+  up -->|"ok"| notif[["notify_event_change: time on a fixed event, place or name changed tells everyone not no or requested; a new start tells no too"]]:::sys
   notif --> rmimg[["Removes replaced photo files"]]:::sys
   rmimg --> backE(("EVT-H5: Back"))
 
@@ -256,7 +260,7 @@ flowchart TD
   A2(["Host or guest direct-invites from Invite people"]) --> n2[["Invited person: direct_invite; the host's joined note is skipped"]]:::sys
   A3(["Guest changes their answer"]) --> n3[["Host: rsvp with the new status; a note-only save sends nothing"]]:::sys
   A4(["Host lets someone in"]) --> n4[["Guest: join_approved"]]:::sys
-  A5(["Host edits time, place or name"]) --> n5[["Everyone not no or requested: event_updated with what changed"]]:::sys
+  A5(["Host edits time, place or name"]) --> n5[["Everyone not no or requested: event_updated with what changed. A new start: no too, with both dates"]]:::sys
   A6(["Host deletes the event"]) --> n6[["Everyone not no or requested: event_cancelled"]]:::sys
   A7(["Host removes a guest, declines a request; guest mutes the host"]) --> n7(("Nobody is told"))
   n1 & n2 & n3 & n4 & n5 & n6 --> act(("Activity bell and badge: see the Home and Activity flows; email copies are queued but not sent: account.md"))
@@ -318,6 +322,7 @@ flowchart TD
 | EVT-E28 | `update_event` refused another way | "Error"; new uploads removed, old photos kept | `app_logic.mjs` ("event photos: a refused save removes new uploads, never existing photos") |
 | EVT-E29 | Another person's change while the page is open | Shows at the next focus or reload | none |
 | EVT-H14 | The ••• menu | Share invite, Invite people and muting, each only when allowed | `EventPage.test.tsx` |
+| EVT-H15 | Host saves another day, or a start an hour or more away | Asked first, with how many people get told. Cancel saves nothing. A smaller change, or nobody to tell, saves straight away | `EditEvent.test.tsx` ("a new date"), `EventForm.test.tsx` ("saying no to the new date saves nothing…"); `tests/e2e/date-change.spec.ts` |
 | EVT-E40 | Removing a no-account answer fails | "Could not remove answer" | none |
 | EVT-E41 | Manage can't load | "Couldn't load this event" with Try again | none |
 | EVT-E42 | A Manage setting fails to save | "Could not save"; the saved value comes back | `Manage.test.tsx` |

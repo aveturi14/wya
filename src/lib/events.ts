@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { Event, RsvpStatus } from '@/lib/types';
+import { isSameDay } from 'date-fns';
 
 /**
  * Every events column the app may select directly. `address` isn't one of them:
@@ -25,6 +26,9 @@ export const isEventOver = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, now = 
 export const isAnswerFixed = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, status: RsvpStatus, now = Date.now()) =>
   status === 'yes' ? isEventOver(e, now) || (e.kind !== 'open' && now >= new Date(e.date).getTime())
     : (status === 'maybe' || status === 'no') && isEventOver(e, now);
+
+/** A new date worth asking about: another day, or a start an hour or more away (#581). */
+export const isNewDate = (from: Date, to: Date) => !isSameDay(from, to) || Math.abs(to.getTime() - from.getTime()) >= 60 * 60 * 1000;
 
 /** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
 export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {
