@@ -23,8 +23,8 @@ import { ChatMessage, ChatMessageKind } from '@/lib/types';
 import { Ionicons } from '@expo/vector-icons';
 import { format, isSameDay, isToday } from 'date-fns';
 import { Image } from 'expo-image';
-import { ReactElement, ReactNode, RefObject, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { ReactElement, ReactNode, RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 // Chat images live in the public event-images bucket; rows keep only the path
 export const chatImageUrl = (path: string) => supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl;
@@ -48,7 +48,7 @@ const COMMAND_ICONS: Record<CommandName, keyof typeof Ionicons.glyphMap> = {
 export default function EventChat({
   header, canChat, messages, myId, isHost, nameOf, listRef,
   pollVersions, focusTick, receiptTick,
-  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading, safety, notSent,
+  draft, onDraftChange, onSend, sending, onPickImage, sendingImage, suggestions, onUseCommand, onAsk, leading, safety, notSent, loadError, onRetry,
 }: {
   header: ReactElement | null;
   canChat: boolean;
@@ -72,6 +72,8 @@ export default function EventChat({
   leading?: ReactNode; // the phone's back arrow: it takes the + button's place and + moves into the box
   safety?: Safety; // report, hide and remove (#565)
   notSent?: boolean; // the word filter refused what's in the box
+  loadError?: unknown; // the messages couldn't be read
+  onRetry?: () => void;
 }) {
   const { theme } = useTheme();
   const styles = useStyles();
@@ -79,8 +81,38 @@ export default function EventChat({
   const first = useFirstIds(messages.map((m) => m.id), messages.length > 0);
   const [viewer, setViewer] = useState<number | null>(null);
 
+  // Follow the newest message (new ones, cards growing, the keyboard) unless you've scrolled up to read
+  const atEnd = useRef(true);
+  const lastY = useRef(0);
+  const onScroll = ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Only a move upwards lets go: our own scroll down passes through "not at the end" on its way
+    if (contentSize.height - contentOffset.y - layoutMeasurement.height < 80) atEnd.current = true;
+    else if (contentOffset.y < lastY.current) atEnd.current = false;
+    lastY.current = contentOffset.y;
+  };
   // On phones the chat scrolls under the header; scrolling mid-layout is unreliable, so wait a frame
-  const scrollToEnd = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+  const scrollToEnd = () => requestAnimationFrame(() => {
+    if (!atEnd.current) return;
+    // On the web scrollToEnd stops short (padding, cards still growing): overshoot and let the browser clamp
+    if (Platform.OS === 'web') listRef.current?.scrollToOffset({ offset: 1e7, animated: false });
+    else listRef.current?.scrollToEnd({ animated: true });
+  });
+  // Sending something yourself brings you back down
+  const last = messages[messages.length - 1];
+  useEffect(() => {
+    if (last?.user_id !== myId) return;
+    atEnd.current = true;
+    scrollToEnd();
+  }, [last?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A web textarea doesn't grow with its text by itself; the style's min and max heights still apply
+  const input = useRef<TextInput>(null);
+  useLayoutEffect(() => {
+    const el = input.current as unknown as HTMLTextAreaElement | null;
+    if (Platform.OS !== 'web' || !el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; // plus the border
+  });
 
   // What you opened with "Show", keyed with why it was covered, so a new report covers it again
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
@@ -102,7 +134,8 @@ export default function EventChat({
   const chatting = canChat && !off;
   // Other people's messages wait for the hidden and reported lists
   const waiting = !!safety && !safety.loaded;
-  const failed = chatting && !!safety?.error;
+  // Messages already on screen stay when a later read fails
+  const failed = chatting && (!!safety?.error || (!!loadError && !messages.length));
 
   // Every image in the chat, oldest first, so the viewer can swipe through them all
   const images = messages.flatMap((m) => (m.image_path && !waiting && !covered(m) ? [chatImageUrl(m.image_path)] : []));
@@ -124,8 +157,8 @@ export default function EventChat({
           <EmptyState
             icon="cloud-offline-outline"
             title="Couldn't load this chat"
-            body={friendlyError(safety!.error)}
-            action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={safety!.reload} />}
+            body={friendlyError(safety?.error || loadError)}
+            action={<Button title="Try again" icon="refresh" variant="soft" size="sm" onPress={safety?.error ? safety.reload : onRetry} />}
           />
         </ScrollView>
       ) : chatting ? (
@@ -138,6 +171,8 @@ export default function EventChat({
           // After a new message or the keyboard resizing the list, show the latest messages
           onContentSizeChange={scrollToEnd}
           onLayout={scrollToEnd}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           keyboardDismissMode="interactive"
           keyboardShouldPersistTaps="handled"
           extraData={[pollVersions, focusTick, receiptTick, first, revealed, safety]}
@@ -223,6 +258,7 @@ export default function EventChat({
         <View style={[styles.compose, !!leading && { paddingBottom: bottom }]}>
           {leading ?? attach}
           <TextInput
+            ref={input}
             style={[styles.input, !!leading && { paddingRight: 48 }, draft.startsWith('/') && { fontFamily: Fonts.monoRegular }, notSent && styles.inputRefused]}
             value={draft}
             onChangeText={onDraftChange}
@@ -267,7 +303,7 @@ function ChatBubble({ message, isMe, showName, onImagePress, onMore }: {
     return (
       <View style={styles.row}>
         <View style={styles.botMark}><Logo size={11} /></View>
-        <View style={[styles.bubble, styles.them]}>
+        <View style={[styles.bubble, styles.them, { flexShrink: 1 }]}>
           <Text style={styles.name}>
             wya{askedBy ? <Text style={{ fontFamily: Fonts.body, color: c.textSecondary }}>{` · asked by ${askedBy.split(' ')[0]}`}</Text> : null}
           </Text>
@@ -292,7 +328,7 @@ function ChatBubble({ message, isMe, showName, onImagePress, onMore }: {
       {!isMe && (showName
         ? <Avatar name={message.profile?.full_name ?? null} url={message.profile?.avatar_url} seed={message.user_id ?? message.id} size={22} />
         : <View style={{ width: 22 }} />)}
-      <View style={{ maxWidth: '78%', flexShrink: 1, gap: 2, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
+      <View style={{ maxWidth: '78%', flexShrink: 1, minWidth: 0, gap: 2, alignItems: isMe ? 'flex-end' : 'flex-start' }}>
         {!isMe && showName && <Text style={[styles.name, { marginLeft: 4 }]}>{message.profile?.full_name?.split(' ')[0] ?? 'Unknown'}</Text>}
         {message.image_path ? (
           <View style={{ gap: 4 }}>
@@ -325,7 +361,7 @@ const useStyles = makeStyles((t) => ({
   mine: { justifyContent: 'flex-end' },
   // Collect cards (stage 1.1): same side padding as bubbles
   cardRow: { paddingHorizontal: Space.lg, maxWidth: 460 },
-  bubble: { borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8, gap: 1 },
+  bubble: { maxWidth: '100%', borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8, gap: 1 },
   me: { backgroundColor: t.colors.primary, borderBottomRightRadius: 6 },
   them: { backgroundColor: t.colors.surface, borderBottomLeftRadius: 6, ...t.shadow(1) },
   name: { fontFamily: Fonts.bodySemiBold, fontSize: 12, color: t.colors.textSecondary },

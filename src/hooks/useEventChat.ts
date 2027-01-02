@@ -30,8 +30,11 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
   const { refresh: refreshBadges } = useUnread();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraftState] = useState(() => drafts?.get(id) ?? '');
-  // Written straight to the map too: a send that finishes after you switch chats must still clear it
-  const setDraft = (v: string) => { drafts?.set(id, v); setDraftState(v); setNotSent(false); };
+  // Written straight to the map too: a send that finishes after you switch chats must still reach it
+  const draftRef = useRef(draft);
+  const setDraft = (v: string) => { draftRef.current = v; drafts?.set(id, v); setDraftState(v); setNotSent(false); };
+  // What's in the box now, which may not be what was there when a send began
+  const typedNow = () => drafts?.get(id) ?? draftRef.current;
   // The word filter refused what's in the box (R9)
   const [notSent, setNotSent] = useState(false);
   const blockedWord = (error: { message?: string; hint?: string }) => {
@@ -41,6 +44,11 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
   };
   const [sendingImage, setSendingImage] = useState(false);
   const [sending, setSending] = useState(false);
+  // Two taps can land before `sending` re-renders, so the guard is a ref
+  const sendingRef = useRef(false);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  // Messages that arrived live while a read of them all was out
+  const arrived = useRef(new Set<string>());
   // The "Ask for money" sheet, filled in by /split, /bill or the + menu; null when closed
   const [ask, setAsk] = useState<AskPrefill | null>(null);
   // Something was asked for: the command that opened the sheet has done its job
@@ -58,12 +66,18 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
   }, [id, refreshBadges]);
 
   const fetchMessages = useCallback(async () => {
-    const { data } = await supabase
+    arrived.current.clear();
+    // shortcut: the newest 1,000 only (PostgREST's cap), load older ones on scroll when a chat outgrows it
+    const { data, error } = await supabase
       .from('chat_messages')
       .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('event_id', id)
-      .order('created_at', { ascending: true });
-    if (data) setMessages(data as ChatMessage[]);
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (!data) { setLoadError(error); return; }
+    setLoadError(null);
+    const rows = (data as ChatMessage[]).reverse();
+    setMessages((prev) => [...rows, ...prev.filter((m) => arrived.current.has(m.id) && !rows.some((r) => r.id === m.id))]);
     markRead();
   }, [id, markRead]);
 
@@ -73,7 +87,10 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
       .select(`*, profile:profiles(${PROFILE_COLUMNS})`)
       .eq('id', messageId)
       .single();
-    if (data) setMessages((prev) => [...prev, data as ChatMessage]);
+    if (data) {
+      arrived.current.add(messageId);
+      setMessages((prev) => (prev.some((m) => m.id === messageId) ? prev : [...prev, data as ChatMessage]));
+    }
     markRead();
   }, [markRead]);
 
@@ -83,6 +100,8 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
       if (messageId) setPollVersions((v) => ({ ...v, [messageId]: (v[messageId] ?? 0) + 1 }));
     };
     fetchMessages();
+    // Nothing sent while the connection was down is replayed: read again once it's listening again
+    let missed = false;
     const channel = freshChannel(`chat:${id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `event_id=eq.${id}` }, (payload) => appendMessage(payload.new.id))
       // Cards change in place (a poll being closed); keep the sender profile we already have
@@ -97,7 +116,13 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
       .on('postgres_changes', { event: '*', schema: 'public', table: 'receipt_claims', filter: `event_id=eq.${id}` }, () => setReceiptTick((n) => n + 1))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'receipt_claims' }, () => setReceiptTick((n) => n + 1))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'receipt_confirmations', filter: `event_id=eq.${id}` }, () => setReceiptTick((n) => n + 1))
-      .subscribe();
+      // "SUBSCRIBED" comes before the database changes are flowing; this message says they are
+      .on('system', {}, (m) => {
+        if (m.extension !== 'postgres_changes' || m.status !== 'ok') return;
+        if (missed) fetchMessages();
+        missed = true;
+      })
+      .subscribe((status) => { if (status !== 'SUBSCRIBED') missed = true; });
     return () => { supabase.removeChannel(channel); };
   }, [active, id, fetchMessages, appendMessage]);
 
@@ -144,25 +169,37 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
         setSending(false);
         if (error) { if (!blockedWord(error)) showAlert('Could not start the poll', error.message); return; }
         haptics.success();
-        setDraft('');
+        if (typedNow() === draft) setDraft('');
       }
     }
   };
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || !userId) return;
-    const cmd = parseCommand(text, isHost);
-    if (cmd) { await runCommand(cmd); return; }
-    const { error } = await supabase.from('chat_messages').insert({ event_id: id, user_id: userId, kind: 'text', content: text });
-    // Keep the draft so a refused or offline send isn't lost (CHAT-E1)
-    if (error) {
-      if (blockedWord(error)) return;
-      onRefused?.();
-      showAlert('Could not send', friendlyError(error, 'Your message is still here. Try again in a moment.'));
-      return;
+    if (!text || !userId || sendingRef.current) return;
+    sendingRef.current = true;
+    try {
+      const cmd = parseCommand(text, isHost);
+      if (cmd) await runCommand(cmd);
+      else await sendText(text, userId);
+    } finally {
+      sendingRef.current = false;
     }
+  };
+
+  const sendText = async (text: string, from: string) => {
+    // Cleared now, not after: whatever is typed while this is on its way must stay
     setDraft('');
+    setSending(true);
+    const { error } = await supabase.from('chat_messages').insert({ event_id: id, user_id: from, kind: 'text', content: text });
+    setSending(false);
+    if (!error) return;
+    // Put it back so a refused or offline send isn't lost (CHAT-E1), ahead of anything typed since
+    const since = typedNow();
+    setDraft(since ? `${draft}\n${since}` : draft);
+    if (blockedWord(error)) return;
+    onRefused?.();
+    showAlert('Could not send', friendlyError(error, 'Your message is still here. Try again in a moment.'));
   };
 
   const pickImage = async () => {
@@ -186,5 +223,5 @@ export function useEventChat({ id, userId, isHost, active, drafts, onRefused }: 
     }
   };
 
-  return { messages, draft, notSent, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
+  return { messages, loadError, reload: fetchMessages, draft, notSent, setDraft, send, sending, pickImage, sendingImage, ask, setAsk, asked, pollVersions, receiptTick, listRef };
 }

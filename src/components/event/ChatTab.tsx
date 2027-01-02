@@ -26,6 +26,8 @@ export default function ChatTab({ chat, event, userId, isHost, isGoing, canChat,
         leading={leading}
         safety={safety}
         notSent={chat.notSent}
+        loadError={chat.loadError}
+        onRetry={chat.reload}
         canChat={canChat}
         messages={chat.messages}
         myId={userId}

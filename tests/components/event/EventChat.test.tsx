@@ -46,6 +46,19 @@ describe('who can chat (CHAT-E24)', () => {
 });
 
 describe('messages', () => {
+  test('a chat that failed to load says so, not "say hi", and can try again (#597)', () => {
+    const onRetry = jest.fn();
+    setup({ loadError: { message: 'boom' }, onRetry });
+    expect(screen.getByText("Couldn't load this chat")).toBeTruthy();
+    expect(screen.queryByText('No messages yet. Say hi 👋')).toBeNull();
+    fireEvent.press(screen.getByText('Try again'));
+    expect(onRetry).toHaveBeenCalled();
+  });
+  test('messages already loaded stay when a later read fails (#597)', () => {
+    setup({ loadError: { message: 'boom' }, messages: [makeMessage({ content: 'Still here' })] });
+    expect(screen.getByText('Still here')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load this chat")).toBeNull();
+  });
   test('an empty chat says hi', () => {
     setup();
     expect(screen.getByText('No messages yet. Say hi 👋')).toBeTruthy();
