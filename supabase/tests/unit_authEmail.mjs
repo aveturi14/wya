@@ -34,8 +34,9 @@ const fake = () => ({
     mails.push(mail);
   },
 });
+// .wya isn't a real domain, and isn't one reserved for tests, which the hook skips (#570)
 const payload = (type, data = {}, user = {}) => ({
-  user: { id: 'account-1', email: 'jo@wya.test', ...user },
+  user: { id: 'account-1', email: 'jo@mail.wya', ...user },
   email_data: { token: '11112222', token_new: '', token_hash: 'private-hash', redirect_to: 'https://app.test/reset-password', email_action_type: type, ...data },
 });
 async function run(body, { age = 0, secret = key, headers, answerBy = 1000 } = {}) {
@@ -77,8 +78,8 @@ test('auth-email: each type is checked against the limits and sent to the right 
   for (const [type, kind] of [['signup', 'signin'], ['magiclink', 'signin'], ['reauthentication', 'password'], ['recovery', 'reset']]) {
     calls = []; mails = [];
     assert.deepEqual(await run(payload(type)), ok, type);
-    assert.deepEqual(calls, [{ p_emails: ['jo@wya.test'], p_kinds: [kind], p_account: 'account-1' }], type);
-    assert.deepEqual(to(), ['jo@wya.test'], type);
+    assert.deepEqual(calls, [{ p_emails: ['jo@mail.wya'], p_kinds: [kind], p_account: 'account-1' }], type);
+    assert.deepEqual(to(), ['jo@mail.wya'], type);
     assert.ok(!mails[0].subject.includes('11112222'), type);
     assert.equal(mails[0].text.includes('11112222'), type !== 'recovery', type);
   }
@@ -90,11 +91,11 @@ test('auth-email: each type is checked against the limits and sent to the right 
 test('auth-email: a notice has its own count; over it the email is skipped and the change still succeeds', async () => {
   const both = async () => {
     assert.deepEqual(await run(payload('password_changed_notification')), ok);
-    assert.deepEqual(await run(payload('email_changed_notification', { old_email: 'old@wya.test' })), ok);
+    assert.deepEqual(await run(payload('email_changed_notification', { old_email: 'old@mail.wya' })), ok);
   };
   await both();
-  assert.deepEqual(calls.map((c) => [c.p_emails, c.p_kinds]), [[['jo@wya.test'], ['notice']], [['old@wya.test'], ['notice']]]);
-  assert.deepEqual(to(), ['jo@wya.test', 'old@wya.test']);
+  assert.deepEqual(calls.map((c) => [c.p_emails, c.p_kinds]), [[['jo@mail.wya'], ['notice']], [['old@mail.wya'], ['notice']]]);
+  assert.deepEqual(to(), ['jo@mail.wya', 'old@mail.wya']);
   mails = [];
   dbError = { code: 'P0001', hint: 'rate_limited' };
   await both();
@@ -111,21 +112,21 @@ test('auth-email: a notice still goes when the limit cannot be checked', async (
 });
 
 test('auth-email: changing address sends each code to its own address, or one code to the new one', async () => {
-  const user = { new_email: 'new@wya.test' };
+  const user = { new_email: 'new@mail.wya' };
   assert.deepEqual(await run(payload('email_change', { token_new: '33334444' }, user)), ok);
-  assert.deepEqual(calls, [{ p_emails: ['jo@wya.test', 'new@wya.test'], p_kinds: ['change-old', 'change-new'], p_account: 'account-1' }]);
-  assert.deepEqual(to(), ['jo@wya.test', 'new@wya.test']);
+  assert.deepEqual(calls, [{ p_emails: ['jo@mail.wya', 'new@mail.wya'], p_kinds: ['change-old', 'change-new'], p_account: 'account-1' }]);
+  assert.deepEqual(to(), ['jo@mail.wya', 'new@mail.wya']);
   assert.ok(mails[0].text.includes('11112222') && mails[1].text.includes('33334444'));
-  assert.ok(!mails[0].text.includes('new@wya.test'), 'a typed address is left out');
+  assert.ok(!mails[0].text.includes('new@mail.wya'), 'a typed address is left out');
   mails = [];
   await run(payload('email_change', {}, user));
-  assert.deepEqual(to(), ['new@wya.test']);
+  assert.deepEqual(to(), ['new@mail.wya']);
   assert.ok(mails[0].text.includes('11112222'));
 });
 
 test('auth-email: unused notices send nothing and succeed; invites and unknown types are refused', async () => {
   assert.deepEqual(await run(payload('identity_linked_notification')), ok);
-  for (const type of ['invite', 'something_new', 'jo@wya.test']) {
+  for (const type of ['invite', 'something_new', 'jo@mail.wya']) {
     assert.deepEqual(await run(payload(type)), refusal(400, "wya doesn't send that email."), type);
   }
   assert.deepEqual(await run('not json'), refusal(400, 'Something went wrong. Try again in a moment.'));
@@ -137,7 +138,7 @@ test('auth-email: over the limit or with no counted code nothing is sent', async
   for (const [hint, status, message] of [['rate_limited', 429, 'Too many codes asked for. Try again in an hour.'],
     ['no_slot', 429, 'Ask for a new code from the wya sign-in screen.'],
     [undefined, 500, 'Something went wrong. Try again in a moment.']]) {
-    dbError = { code: 'P0001', hint, message: 'private jo@wya.test' };
+    dbError = { code: 'P0001', hint, message: 'private jo@mail.wya' };
     assert.deepEqual(await run(payload('magiclink')), refusal(status, message), hint);
   }
   assert.equal(mails.length, 0);
@@ -168,4 +169,27 @@ test('auth-email: a slow Gmail is answered in time and finishes in the backgroun
   assert.equal(mails.length, 0);
   await Promise.all(background);
   assert.equal(mails.length, 1);
+});
+
+test('auth-email: a reserved test address gets no email, and the answer and the count are the same (#570)', async () => {
+  for (const email of ['jo@wya.test', 'JO@WYA.TEST', 'jo@localhost', 'jo@a.invalid', 'jo@b.example', 'jo@example.com', 'jo@mail.example.org', 'jo@example.net']) {
+    for (const type of ['signup', 'magiclink', 'reauthentication', 'recovery', 'email_change', 'password_changed_notification', 'email_changed_notification']) {
+      calls = [];
+      assert.deepEqual(await run(payload(type, { old_email: email }, { email, new_email: email })), ok, `${type} ${email}`);
+      assert.deepEqual(calls.map((c) => c.p_emails), [[email]], `${type} ${email}`);
+    }
+  }
+  assert.deepEqual(to(), []);
+  dbError = { code: 'P0001', hint: 'rate_limited' };
+  assert.deepEqual(await run(payload('magiclink', {}, { email: 'jo@wya.test' })), refusal(429, 'Too many codes asked for. Try again in an hour.'));
+});
+
+test('auth-email: moving from a test address to a real one still emails the real one; lookalikes get theirs (#570)', async () => {
+  await run(payload('email_change', { token_new: '33334444' }, { email: 'jo@wya.test', new_email: 'new@mail.wya' }));
+  assert.deepEqual(to(), ['new@mail.wya']);
+  assert.ok(mails[0].text.includes('33334444'));
+  mails = [];
+  const real = ['jo@latest.com', 'jo@contest', 'jo@myexample.com', 'jo@test.com', 'test@mail.wya', 'jo@example.com.au'];
+  for (const email of real) await run(payload('magiclink', {}, { email }));
+  assert.deepEqual(to(), real);
 });

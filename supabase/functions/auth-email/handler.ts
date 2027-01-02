@@ -70,6 +70,10 @@ function compose({ user, email_data: d }: Payload): Mail[] | null {
   }
 }
 
+/** Domains reserved for tests and examples can't receive mail, so it would only bounce (#570).
+ *  The same rule as private.reserved_email, which the reminders use. */
+const reserved = (email: string) => /([.@](test|example|invalid|localhost)|[.@]example\.(com|org|net))$/i.test(email);
+
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
 /** Standard Webhooks, as Auth signs its hooks: HMAC-SHA256 of "id.timestamp.body", no older than 5 minutes. */
@@ -159,7 +163,8 @@ export async function handler(
   }
 
   const transport = gmail(createTransport, user, pass);
-  const sending = Promise.all(mails.map(({ to, ...mail }) =>
+  // skipped only here, after the limits, so a test address gets the same answers as a real one
+  const sending = Promise.all(mails.filter((m) => !reserved(m.to)).map(({ to, ...mail }) =>
     // an address object, so the value is never read as a list of recipients
     transport.sendMail({ from: { name: 'wya', address: user }, to: { name: '', address: to }, ...mail })
       .then(() => true, (e) => (console.error('auth email not sent', type, codeOf(e)), false))));
