@@ -194,7 +194,8 @@ function typeScale(c: Colors) {
     // The smallest text in the app (timestamps, chips): 12px is the floor
     micro: { fontFamily: Fonts.bodyMedium, fontSize: 12, lineHeight: 15, color: c.textSecondary, ...TEXT_FIX },
     button: { fontFamily: Fonts.bodySemiBold, fontSize: 15, ...TEXT_FIX },
-    input: { fontFamily: Fonts.body, fontSize: 15, color: c.text },
+    // Under 16, iPhone browsers zoom the page in when you tap the field
+    input: { fontFamily: Fonts.body, fontSize: Platform.OS === 'web' ? 16 : 15, color: c.text },
 
     // New in Phase 9
     accent: { fontFamily: Fonts.serif, fontSize: 22, lineHeight: 26, color: c.text, ...TEXT_FIX }, // the italic serif line
