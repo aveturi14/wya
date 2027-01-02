@@ -13,8 +13,10 @@ flowchart TD
   %% src: src/app/(tabs)/chats.tsx lists get_my_chats; tapping opens /event/id?tab=chat
   C(["Chats tab, or the Chat tab on an event"]) --> can{"Host, or RSVP yes or maybe?"}
   can -->|"no: invited, declined, requested"| lock["CHAT-E24: Chat is for people who are coming. Say I'm in or Maybe"]
-  can -->|"yes"| load[["Loads every message with sender profiles; mark_chat_read; subscribes to chat, poll votes, plan, bill claims"]]:::sys
+  can -->|"yes"| load[["Loads the newest 1,000 messages with sender profiles; mark_chat_read; subscribes to chat, poll votes, plan, bill claims"]]:::sys
   load --> list["Messages, Today or a date, your bubbles in ink, outlined cards; live arrivals fade in"]
+  load -->|"error"| CHATE52["CHAT-E52: Couldn't load this chat, with Try again; messages already shown stay"]:::err
+  list -->|"live connection back after a drop"| load
   list -->|"new message from someone else, live"| append[["Fetch that message; mark_chat_read again"]]:::sys
   append --> list
 
@@ -22,7 +24,7 @@ flowchart TD
   cmd -->|"no"| ins[["chat_messages insert kind text"]]:::sys
   ins -->|"ok"| echo["Own bubble appears when Realtime echoes the insert"]
   echo --> list
-  ins -.->|"Realtime down, or quick double tap"| CHATE29["CHAT-E29: Own message shows only after reopening; Send isn't disabled for plain text, so a double tap posts twice"]:::err
+  ins -.->|"live connection down"| CHATE29["CHAT-E29: Own message shows once the connection is back. A double tap on Send posts once"]:::err
   ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Could not send; the draft stays in the box to try again"]:::err
   CHATE1 -->|"Send again"| ins
   ins -->|"a blocked word"| CHATE51["CHAT-E51: Refused with blocked_word; the draft stays"]:::err
@@ -341,7 +343,7 @@ flowchart TD
 | CHAT-E25 | Stranger or signed-out visitor | No messages, posts refused, no chat list | `rls_check.py` ("sees no chat messages", "can't post in the seed event's chat", "logged-out visitor can't list chats") |
 | CHAT-E26 | Chat after the event | Still listed and open | none |
 | CHAT-E27 | Maybe guest, or Going guest marked absent, types `/split 30` | The sheet says "Say you're in to add a bill here." (fixed in #324) | `AskSheet.test.tsx` |
-| CHAT-E29 | Realtime down, or double tap on Send | Own message missing until reopened; or posted twice (possible bug) | none |
+| CHAT-E29 | Realtime down, or double tap on Send | Messages show once the connection is back; one message posted | `chat-browser.spec.ts`, `useEventChat.test.tsx` |
 | CHAT-E30 | Message kind the app doesn't know, or an old plan message | "Update wya to see this message" | `EventChat.test.tsx` |
 | CHAT-E31 | Image path not in your own folder, outside URL, or empty message | Refused | `rls_check.py` ("nobody can upload into someone else's chat folder", "a message can't point at someone else's image", "a message can't point at an outside URL", "an empty message is refused") |
 | CHAT-E32 | Chat member not in a split | Headline and "You're not in this one" | none (`test_8_03` "strangers can't see the split" checks a stranger only) |
@@ -369,3 +371,4 @@ flowchart TD
 | CHAT-E49 | Removed while the chat is open | Their next send fails and the chat then says it's off; not live | none |
 | CHAT-E50 | A word the filter refuses | A line under the chat; the text stays | `useEventChat.test.tsx` |
 | CHAT-E51 | A message or caption with a word on the short blocked list (#563): slurs and sexual-abuse terms, whole words, any case. Not bills, event names or wya's cards | Refused with `blocked_word`; the draft stays | `rls_check.py` ("Blocked words in chat") |
+| CHAT-E52 | The messages fail to load | "Couldn't load this chat" with Try again; messages already shown stay | `chat-browser.spec.ts`, `EventChat.test.tsx` |

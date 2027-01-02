@@ -5,7 +5,7 @@ import { suggestCommands } from '@/lib/commands';
 import { ChatMessage } from '@/lib/types';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text } from 'react-native';
 import { Themes } from '@/constants/theme';
 import { makeMessage } from '@/tests/components/support/fixtures';
 
@@ -46,6 +46,24 @@ describe('who can chat (CHAT-E24)', () => {
 });
 
 describe('messages', () => {
+  test('before the first read is back it spins, and does not say "say hi" (#597)', () => {
+    setup({ loading: true });
+    expect(screen.UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(screen.queryByText('No messages yet. Say hi 👋')).toBeNull();
+  });
+  test('a chat that failed to load says so, not "say hi", and can try again (#597)', () => {
+    const onRetry = jest.fn();
+    setup({ loadError: { message: 'boom' }, onRetry });
+    expect(screen.getByText("Couldn't load this chat")).toBeTruthy();
+    expect(screen.queryByText('No messages yet. Say hi 👋')).toBeNull();
+    fireEvent.press(screen.getByText('Try again'));
+    expect(onRetry).toHaveBeenCalled();
+  });
+  test('messages already loaded stay when a later read fails (#597)', () => {
+    setup({ loadError: { message: 'boom' }, messages: [makeMessage({ content: 'Still here' })] });
+    expect(screen.getByText('Still here')).toBeTruthy();
+    expect(screen.queryByText("Couldn't load this chat")).toBeNull();
+  });
   test('an empty chat says hi', () => {
     setup();
     expect(screen.getByText('No messages yet. Say hi 👋')).toBeTruthy();
