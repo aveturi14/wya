@@ -355,6 +355,36 @@ if temp_id:
     check("the note keeps the host's time zone", moves(guest)[0]["data"]["time_zone"] == "Australia/Sydney", moves(guest)[0])
     status, body = edit({"date": "2030-01-10T08:00:00Z", "time_zone": "Mars/Base"})
     check("a made-up time zone is ignored, and the date still saves", status in (200, 204) and moves(guest)[0]["data"]["time_zone"] is None, (status, body, moves(guest)[0]))
+
+    # "Still coming?" (#581): an answer remembers the date it was for
+    def say(token, user, **body):
+        return patch("rsvps", f"event_id=eq.{temp_id}&user_id=eq.{user}", body, token)
+    def answered_for(token=guest, user=GUEST_ID):
+        return (get("rsvps", token, f"event_id=eq.{temp_id}&user_id=eq.{user}&select=answered_for")[1][0]["answered_for"] or "")[:10]
+    say(guest, GUEST_ID, status="yes")
+    say(joiner, JOINER_ID, status="no")
+    check("an answer for the date as it is remembers nothing", answered_for() == "")
+    edit({"date": "2030-02-12T08:00:00Z"})
+    check("after a move, a Going answer is still for the old date", answered_for() == "2030-01-10", answered_for())
+    check("...someone who can't go isn't asked", answered_for(joiner, JOINER_ID) == "")
+    edit({"date": "2030-02-20T08:00:00Z"})
+    check("a second move keeps the date they said yes to", answered_for() == "2030-01-10", answered_for())
+    check("...which is the old date their note gives", moves(guest)[0]["data"]["old_date"].startswith("2030-01-10"), moves(guest)[0])
+    check("...and not the one for someone who can't go", moves(joiner)[0]["data"]["old_date"].startswith("2030-02-12"), moves(joiner)[0])
+    check("the host can read who hasn't answered the new date", answered_for(host) == "2030-01-10")
+    status, body = say(guest, GUEST_ID, answered_for=None)
+    check("nobody can write it themselves", denied(status), (status, body))
+    say(guest, GUEST_ID, status="yes", additional_details="Bringing a jacket")
+    check("saving a note isn't an answer", answered_for() == "2030-01-10", answered_for())
+    def told_host():
+        return len(get("notifications", host, f"event_id=eq.{temp_id}&type=eq.rsvp&actor_id=eq.{GUEST_ID}&select=id")[1])
+    before = told_host()
+    status, body = say(guest, GUEST_ID, status="yes")
+    check("saying the same again is", status == 200 and answered_for() == "", (status, body))
+    check("...and tells the host nothing new", told_host() == before)
+    edit({"date": "2030-02-21T08:00:00Z"})
+    say(guest, GUEST_ID, status="maybe", additional_details="Might be late")
+    check("so is another answer, with a note or without", answered_for() == "")
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, guest)
     check("a guest can't remove anyone", denied(status), (status, body))
     status, body = rpc("remove_guest", {"p_event_id": temp_id, "p_user_id": JOINER_ID}, host)

@@ -7,11 +7,14 @@ import PressableScale from '@/components/ui/PressableScale';
 import TabScreen from '@/components/ui/TabScreen';
 import Screen from '@/components/ui/Screen';
 import { Fonts, Radius, Space, TOUCH } from '@/constants/theme';
+import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
+import { askedFrom } from '@/lib/events';
 import { describe, Notification, notificationHref } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
+import { Event } from '@/lib/types';
 import { differenceInCalendarDays, format, formatDistanceToNowStrict, isToday, isYesterday } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +40,9 @@ export default function ActivityScreen() {
   const [items, setItems] = useState<Notification[]>([]);
   // Event names for each row's second line
   const [titles, setTitles] = useState<Record<string, string>>({});
+  // Events with a new date you haven't answered: event id to the date it's now on (#581)
+  const [asking, setAsking] = useState<Record<string, number>>({});
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -45,12 +51,18 @@ export default function ActivityScreen() {
     setItems((data ?? []) as Notification[]);
     const ids = [...new Set((data ?? []).map((n) => n.event_id).filter((id): id is string => !!id))];
     if (ids.length > 0) {
-      const { data: evs } = await supabase.from('events').select('id, title').in('id', ids);
+      const [{ data: evs }, { data: mine }] = await Promise.all([
+        supabase.from('events').select('id, title, date, kind').in('id', ids),
+        supabase.from('rsvps').select('event_id, status, answered_for').eq('user_id', user?.id ?? '').in('event_id', ids),
+      ]);
       setTitles(Object.fromEntries((evs ?? []).map((e) => [e.id, e.title])));
+      setAsking(Object.fromEntries((evs ?? [])
+        .filter((e) => askedFrom(e as Pick<Event, 'kind' | 'date'>, mine?.find((r) => r.event_id === e.id)))
+        .map((e) => [e.id, new Date(e.date).getTime()])));
     }
     setLoading(false);
     setRefreshing(false);
-  }, []);
+  }, [user?.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -96,8 +108,12 @@ export default function ActivityScreen() {
                 <Text style={styles.rowTitle}>
                   <Emphasis text={d.text} words={[n.data.actor_name?.split(' ')[0], n.data.title]} />
                 </Text>
-                <Text style={theme.type.caption} numberOfLines={1}>{'was' in d ? `${d.was} · ` : name ? `${name} · ` : ''}{when(n.created_at)}</Text>
+                <Text style={theme.type.caption} numberOfLines={'was' in d ? 2 : 1}>{'was' in d ? `${d.was} · ` : name ? `${name} · ` : ''}{when(n.created_at)}</Text>
               </View>
+              {/* Only on the note with the date it's on now, and gone once you've answered */}
+              {n.type === 'event_updated' && !!n.data.date && asking[n.event_id ?? ''] === new Date(n.data.date).getTime() && (
+                <Button title="Answer" size="sm" variant="soft" onPress={() => open(n)} accessibilityLabel={`Answer: ${name}`} />
+              )}
               {unread && <View style={styles.dot} accessibilityLabel="Unread" />}
             </>
           );

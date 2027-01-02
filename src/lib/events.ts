@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { Event, RsvpStatus } from '@/lib/types';
-import { isSameDay } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 
 /**
  * Every events column the app may select directly. `address` isn't one of them:
@@ -29,6 +29,14 @@ export const isAnswerFixed = (e: Pick<Event, 'kind' | 'date' | 'end_date'>, stat
 
 /** A new date worth asking about: another day, or a start an hour or more away (#581). */
 export const isNewDate = (from: Date, to: Date) => !isSameDay(from, to) || Math.abs(to.getTime() - from.getTime()) >= 60 * 60 * 1000;
+
+/** "Sat 20 Feb", or "9:30 PM" when only the time moved. */
+export const movedTo = (from: Date, to: Date) => format(to, isSameDay(from, to) ? 'h:mm a' : 'EEE d MMM');
+
+/** The date you said yes or maybe to, while "Still coming?" waits for an answer (#581). Null when there's nothing to ask. */
+export const askedFrom = (e: Pick<Event, 'kind' | 'date'>, r: { status?: string; answered_for?: string | null } | null | undefined, now = Date.now()) =>
+  r?.answered_for && (r.status === 'yes' || r.status === 'maybe') && e.kind !== 'open' && new Date(e.date).getTime() > now
+    && isNewDate(new Date(r.answered_for), new Date(e.date)) ? new Date(r.answered_for) : null;
 
 /** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
 export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {

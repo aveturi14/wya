@@ -10,7 +10,7 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   const source = specifier === '@/lib/supabase' ? 'export const supabase = globalThis.wyaEventClient' : specifier === '@/lib/types' ? 'export const Event = undefined, RsvpStatus = undefined' : null;
   return source ? { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true } : next(specifier, context);
 } });
-const { EVENT_COLUMNS, isAnswerFixed, isEventOver, isNewDate, withAddresses } = await import('../../src/lib/events.ts');
+const { askedFrom, EVENT_COLUMNS, isAnswerFixed, isEventOver, isNewDate, movedTo, withAddresses } = await import('../../src/lib/events.ts');
 hooks.deregister();
 
 test('EVT-H1 public event projection never includes address or a wildcard', () => {
@@ -63,4 +63,24 @@ test('EVT-H15 a new date is another day, or a start an hour or more away', () =>
   const from = new Date('2027-02-12T23:30:00');
   for (const [to, asks] of [['2027-02-12T23:30:00', false], ['2027-02-12T22:31:00', false], ['2027-02-12T22:30:00', true],
     ['2027-02-13T00:00:00', true], ['2028-02-12T23:30:00', true]]) assert.equal(isNewDate(from, new Date(to)), asks, to);
+});
+
+test('EVT-H16 a new date asks people who said in or maybe, until they answer or it starts', () => {
+  const now = Date.parse('2027-02-10T12:00:00');
+  const event = { kind: 'fixed', date: '2027-02-20T19:00:00' };
+  const was = '2027-02-12T19:00:00';
+  const asks = (r, e = {}, at = now) => !!askedFrom({ ...event, ...e }, r, at);
+  assert.deepEqual(['yes', 'maybe', 'no', 'invited', 'requested', undefined].filter((status) => asks({ status, answered_for: was })), ['yes', 'maybe']);
+  assert.equal(asks({ status: 'yes', answered_for: null }), false, 'answered');
+  assert.equal(asks({ status: 'yes' }), false, 'a database without the column');
+  assert.equal(asks(null), false);
+  assert.equal(asks({ status: 'yes', answered_for: was }, { date: '2027-02-12T19:30:00' }), false, 'a small change');
+  assert.equal(asks({ status: 'yes', answered_for: was }, { kind: 'open' }), false);
+  assert.equal(asks({ status: 'yes', answered_for: was }, {}, Date.parse('2027-02-20T19:00:00')), false, 'started');
+});
+
+test('EVT-H15 a move names the day, or the time if the day is the same', () => {
+  const from = new Date('2027-02-12T19:00:00');
+  assert.equal(movedTo(from, new Date('2027-02-20T19:00:00')), 'Sat 20 Feb');
+  assert.equal(movedTo(from, new Date('2027-02-12T21:30:00')), '9:30 PM');
 });

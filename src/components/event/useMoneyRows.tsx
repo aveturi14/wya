@@ -1,6 +1,6 @@
 import CollectCard from '@/components/collect/CollectCard';
 import Button from '@/components/ui/Button';
-import ListRow from '@/components/ui/ListRow';
+import ListRow, { ListGroup } from '@/components/ui/ListRow';
 import { Space } from '@/constants/theme';
 import { showAlert } from '@/lib/alert';
 import { Collection, collectAction, firstName, formatDeadline, shareLine, useCollection } from '@/lib/collections';
@@ -90,5 +90,20 @@ export function useMoneyRows({ collection, version }: {
     );
   }
 
-  return { rows, card };
+  // Shown under "You can't make it": getting money back is a separate step, with the organiser
+  const paid = current && (current.my_state === 'says_paid' || current.my_state === 'confirmed') ? (
+    <ListGroup>
+      <ListRow
+        icon="wallet-outline"
+        title={`You paid ${firstName(current.organiser_name)} ${formatMoney(current.per_person_cents)}`}
+        titleLines={2}
+        subtitle={`${current.title}. Saying you can't go doesn't ask for it back.`}
+        subtitleLines={3}
+        onPress={() => router.push(`/collect/${current.id}`)}
+        chevron
+      />
+    </ListGroup>
+  ) : null;
+
+  return { rows, card, paid };
 }

@@ -7,10 +7,9 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTheme } from '@/hooks/useTheme';
 import { deleteEventPhotos } from '@/lib/eventPhotos';
 import { confirmAction } from '@/lib/alert';
-import { EVENT_COLUMNS, isNewDate, withAddresses } from '@/lib/events';
+import { EVENT_COLUMNS, isNewDate, movedTo, withAddresses } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
-import { format, isSameDay } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
@@ -41,9 +40,11 @@ export default function EditEventScreen() {
     if (!isNewDate(from, to)) return true;
     const { data: guests } = await supabase.rpc('get_guest_list', { p_event_id: id });
     const told = guests?.filter((g) => g.user_id !== event.host_id && g.status !== 'requested').length;
+    const asked = guests?.filter((g) => g.user_id !== event.host_id && (g.status === 'yes' || g.status === 'maybe')).length;
     if (told === 0) return true;
     const who = told === undefined ? 'Everyone invited gets' : told === 1 ? '1 person gets' : `${told} people get`;
-    return confirmAction(`Move it to ${format(to, isSameDay(from, to) ? 'h:mm a' : 'EEE d MMM')}?`, `${who} told. Nobody is taken off.`, 'Move it');
+    const ask = asked === 0 ? '' : `${asked === undefined ? 'Anyone who said in or maybe is' : asked === 1 ? 'The 1 who said in or maybe is' : `The ${asked} who said in or maybe are`} asked if they can still come. `;
+    return confirmAction(`Move it to ${movedTo(from, to)}?`, `${who} told. ${ask}Nobody is taken off.`, 'Move it');
   };
 
   const save = async (values: EventFormValues, removedPhotoUrls: string[], { releasePledges }: { releasePledges: boolean }) => {

@@ -228,14 +228,19 @@ call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{kim_id}", {"status": "no"}
 call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{mo_id}", {"status": "maybe"}, mo, method="PATCH")
 claim()
 move(date="2099-02-12T08:00:00Z", time_zone="Australia/Sydney")
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")  # Jo answers in between, Mo doesn't
 move(date="2099-07-20T09:30:00Z", venue_name="y", time_zone="Australia/Sydney")
 rows = claim()
-NOW, WAS = "Mon 20 Jul, 7:30 PM", "Thu 12 Feb, 7:00 PM"  # summer time in February, not in July
-check("two moves send one email, with both dates as the host sees them, and each person's answer",
-      sorted(moved(rows)) == sorted([(jo_email, NOW, WAS, True, "yes"), (mo_email, NOW, WAS, True, "maybe")]), rows)
+NOW, WAS, FIRST = "Mon 20 Jul, 7:30 PM", "Thu 12 Feb, 7:00 PM", "Thu 1 Jan, 11:00 AM"  # summer time in February, not in July
+check("two moves send one email: the new date, the one each person answered for, as the host sees them, and their answer",
+      sorted(moved(rows)) == sorted([(jo_email, NOW, WAS, True, "yes"), (mo_email, NOW, FIRST, True, "maybe")]), rows)
 check("someone who can't go gets no email", kinds(rows, kim_email) == [], rows)
 move(date="2099-07-21T09:30:00Z")
 check("without a time zone the email gives no date", sorted(moved(claim())) == sorted([(jo_email, None, None, False, "yes"), (mo_email, None, None, False, "maybe")]))
+
+move(date="2099-07-22T09:30:00Z", time_zone="Australia/Sydney")
+call(f"/rest/v1/rsvps?event_id=eq.{event}&user_id=eq.{jo_id}", {"status": "yes"}, jo, method="PATCH")
+check("someone who has answered the new date isn't emailed about it", moved(claim()) == [(mo_email, "Wed 22 Jul, 7:30 PM", FIRST, False, "maybe")])
 
 for odd in ("294276-12-31T20:00:00Z", "infinity"):  # a date that can't be written out mustn't stop everyone's emails
     psql(f"update private.email_outbox set claimed_at = now() - interval '2 hours' where claimed_at is not null and user_id in ('{jo_id}', '{mo_id}')")

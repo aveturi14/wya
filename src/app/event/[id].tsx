@@ -186,7 +186,10 @@ export default function EventScreen() {
       {requests}
     </>
   ) : rsvp ? (
-    <RsvpBar event={event} rsvp={rsvp} spotsLeft={spotsLeft} stacked={isWide} onAnswer={answerRsvp} />
+    <>
+      <RsvpBar event={event} rsvp={rsvp} spotsLeft={spotsLeft} stacked={isWide} onAnswer={answerRsvp} />
+      {rsvp.status === 'no' && money.paid}
+    </>
   ) : null;
 
   const whosGoing = !isHost && <WhosGoing going={going} maybe={maybeCount} onPress={() => setSheet('guests')} />;

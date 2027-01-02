@@ -28,10 +28,10 @@ test('a row shows title, subtitle and its action, and the action fires onPress',
 });
 
 test('one row per kind, most urgent first, and none hidden (HOME-H3)', () => {
-  const kinds = ['invite', 'collect', 'bill', 'owe', 'confirm'] as const;
+  const kinds = ['invite', 'collect', 'bill', 'owe', 'confirm', 'moved'] as const;
   render(<NeedsYou items={kinds.map((k) => item(k, 1))} />);
   const titles = screen.getAllByText(/title/).map((n) => n.props.children);
-  expect(titles).toEqual(['owe title 1', 'confirm title 1', 'bill title 1', 'collect title 1', 'invite title 1']);
+  expect(titles).toEqual(['moved title 1', 'owe title 1', 'confirm title 1', 'bill title 1', 'collect title 1', 'invite title 1']);
 });
 
 test.each(['owe', 'confirm', 'collect'] as const)('%s rows group under the first one, which the row opens', (kind) => {
@@ -64,4 +64,10 @@ test('a single item of a kind keeps its own title and subtitle', () => {
   render(<NeedsYou items={[item('invite', 1, { about: 'Sunday gig' })]} />);
   expect(screen.getByText('invite title 1')).toBeTruthy();
   expect(screen.getByText('invite sub 1')).toBeTruthy();
+});
+
+test('several new dates are one row that counts them (#581)', () => {
+  render(<NeedsYou items={[item('moved', 1, { about: 'Beach day' }), item('moved', 2), item('moved', 3)]} />);
+  expect(screen.getByText('Still coming? · 3')).toBeTruthy();
+  expect(screen.getByText('Beach day and 2 more changed date')).toBeTruthy();
 });

@@ -114,7 +114,10 @@ On a phone, Chat, Money and Photos are not addresses of their own: the browser's
 ```mermaid
 flowchart TD
   %% src: src/components/event/RsvpBar.tsx, src/hooks/useEventPage.ts answer
-  G(["Guest with an RSVP row"]) --> line{"Answered already?"}
+  G(["Guest with an RSVP row"]) --> new{"In or maybe, for a date that has since moved a day, or an hour or more, and not started?"}
+  new -->|"yes"| ask["EVT-H16: The date changed, with the new and old date: Still in, Maybe or Can't go"]
+  ask --> upd
+  new -->|"no"| line{"Answered already?"}
   line -->|"yes"| st["Status line: You're in, a maybe, or can't make it"]
   st -->|"Change, gone from the start if Going, and for everyone once it's over (EVT-E24)"| pick
   line -->|"no, invited"| pick{"I'm in, Maybe or Can't go"}
@@ -126,6 +129,7 @@ flowchart TD
   EVTE3 -->|"page reloads"| G
   cap -->|"room, or not yes"| ok[["Saved"]]:::sys
   upd -->|"other error, e.g. offline"| EVTE4["EVT-E4: Could not update RSVP, with the message"]:::err
+  ok --> forget[["rsvp_answers_date: answered_for is cleared, unless only the note changed"]]:::sys
   ok --> trig[["notify_rsvp_change: host gets rsvp in Activity only when the status changes"]]:::sys
   ok --> first{"First time to yes?"}
   first -->|"yes"| conf["Confetti and haptic"]
@@ -322,7 +326,8 @@ flowchart TD
 | EVT-E28 | `update_event` refused another way | "Error"; new uploads removed, old photos kept | `app_logic.mjs` ("event photos: a refused save removes new uploads, never existing photos") |
 | EVT-E29 | Another person's change while the page is open | Shows at the next focus or reload | none |
 | EVT-H14 | The ••• menu | Share invite, Invite people and muting, each only when allowed | `EventPage.test.tsx` |
-| EVT-H15 | Host saves another day, or a start an hour or more away | Asked first, with how many people get told. Cancel saves nothing. A smaller change, or nobody to tell, saves straight away | `EditEvent.test.tsx` ("a new date"), `EventForm.test.tsx` ("saying no to the new date saves nothing…"); `tests/e2e/date-change.spec.ts` |
+| EVT-H15 | Host saves another day, or a start an hour or more away | Asked first, with how many people get told and how many are asked again. Cancel saves nothing. A smaller change, or nobody to tell, saves straight away | `EditEvent.test.tsx` ("a new date"), `EventForm.test.tsx` ("saying no to the new date saves nothing…"); `tests/e2e/date-change.spec.ts` |
+| EVT-H16 | A guest who said in or maybe opens an event that has moved | A card in place of "You're in" gives both dates and asks again. They keep their answer until they give one; several moves ask once, from the date they answered for. Can't go, after paying a deposit, says that doesn't ask for it back | `RsvpBar.test.tsx`, `EventPage.test.tsx` ("can't go after paying"), `unit_events.mjs`, `rls_check.py` ("after a move, a Going answer is still for the old date"), `tests/e2e/date-change.spec.ts` |
 | EVT-E40 | Removing a no-account answer fails | "Could not remove answer" | none |
 | EVT-E41 | Manage can't load | "Couldn't load this event" with Try again | none |
 | EVT-E42 | A Manage setting fails to save | "Could not save"; the saved value comes back | `Manage.test.tsx` |

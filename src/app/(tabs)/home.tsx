@@ -1,6 +1,7 @@
 import NeedsYou, { NeedsYouItem } from '@/components/NeedsYou';
 import AlbumsRow from '@/components/home/AlbumsRow';
 import EventRow, { EventsFailed } from '@/components/home/EventRow';
+import MovedEvents from '@/components/home/MovedEvents';
 import NextUp from '@/components/home/NextUp';
 import { rise } from '@/components/home/rise';
 import Button from '@/components/ui/Button';
@@ -12,15 +13,16 @@ import TabScreen from '@/components/ui/TabScreen';
 import { Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/hooks/useAuth';
 import { useLayout } from '@/hooks/useLayout';
-import { splitByNow, standing, useMyEvents, when } from '@/hooks/useMyEvents';
+import { EventWithRole, movedFrom, splitByNow, standing, useMyEvents, when } from '@/hooks/useMyEvents';
 import { useObligations } from '@/hooks/useObligations';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { useUnread } from '@/hooks/useUnread';
 import { firstName as first, refundAskLine, useMyCollections } from '@/lib/collections';
+import { movedTo } from '@/lib/events';
 import { formatMoney, isAwaiting } from '@/lib/pledges';
 import { supabase } from '@/lib/supabase';
-import { formatDistanceToNowStrict, isToday, isTomorrow } from 'date-fns';
+import { format, formatDistanceToNowStrict, isSameDay, isToday, isTomorrow } from 'date-fns';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
@@ -60,6 +62,8 @@ export default function HomeScreen() {
   const [openBills, setOpenBills] = useState<OpenBill[]>([]);
   // M9: rows rise in on the first load only, never on refresh or tab return
   const [entered, setEntered] = useState(false);
+  // Several new dates are answered in one list; kept as it opened, so answered ones stay in view
+  const [moving, setMoving] = useState<{ open: boolean; events: EventWithRole[] }>({ open: false, events: [] });
   const { isWide } = useLayout();
   const { obligations } = useObligations();
   const { collections } = useMyCollections(!!user);
@@ -90,7 +94,18 @@ export default function HomeScreen() {
   const openEvent = (id: string) => router.push(`/event/${id}`);
   const planEvent = () => router.push('/(tabs)/create');
 
+  const moved = upcomingAll.filter(movedFrom);
   const needsYou: NeedsYouItem[] = [
+    ...moved.map((e): NeedsYouItem => {
+      const [was, now] = [movedFrom(e)!, new Date(e.date)];
+      const sameDay = isSameDay(was, now);
+      return {
+        key: `moved:${e.id}`, kind: 'moved', action: 'Answer', about: e.title,
+        onPress: () => (moved.length > 1 ? setMoving({ open: true, events: moved }) : openEvent(e.id)),
+        title: `${e.title} moved to ${movedTo(was, now)}`,
+        subtitle: `${format(now, sameDay ? 'EEE d MMM' : 'h:mm a')} · Was ${movedTo(now, was)}`,
+      };
+    }),
     // Pledges are switched off: only splits and collection shares are debts here
     ...obligations
       .filter((o) => o.role === 'guest' && o.kind !== 'pledge' && (o.status === 'owed' || o.status === 'disputed'))
@@ -272,6 +287,13 @@ export default function HomeScreen() {
           {albums}
         </>
       )}
+      <MovedEvents
+        visible={moving.open}
+        events={moving.events}
+        onClose={() => setMoving((m) => ({ ...m, open: false }))}
+        onOpen={(id) => { setMoving((m) => ({ ...m, open: false })); openEvent(id); }}
+        onAnswered={reload}
+      />
     </TabScreen>
   );
 }
