@@ -347,7 +347,7 @@ flowchart TD
 | CHAT-E32 | Chat member not in a split | Headline and "You're not in this one" | none (`test_8_03` "strangers can't see the split" checks a stranger only) |
 | CHAT-E35 | Close a poll after losing chat access | Still allowed through the API (possible bug) | none |
 | CHAT-E36 | `create_split` with custom shares, through the API, by someone who isn't Going | Refused: only the host and Going guests post a split (fixed in #457) | `test_8_03_splits.py` ("a guest whose answer is … can't post a split with custom shares") |
-| CHAT-E37 | Remind with nobody unanswered | "0 people got a nudge"; the slot is used | none |
+| CHAT-E37 | Remind with nobody unanswered | "No one to remind"; the slot is used | `EventPage.test.tsx` |
 | CHAT-E38 | Older bill card that can't load | Headline only | none |
 | CHAT-E39 | The desktop pane's event can't load | "Couldn't load this chat" with Try again | `ChatPane.test.tsx` |
 | CHAT-E40 | A 31st message in a minute on one event, or one over 4,000 characters (the box stops there) | "Could not send" with the reason; the draft stays | `fair_use_limits.sql`; `useEventChat.test.tsx` |

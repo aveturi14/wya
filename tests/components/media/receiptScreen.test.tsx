@@ -50,3 +50,13 @@ test('BILL-H1 tick, tick and undo before anything saves: saves go one at a time 
   expect(mockSaved).toEqual([['pizza'], ['pizza', 'chips'], ['chips']]);
   expect(mockGet).toHaveBeenCalledTimes(2);
 });
+
+test.each([
+  ['a mistyped link is "Bill not found" with a way home', { code: '22P02', message: 'invalid input syntax for type uuid' }, 'Go home'],
+  ['a failed read keeps Try again', { message: 'Failed to fetch' }, 'Try again'],
+])('%s', async (_, error, button) => {
+  mockGet.mockRejectedValueOnce(error);
+  render(<ReceiptScreen />);
+  expect(await screen.findByText(button)).toBeTruthy();
+  expect(screen.queryByText(button === 'Go home' ? 'Try again' : 'Go home')).toBeNull();
+});

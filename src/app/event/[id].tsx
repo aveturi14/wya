@@ -33,7 +33,7 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { barHiddenAfter, TOP_BAR_SPACE, useTabBarOffset } from '@/hooks/useTabBarSpace';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { showAlert } from '@/lib/alert';
-import { friendlyError } from '@/lib/errors';
+import { friendlyError, isBadId } from '@/lib/errors';
 import { canInvitePeople } from '@/lib/inviteAccess';
 import { takeInviteArrival } from '@/lib/inviteArrival';
 import { supabase } from '@/lib/supabase';
@@ -100,7 +100,7 @@ export default function EventScreen() {
   // The layout leaves this page's top bar to the page, so the states before it need one too
   const bare = isWide && <EventTopBar tabs={[]} value="" onChange={() => {}} />;
   if (loading) return <Screen style={styles.center}>{bare}<ActivityIndicator color={theme.colors.textSecondary} size="large" /></Screen>;
-  if (!event && loadError) return (
+  if (!event && loadError && !isBadId(loadError)) return (
     <Screen style={styles.center}>
       {bare}
       <EmptyState
@@ -156,7 +156,8 @@ export default function EventScreen() {
         error.hint === 'rate_limited' ? 'You can nudge people once every 12 hours.' : error.message);
       return;
     }
-    showAlert('Reminder sent', data === 1 ? '1 person got a nudge in Activity.' : `${data ?? 0} people got a nudge in Activity.`);
+    if (!data) showAlert('No one to remind', waiting ? 'Nobody is left to ask about the new date.' : 'Nobody is waiting to answer or on Maybe.');
+    else showAlert('Reminder sent', data === 1 ? '1 person got a nudge in Activity.' : `${data} people got a nudge in Activity.`);
   };
 
   // Committing is the whole point of wya, so it gets a celebration

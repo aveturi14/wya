@@ -23,7 +23,7 @@ import { freshChannel } from '@/lib/realtime';
 import {
   billMoney, firstName, getReceipt, parseCents, Receipt, ReceiptLine, receiptPhotoUrl, SCAN_ELSEWHERE, saveDraft,
 } from '@/lib/receipts';
-import { errorHint, friendlyError } from '@/lib/errors';
+import { errorHint, friendlyError, isBadId } from '@/lib/errors';
 import { offerPayidSetup } from '@/lib/payidPrompt';
 import { supabase } from '@/lib/supabase';
 import * as Crypto from 'expo-crypto';
@@ -290,10 +290,11 @@ export default function ReceiptScreen() {
   if (!loaded) {
     body = <View style={styles.center}><ActivityIndicator color={theme.colors.textSecondary} size="large" /></View>;
   } else if (!receipt) {
-    body = loadError
+    body = loadError && !isBadId(loadError)
       ? <EmptyState icon="cloud-offline-outline" title="Couldn't load this bill" body={friendlyError(loadError)}
           action={<Button title="Try again" icon="refresh" variant="soft" onPress={load} />} />
-      : <EmptyState icon="receipt-outline" title="Bill not found" body="It may have been cancelled, or it isn't shared with you yet." />;
+      : <EmptyState icon="receipt-outline" title="Bill not found" body="It may have been cancelled, or it isn't shared with you yet."
+          action={<Button title="Go home" onPress={() => router.replace('/(tabs)/home')} />} />;
   } else if (receipt.status === 'cancelled') {
     // Cancelling lets off what's owed; money already paid (or reported) stays between the two people
     const paid = !!receipt.split?.some((r) => !r.is_payer && r.status === 'paid');

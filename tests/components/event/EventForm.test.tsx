@@ -16,7 +16,8 @@ jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 let mockWide = false;
 jest.mock('@/hooks/useLayout', () => ({ useLayout: () => ({ isWide: mockWide }) }));
 const mockShowAlert = jest.fn();
-jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a) }));
+const mockConfirm = jest.fn();
+jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockShowAlert(...a), confirmAction: (...a: unknown[]) => mockConfirm(...a) }));
 jest.mock('@/lib/upload', () => ({ uploadImage: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 
@@ -492,5 +493,46 @@ describe('times on the web', () => {
       // Create never sets access limits: the link is open, with no expiry
       expect(options).not.toHaveProperty('inviteLink');
     });
+  });
+});
+
+describe('closing the edit page', () => {
+  const close = async () => { await act(async () => { fireEvent.press(screen.getByLabelText('Close')); }); };
+  const edit = () => {
+    const onBack = jest.fn();
+    const onDirtyChange = jest.fn();
+    mockConfirm.mockReset();
+    setup({ initial: makeEvent(), onBack, onDirtyChange, submitLabel: 'Save changes' });
+    return { onBack, onDirtyChange };
+  };
+
+  test('unchanged: closes without asking, also after a change is undone', async () => {
+    const { onBack, onDirtyChange } = edit();
+    await close();
+    const name = screen.getByDisplayValue('Sunday dinner');
+    fireEvent.changeText(name, 'Sunday lunch');
+    fireEvent.changeText(name, 'Sunday dinner');
+    await close();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalledTimes(2);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  test('changed: asks first; Cancel stays, Discard closes', async () => {
+    const { onBack, onDirtyChange } = edit();
+    fireEvent.changeText(screen.getByDisplayValue('Sunday dinner'), 'Sunday lunch');
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    mockConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await close();
+    expect(mockConfirm).toHaveBeenCalledWith('Discard changes?', "What you changed won't be saved.", 'Discard', true);
+    expect(onBack).not.toHaveBeenCalled();
+    await close();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('a new look counts as a change', async () => {
+    const { onDirtyChange } = edit();
+    fireEvent.press(screen.getByLabelText('Midnight look'));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 });

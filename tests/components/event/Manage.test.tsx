@@ -177,3 +177,13 @@ test.each([['none', null], ['a cancelled one', { id: 'c1', status: 'cancelled' }
   expect(screen.getByText('[ask: before]')).toBeTruthy();
   expect(mockPush).not.toHaveBeenCalled();
 });
+
+test.each([
+  ['a mistyped link is "Event not found", with no Try again', { code: '22P02', message: 'invalid input syntax for type uuid' }, 'Event not found'],
+  ['a failed read keeps Try again', { message: 'Failed to fetch' }, 'Try again'],
+])('%s', async (_, error, shown) => {
+  mockFrom.mockImplementation(() => ({ select: () => query({ data: null, error }) }));
+  render(<ManageEventScreen />);
+  expect(await screen.findByText(shown)).toBeTruthy();
+  expect(screen.queryByText(shown === 'Try again' ? 'Event not found' : 'Try again')).toBeNull();
+});
