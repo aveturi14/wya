@@ -112,6 +112,21 @@ test('send-emails: every queued type has its own words, and missing names still 
   for (const m of mails) assert.doesNotMatch(m.subject + m.text, /News about|null|undefined/);
 });
 
+test('send-emails: a new date gives the new and old one, and says what the person answered (#581)', async () => {
+  const moved = (n, extra) => row(n, { type: 'event_updated', event_id: ID.event, event_title: 'Rooftop dinner', actor_name: 'Hana Host',
+    moved_to: 'Sat 20 Feb, 7:00 PM', moved_from: 'Fri 12 Feb, 7:00 PM', place_changed: false, answer: 'yes', ...extra });
+  queue = [moved(1), moved(2, { answer: 'maybe', place_changed: true }), moved(3, { answer: 'invited' }),
+    moved(4, { moved_to: 'Fri 12 Feb, 9:00 PM' }), moved(5, { moved_to: null, moved_from: null })];
+  await run();
+  assert.equal(mails[0].subject, 'Rooftop dinner moved to Sat 20 Feb');
+  assert.equal(mails[0].text, `Hana Host changed the date of Rooftop dinner.\n\nNow: Sat 20 Feb, 7:00 PM\nWas: Fri 12 Feb, 7:00 PM\n\n`
+    + `You said you're in. If you can't make the new date, tell Hana Host in wya.\n\nOpen wya: https://app.test/event/${ID.event}\n\nYou can turn these emails off under You in wya.\n`);
+  assert.match(mails[1].text, /Was: Fri 12 Feb, 7:00 PM\nThe place changed too\.\n\nYou said maybe\. Can you come on the new date\? Tell Hana Host in wya\./);
+  assert.match(mails[2].text, /You haven't answered yet\. Can you come on the new date\?/);
+  assert.equal(mails[3].subject, 'Rooftop dinner moved to Fri 12 Feb, 9:00 PM', 'the same day, so the time is the news');
+  assert.equal(mails[4].subject, 'Rooftop dinner has changed');
+});
+
 test('send-emails: a failure is marked failed with a code only, and the next email still goes', async () => {
   queue = [row(1), row(2)];
   refuse['person1@wya.test'] = Object.assign(new Error('550 person1@wya.test refused'), { code: 'EENVELOPE', responseCode: 550 });

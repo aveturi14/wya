@@ -35,6 +35,21 @@ test('SYS-H9 photo messages handle one photo and multiple uploaders without leak
   assert.equal(describe(note('photos_added', { count: 2, uploaders: ['a', 'b', 'c'] }), theme).text, 'Someone and 2 others added 2 photos to an event');
 });
 
+test('SYS-H4 a new date gives the new and old one; older notes and other changes read as before', () => {
+  const move = { actor_name: 'Hana Host', title: 'Rooftop dinner', changes: ['time'], date: '2027-02-20T19:00:00', old_date: '2027-02-12T19:00:00' };
+  const moved = describe(note('event_updated', move), theme);
+  assert.equal(moved.text, 'Hana moved Rooftop dinner to Sat 20 Feb, 7:00 PM');
+  assert.equal(moved.was, 'It was Fri 12 Feb, 7:00 PM');
+  assert.equal(describe(note('event_updated', { ...move, changes: ['time', 'place', 'name'] }), theme).text,
+    'Hana moved Rooftop dinner to Sat 20 Feb, 7:00 PM and changed the place and name');
+  const old = describe(note('event_updated', { actor_name: 'Hana Host', title: 'Rooftop dinner', changes: ['time'] }), theme);
+  assert.equal(old.text, 'Hana changed the time of Rooftop dinner');
+  assert.equal(old.was, undefined);
+  for (const bad of [{ date: 'infinity' }, { old_date: 'infinity' }]) {
+    assert.equal(describe(note('event_updated', { ...move, ...bad }), theme).text, 'Hana changed the time of Rooftop dinner', 'a date that cannot be read');
+  }
+});
+
 test('SYS-H13 someone removed from chat or photos is told who and which', () => {
   assert.equal(describe(note('event_blocked', { actor_name: 'Hana Host', title: 'Rooftop dinner', place: 'chat' }), theme).text,
     'Hana turned off chat for you on Rooftop dinner');

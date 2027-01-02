@@ -53,7 +53,7 @@ select jsonb_pretty(private.email_health());
 | `off` | a Vault entry is missing, or the function says sending is off | nothing, unless it should be on: check the two `vault_*_set` lines, then the function secrets |
 | `ok` | nothing looks wrong; a quiet queue is `ok`, and so is a switched-off project with nothing waiting | nothing |
 | `failing` | the job or its request failed, or mail failed and none has gone since | see below |
-| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migrations in order (`20261231000100`, `20270101000100`, then `20270103000400`, which has the newest functions); if so, read the function's logs |
+| `stuck` | mail has waited 90 minutes and nothing has picked it up | is `job_last_run` recent? If not, re-run the timer migrations in order (`20261231000100`, `20270101000100`, `20270103000400`, then `20270104000000`, which has the newest `claim_emails`); if so, read the function's logs |
 
 For `failing`, look at what it counted:
 

@@ -121,3 +121,11 @@ test('an old row of a retired kind still shows instead of crashing', async () =>
   render(<ActivityScreen />);
   expect(await screen.findByText(/Something changed at/)).toBeTruthy();
 });
+
+test('a moved event says the new date, with the old one underneath (SYS-H4)', async () => {
+  notifications = [note('n1', { type: 'event_updated', data: {
+    actor_name: 'Hana Host', title: 'Sunday dinner', changes: ['time'], date: '2027-02-20T19:00:00', old_date: '2027-02-12T19:00:00' } })];
+  render(<ActivityScreen />);
+  expect(await screen.findByText('Hana moved Sunday dinner to Sat 20 Feb, 7:00 PM')).toBeTruthy();
+  expect(screen.getByText(/^It was Fri 12 Feb, 7:00 PM · /)).toBeTruthy();
+});

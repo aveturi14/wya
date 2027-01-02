@@ -851,7 +851,7 @@ isOneToOne: false
                            },
 "claim_emails":
 { Args: { "p_limit"?: number }; Returns: {
-              "about_host": boolean,"actor_name": string,"collection_id": string,"event_id": string,"event_title": string,"obligation_id": string,"obligation_kind": string,"outbox_id": string,"report_id": string,"report_kind": string,"report_type": string,"serious": boolean,"to_email": string,"type": string
+              "about_host": boolean,"actor_name": string,"answer": string,"collection_id": string,"event_id": string,"event_title": string,"moved_from": string,"moved_to": string,"obligation_id": string,"obligation_kind": string,"outbox_id": string,"place_changed": boolean,"report_id": string,"report_kind": string,"report_type": string,"serious": boolean,"to_email": string,"type": string
             }[]
                            },
 "claim_paid":

@@ -6,9 +6,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTheme } from '@/hooks/useTheme';
 import { deleteEventPhotos } from '@/lib/eventPhotos';
-import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
+import { confirmAction } from '@/lib/alert';
+import { EVENT_COLUMNS, isNewDate, withAddresses } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
+import { format, isSameDay } from 'date-fns';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
@@ -32,15 +34,30 @@ export default function EditEventScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(`/event/${id}`));
 
+  // A new date tells everyone, so the host hears that first (#581)
+  const confirmDate = async (to: Date) => {
+    if (!event || event.kind === 'open') return true; // an open event's times live on its page
+    const from = new Date(event.date);
+    if (!isNewDate(from, to)) return true;
+    const { data: guests } = await supabase.rpc('get_guest_list', { p_event_id: id });
+    const told = guests?.filter((g) => g.user_id !== event.host_id && g.status !== 'requested').length;
+    if (told === 0) return true;
+    const who = told === undefined ? 'Everyone invited gets' : told === 1 ? '1 person gets' : `${told} people get`;
+    return confirmAction(`Move it to ${format(to, isSameDay(from, to) ? 'h:mm a' : 'EEE d MMM')}?`, `${who} told. Nobody is taken off.`, 'Move it');
+  };
+
   const save = async (values: EventFormValues, removedPhotoUrls: string[], { releasePledges }: { releasePledges: boolean }) => {
     // update_event also writes the link's settings, so send back what Manage last saved
     const { data: link, error: linkError } = await supabase.from('event_invites').select('expires_at, max_uses, requires_approval').eq('event_id', id).maybeSingle();
     if (linkError) throw linkError;
     // Numbers we couldn't read (a database that's behind) mustn't be saved as none
     const unread = !event?.contact_numbers && !values.contact_numbers?.length;
+    // The email gives the new date as the host sees it. Not a column: update_event passes it on (20270104000000)
+    const moved = !!event && new Date(values.date).getTime() !== new Date(event.date).getTime();
+    const sent = { ...values, ...(moved && { time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone }) };
     const { error } = await supabase.rpc('update_event', {
       p_event_id: id,
-      p_event: unread ? { ...values, contact_numbers: undefined } : values,
+      p_event: unread ? { ...sent, contact_numbers: undefined } : sent,
       p_link: link ?? { expires_at: null, max_uses: null, requires_approval: false },
       p_release_pledges: releasePledges,
     });
@@ -65,6 +82,7 @@ export default function EditEventScreen() {
       submitLabel="Save changes"
       initial={event}
       onBack={goBack}
+      confirmDate={confirmDate}
       onSubmit={save}
     />
   );

@@ -1,6 +1,6 @@
 import { Theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/pledges';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 
 export type Notification = {
   id: string;
@@ -37,6 +37,9 @@ export type Notification = {
     title?: string;
     status?: 'yes' | 'maybe' | 'no';
     changes?: string[];
+    // event_updated, when the start moved (#581)
+    date?: string;
+    old_date?: string;
     actor_name?: string | null;
     amount_cents?: number;
     reason?: 'no_show' | 'late_cancel';
@@ -78,7 +81,9 @@ export const notificationHref = (n: Notification) =>
       ? (`/receipt/${n.data.receipt_id}` as const)
       : (`/event/${n.event_id}${n.type === 'photos_added' ? '?tab=photos' : ''}` as const);
 
-// What each notification says, and its icon and color
+const dayTime = (iso: string) => format(new Date(iso), 'EEE d MMM, h:mm a');
+
+// What each notification says, and its icon and color. `was`: the old date, for the second line
 export function describe(n: Notification, theme: Theme) {
   const c = theme.colors;
   const who = n.data.actor_name?.split(' ')[0] ?? 'Someone';
@@ -102,6 +107,15 @@ export function describe(n: Notification, theme: Theme) {
       return { text: `${who} can't make it to ${title}`, icon: 'close' as const, ...bad };
     case 'event_updated': {
       const changes = n.data.changes ?? [];
+      // Checked first: a date format can't read throws, and would take the whole page down
+      if (n.data.date && n.data.old_date && isValid(new Date(n.data.date)) && isValid(new Date(n.data.old_date))) {
+        const rest = changes.filter((x) => x !== 'time');
+        return {
+          text: `${who} moved ${title} to ${dayTime(n.data.date)}${rest.length ? ` and changed the ${rest.join(' and ')}` : ''}`,
+          was: `It was ${dayTime(n.data.old_date)}`,
+          icon: 'calendar' as const, ...info,
+        };
+      }
       const what = changes.length === 1 ? `the ${changes[0]}` : changes.length === 2 ? `the ${changes[0]} and ${changes[1]}` : 'the details';
       return { text: `${who} changed ${what} of ${title}`, icon: 'create' as const, ...info };
     }
