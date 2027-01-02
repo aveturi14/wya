@@ -74,7 +74,7 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   const keepFocusedInView = () => {
     const box = scrollRef.current?.getScrollableNode() as unknown as HTMLElement | undefined;
     const focused = document.activeElement;
-    if (focused && box?.contains(focused)) focused.scrollIntoView({ block: 'nearest' });
+    if (focused && box?.contains(focused)) focused.scrollIntoView({ block: 'center' }); // not 'nearest': that cuts off the box's edge
   };
 
   if (!mounted) return null;
