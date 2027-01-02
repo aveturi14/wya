@@ -27,14 +27,20 @@ const note = (id: string, over: object = {}) => ({
   read_at: null, created_at: new Date().toISOString(), ...over,
 });
 
+const mockUser = { id: 'u-me' };
+jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
+let mine: object[] = [];
+let event: object = {};
 let notifications: object[] = [];
 let updates: object[] = [];
 let calls: unknown[][] = [];
 const wire = () => mockFrom.mockImplementation((table: string) => (table === 'notifications'
   ? { select: () => query({ data: notifications }, calls), update: (v: object) => { updates.push(v); return query({}); } }
-  : { select: () => query({ data: [{ id: 'e1', title: 'Sunday dinner', theme: 'sunset', cover_image: null }] }) }));
+  : table === 'rsvps' ? { select: () => query({ data: mine }) }
+  : { select: () => query({ data: [{ ...event, id: 'e1', title: 'Sunday dinner', theme: 'sunset', cover_image: null }] }) }));
 
 beforeEach(() => {
+  mine = []; event = { kind: 'fixed', date: '2099-02-20T19:00:00+00:00' };
   notifications = []; updates = []; calls = []; mockCanGoBack = true;
   [mockRpc, mockFrom, mockPush, mockReplace, mockBack, mockRefresh].forEach((m) => m.mockReset());
   mockRpc.mockResolvedValue({});
@@ -128,4 +134,27 @@ test('a moved event says the new date, with the old one underneath (SYS-H4)', as
   render(<ActivityScreen />);
   expect(await screen.findByText('Hana moved Sunday dinner to Sat 20 Feb, 7:00 PM')).toBeTruthy();
   expect(screen.getByText(/^It was Fri 12 Feb, 7:00 PM · /)).toBeTruthy();
+});
+
+describe('Answer on a new date (#581)', () => {
+  const move = (id: string, date: string) => note(id, { type: 'event_updated', data: { actor_name: 'Hana Host', title: 'Sunday dinner', changes: ['time'], date, old_date: '2099-02-12T19:00:00Z' } });
+  const both = () => [move('n2', '2099-02-20T19:00:00Z'), move('n1', '2099-02-15T19:00:00Z')];
+
+  test('only the note with the date it is on now has the button, and it opens the event', async () => {
+    notifications = both();
+    mine = [{ event_id: 'e1', status: 'yes', answered_for: '2099-02-12T19:00:00Z' }];
+    render(<ActivityScreen />);
+    const buttons = await screen.findAllByLabelText('Answer: Sunday dinner');
+    expect(buttons).toHaveLength(1);
+    fireEvent.press(buttons[0]);
+    expect(mockPush).toHaveBeenCalledWith('/event/e1');
+  });
+
+  test.each([['yes', null], ['no', null]])('gone once answered (%s)', async (status, answered_for) => {
+    notifications = both();
+    mine = [{ event_id: 'e1', status, answered_for }];
+    render(<ActivityScreen />);
+    expect(await screen.findAllByText(/^Hana moved/)).toHaveLength(2);
+    expect(screen.queryByText('Answer')).toBeNull();
+  });
 });

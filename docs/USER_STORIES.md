@@ -135,13 +135,16 @@ Later stories use the event and people from earlier ones, so a full pass goes to
 
 | # | Do | See | ✓ |
 |---|---|---|---|
-| 1 | **Manage** → the event's row (**Edit**). Change the day, **Save** | "Move it to …?", and how many people get told. **Cancel** changes nothing | |
+| 1 | **Manage** → the event's row (**Edit**). Change the day, **Save** | "Move it to …?", how many people get told, and how many are asked again. **Cancel** changes nothing | |
 | 2 | **Save** again, then **Move it** | The new date on the event. Gary's Activity says the new date, with the old one underneath | |
-| 3 | **Manage** → **Delete event** | It says guests are told and the chat and photos go | |
-| 4 | Confirm | Home, and the event is gone for both. Gary is told | |
-| 5 | Later, once US-16 has put money on the US-4 event, try **Delete event** there | "Can't delete this event", and why. Nothing is deleted | |
+| 3 | As Gary, open Home | "… moved to …" first under Needs you | |
+| 4 | **Answer** | "The date changed", with both dates, where "You're in" was | |
+| 5 | **Still in** | "You're in". The row on Home and the button in Activity are gone | |
+| 6 | As Hannah, **Manage** → **Delete event** | It says guests are told and the chat and photos go | |
+| 7 | Confirm | Home, and the event is gone for both. Gary is told | |
+| 8 | Later, once US-16 has put money on the US-4 event, try **Delete event** there | "Can't delete this event", and why. Nothing is deleted | |
 
-**Screen parts:** `event/manage/[id].tsx`, `event/edit/[id].tsx`. **Paths:** EVT-H5, EVT-H6, EVT-H15, EVT-E14.
+**Screen parts:** `event/manage/[id].tsx`, `event/edit/[id].tsx`, `RsvpBar`, `MovedEvents`. **Paths:** EVT-H5, EVT-H6, EVT-H15, EVT-H16, HOME-H13, EVT-E14.
 
 ---
 

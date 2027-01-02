@@ -63,15 +63,21 @@ describe('a new date (#581)', () => {
   test('a new day asks first, and says how many people get told', async () => {
     await open({ data: guests('yes', 'maybe', 'invited', 'no', 'requested'), error: null });
     expect(await ask('2027-02-20T19:00:00')).toBe(true);
-    expect(confirmAction).toHaveBeenCalledWith('Move it to Sat 20 Feb?', '4 people get told. Nobody is taken off.', 'Move it');
+    expect(confirmAction).toHaveBeenCalledWith('Move it to Sat 20 Feb?', '4 people get told. The 2 who said in or maybe are asked if they can still come. Nobody is taken off.', 'Move it');
     (confirmAction as jest.Mock).mockResolvedValue(false);
     expect(await ask('2027-02-20T19:00:00')).toBe(false);
+  });
+
+  test('nobody has said in or maybe: nobody is asked again', async () => {
+    await open({ data: guests('invited', 'no'), error: null });
+    await ask('2027-02-20T19:00:00');
+    expect(confirmAction).toHaveBeenCalledWith('Move it to Sat 20 Feb?', '2 people get told. Nobody is taken off.', 'Move it');
   });
 
   test('an hour or more on the same day asks with the time; less, or no change, does not', async () => {
     await open({ data: guests('yes'), error: null });
     await ask('2027-02-12T18:00:00');
-    expect(confirmAction).toHaveBeenCalledWith('Move it to 6:00 PM?', '1 person gets told. Nobody is taken off.', 'Move it');
+    expect(confirmAction).toHaveBeenCalledWith('Move it to 6:00 PM?', '1 person gets told. The 1 who said in or maybe is asked if they can still come. Nobody is taken off.', 'Move it');
     (confirmAction as jest.Mock).mockClear();
     expect(await ask('2027-02-12T19:59:00')).toBe(true);
     expect(await ask(START)).toBe(true);
@@ -84,7 +90,7 @@ describe('a new date (#581)', () => {
     expect(confirmAction).not.toHaveBeenCalled();
     mockRpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
     await ask('2027-02-20T19:00:00');
-    expect(confirmAction).toHaveBeenCalledWith('Move it to Sat 20 Feb?', 'Everyone invited gets told. Nobody is taken off.', 'Move it');
+    expect(confirmAction).toHaveBeenCalledWith('Move it to Sat 20 Feb?', 'Everyone invited gets told. Anyone who said in or maybe is asked if they can still come. Nobody is taken off.', 'Move it');
   });
 
   test('the time zone goes with a new start, and only then', async () => {

@@ -332,6 +332,26 @@ describe('money on the event (B4)', () => {
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/pay/o-new'));
     expect(mockRpc).toHaveBeenCalledWith('join_collection', { p_id: 'c1' });
   });
+  test.each(['says_paid', 'confirmed'])("can't go after paying (%s) says it doesn't ask for the money back (#581)", async (state) => {
+    asGuest('no');
+    s.collection = { id: 'c1', status: 'open' };
+    mockCollection = { ...owing(), id: 'c1', my_state: state };
+    await open();
+    fireEvent.press(await screen.findByText('You paid Hannah $20'));
+    expect(screen.getByText("Deposit for the table. Saying you can't go doesn't ask for it back.")).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith('/collect/c1');
+  });
+  test('no such line while Going, or with nothing paid', async () => {
+    s.collection = { id: 'c1', status: 'open' };
+    mockCollection = { ...owing(), my_state: 'confirmed' };
+    asGuest('yes');
+    await open();
+    expect(screen.queryByText(/You paid/)).toBeNull();
+    mockCollection = owing();
+    asGuest('no');
+    await open();
+    expect(screen.queryByText(/You paid/)).toBeNull();
+  });
   test('a share of a bill on this event is summed into the Money row; a pledge debt and other events are not', async () => {
     const o = { id: 'o2', event_id: 'e1', role: 'guest', kind: 'split', status: 'owed', amount_cents: 1250, description: 'Taxi', other_user_id: 'mia', other_name: 'Mia Moss' };
     mockObligations = [o, { ...o, id: 'o3', kind: 'pledge' }, { ...o, id: 'o4', event_id: 'e2' }];

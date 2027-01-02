@@ -18,6 +18,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useFocu
 const mockUser = { id: 'u-me' };
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser, profile: { full_name: 'Pat Payer' } }) }));
 jest.mock('@/hooks/useUnread', () => ({ useUnread: () => ({ refresh: jest.fn(), chats: 0, activity: 4 }) }));
+const mockAlert = jest.fn();
+jest.mock('@/lib/alert', () => ({ showAlert: (...a: unknown[]) => mockAlert(...a) }));
 jest.mock('@/hooks/usePageTitle', () => ({ usePageTitle: jest.fn() }));
 let mockObligations: object[] = [];
 jest.mock('@/hooks/useObligations', () => ({ useObligations: () => ({ obligations: mockObligations, reload: jest.fn() }) }));
@@ -26,6 +28,8 @@ jest.mock('@/lib/collections', () => ({ ...jest.requireActual('@/lib/collections
 
 jest.mock('@/lib/album', () => ({ ...jest.requireActual('@/lib/album'), signPaths: async (paths: string[]) => Object.fromEntries(paths.map((p) => [p, `https://example.test/${p}`])) }));
 
+let saves: unknown[][] = [];
+let saved: object = { data: [{ id: 'r' }], error: null };
 let hosted: object[] = [];
 let rsvps: object[] = [];
 let bills: object[] = [];
@@ -38,6 +42,7 @@ const wire = () => {
     return fn === 'get_my_open_receipts' ? { data: readsFail ? null : bills } : { data: [] };
   });
   mockFrom.mockImplementation((table: string) => ({
+    update: (v: object) => { const call: unknown[] = [v]; saves.push(call); return query(saved, call as unknown[][]); },
     select: (cols: string, opts?: { head?: boolean }) => {
       if (opts?.head) return query({ count: 5 });
       if (readsFail) return query({ data: null, error: { message: 'down' } });
@@ -56,6 +61,7 @@ const open = async () => { render(<HomeScreen />); await waitFor(() => expect(sc
 
 beforeEach(() => {
   [mockRpc, mockFrom, mockPush].forEach((m) => m.mockReset());
+  saves = []; saved = { data: [{ id: 'r' }], error: null };
   hosted = []; rsvps = []; bills = []; albums = []; albumsFail = false; mockObligations = []; mockCollections = []; readsFail = false; n = 0;
   wire();
 });
@@ -398,5 +404,57 @@ describe('Needs you on Home', () => {
     expect(screen.getByText('Sunday dinner · and 3 more')).toBeTruthy();
     expect(screen.getByLabelText('Answer: Are you coming?')).toBeTruthy();
     expect(screen.queryByText(/^See all/)).toBeNull();
+  });
+});
+
+describe('a new date to answer (HOME-H13, #581)', () => {
+  const moved = (title: string, date: string, was: string, status = 'yes') =>
+    ({ ...rsvp(ev({ id: title, title, date }), status), answered_for: was });
+  const beach = () => moved('Beach day', '2099-02-21T10:00:00', '2099-02-13T10:00:00');
+  const rooftop = () => moved('Rooftop dinner', '2099-02-20T19:00:00', '2099-02-12T19:00:00', 'maybe');
+
+  test('one event: both dates, and Answer opens it', async () => {
+    rsvps = [rooftop()];
+    await open();
+    expect(screen.getByText('Rooftop dinner moved to Fri 20 Feb')).toBeTruthy();
+    expect(screen.getByText('7:00 PM · Was Thu 12 Feb')).toBeTruthy();
+    expect(screen.getByText(/· New date$/)).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Answer: Rooftop dinner moved to Fri 20 Feb'));
+    expect(mockPush).toHaveBeenCalledWith('/event/Rooftop dinner');
+  });
+
+  test('only the time moved', async () => {
+    rsvps = [moved('Rooftop dinner', '2099-02-20T21:30:00', '2099-02-20T19:00:00')];
+    await open();
+    expect(screen.getByText('Rooftop dinner moved to 9:30 PM')).toBeTruthy();
+    expect(screen.getByText('Fri 20 Feb · Was 7:00 PM')).toBeTruthy();
+  });
+
+  test('several: one row, then one list to answer them in, soonest first', async () => {
+    rsvps = [beach(), rooftop()];
+    await open();
+    fireEvent.press(screen.getByLabelText('Answer: Still coming? · 2'));
+    expect(await screen.findByText('2 events changed date. You keep your answer until you change it.')).toBeTruthy();
+    expect(screen.getByText('Sat 21 Feb · 10:00 AM', { exact: false })).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Still in: Beach day'));
+    await waitFor(() => expect(screen.getByLabelText("Change your answer: You're in")).toBeTruthy());
+    expect(saves).toEqual([[{ status: 'yes' }, ['eq', 'event_id', 'Beach day'], ['eq', 'user_id', 'u-me'], ['select', 'id']]]);
+    expect(screen.getByLabelText('Still maybe: Rooftop dinner')).toBeTruthy(); // the rest wait
+    fireEvent.press(screen.getByLabelText('Open Rooftop dinner'));
+    expect(mockPush).toHaveBeenCalledWith('/event/Rooftop dinner');
+  });
+
+  test.each([
+    [{ data: null, error: { hint: 'event_full', message: 'This event is full.' } }, 'This event is full'],
+    [{ data: null, error: { message: 'offline' } }, 'Could not update RSVP'],
+    [{ data: [], error: null }, 'Could not update RSVP'],
+  ])('an answer that is not saved says so and keeps the buttons', async (result, title) => {
+    saved = result;
+    rsvps = [beach(), rooftop()];
+    await open();
+    fireEvent.press(screen.getByLabelText('Answer: Still coming? · 2'));
+    fireEvent.press(await screen.findByLabelText("I'm in: Rooftop dinner"));
+    await waitFor(() => expect(mockAlert).toHaveBeenCalledWith(title, expect.any(String)));
+    expect(screen.getByLabelText("I'm in: Rooftop dinner")).toBeTruthy();
   });
 });

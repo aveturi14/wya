@@ -7,9 +7,10 @@ import { Text, View } from 'react-native';
 
 export type NeedsYouItem = {
   key: string;
+  // moved: a new date to answer (#581)
   // owe: you owe someone · confirm: someone says they paid you · bill: tick what you had (8.18)
   // collect: a collection to confirm, refund or join (stage 1.1) · invite: unanswered invite
-  kind: 'owe' | 'confirm' | 'bill' | 'collect' | 'invite';
+  kind: 'moved' | 'owe' | 'confirm' | 'bill' | 'collect' | 'invite';
   title: string;
   subtitle: string;
   action: string;
@@ -18,10 +19,11 @@ export type NeedsYouItem = {
   about?: string;
 };
 
-// The most urgent first: money, then answers
-export const NEEDS_YOU_ORDER: NeedsYouItem['kind'][] = ['owe', 'confirm', 'bill', 'collect', 'invite'];
+// A new date first: you may be expected somewhere you can't be. Then money, then other answers
+export const NEEDS_YOU_ORDER: NeedsYouItem['kind'][] = ['moved', 'owe', 'confirm', 'bill', 'collect', 'invite'];
 
 const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
+  moved: 'calendar-outline',
   owe: 'card-outline',
   confirm: 'checkmark',
   bill: 'receipt-outline',
@@ -31,6 +33,7 @@ const ICONS: Record<NeedsYouItem['kind'], keyof typeof Ionicons.glyphMap> = {
 
 // Rows of these kinds all say the same thing, so their group counts them in the title
 const COUNTED: Partial<Record<NeedsYouItem['kind'], string>> = {
+  moved: 'Still coming?',
   invite: 'Are you coming?',
   bill: 'What did you have?',
 };
@@ -47,7 +50,7 @@ function group(items: NeedsYouItem[]): NeedsYouItem[] {
       ...first,
       key: `group:${kind}`,
       title: counted ? `${counted} · ${rest.length + 1}` : first.title,
-      subtitle: counted ? `${about} and ${rest.length} more` : `${about} · and ${rest.length} more`,
+      subtitle: counted ? `${about} and ${rest.length} more${kind === 'moved' ? ' changed date' : ''}` : `${about} · and ${rest.length} more`,
     }];
   });
 }

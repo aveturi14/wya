@@ -61,6 +61,8 @@ export interface Rsvp {
   // The pledge this guest agreed to (null = not pledged)
   pledge_cents: number | null;
   attended: boolean | null;
+  // The start a yes or maybe was for, if the event has moved since (#581); null once they answer again
+  answered_for?: string | null;
   // When they tapped "I'm here" (8.4)
   checked_in_at?: string | null;
   profile?: Profile;

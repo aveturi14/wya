@@ -96,7 +96,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  %% src: home.tsx needsYou; src/components/NeedsYou.tsx group, order owe, confirm, bill, collect, invite
+  %% src: home.tsx needsYou; src/components/NeedsYou.tsx group, order moved, owe, confirm, bill, collect, invite
   N(["Home builds Needs you"]) --> owe{"A split or collection debt where I'm the guest, owed or not received? Pledge debts are left out"}
   owe -->|"yes"| pay["Pay: You owe name amount, or Pay name amount for a collection; Not received says name hasn't received it"]
   pay -->|"Pay"| payp(("Pay page: see dues.md"))
@@ -119,11 +119,17 @@ flowchart TD
   col -->|"on the event, not in it, collection open"| c5["Name is collecting amount each, See"]
   c1 & c2 & c3 & c4 & c5 & c6 -->|"tap"| cp(("Collection: see collections.md"))
 
+  N --> mov{"Upcoming event that moved since I said in or maybe (EVT-H16)?"}
+  mov -->|"one"| mv1["Title moved to the new date, with the old one. Answer"]
+  mv1 -->|"tap"| ev
+  mov -->|"several"| mv2["Still coming? · 5. Answer"]
+  mv2 -->|"tap"| lst["HOME-H13: One list, soonest first: Still in, Maybe or Can't go for each. A name opens its event"]
+
   N --> inv{"Upcoming event where my RSVP is invited?"}
   inv -->|"yes"| a["Are you coming? Answer"]
   a -->|"tap"| ev(("Event page: see event.md"))
 
-  pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & a --> grp[["HOME-H3: One row per kind, all of them, in one card: a kind with more than one shows the first and N more, and opens the first. Invites and bills count in the title (Are you coming? · 3). Only Pay is filled"]]:::sys
+  mv1 & mv2 & pay & chk & pick & conf & c1 & c2 & c3 & c4 & c5 & a --> grp[["HOME-H3: One row per kind, all of them, in one card: a kind with more than one shows the first and N more, and opens the first. Invites and bills count in the title (Are you coming? · 3). Only Pay is filled"]]:::sys
   grp -->|"nothing at all"| none["Needs you isn't drawn"]
 
   classDef err fill:#fde2e1,stroke:#c0392b,color:#000
@@ -279,12 +285,13 @@ flowchart TD
 |---|---|---|---|
 | HOME-H1 | Signed-in person opens the app or `/` | Welcome redirect, then Home | none |
 | HOME-H2 | Next up card, no cover photo | Soonest fixed event I host or am Going to, with its countdown; a plain card | `Home.test.tsx` ("the soonest fixed event I host is the card…", "the card has the countdown above it…", "one card per page…") |
-| HOME-H3 | Needs you lists debts, payments to check, bills, collections and invites, most urgent first, one row per kind (never Who came: decision 15) | A row opens its page; a grouped row opens the first | `Home.test.tsx` ("Needs you comes before the next-up card…", "debts share one row…", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
+| HOME-H3 | Needs you lists new dates, debts, payments to check, bills, collections and invites, most urgent first, one row per kind (never Who came: decision 15) | A row opens its page; a grouped row opens the first | `Home.test.tsx` ("Needs you comes before the next-up card…", "debts share one row…", the Needs you describe block); `NeedsYou.test.tsx` (order, grouping); `test_8_18_receipts.py`; `test_s1_1_collections.py` (the RPCs only) |
 | HOME-H4 | Activity lists my items, newest first | Today and Earlier; only my rows | `rls_check.py` ("nobody can read someone else's notifications") |
 | HOME-H5 | Phone tab bar | Each tab opens; + opens New event | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H6 | Desktop top bar | Activity pushed on top; New event and avatar go to their tabs | `navigation.spec.ts`, `AppTabBar.test.tsx` |
 | HOME-H7 | Deep link into a pushed page while signed in | The page opens | none |
 | HOME-H12 | All events, from Home's row or a link | Four tabs; past events by month with what you did; Back returns | `AllEvents.test.tsx`, `Home.test.tsx` (Coming up and All events describe block); `navigation.spec.ts`; `rootRedirect.test.tsx` (signed out) |
+| HOME-H13 | Events moved since I said in or maybe | First in Needs you. One opens its event; several open one list to answer them in. Its line in Coming up says New date. Activity has Answer on the note with the current date. All gone once answered | `Home.test.tsx` ("a new date to answer"), `Activity.test.tsx` ("Answer on a new date"), `tests/e2e/date-change.spec.ts` |
 | HOME-E1 | Signed out opens a tab | Welcome, the tab isn't remembered | `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` ("a tab link still sends you to Welcome…") |
 | HOME-E2 | Opens an unknown link, signed in or out | Page not found, Go home | `notFound.test.tsx`, `rootRedirect.test.tsx`; `tests/e2e/signed-out.spec.ts` (signed out) |
 | HOME-E3 | (retired) Signed out opens an unknown link | Sent to Welcome until J13 (#327); now HOME-E2 | — |

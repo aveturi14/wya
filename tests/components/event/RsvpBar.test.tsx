@@ -101,3 +101,35 @@ describe('seats', () => {
     expect(screen.queryByText(/full/)).toBeNull();
   });
 });
+
+describe('after a date change (EVT-H16, #581)', () => {
+  const moved = (status: 'yes' | 'maybe' | 'no', date = '2099-02-20T19:00:00') =>
+    ({ event: makeEvent({ date }), rsvp: makeRsvp({ status, answered_for: '2099-02-12T19:00:00' }) });
+
+  test('the question takes the place of "You\'re in", with both dates', () => {
+    const onAnswer = setup(moved('yes'));
+    expect(screen.getByText('The date changed')).toBeTruthy();
+    expect(screen.getByText("You said you're in. Still coming?")).toBeTruthy();
+    expect(screen.getByText('Now Fri 20 Feb · 7:00 PM')).toBeTruthy();
+    expect(screen.getByText('Was Thu 12 Feb · 7:00 PM')).toBeTruthy();
+    expect(screen.getByText('You stay in until you answer.')).toBeTruthy();
+    expect(screen.queryByText('Change')).toBeNull();
+    ['Still in', 'Maybe', "Can't go"].forEach((b) => fireEvent.press(screen.getByText(b)));
+    expect(onAnswer.mock.calls.map((c: unknown[]) => c[0])).toEqual(['yes', 'maybe', 'no']);
+  });
+
+  test('someone who said maybe is asked in those words', () => {
+    setup(moved('maybe'));
+    expect(screen.getByText('You said maybe. Can you come on the new date?')).toBeTruthy();
+    expect(screen.getByText("I'm in")).toBeTruthy();
+    expect(screen.getByText('Still maybe')).toBeTruthy();
+  });
+
+  test("a small change, or someone who can't go: the usual line", () => {
+    setup(moved('yes', '2099-02-12T19:15:00'));
+    expect(screen.getByText("You're in")).toBeTruthy();
+    setup(moved('no'));
+    expect(screen.getByText("You can't make it")).toBeTruthy();
+    expect(screen.queryByText('The date changed')).toBeNull();
+  });
+});

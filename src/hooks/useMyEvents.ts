@@ -1,4 +1,4 @@
-import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
+import { askedFrom, EVENT_COLUMNS, withAddresses } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import { Event } from '@/lib/types';
 import { format } from 'date-fns';
@@ -6,7 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useAuth } from './useAuth';
 
-export type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rsvpStatus?: string };
+export type EventWithRole = Event & { role: 'host' | 'attending' | 'invited'; rsvpStatus?: string; answeredFor?: string | null };
 
 /** The events you host or have an RSVP on, for Home and All events. Reloads each time the page gets focus. */
 export function useMyEvents() {
@@ -33,7 +33,7 @@ export function useMyEvents() {
     const hosted: Row[] = (hostedRes.data ?? []).map((e) => ({ ...(e as Omit<Event, 'address' | 'contact_numbers'>), role: 'host' }));
     const rsvped: Row[] = (rsvpRes.data ?? [])
       .filter((r: any) => r.event && r.event.host_id !== user.id)
-      .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status }));
+      .map((r: any) => ({ ...r.event, role: r.status === 'yes' ? 'attending' : 'invited', rsvpStatus: r.status, answeredFor: r.answered_for }));
     const unique = [...hosted, ...rsvped].filter((e, i, arr) => arr.findIndex((x) => x.id === e.id) === i);
 
     setAsked((rsvpRes.data ?? []).filter((r: any) => !r.event && r.status === 'requested').map((r: any) => r.event_id));
@@ -60,9 +60,13 @@ export function splitByNow(events: EventWithRole[]) {
   };
 }
 
+/** The date you'd said yes or maybe to, while "Still coming?" waits for an answer (#581). */
+export const movedFrom = (e: EventWithRole) => askedFrom(e, { status: e.rsvpStatus, answered_for: e.answeredFor });
+
 // Where you stand with an event, in a few words
 export function standing(e: EventWithRole) {
   if (e.role === 'host') return 'Hosting';
+  if (movedFrom(e)) return 'New date';
   return { yes: "You're in", maybe: 'Maybe', no: "Can't go", requested: 'Asked to join' }[e.rsvpStatus ?? ''] ?? 'Invited';
 }
 
