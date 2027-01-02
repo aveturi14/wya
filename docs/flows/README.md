@@ -21,7 +21,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [collections.md](collections.md) | Starting a collection (on an event or standalone), joining in the app or through `/c/<code>`, requests, a share's states, the organiser, deadlines, which combinations exist | 23 / 40 | 15 |
 | [photos.md](photos.md) | The Photos tab, an event's album, uploading, viewing, saving, deleting, by role and event state | 10 / 23 | 13 |
 | [account.md](account.md) | Profile, photo and email, PayID, appearance, signing out, exporting and deleting your data, email reminders, code-only accounts | 14 / 40 | 19 |
-| [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 20 / 30 | 18 |
+| [system.md](system.md) | What happens without a tap: every notification and who gets it, the email queue, scheduled jobs, rate limits, live updates, deleted events and accounts | 21 / 31 | 18 |
 
 **Completeness check (2026-12-10).** Every screen, component, hook and `src/lib/` file is named in at least one file here, except pure helpers with no path of their own (`usePageTitle`, `readFile`, `gradient`). Every public database function is named, except the out-of-scope wallet and pledge functions, test-mode helpers (`test_topup`, `test_cashout`, `reset_test_wallet`, `clear_test_notifications`), `rls_auto_enable`, and three the app never calls (`get_access_gaps`, `set_agent_grant`, `cancel_action`). Re-run the check after a change:
 

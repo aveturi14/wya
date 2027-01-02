@@ -923,6 +923,29 @@ if ea and eb and ec:
     status, body = rpc("get_my_albums", {})
     check("Photos tab: logged-out visitors can't call get_my_albums", denied(status), (status, body))
 
+    # #573: thumbnails skip people you hid and photos you reported; the count doesn't change
+    def thumbs(token):
+        row = (albums(token) or {}).get(ea) or {}
+        return row.get("photo_count"), row.get("thumb_paths")
+    hosts_photo, status, body = add_photo(ea, HOST_ID, host)  # the newest, from someone else
+    check("test setup: the host adds a photo", status == 200, (status, body))
+    hosts_thumb = f"{ea}/{HOST_ID}/{hosts_photo}_thumb.jpg"
+    count, all_thumbs = thumbs(joiner)
+    guests_view = thumbs(guest)
+    rpc("hide_person", {"p_user": GUEST_ID}, joiner)
+    check("Photos tab: a hidden person's thumbnails are gone and the count stays", thumbs(joiner) == (count, [hosts_thumb]), thumbs(joiner))
+    check("…only for whoever hid them", thumbs(guest) == guests_view, thumbs(guest))
+    rpc("unhide_person", {"p_user": GUEST_ID}, joiner)
+    check("…and they're back after unhiding", thumbs(joiner) == (count, all_thumbs), thumbs(joiner))
+    if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):  # only psql can delete a report
+        rpc("report_item", {"p_kind": "photo", "p_target": hosts_photo, "p_event": ea, "p_type": "other"}, joiner)
+        after_report = thumbs(joiner)
+        check("Photos tab: a reported photo's thumbnail is gone for the reporter, and the count stays",
+              after_report[0] == count and hosts_thumb not in (after_report[1] or [hosts_thumb]), after_report)
+        check("…but not for anyone else", thumbs(guest) == guests_view, thumbs(guest))
+        subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c",
+                                 f"delete from public.reports where target_id = '{hosts_photo}'"])
+
     rpc("remove_guest", {"p_event_id": ea, "p_user_id": JOINER_ID}, host)
     check("a removed guest loses access to the album", photos_in(ea, joiner) == [] and sign(first_path, joiner)[0] >= 400)
     after = albums(joiner)
@@ -1087,6 +1110,9 @@ if bl:
     check("the removed guest sees their own", blocks(guest, bl) == [(GUEST_ID, "chat")], blocks(guest, bl))
     check("another guest doesn't", blocks(joiner, bl) == [], blocks(joiner, bl))
     check("a stranger doesn't", blocks(stranger, bl) == [], blocks(stranger, bl))
+    status, rows = rpc("get_my_chats", {}, guest)
+    check("removed from chat: no row and no preview in their chats",
+          status == 200 and bl not in [r["event_id"] for r in rows], (status, rows))
     check("removed from chat: reads no messages", chat_of(guest, bl) == [], chat_of(guest, bl))
     status, body = post_message(bl, GUEST_ID, guest, content="after")
     check("...can't send one", refused_with((status, body), "42501"), (status, body))
@@ -1103,6 +1129,9 @@ if bl:
     check("...can't add to the plan", refused_with(rpc("add_plan_item", {"p_event_id": bl, "p_title": "x", "p_duration_minutes": 30, "p_fixed_start": None}, guest), "42501"))
     check("...or remove from it", refused_with(rpc("remove_plan_item", {"p_item_id": item}, guest), "42501"))
     check("...or post it", refused_with(rpc("post_plan", {"p_event_id": bl}, guest), "42501"))
+    status, rows = rpc("get_plan", {"p_event_id": bl}, guest)
+    check("...or read it", status == 200 and rows == [] and get("plan_items", guest, f"event_id=eq.{bl}")[1] == [], (status, rows))
+    check("...which the others still can", len(rpc("get_plan", {"p_event_id": bl}, joiner)[1]) == 1)
     said = chat_of(host, bl)
     check("what they posted stays for everyone else", len(said) == 2 and len(chat_of(joiner, bl)) == 2, said)
     check("the other guest can still send", post_message(bl, JOINER_ID, joiner, content="hi")[0] == 201)
@@ -1140,6 +1169,9 @@ if bl:
     check("removed from chat only: still sees the album", len(photos_in(bl, guest) or []) == 2, photos_in(bl, guest))
     status, body = block(host, bl, GUEST_ID, "chat", False)
     check("the host can let them back into chat", status in (200, 204) and blocks(host, bl) == [], (status, body))
+    status, rows = rpc("get_my_chats", {}, guest)
+    row = next((r for r in rows if r["event_id"] == bl), None) if status == 200 else None
+    check("let back: the chat is in their list again, with its preview", row and row["last_message"], (status, rows))
     check("let back: reads again", len(chat_of(guest, bl)) >= 3, chat_of(guest, bl))
     check("...and writes", post_message(bl, GUEST_ID, guest, content="back")[0] == 201)
     _, rows = get("notifications", guest, f"type=eq.event_blocked&event_id=eq.{bl}&select=id")
@@ -1829,6 +1861,91 @@ for fn, args in (("claim_paid", {"p_obligation_id": ZERO_UUID}), ("confirm_recei
                  ("mark_refunded", {"p_obligation_id": ZERO_UUID}), ("confirm_receipt_share", {"p_receipt_id": ZERO_UUID, "p_expected_cents": 100})):
     status, body = rpc(fn, args)
     check(f"logged-out visitors can't call {fn}", denied(status), (status, body))
+
+# ---------------------------------------------------------------------------
+# #564: the wya team blocks an account from the SQL Editor. Needs psql, so local stack only
+if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+    print("Blocking an account from all of wya")
+
+    def sql(statement):
+        done = subprocess.run(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", statement],
+                              capture_output=True, text=True)
+        return done.returncode == 0, (done.stdout + done.stderr).strip()
+
+    for role in ("anon", "authenticated"):
+        for fn in ("private.block_account(uuid)", "private.unblock_account(uuid)"):
+            got = sql(f"select has_function_privilege('{role}', '{fn}', 'execute')")
+            check(f"{role} can't run {fn.split('(')[0]}", got == (True, "f"), got)
+    # The guest has chat, RSVPs and notifications, so a refusal means something
+    token = login("guest@wya.test")
+    credentials = {"email": "guest@wya.test", "password": PASSWORD}
+    published = "select schemaname || '.' || tablename from pg_publication_tables where pubname = 'supabase_realtime' "
+    got = sql(published + "and not exists (select 1 from pg_policies p where p.schemaname = pg_publication_tables.schemaname "
+              "and p.tablename = pg_publication_tables.tablename and p.permissive = 'RESTRICTIVE' "
+              "and p.policyname = 'Blocked accounts get nothing')")
+    check("every table Realtime sends refuses a blocked account", got == (True, ""), got)
+
+    def seen():
+        # Straight to row-level security, as Realtime asks it: no PostgREST, so no pre-request
+        claims = json.dumps({"sub": GUEST_ID, "role": "authenticated"})
+        return sql(f"begin; set local role authenticated; select set_config('request.jwt.claims', '{claims}', true); "
+                   "select count(*) > 0 from public.chat_messages; rollback")
+
+    def files():
+        status, body = request("POST", "/storage/v1/object/list/avatars", token, {"prefix": GUEST_ID})
+        return [f["name"] for f in body] if status == 200 else (status, body)
+
+    def remove(path):
+        return request("DELETE", "/storage/v1/object/avatars", token, {"prefixes": [path]})
+
+    kept, late = f"{GUEST_ID}/block-{uuid.uuid4()}.jpg", f"{GUEST_ID}/block-{uuid.uuid4()}.jpg"
+    check("before the block, the guest uploads", upload_bytes("avatars", kept, token, JPEG, "image/jpeg") == 200)
+    check("...and reads chat under row-level security", seen()[1].endswith("t"), seen())
+    try:
+        done = sql(f"select private.block_account('{GUEST_ID}')")
+        check("the team can block an account", done[0], done)
+        status, body = get("profiles", token, "select=id")
+        check("a token issued before the block reads no table", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        status, body = rpc("get_my_phone", {}, token)
+        check("...and calls no function", status == 403 and body.get("hint") == "account_blocked", (status, body))
+        check("...and uploads nothing", upload_bytes("avatars", late, token, JPEG, "image/jpeg") >= 400)
+        check("...and reads no file", files() == [], files())
+        status, body = request("POST", f"/storage/v1/object/sign/avatars/{kept}", token, {"expiresIn": 60})
+        check("...and signs no file link", status >= 400, (status, body))
+        status, body = remove(kept)
+        check("...and deletes nothing", status >= 400 or body == [], (status, body))
+        got = seen()
+        check("...and Realtime's question, may they see this row, is no", got[1].endswith("f"), got)
+        status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
+        check("a blocked account can't sign in", status == 400 and body.get("error_code") == "user_banned", (status, body))
+        got = sql(f"select count(*) from auth.sessions where user_id = '{GUEST_ID}'")
+        check("its sessions are ended", got == (True, "0"), got)
+        status, body = get("profiles", login("host@wya.test"), "select=id")
+        check("everyone else carries on", status == 200 and body, (status, body))
+        status, body = rpc("get_invite_preview", {"p_code": "seedinvite"})
+        check("and so do signed-out visitors", status == 200 and body, (status, body))
+        if os.environ.get("WYA_SUPABASE_SERVICE_KEY"):
+            key = os.environ["WYA_SUPABASE_SERVICE_KEY"]
+            status, body = request("GET", "/rest/v1/profiles?select=id&limit=1", key, headers={"apikey": key})
+            check("and the server's own key", status == 200 and body, (status, body))
+    finally:
+        done = sql(f"select private.unblock_account('{GUEST_ID}')")
+    check("the team can unblock it", done[0], done)
+    status, body = get("profiles", token, "select=id")
+    check("unblocked, the same token reads again", status == 200 and body, (status, body))
+    status, body = rpc("get_my_phone", {}, token)
+    check("...calls functions", status == 200, (status, body))
+    check("...uploads", upload_bytes("avatars", late, token, JPEG, "image/jpeg") == 200)
+    check("...reads its files", kept.split("/")[1] in files(), files())
+    check("...is seen by row-level security", seen()[1].endswith("t"), seen())
+    for path in (kept, late):
+        status, body = remove(path)
+        check("...and deletes", status == 200 and len(body) == 1, (status, body))
+    status, body = request("POST", "/auth/v1/token?grant_type=password", body=credentials)
+    check("an unblocked account signs in again", status == 200, (status, body))
+    got = sql(f"begin; update auth.users set email = 'deleted-x@deleted.invalid' where id = '{GUEST_ID}'; "
+              f"select private.unblock_account('{GUEST_ID}'); rollback")
+    check("unblocking never lifts a deleted account's ban", not got[0] and "No account to unblock" in got[1], got)
 
 print()
 if failures:

@@ -236,6 +236,9 @@ flowchart TD
   ref -->|"offline"| AUTHE32["AUTH-E32: Session kept; screens show Can't reach wya or Your sign-in has expired; no redirect"]:::err
   AUTHE32 -->|"back online"| ref
   web(["Web: signed out in another tab"]) -->|"tabs share the session"| out
+  %% src: src/lib/supabase.ts fetchNoticingBlock; src/components/auth/BlockedScreen.tsx
+  U -.->|"the wya team blocks the account: any database request, or signing in, is refused"| AUTHE43["AUTH-E43: Your wya account is blocked, over the whole app"]:::err
+  AUTHE43 -->|"Sign out"| welcome
   out --> AUTHE31{"AUTH-E31: Which page?"}
   AUTHE31 -->|"event, pay, collect, receipt, dues, activity"| login["Login with returnTo"]
   AUTHE31 -->|"a tab"| welcome["Welcome"]
@@ -357,6 +360,7 @@ flowchart TD
 | AUTH-E35 | Reset link opened on the web while signed in as someone else | Link's account replaces the session | none |
 | AUTH-E36 | `/reset-password` opened while signed in, no link | Password form for the current account; no old password asked | none |
 | AUTH-E37 | Stored session read throws | `loading` stays true; blank, no redirect | none |
+| AUTH-E43 | The wya team blocked the account (#564): a signed-in request, a password, or a code | "Your wya account is blocked" with Sign out; nothing behind it can be used. Auth refuses a blocked address before it checks the password or code | `BlockedScreen.test.tsx`, `blockedFetch.test.tsx` ("AUTH-E43: …"); `rls_check.py` ("Blocking an account from all of wya") |
 | AUTH-H13 | Close the collection link's sheet, then open it again | What was typed and the code step are still there | `EmailCodeSignIn.test.tsx` ("closing the sheet and opening it again keeps the code step") |
 | AUTH-E38 | Code-only person on Login | Fixed by J11: Login asks for the code first | `login.test.tsx` ("AUTH-H4/H9: …") |
 | AUTH-H10 | Login after a code or password sign-in on this device | Email filled in on the email step. Phones keep it after sign-out; the web forgets it on sign-out (shared browsers); Delete account forgets it everywhere | `login.test.tsx`, `useAuth.test.tsx`, `DeleteAccount.test.tsx` ("AUTH-H10: …", "ACC-H4: …"); `tests/e2e/account.spec.ts` (web: empty after sign-out) |

@@ -2,7 +2,8 @@
 -- What they already posted stays; they keep the rest of the event, money included.
 -- The block hangs on the event and the account, not on the RSVP: someone removed from the event who
 -- comes back is still out of chat or photos until the host lets them back.
--- The Chats list (get_my_chats) follows private.can_chat in #561.
+-- The Chats list (get_my_chats, also the event page's Chat line and unread counts) follows
+-- private.can_chat in #561: merge this after it.
 -- Safe to re-run.
 
 create table if not exists public.event_blocks (
@@ -153,6 +154,48 @@ begin
     raise exception 'Only whoever added it, or the host, can remove it' using errcode = '42501';
   end if;
   delete from public.plan_items where id = p_item_id;
+end;
+$$;
+
+-- The plan is posted in the chat, and any guest can read it without can_chat
+drop policy if exists "Event people see the plan" on public.plan_items;
+create policy "Event people see the plan" on public.plan_items for select to authenticated
+  using ((private.is_event_host(event_id) or private.is_event_guest(event_id))
+         and not private.is_blocked(event_id, (select auth.uid()), 'chat'));
+
+create or replace function public.get_plan(p_event_id uuid)
+returns table (id uuid, item_order int, title text, duration_minutes int, fixed_start timestamptz,
+               starts_at timestamptz, ends_at timestamptz, conflict boolean, created_by uuid)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_cursor timestamptz;
+  v_item record;
+  v_first boolean := true;
+begin
+  if not (private.is_event_host(p_event_id) or private.is_event_guest(p_event_id))
+     or private.is_blocked(p_event_id, (select auth.uid()), 'chat') then
+    return;
+  end if;
+  select e.date into v_cursor from public.events e where e.id = p_event_id;
+  for v_item in
+    select p.id, p.position, p.title, p.duration_minutes, p.fixed_start, p.created_by
+    from public.plan_items p where p.event_id = p_event_id order by p.position
+  loop
+    id := v_item.id; item_order := v_item.position; title := v_item.title;
+    duration_minutes := v_item.duration_minutes; fixed_start := v_item.fixed_start; created_by := v_item.created_by;
+    if v_item.fixed_start is not null then
+      -- A booking keeps its time; it clashes if the previous thing runs past it
+      conflict := not v_first and v_cursor > v_item.fixed_start;
+      starts_at := v_item.fixed_start;
+    else
+      conflict := false;
+      starts_at := v_cursor;
+    end if;
+    ends_at := starts_at + make_interval(mins => v_item.duration_minutes);
+    v_cursor := ends_at;
+    v_first := false;
+    return next;
+  end loop;
 end;
 $$;
 
