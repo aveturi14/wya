@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""The email queue (#187, part of #100): one email per reminder, pause, resume, stop, opt-out.
+"""The email queue (#187, part of #100): one email per reminder, pause, resume, stop, opt-out,
+one per report to the team (#566), and none to reserved test domains.
 
 Local stack only (scripts/test-db.sh runs it): it needs the service key to call claim_emails, and that key
 must never be pointed at wya-dev. Nothing is sent; claim_emails is what the sender will call.
 
     WYA_SUPABASE_URL=… WYA_SUPABASE_ANON_KEY=… WYA_SUPABASE_SERVICE_KEY=… python3 -I supabase/tests/email_queue.py
 """
-import datetime, json, os, secrets, sys, urllib.error, urllib.request
+import datetime, json, os, secrets, subprocess, sys, urllib.error, urllib.request
 
 URL = os.environ.get("WYA_SUPABASE_URL", "")
 KEY = os.environ.get("WYA_SUPABASE_ANON_KEY", "")
 SERVICE = os.environ.get("WYA_SUPABASE_SERVICE_KEY", "")
-if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY and SERVICE):
-    sys.exit("Local stack only: set WYA_SUPABASE_URL (localhost), WYA_SUPABASE_ANON_KEY and WYA_SUPABASE_SERVICE_KEY. Use scripts/test-db.sh.")
+DB = os.environ.get("SUPABASE_DB_URL", "")
+if not (URL.startswith(("http://127.0.0.1", "http://localhost")) and KEY and SERVICE and ("@127.0.0.1" in DB or "@localhost" in DB)):
+    sys.exit("Local stack only: set SUPABASE_DB_URL, WYA_SUPABASE_URL (localhost), WYA_SUPABASE_ANON_KEY and WYA_SUPABASE_SERVICE_KEY. Use scripts/test-db.sh.")
 failed = []
 
 
@@ -36,8 +38,13 @@ def rpc(fn, args, token=None, key=KEY):
     return call(f"/rest/v1/rpc/{fn}", args, token, key=key)
 
 
+def psql(sql):
+    return subprocess.run(["psql", DB, "-XAtq", "-v", "ON_ERROR_STOP=1", "-c", sql], capture_output=True, text=True, check=True).stdout.strip()
+
+
 def signup(name, tag):
-    email = f"emailq-{name}-{tag}@wya.test"
+    # not a reserved test domain (claim_emails skips those); .internal is never public, and nothing is sent here
+    email = f"emailq-{name}-{tag}@queue.wya.internal"
     status, body = call("/auth/v1/signup", {"email": email, "password": secrets.token_urlsafe(18), "data": {"full_name": name.title()}})
     assert status == 200, (status, body)
     return email, body["access_token"], body["user"]["id"]
@@ -90,7 +97,8 @@ check("nor mark one as sent", status in (401, 403, 404), (status, body))
 sid, debt = split("Dinner")
 first = claim()
 check("Jo gets one 'you owe' email", kinds(first, jo_email) == ["split_owed"], first)
-COLUMNS = {"outbox_id", "to_email", "type", "event_title", "actor_name", "event_id", "obligation_id", "collection_id", "obligation_kind"}
+COLUMNS = {"outbox_id", "to_email", "type", "event_title", "actor_name", "event_id", "obligation_id", "collection_id", "obligation_kind",
+           "report_id", "report_kind", "report_type", "serious", "about_host"}
 check("it carries only the address, type, event title, the other person's name and ids for the link",
       all(set(r) == COLUMNS for r in first) and "secret street" not in json.dumps(first), first)
 
@@ -187,5 +195,58 @@ check("...with the collection and the share", ids(rows, "collect_refund_refused"
 notify(mo_id, "collect_refund_refused", event, collection_id=pot, obligation_id=share)
 rpc("mark_refunded", {"p_obligation_id": share}, payer)
 check("...but not once it's been refunded after all", claim() == [], "rows after the refund")
+
+# Reserved test domains are skipped, never handed out (#566) -----------------------------------------------
+SKIPPED = ["a@wya.test", "b@mail.example", "c@nowhere.invalid", "d@app.localhost", "e@example.com", "f@sub.example.org", "g@EXAMPLE.NET"]
+KEPT = ["h@queue.wya.internal", "i@notexample.com", "j@latest.dev"]
+people = {f"{tag}{address}": None for address in SKIPPED + KEPT}
+for address in people:
+    # straight into auth: some of these the sign-up API refuses
+    people[address] = psql("insert into auth.users (id, instance_id, aud, role, email) values (gen_random_uuid(), "
+                           f"'00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '{address}') returning id")
+    notify(people[address], "event_cancelled")
+rows = claim()
+check("reminders to reserved test domains are never handed out", sorted(r["to_email"].lower() for r in rows) == sorted(f"{tag}{a}".lower() for a in KEPT), rows)
+ids_of = ",".join(f"'{people[tag + a]}'" for a in SKIPPED)
+check("...they're marked skipped, so nothing waits or counts as failing",
+      psql(f"select count(*) filter (where skipped_at is not null and attempts = 0) from private.email_outbox where user_id in ({ids_of})") == str(len(SKIPPED)))
+
+# Auth can't list users made by hand like this, so they don't outlive the check
+psql("delete from auth.users where id in (%s)" % ",".join(f"'{i}'" for i in people.values()))
+
+# One email to the team per report (#566) --------------------------------------------------------------
+def report_rows():
+    status, rows = rpc("claim_emails", {"p_limit": 50}, key=SERVICE)
+    assert status == 200, (status, rows)
+    return [r for r in rows if r["type"] == "report" and r["report_id"] in ours]
+
+
+def report(kind, target, type_, who):
+    status, body = rpc("report_item", {"p_kind": kind, "p_target": target, "p_event": event, "p_type": type_, "p_note": "private note"}, who)
+    return status, body
+
+
+rpc("set_email_reminders", {"p_on": False}, jo)  # neither the reporter's nor anyone's opt-out matters
+status, body = report("person", payer_id, "hate", jo)
+assert status in (200, 204), (status, body)
+status, body = report("person", payer_id, "spam", jo)
+check("a second report of the same thing is refused", status >= 400 and "already_reported" in str(body), (status, body))
+ours = [psql(f"select id from public.reports where event_id = '{event}'")]
+check("...and one report queues one email", psql(f"select count(*) from private.email_outbox where report_id = '{ours[0]}'") == "1")
+got = report_rows()
+check("it is handed to the sender", len(got) == 1, got)
+check("...with the kind, type and flags, and no address, words or names",
+      got and {k: v for k, v in got[0].items() if k != "outbox_id" and v is not None} ==
+      {"type": "report", "report_id": ours[0], "report_kind": "person", "report_type": "hate", "serious": True, "about_host": True}, got)
+check("running the job again sends no second one", report_rows() == [], "second run")
+
+# Four more at once: the 3 an hour cap is for people, not the team
+for who, target in ((jo, kim_id), (jo, mo_id), (kim, jo_id), (kim, payer_id)):
+    status, body = report("person", target, "other", who)
+    assert status in (200, 204), (status, body)
+ours = psql(f"select id from public.reports where event_id = '{event}'").split()
+got = report_rows()
+check("the hourly cap doesn't hold reports back", len(got) == 4 and not any(r["serious"] for r in got), got)
+psql(f"delete from public.reports where event_id = '{event}'")
 
 sys.exit(1 if failed else 0)
