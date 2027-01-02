@@ -12,7 +12,7 @@ const guests = [
   makeGuest('d', 'Di', 'invited'), makeGuest('e', 'Ed', 'no'), makeGuest('f', 'Flo', 'requested'),
 ];
 const setup = (props: Partial<React.ComponentProps<typeof HostTools>> = {}) => {
-  const fns = { onInvite: jest.fn(), onRemind: jest.fn(), onManage: jest.fn(), onGuests: jest.fn() };
+  const fns = { onInvite: jest.fn(), onRemind: jest.fn(), onRemindNewDate: jest.fn(), onManage: jest.fn(), onGuests: jest.fn() };
   render(<HostTools guests={guests} maxGuests={null} {...fns} {...props} />);
   return fns;
 };
@@ -50,6 +50,29 @@ test('an empty guest list reads zero everywhere', () => {
 test('the count is one card with "See all", on every size (#394)', () => {
   setup();
   expect(screen.getByText('See all')).toBeTruthy();
+});
+
+describe('after a date change (EVT-H17, #581)', () => {
+  test('says how many have to answer, and reminds only them', () => {
+    const f = setup({ newDate: { waiting: ['a', 'c'], answered: 1 } });
+    expect(screen.getByText("2 haven't answered the new date")).toBeTruthy();
+    expect(screen.getByText('1 of 3 has')).toBeTruthy();
+    fireEvent.press(screen.getByText('Remind 2'));
+    expect(f.onRemindNewDate).toHaveBeenCalledWith(['a', 'c']);
+    expect(f.onRemind).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText(card));
+    expect(f.onGuests).toHaveBeenCalledTimes(1);
+  });
+  test('one person', () => {
+    setup({ newDate: { waiting: ['a'], answered: 0 } });
+    expect(screen.getByText("1 hasn't answered the new date")).toBeTruthy();
+    expect(screen.getByText('0 of 1 have')).toBeTruthy();
+  });
+  test.each([null, { waiting: [], answered: 3 }])('nobody left to answer: no line (%j)', (newDate) => {
+    setup({ newDate });
+    expect(screen.queryByText(/the new date/)).toBeNull();
+    expect(screen.getByLabelText(card)).toBeTruthy();
+  });
 });
 
 describe('requests to join', () => {

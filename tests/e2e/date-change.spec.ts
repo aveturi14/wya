@@ -34,11 +34,20 @@ test('moving an event asks the host first, then tells the guest both times and a
   await expect(guest.getByText(new RegExp(`^Hana moved ${title} to .+, 9:30 PM$`))).toBeVisible();
   await expect(guest.getByText(/^It was .+, 7:00 PM · /)).toBeVisible();
 
-  await guest.getByLabel(`Answer: ${title}`, { exact: true }).click();
+  // The host sees who's left, and reminds them (EVT-H17)
+  await page.goto(`/event/${id}`);
+  await expect(page.getByText("1 hasn't answered the new date")).toBeVisible();
+  await button(page, 'Remind 1 about the new date').click();
+  await expect.poll(async () => (await api<unknown[]>(`/rest/v1/notifications?event_id=eq.${id}&type=eq.event_updated&data->>reminder=eq.true&select=id`, { as: gus })).length).toBe(1);
+
+  await guest.getByLabel(`Answer: ${title}`, { exact: true }).first().click();
   await expect(guest.getByText('The date changed')).toBeVisible();
   await button(guest, 'Still in').click();
   await expect(guest.getByText("You're in", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(guest.getByText('The date changed')).toBeHidden();
+  await page.reload();
+  await expect(button(page, 'Remind')).toBeVisible();
+  await expect(page.getByText(/answered the new date/)).toBeHidden();
   await guest.goto('/home');
   await expect(guest.getByText(/^Hey Gus/)).toBeVisible();
   await expect(guest.getByText(`${title} moved to 9:30 PM`)).toBeHidden();

@@ -2,7 +2,7 @@ import { Guest } from '@/components/GuestList';
 import { useAuth } from '@/hooks/useAuth';
 import { showAlert } from '@/lib/alert';
 import { CollectionStatus } from '@/lib/collections';
-import { EVENT_COLUMNS, withAddresses } from '@/lib/events';
+import { EVENT_COLUMNS, newDateAnswers, withAddresses } from '@/lib/events';
 import { haptics } from '@/lib/haptics';
 import { freshChannel } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
@@ -17,6 +17,8 @@ export function useEventPage(id: string) {
   const [host, setHost] = useState<Profile | null>(null);
   const [rsvp, setRsvp] = useState<Rsvp | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
+  // Host only: who has answered a new date (#581)
+  const [newDate, setNewDate] = useState<ReturnType<typeof newDateAnswers> | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   // Null when this user may not share the invite (guest, and the host turned re-sharing off)
@@ -45,6 +47,10 @@ export function useEventPage(id: string) {
       supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', data.host_id).maybeSingle().then(({ data: hostData }) => {
         if (hostData) setHost({ ...hostData, phone: null });
       });
+    }
+    if (data?.host_id === user.id) {
+      const { data: rows } = await supabase.from('rsvps').select('user_id, status, answered_for, reanswered_for').eq('event_id', id);
+      setNewDate(newDateAnswers(data as Pick<Event, 'kind' | 'date'>, rows ?? []));
     }
     setInviteCode(code ?? null);
     // Cleared when there's no row: a declined request is deleted
@@ -105,5 +111,5 @@ export function useEventPage(id: string) {
     return full?.split(' ')[0] ?? null;
   };
 
-  return { user, event, host, rsvp, guests, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer, isHost, isGoing, canChat, nameOf };
+  return { user, event, host, rsvp, guests, newDate, loading, loadError, inviteCode, collection, focusTick, reload, reloadCollection, answer, isHost, isGoing, canChat, nameOf };
 }

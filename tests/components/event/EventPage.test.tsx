@@ -64,7 +64,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 type State = {
   event: object | null; eventError?: object; rsvp: object | null; guests: object[]; inviteCode: string | null; messages: object[];
   rsvpUpdate: { data?: object; error?: object | null }; insert: { error?: object | null }; muted: boolean; collection: object | null;
-  chats?: object[]; photos?: object[];
+  chats?: object[]; photos?: object[]; answers?: object[];
 };
 let s: State;
 let updates: object[];
@@ -81,7 +81,7 @@ const wire = () => {
   mockFrom.mockImplementation((table: string) => {
     if (table === 'events') return { select: () => query({ data: s.eventError ? null : s.event, error: s.eventError ?? null }) };
     if (table === 'profiles') return { select: () => query({ data: host }) };
-    if (table === 'rsvps') return { select: () => query({ data: s.rsvp }), update: (v: object) => { updates.push(v); return query(s.rsvpUpdate); } };
+    if (table === 'rsvps') return { select: (c: string) => query({ data: c === '*' ? s.rsvp : s.answers ?? null }), update: (v: object) => { updates.push(v); return query(s.rsvpUpdate); } };
     if (table === 'chat_messages') return { select: () => query({ data: s.messages }), insert: (v: object) => { inserts.push(v); return query(s.insert); } };
     if (table === 'host_mutes') return { select: () => query({ data: s.muted ? { host_id: 'u-host' } : null }) };
     if (table === 'collections') return { select: () => query({ data: s.collection }) };
@@ -529,6 +529,18 @@ describe('the host reminds people (CHAT-E37)', () => {
   test('once every 12 hours', async () => {
     await remind({ error: { hint: 'rate_limited', message: 'x' } });
     await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Already reminded', 'You can nudge people once every 12 hours.'));
+  });
+  test('a new date: Remind goes to those who still have to answer it (EVT-H17, #581)', async () => {
+    asHost(makeEvent({ host_id: 'u-me', date: '2099-02-20T19:00:00' }));
+    const row = (user_id: string, was: string | null, now: string | null) => ({ user_id, status: 'yes', answered_for: was, reanswered_for: now });
+    s.answers = [row('a', '2099-02-12T19:00:00', null), row('b', null, '2099-02-20T19:00:00')];
+    const reply = mockRpc.getMockImplementation()!;
+    mockRpc.mockImplementation(async (fn: string) => (fn === 'remind_new_date' ? { data: 1 } : reply(fn)));
+    await open();
+    expect(await screen.findByText('1 of 2 has')).toBeTruthy();
+    fireEvent.press(screen.getByText('Remind 1'));
+    await waitFor(() => expect(mockShowAlert).toHaveBeenCalledWith('Reminder sent', '1 person got a nudge in Activity.'));
+    expect(mockRpc).toHaveBeenCalledWith('remind_new_date', { p_event_id: 'e1', p_user_ids: ['a'] });
   });
   test('another failure says "Could not send reminders"', async () => {
     await remind({ error: { message: 'down' } });

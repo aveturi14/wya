@@ -13,7 +13,7 @@ Not drawn: the wallet, pledges and no-show fines, the assistant, push and live l
 | [auth.md](auth.md) | App start, root redirects and `returnTo`, links opened signed out, password sign-up, sign-in, forgot and reset, emailed code (`send-code`), code-only accounts, losing the session | 13 / 42 | 24 |
 | [home.md](home.md) | Home (next up, Coming up, Needs you), All events, Activity, badges, the phone bar and desktop top bar, deep links and Back, unknown links | 13 / 19 | 8 |
 | [invite.md](invite.md) | Opening an invite link, `accept_invite`, asking to join and the host's answer, sharing, Invite people (past people, circles, WhatsApp/SMS), link settings | 13 / 33 | 15 |
-| [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 12 / 29 | 11 |
+| [event.md](event.md) | The event page for every role and event state, tabs and layouts, RSVP, on the day, guest list, edit and delete (money block), Who came?, live updates | 13 / 29 | 11 |
 | [create.md](create.md) | The form step by step, `create_event`, open events: finding a time and locking it, leaving mid-form, what to do next | 7 / 29 | 10 |
 | [chat.md](chat.md) | The Chats tab, sending text and images, slash commands, poll and split cards, the desktop two-pane Chats | 20 / 40 | 9 |
 | [bills.md](bills.md) | Starting a bill, reading the receipt (iPhone only; typed or pasted elsewhere), the draft, claiming, confirming, locking, reopening, cancelling, who sees bills | 12 / 47 | 25 |

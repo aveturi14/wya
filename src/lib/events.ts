@@ -38,6 +38,13 @@ export const askedFrom = (e: Pick<Event, 'kind' | 'date'>, r: { status?: string;
   r?.answered_for && (r.status === 'yes' || r.status === 'maybe') && e.kind !== 'open' && new Date(e.date).getTime() > now
     && isNewDate(new Date(r.answered_for), new Date(e.date)) ? new Date(r.answered_for) : null;
 
+/** Who still has to answer a new date, and how many have (#581). For the host, from the event's RSVP rows. */
+export function newDateAnswers(e: Pick<Event, 'kind' | 'date'>, rows: { user_id: string; status: string; answered_for: string | null; reanswered_for: string | null }[], now = Date.now()) {
+  const waiting = rows.filter((r) => askedFrom(e, r, now)).map((r) => r.user_id);
+  const answered = rows.filter((r) => !waiting.includes(r.user_id) && r.reanswered_for && !isNewDate(new Date(r.reanswered_for), new Date(e.date))).length;
+  return { waiting, answered };
+}
+
 /** Fills in `address` and `contact_numbers` where the caller may see them; null means hidden (or unread). */
 export async function withAddresses<T extends Omit<Event, 'address' | 'contact_numbers'>>(events: T[]): Promise<(T & Pick<Event, 'address' | 'contact_numbers'>)[]> {
   if (events.length === 0) return [];

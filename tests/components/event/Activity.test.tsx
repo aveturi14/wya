@@ -140,6 +140,15 @@ describe('Answer on a new date (#581)', () => {
   const move = (id: string, date: string) => note(id, { type: 'event_updated', data: { actor_name: 'Hana Host', title: 'Sunday dinner', changes: ['time'], date, old_date: '2099-02-12T19:00:00Z' } });
   const both = () => [move('n2', '2099-02-20T19:00:00Z'), move('n1', '2099-02-15T19:00:00Z')];
 
+  test('a reminder says so, and has the button too', async () => {
+    const n = move('n3', '2099-02-20T19:00:00Z') as { data: object };
+    notifications = [{ ...n, data: { ...n.data, reminder: true } }];
+    mine = [{ event_id: 'e1', status: 'yes', answered_for: '2099-02-12T19:00:00Z' }];
+    render(<ActivityScreen />);
+    expect(await screen.findByText(/^Hana is waiting on your answer: Sunday dinner moved to/)).toBeTruthy();
+    expect(screen.getByLabelText('Answer: Sunday dinner')).toBeTruthy();
+  });
+
   test('only the note with the date it is on now has the button, and it opens the event', async () => {
     notifications = both();
     mine = [{ event_id: 'e1', status: 'yes', answered_for: '2099-02-12T19:00:00Z' }];

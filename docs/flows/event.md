@@ -196,6 +196,8 @@ flowchart TD
 
   %% src: HostTools onRemind, src/app/event/[id].tsx remind
   H(["Host's tools"]) -->|"Remind"| rem["remind_unanswered: CHAT-H6, a second time within 12 h says Already reminded (CHAT-E13)"]
+  H -->|"someone hasn't answered a new date"| nd["EVT-H17: 5 haven't answered the new date, 3 of 8 have"]
+  nd -->|"Remind 5"| rnd["remind_new_date: only them, and a second time within 12 h says Already reminded"]
   H -->|"Invite"| inv["Invite people: invite.md section 5"]
   H -->|"Manage"| mg["Manage page: section 6"]
   H -->|"Let in or Decline on a request card"| ask
@@ -328,6 +330,7 @@ flowchart TD
 | EVT-H14 | The ••• menu | Share invite, Invite people and muting, each only when allowed | `EventPage.test.tsx` |
 | EVT-H15 | Host saves another day, or a start an hour or more away | Asked first, with how many people get told and how many are asked again. Cancel saves nothing. A smaller change, or nobody to tell, saves straight away | `EditEvent.test.tsx` ("a new date"), `EventForm.test.tsx` ("saying no to the new date saves nothing…"); `tests/e2e/date-change.spec.ts` |
 | EVT-H16 | A guest who said in or maybe opens an event that has moved | A card in place of "You're in" gives both dates and asks again. They keep their answer until they give one; several moves ask once, from the date they answered for. Can't go, after paying a deposit, says that doesn't ask for it back | `RsvpBar.test.tsx`, `EventPage.test.tsx` ("can't go after paying"), `unit_events.mjs`, `rls_check.py` ("after a move, a Going answer is still for the old date"), `tests/e2e/date-change.spec.ts` |
+| EVT-H17 | The host opens an event whose date moved | A line under the counts says how many haven't answered the new date, and how many have. Remind tells only them, once in 12 hours. The line goes once everyone has answered, or the event starts | `HostTools.test.tsx` ("after a date change"), `EventPage.test.tsx` ("a new date: Remind"), `unit_events.mjs`, `rls_check.py` ("the host reminds only who still has to answer"), `tests/e2e/date-change.spec.ts` |
 | EVT-E40 | Removing a no-account answer fails | "Could not remove answer" | none |
 | EVT-E41 | Manage can't load | "Couldn't load this event" with Try again | none |
 | EVT-E42 | A Manage setting fails to save | "Could not save"; the saved value comes back | `Manage.test.tsx` |
