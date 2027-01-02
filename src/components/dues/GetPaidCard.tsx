@@ -17,20 +17,22 @@ export function useMyPayid() {
   const { user } = useAuth();
   const [value, setValue] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false); // couldn't read it, which isn't the same as having none
   const reload = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from('payment_methods').select('value').eq('provider', 'payid').maybeSingle();
+    const { data, error } = await supabase.from('payment_methods').select('value').eq('provider', 'payid').maybeSingle();
     setValue(data?.value ?? null);
+    setFailed(!!error);
     setLoaded(true);
   }, [user]);
   useEffect(() => { reload(); }, [reload]);
-  return { payid: value, loaded, reload };
+  return { payid: value, loaded, failed, reload };
 }
 
 export default function GetPaidCard() {
   const { theme } = useTheme();
   const provider = getProvider();
-  const { payid, loaded, reload } = useMyPayid();
+  const { payid, loaded, failed, reload } = useMyPayid();
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -60,7 +62,13 @@ export default function GetPaidCard() {
       <Text style={theme.type.bodySecondary}>
         People who owe you for a bill or a collection pay you here, straight from their bank.
       </Text>
-      {editing || !payid ? (
+      {failed ? (
+        // No form here: saving would replace a PayID we couldn't see
+        <>
+          <Text style={theme.type.body}>Couldn&apos;t load your PayID. Check your connection and try again.</Text>
+          <Button title="Try again" variant="soft" onPress={reload} />
+        </>
+      ) : editing || !payid ? (
         <>
           <TextField
             label={provider.inputLabel}

@@ -74,7 +74,7 @@ flowchart TD
 
   %% src: GetPaidCard.tsx useMyPayid, Save disabled while provider.normalize fails
   card -.->|"still loading"| blank["Sheet is empty until the PayID loads"]
-  card -.->|"read fails"| ACCE25["ACC-E25: Looks like no PayID: the add form shows"]:::err
+  card -.->|"read fails"| ACCE25["ACC-E25: Couldn't load your PayID, with Try again. No add form"]:::err
   card -->|"typed value isn't a PayID"| dis["Save stays disabled; same rules as the database"]
   card -->|"Change, then Save"| ACCH10[["ACC-H10: set_payid replaces the old one"]]:::sys
   ACCH10 --> saved
@@ -245,7 +245,7 @@ flowchart TD
 | ACC-E22 | Save Profile with the name emptied | Refused: Save is off, and a saved name is trimmed | `account.test.tsx` ("ACC-E22: …") |
 | ACC-E23 | Profile save offline or with an expired session | Plain words through `friendlyError` (fixed in #294) | `account.test.tsx` ("ACC-E23: offline, the profile save alert says the connection failed") |
 | ACC-E24 | PayID save or remove offline | Plain words (`friendlyError`); the PayID typed stays | `tests/components/media/payid.test.tsx` |
-| ACC-E25 | PayID read fails | Add form shows as if none saved | none |
+| ACC-E25 | PayID read fails | You row and sheet say it couldn't load (Try again), not that there's none; Ask for money keeps its form | `tests/components/media/payid.test.tsx`, `account.test.tsx`, `AskSheet.test.tsx` |
 | ACC-E26 | Remove PayID while organising an open or funded collection | Refused, same message as ACC-E9 | none |
 | ACC-E28 | `get_host_record` fails | Retired by J11 (#325): Y1 has no Came to / Hosted stats | n/a |
 | ACC-E29 | Change email offline | Send and Continue: "Can't reach wya" (Continue fixed in #290) | `ChangeEmail.test.tsx` ("ACC-E29: Continue offline says the connection failed, not that the code is wrong") |

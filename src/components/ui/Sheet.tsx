@@ -2,7 +2,7 @@ import { Motion } from '@/constants/motion';
 import { Space } from '@/constants/theme';
 import { WIDE_BREAKPOINT } from '@/hooks/useLayout';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, Text, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -38,6 +38,7 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   const [mounted, setMounted] = useState(visible);
   const y = useSharedValue(screen);
   const fade = useSharedValue(0);
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     if (visible) {
@@ -68,10 +69,18 @@ export default function Sheet({ visible, onClose, title, subtitle, children, foo
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: reduceMotion ? fade.value : 1 }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
 
+  // On the web the keyboard shrinks the sheet, which can leave the box being typed in under the footer.
+  // Only when the size changes, so the person's own scrolling is left alone.
+  const keepFocusedInView = () => {
+    const box = scrollRef.current?.getScrollableNode() as unknown as HTMLElement | undefined;
+    const focused = document.activeElement;
+    if (focused && box?.contains(focused)) focused.scrollIntoView({ block: 'center' }); // not 'nearest': that cuts off the box's edge
+  };
+
   if (!mounted) return null;
 
   const body = scroll
-    ? <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+    ? <ScrollView ref={scrollRef} onLayout={Platform.OS === 'web' ? keepFocusedInView : undefined} style={{ flexGrow: 0 }} contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>{children}</ScrollView>
     : <View style={[styles.content, { flex: height ? 1 : undefined }, contentStyle]}>{children}</View>;
 
   return (

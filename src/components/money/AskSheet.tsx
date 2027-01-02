@@ -88,7 +88,7 @@ export default function AskSheet({ eventId, visible, onClose, prefill, onDone }:
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id;
-  const { payid, loaded: payidLoaded, reload: reloadPayid } = useMyPayid();
+  const { payid, loaded: payidLoaded, failed: payidFailed, reload: reloadPayid } = useMyPayid();
   const { start, starting } = useStartReceipt(userId);
 
   const [events, setEvents] = useState<AskEvent[]>([]);
@@ -267,7 +267,8 @@ export default function AskSheet({ eventId, visible, onClose, prefill, onDone }:
   const receipt = (way: 'camera' | 'library' | 'manual') =>
     event && start(event.id, way, what.trim(), () => { reset(); onClose(); onDone?.(); });
 
-  const needsPayid = mode === 'before' && payidLoaded && !payid;
+  // A failed read isn't "no PayID": the form stays, and the database still refuses if there's none
+  const needsPayid = mode === 'before' && payidLoaded && !payidFailed && !payid;
   const toggle = (id: string) => setOut((prev) => { const next = new Set(prev); if (!next.delete(id)) next.add(id); return next; });
 
   let footer;

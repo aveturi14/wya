@@ -92,10 +92,10 @@ const useStyles = makeStyles((t) => ({
   sheet: { minHeight: 50, borderRadius: 13, borderColor: t.colors.outline },
   sheetFocused: { borderWidth: 1.5, borderColor: t.colors.text },
   sheetInput: { fontSize: 16 },
-  // A colour change alone is easy to miss, so the web also gets a ring like the buttons' focus ring
+  // A thin colour change alone is easy to miss, so the web thickens the edge: an outline over it, so nothing moves
   focused: {
     borderColor: t.colors.text,
-    ...(Platform.OS === 'web' ? { outlineWidth: 2, outlineStyle: 'solid', outlineColor: t.colors.primary, outlineOffset: 2 } : {}),
+    ...(Platform.OS === 'web' ? { outlineWidth: 2, outlineStyle: 'solid', outlineColor: t.colors.text, outlineOffset: -1 } : {}),
   } as any,
   eye: { paddingHorizontal: Space.md, alignSelf: 'stretch', justifyContent: 'center' },
 }));

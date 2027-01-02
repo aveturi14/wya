@@ -53,7 +53,7 @@ export default function AccountScreen() {
   const [reminders, setReminders] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
   const [nonce, setNonce] = useState<string | null>(null); // null until a code was emailed
-  const { payid, reload: reloadPayid } = useMyPayid();
+  const { payid, loaded: payidLoaded, failed: payidFailed, reload: reloadPayid } = useMyPayid();
   const provider = getProvider();
   const router = useRouter();
   // "Add PayID" prompts land here with ?payid=1
@@ -148,8 +148,8 @@ export default function AccountScreen() {
       <ListGroup>
         <ListRow
           title={`Get paid by ${provider.label}`}
-          subtitle={payid ? provider.format(payid) : 'Add one so people who owe you know where to pay'}
-          trailing={value(payid ? 'Edit' : 'Add')} chevron onPress={() => setSheet('payid')}
+          subtitle={payid ? provider.format(payid) : payidFailed ? "Couldn't load. Check your connection." : payidLoaded ? 'Add one so people who owe you know where to pay' : undefined}
+          trailing={value(payid ? 'Edit' : payidLoaded && !payidFailed ? 'Add' : null)} chevron onPress={() => setSheet('payid')}
         />
       </ListGroup>
 
