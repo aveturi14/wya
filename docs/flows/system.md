@@ -300,6 +300,7 @@ flowchart TD
 | `collect_refund_requested` | `leave_collection` | Organiser | |
 | `collect_refunded` | `mark_refunded` | Member | |
 | `collect_refund_refused` | `refuse_refund` | Member | |
+| `event_blocked` | `set_event_block` (removed, not let back) | The person removed from chat or photos | A repeat of the same removal; no email |
 | `collect_requested` | `request_to_join` | Organiser | |
 | `collect_approved`, `collect_declined` | `approve_request`, `decline_request` | The person who asked | |
 | `collect_reminder` | `process_collection_deadlines` | Unpaid members (24h, 2h); organiser (confirm) | |

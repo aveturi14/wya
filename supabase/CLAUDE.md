@@ -108,5 +108,5 @@ The database tests need `WYA_TEST_PASSWORD` (see `.env.example`). Test scripts c
 - Supabase auth triggers run with the auth service's `search_path`. **Always schema-qualify** (`public.profiles`) and set `search_path = ''` on `security definer` functions.
 - In PL/pgSQL, `text[] || 'literal'` is a *malformed array literal*. Use `array_append`.
 - Changing a function's `returns table (...)` columns needs `drop function` first (`create or replace` fails).
-- **Storage only deletes files you can also see** (the select policy applies to deletes). That's why the album's select policy always lets uploaders see their own files. Deleting rows from `storage.objects` in SQL is blocked (it would orphan the real files).
+- **Storage only deletes files you can also see** (the select policy applies to deletes). That's why the album's select policy lets uploaders see their own files even without access to the event, except someone the host removed from photos (#562): they can't see or delete them. So `delete-account` reads a person's photo rows with the service key. Deleting rows from `storage.objects` in SQL is blocked (it would orphan the real files).
 - Storage policies see every bucket's rows, so never cast a path segment straight to `uuid` in a policy. Use `private.album_event(name)`, which returns null instead of erroring.
