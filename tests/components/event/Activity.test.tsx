@@ -27,7 +27,7 @@ const note = (id: string, over: object = {}) => ({
   read_at: null, created_at: new Date().toISOString(), ...over,
 });
 
-const mockUser = { id: 'u-me' };
+let mockUser: { id: string } | null;
 jest.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mockUser }) }));
 let mine: object[] = [];
 let event: object = {};
@@ -40,6 +40,7 @@ const wire = () => mockFrom.mockImplementation((table: string) => (table === 'no
   : { select: () => query({ data: [{ ...event, id: 'e1', title: 'Sunday dinner', theme: 'sunset', cover_image: null }] }) }));
 
 beforeEach(() => {
+  mockUser = { id: 'u-me' };
   mine = []; event = { kind: 'fixed', date: '2099-02-20T19:00:00+00:00' };
   notifications = []; updates = []; calls = []; mockCanGoBack = true;
   [mockRpc, mockFrom, mockPush, mockReplace, mockBack, mockRefresh].forEach((m) => m.mockReset());
@@ -147,6 +148,17 @@ describe('Answer on a new date (#581)', () => {
     render(<ActivityScreen />);
     expect(await screen.findByText(/^Hana is waiting on your answer: Sunday dinner moved to/)).toBeTruthy();
     expect(screen.getByLabelText('Answer: Sunday dinner')).toBeTruthy();
+  });
+
+  test('a refresh reads nothing until it knows who you are, so the button is not lost', async () => {
+    mockUser = null;
+    notifications = both();
+    mine = [{ event_id: 'e1', status: 'yes', answered_for: '2099-02-12T19:00:00Z' }];
+    const { rerender } = render(<ActivityScreen />);
+    expect(mockFrom).not.toHaveBeenCalled();
+    mockUser = { id: 'u-me' };
+    rerender(<ActivityScreen />);
+    expect(await screen.findByLabelText('Answer: Sunday dinner')).toBeTruthy();
   });
 
   test('only the note with the date it is on now has the button, and it opens the event', async () => {

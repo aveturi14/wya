@@ -480,7 +480,7 @@ const useStyles = makeStyles((t) => ({
   row: { flexDirection: 'row', gap: Space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Space.sm },
   fieldLabel: { fontFamily: Fonts.bodySemiBold, fontSize: 13, color: t.colors.textSecondary },
-  dueButton: { minHeight: 46, justifyContent: 'center', paddingHorizontal: Space.md, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
+  dueButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: Space.md, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: Space.md, minHeight: 52, padding: 4, paddingHorizontal: Space.sm, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },
   amount: { fontFamily: Fonts.mono, fontSize: 14, color: t.colors.text },
   summary: { flexDirection: 'row', gap: Space.sm, padding: Space.md, borderRadius: Radius.md, backgroundColor: t.colors.surfaceAlt },

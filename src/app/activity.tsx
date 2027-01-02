@@ -42,18 +42,19 @@ export default function ActivityScreen() {
   const [titles, setTitles] = useState<Record<string, string>>({});
   // Events with a new date you haven't answered: event id to the date it's now on (#581)
   const [asking, setAsking] = useState<Record<string, number>>({});
-  const { user } = useAuth();
+  const userId = useAuth().user?.id;
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
+    if (!userId) return; // after a refresh the page is up before the account is: that read fails, and could land last and hide "Answer"
     const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(60);
     setItems((data ?? []) as Notification[]);
     const ids = [...new Set((data ?? []).map((n) => n.event_id).filter((id): id is string => !!id))];
     if (ids.length > 0) {
       const [{ data: evs }, { data: mine }] = await Promise.all([
         supabase.from('events').select('id, title, date, kind').in('id', ids),
-        supabase.from('rsvps').select('event_id, status, answered_for').eq('user_id', user?.id ?? '').in('event_id', ids),
+        supabase.from('rsvps').select('event_id, status, answered_for').eq('user_id', userId).in('event_id', ids),
       ]);
       setTitles(Object.fromEntries((evs ?? []).map((e) => [e.id, e.title])));
       setAsking(Object.fromEntries((evs ?? [])
@@ -62,7 +63,7 @@ export default function ActivityScreen() {
     }
     setLoading(false);
     setRefreshing(false);
-  }, [user?.id]);
+  }, [userId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 

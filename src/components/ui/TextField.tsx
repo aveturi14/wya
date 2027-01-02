@@ -80,6 +80,7 @@ const useStyles = makeStyles((t) => ({
   input: {
     ...t.type.input,
     flex: 1,
+    minWidth: 0, // a browser's text box won't go under about 20 letters wide without this
     minHeight: 46,
     paddingHorizontal: Space.md + 2,
     paddingVertical: 12,
