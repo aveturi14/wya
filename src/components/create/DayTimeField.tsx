@@ -2,7 +2,7 @@ import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import DayPicker from '@/components/ui/DayPicker';
 import PressableScale from '@/components/ui/PressableScale';
-import { Fonts, Radius, Space } from '@/constants/theme';
+import { Radius, Space } from '@/constants/theme';
 import { makeStyles, useTheme } from '@/hooks/useTheme';
 import { Ionicons } from '@expo/vector-icons';
 import { format, startOfDay } from 'date-fns';
@@ -118,9 +118,11 @@ export default function DayTimeField({ label, value, onChange, min, after }: {
 
 function webInput(t: ReturnType<typeof useTheme>['theme']) {
   return {
-    backgroundColor: t.colors.surface, color: t.colors.text, fontSize: 15, fontFamily: Fonts.body,
+    // iPhone browsers size their own time control as content-box whatever boxSizing says, so it ran off the screen
+    appearance: 'none',
+    ...t.type.input, backgroundColor: t.colors.surface,
     border: `1px solid ${t.isDark ? t.colors.outline : t.colors.border}`, borderRadius: Radius.md,
-    padding: '12px 12px', minHeight: 46, width: '100%', minWidth: 0, boxSizing: 'border-box', colorScheme: t.isDark ? 'dark' : 'light', outline: 'none', cursor: 'pointer',
+    padding: '0 12px', height: 46, width: '100%', minWidth: 0, boxSizing: 'border-box', colorScheme: t.isDark ? 'dark' : 'light', outline: 'none', cursor: 'pointer',
   } as any;
 }
 

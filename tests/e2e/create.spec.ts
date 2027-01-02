@@ -10,6 +10,11 @@ test('the host creates an event in two steps, copies the link from It\'s live an
 
   const title = `Hana's picnic ${Date.now()}`;
   await page.goto('/create');
+  // What keeps iPhone browsers from running the time box off the screen and zooming in on a tapped field. Chromium does neither.
+  const time = page.locator('input[type=time]').filter({ visible: true });
+  await expect(time).toHaveCSS('appearance', 'none');
+  await expect(time).toHaveCSS('font-size', '16px');
+  await expect(field(page, "What's it called?")).toHaveCSS('font-size', '16px');
   // Step 1 asks only name, when and where: no access settings
   await field(page, "What's it called?").fill(title);
   await field(page, 'Where').fill('42 Test Street, Sydney');
