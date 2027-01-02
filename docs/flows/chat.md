@@ -25,6 +25,7 @@ flowchart TD
   ins -.->|"Realtime down, or quick double tap"| CHATE29["CHAT-E29: Own message shows only after reopening; Send isn't disabled for plain text, so a double tap posts twice"]:::err
   ins -->|"refused, e.g. status changed to Can't go meanwhile, or offline"| CHATE1["CHAT-E1: Could not send; the draft stays in the box to try again"]:::err
   CHATE1 -->|"Send again"| ins
+  ins -->|"a blocked word"| CHATE51["CHAT-E51: Refused with blocked_word; the draft stays"]:::err
   ins -->|"over 30 a minute on this event, or over 4,000 characters"| CHATE40["CHAT-E40: Could not send, with the reason; the draft stays"]:::err
   cmd -->|"yes"| slash(("Slash command: section 2"))
 
@@ -335,3 +336,4 @@ flowchart TD
 | CHAT-E44 | More than 20 reports in an hour | `rate_limited` | `rls_check.py` ("reports are limited to 20 an hour") |
 | CHAT-E45 | Hide yourself, or someone you share no event with | `cant_hide` | `rls_check.py` ("you can't hide someone you share nothing with") |
 | CHAT-E46 | The host removes someone from chat (#562) | No messages, polls or plan changes, and their bills post no card. Everything else stays. One note says who did it. The host can let them back | `rls_check.py` ("removed from chat: reads no messages", "…can't send one", "…they see what they owe", "the host can let them back into chat") |
+| CHAT-E51 | A message or caption with a word on the short blocked list (#563): slurs and sexual-abuse terms, whole words, any case. Not bills, event names or wya's cards | Refused with `blocked_word`; the draft stays | `rls_check.py` ("Blocked words in chat") |

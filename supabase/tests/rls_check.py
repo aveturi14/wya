@@ -1947,6 +1947,42 @@ if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("12
               f"select private.unblock_account('{GUEST_ID}'); rollback")
     check("unblocking never lifts a deleted account's ban", not got[0] and "No account to unblock" in got[1], got)
 
+# ---------------------------------------------------------------------------
+# #563: a text message with a blocked word is refused
+print("Blocked words in chat")
+
+
+def say(text, **extra):
+    return request("POST", "/rest/v1/chat_messages", guest, {"event_id": SEED_EVENT, "user_id": GUEST_ID, "content": text, **extra},
+                   {"Prefer": "return=representation"})
+
+
+guest = login("guest@wya.test")
+sent = []
+for text in ("faggot", "you FAGGOT!", "what a (Wetback)...", "kiddie-porn", "child  porn"):
+    status, body = say(text)
+    check(f"refused: {text!r}", status == 400 and body.get("message") == "blocked_word", (status, body))
+status, body = say("towelhead", kind="image", image_path=f"chat/{GUEST_ID}/caption.jpg")
+check("a caption is checked too", status == 400 and body.get("message") == "blocked_word", (status, body))
+for text in ("Scunthorpe away game, who's keen?", "bloody oath mate, that was shit", "snigger all you like, I'm bringing the esky",
+             "Pakistan v Australia at the MCG", "spare some gobbledygook", "there's a chink in the plan, no spic and span house",
+             "fire retardant tablecloth", "wog flu, can't make it"):
+    status, body = say(text)
+    check(f"sent: {text!r}", status == 201, (status, body))
+    if status == 201:
+        sent.append(body[0]["id"])
+for i in sent:
+    request("DELETE", f"/rest/v1/chat_messages?id=eq.{i}", guest)
+for token in (None, guest):
+    who = "signed-in people" if token else "signed-out visitors"
+    status, body = request("GET", "/rest/v1/blocked_words?select=word", token)
+    check(f"{who} can't read the list", denied(status), (status, body))
+if urllib.parse.urlparse(os.environ.get("SUPABASE_DB_URL", "")).hostname in ("127.0.0.1", "localhost"):
+    open_to = subprocess.check_output(["psql", os.environ["SUPABASE_DB_URL"], "-XAtq", "-v", "ON_ERROR_STOP=1", "-c",
+        "select r || ' ' || p from unnest(array['anon', 'authenticated']) r, unnest(array['select', 'insert', 'update', 'delete']) p "
+        "where has_table_privilege(r, 'private.blocked_words', p)"], text=True).strip()
+    check("no client role has any right on the list", open_to == "", open_to)
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed")
