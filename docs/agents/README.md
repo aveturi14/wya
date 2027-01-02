@@ -4,7 +4,7 @@
 
 ## Where things stand
 
-- **Every screen for the first release is built and merged**, on phone and laptop.
+- **Every screen for the first release is built and merged**, on phone and laptop, except one: asking people again when the date changes (#581). It's drawn and the card was chosen, but `aveturi14` has to agree first. Don't build it before that; the order to build it in is on the issue.
 - **Reporting and blocking is built** (#400). The app promises a review within 24 hours, so once people use wya, someone has to check for reports every day, even with report emails on (a failed one isn't retried forever). How, and how to block an account: [supabase/CLAUDE.md](../../supabase/CLAUDE.md#reports-400-review-within-24-hours).
 - **Emails are built but switched off** until the wya Gmail's app password is added (#167): reminders and the team's report emails (`send-emails`, #100), and wya's own limits on sign-in emails (`auth-email`, #541). Sign-in codes work today, sent by Supabase through the wya Gmail.
 - **Fair-use limits** for uploads and chat messages are on in staging, and reach production with the next tag (#538). What everything allows and costs: [BUDGET.md](../BUDGET.md).
