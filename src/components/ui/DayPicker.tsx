@@ -102,7 +102,8 @@ export default function DayPicker({ value, onChange, min, max }: {
       <View style={styles.grid} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {WEEK.map((d) => <Text key={d} style={[theme.type.micro, styles.week]}>{d}</Text>)}
       </View>
-      <GestureDetector gesture={swipe}>
+      {/* On the web a gesture blocks scrolling that starts on it unless told which way the browser may still pan */}
+      <GestureDetector gesture={swipe} touchAction="pan-y">
         <Animated.View style={[styles.grid, monthFade]} role="group" aria-label={title} {...({ onKeyDown } as object)}>
           {Array.from({ length: blanks }, (_, i) => <View key={`blank${i}`} style={styles.cell} />)}
           {days.map((day, i) => {

@@ -217,3 +217,15 @@ test('host asks for a deposit, guest pays, host checks it on the Money tab', asy
   await host.goto(`/event/${eventId}?tab=bills`);
   await expect(visible(host, 'Gus paid')).toBeVisible();
 });
+
+test('on a phone, the amount box stays clear of the Due button beside it', async ({ browser }) => {
+  const olive = await newPerson('Olive Organiser');
+  await rpc(olive, 'set_payid', { p_value: olive.email });
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 568 } })).newPage();
+  await signInAs(page, olive);
+  await page.goto('/money');
+  await page.getByRole('button', { name: /Ask for money$/ }).filter({ visible: true }).click();
+  const each = (await page.getByLabel('Each', { exact: true }).boundingBox())!;
+  const due = (await page.getByRole('button', { name: /^Due / }).boundingBox())!;
+  expect(each.x + each.width).toBeLessThanOrEqual(due.x);
+});

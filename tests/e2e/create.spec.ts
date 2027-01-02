@@ -59,3 +59,31 @@ test('the host creates an event in two steps, copies the link from It\'s live an
   await expect(field(page, 'Visible to anyone with the invite')).toHaveValue('');
   await expect(field(page, "What's the plan?")).toHaveValue('Use the side gate at the venue.');
 });
+
+test('on a phone, a swipe up that starts on the calendar scrolls the page, and a swipe sideways changes the month', async ({ browser }) => {
+  // 320 wide is the narrowest iPhone (a small one with Larger Text display)
+  const page = await (await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })).newPage();
+  await signInAs(page, await newPerson('Cal Host'));
+  await page.goto('/create');
+  await button(page, /Add an end time$/).click();
+  // The narrowest time box, beside the remove button: room for "10:00 PM"
+  expect.soft((await page.getByLabel('Ends time').boundingBox())!.width).toBeGreaterThanOrEqual(96);
+
+  await button(page, /^Starts date,/).click();
+  const calendar = page.getByRole('group').filter({ visible: true });
+  await expect(calendar).toBeVisible();
+  const month = (await calendar.getAttribute('aria-label'))!;
+  const touch = await page.context().newCDPSession(page);
+  const swipe = async (xDistance: number, yDistance: number) => {
+    const box = (await calendar.boundingBox())!;
+    await touch.send('Input.synthesizeScrollGesture', { x: box.x + box.width / 2, y: box.y + 60, xDistance, yDistance, gestureSourceType: 'touch', speed: 600 });
+  };
+  // Clear of the bottom bar, which would take the swipe
+  await calendar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const before = (await calendar.boundingBox())!.y;
+  await swipe(0, -120);
+  await expect.poll(async () => (await calendar.boundingBox())!.y).toBeLessThan(before - 50);
+  await expect(calendar).toHaveAttribute('aria-label', month);
+  await swipe(-120, 0);
+  await expect(page.getByRole('group').filter({ visible: true })).not.toHaveAttribute('aria-label', month);
+});

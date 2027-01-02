@@ -100,7 +100,7 @@ export default function DayTimeField({ label, value, onChange, min, after }: {
           <Ionicons name="calendar-clear-outline" size={16} color={theme.colors.text} />
           <Text style={theme.type.value}>{format(value, 'EEE d MMM')}</Text>
         </PressableScale>
-        <View style={{ flex: 1 }}><TimeControl label={label} value={value} onChange={onChange} /></View>
+        <View style={styles.time}><TimeControl label={label} value={value} onChange={onChange} /></View>
       </View>
       {open && (
         <Card style={styles.calendar}>
@@ -133,5 +133,6 @@ const useStyles = makeStyles((t) => ({
     flexDirection: 'row', alignItems: 'center', gap: Space.sm, backgroundColor: t.colors.surface, borderRadius: Radius.md,
     paddingHorizontal: Space.md + 2, minHeight: 46, borderWidth: 1, borderColor: t.isDark ? t.colors.outline : t.colors.border,
   },
+  time: { flex: 1, minWidth: 96 }, // "10:00 PM" on a 320-wide phone
   calendar: { padding: Space.sm },
 }));
