@@ -75,6 +75,22 @@ const fetchWithRetry: typeof fetch = async (input, init) => {
   throw lastError;
 };
 
+// The wya team blocked this account (#564): Auth says user_banned, the database account_blocked
+let blockedListener = () => {};
+export const onBlocked = (listener: () => void) => {
+  blockedListener = listener;
+  return () => { blockedListener = () => {}; };
+};
+
+const fetchNoticingBlock: typeof fetch = async (input, init) => {
+  const res = await fetchWithRetry(input, init);
+  if (res.status === 400 || res.status === 403) {
+    const body = await res.clone().json().catch(() => null);
+    if (body?.error_code === 'user_banned' || body?.hint === 'account_blocked') blockedListener();
+  }
+  return res;
+};
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: SecureStoreAdapter,
@@ -82,7 +98,7 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
-  global: { fetch: fetchWithRetry },
+  global: { fetch: fetchNoticingBlock },
 });
 
 // Refresh tokens only while the app is in the foreground

@@ -90,6 +90,23 @@ Leave the dashboard's SMTP settings and email templates as they are: they're wha
 
 **Switch off fast** if sign-in breaks: Dashboard → Authentication → Hooks → disable Send Email. Auth sends its own emails again at once; nothing needs deploying.
 
+## Blocking an account from all of wya (#564)
+
+Only the wya team, in the project's Dashboard → SQL Editor. Find the id under Authentication → Users.
+
+```sql
+select private.block_account('<user id>');    -- refuses sign-in and codes, ends sessions, refuses database requests at once
+select private.unblock_account('<user id>');  -- they sign in again
+```
+
+Nothing of theirs is deleted: events, debts and payment history stay. A blocked person can't delete their own account, so do that for them if they ask. The dashboard's "Ban user" refuses the same things but leaves their sessions.
+
+The ban is also checked by row-level security (Storage, and every table Realtime sends; a new one needs the "Blocked accounts get nothing" policy) and by `hooks.refuse_blocked` before every database request (`pgrst.db_pre_request` on `authenticator`). PostgREST has one such slot: add to that function rather than replacing it. **Switch that check off**, if it ever breaks the API:
+
+```sql
+alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';
+```
+
 ## Tests
 
 `rls_check.py` logs in as the seed accounts and refuses to run against anything but `wya-dev` or a local stack (`bash scripts/test-db.sh`, which CI runs too). It's safe to re-run: anything it changes, it restores or deletes. **Run it after every database change.**
